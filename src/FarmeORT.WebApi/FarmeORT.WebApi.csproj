@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\FarmeORT.IBusinessLogic\FarmeORT.IBusinessLogic.csproj" />
+    <ProjectReference Include="..\FarmeORT.Models\FarmeORT.Models.csproj" />
+    <ProjectReference Include="..\FarmeORT.Exceptions\FarmeORT.Exceptions.csproj" />
+    <ProjectReference Include="..\FarmeORT.BusinessLogic\FarmeORT.BusinessLogic.csproj" />
+    <ProjectReference Include="..\FarmeORT.DataAccess\FarmeORT.DataAccess.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

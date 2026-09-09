@@ -35,13 +35,13 @@ Nada entra a `develop` ni a `main` sin Pull Request, review de otro integrante y
 ## Desarrollo
 
 ```bash
-dotnet restore FarmeORT.sln
-dotnet build FarmeORT.sln -c Release
-dotnet test FarmeORT.sln --settings .runsettings --collect:"XPlat Code Coverage"
-dotnet format FarmeORT.sln --verify-no-changes
+dotnet restore FarmeORT.slnx
+dotnet build FarmeORT.slnx -c Release
+dotnet test FarmeORT.slnx --settings .runsettings --collect:"XPlat Code Coverage"
+dotnet format FarmeORT.slnx --verify-no-changes
 ```
 
-`dotnet format FarmeORT.sln` antes de cada push: el check `Analysis` falla con cualquier archivo mal formateado.
+`dotnet format FarmeORT.slnx` antes de cada push: el check `Analysis` falla con cualquier archivo mal formateado.
 
 Los workflows corren sobre runners **self-hosted**: cada integrante levanta el suyo según
 `IngSoft-DA2/DA2-Tecnologia/github-self-hosted-runner-docker.md`. Si no hay ninguno online,

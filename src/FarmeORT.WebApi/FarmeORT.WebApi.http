@@ -1,0 +1,6 @@
+@FarmeORT.WebApi_HostAddress = http://localhost:5193
+
+GET {{FarmeORT.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
