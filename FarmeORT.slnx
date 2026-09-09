@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FarmeORT.BusinessLogic/FarmeORT.BusinessLogic.csproj" />
+    <Project Path="src/FarmeORT.DataAccess/FarmeORT.DataAccess.csproj" />
+    <Project Path="src/FarmeORT.Domain/FarmeORT.Domain.csproj" />
+    <Project Path="src/FarmeORT.Exceptions/FarmeORT.Exceptions.csproj" />
+    <Project Path="src/FarmeORT.IBusinessLogic/FarmeORT.IBusinessLogic.csproj" />
+    <Project Path="src/FarmeORT.IDataAccess/FarmeORT.IDataAccess.csproj" />
+    <Project Path="src/FarmeORT.Models/FarmeORT.Models.csproj" />
+    <Project Path="src/FarmeORT.WebApi/FarmeORT.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FarmeORT.BusinessLogic.Tests/FarmeORT.BusinessLogic.Tests.csproj" />
+    <Project Path="tests/FarmeORT.DataAccess.Tests/FarmeORT.DataAccess.Tests.csproj" />
+    <Project Path="tests/FarmeORT.Domain.Tests/FarmeORT.Domain.Tests.csproj" />
+    <Project Path="tests/FarmeORT.WebApi.Tests/FarmeORT.WebApi.Tests.csproj" />
+  </Folder>
+</Solution>
