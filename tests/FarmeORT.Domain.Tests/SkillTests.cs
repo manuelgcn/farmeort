@@ -34,4 +34,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Name = "Si" });
     }
+
+    [TestMethod]
+    public void NameLongerThanFortyCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Name = new string('A', 41) });
+    }
 }
