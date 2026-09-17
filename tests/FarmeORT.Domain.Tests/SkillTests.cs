@@ -10,4 +10,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Code = "SIXS" });
     }
+
+    [TestMethod]
+    public void CodeLongerThanTwentyCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Code = new string('A', 21) });
+    }
 }
