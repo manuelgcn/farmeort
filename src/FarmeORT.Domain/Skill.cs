@@ -1,0 +1,22 @@
+using FarmeORT.Exceptions;
+
+namespace FarmeORT.Domain;
+
+public sealed class Skill
+{
+    private string code = string.Empty;
+
+    public string Code
+    {
+        get => code;
+        set
+        {
+            if (value.Length < 5)
+            {
+                throw new ValidationException("El código de la skill debe tener entre 5 y 20 caracteres.");
+            }
+
+            code = value;
+        }
+    }
+}
