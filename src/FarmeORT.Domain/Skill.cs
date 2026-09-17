@@ -16,6 +16,11 @@ public sealed class Skill
                 throw new ValidationException("El código de la skill debe tener entre 5 y 20 caracteres.");
             }
 
+            if (!value.All(char.IsLetterOrDigit))
+            {
+                throw new ValidationException("El código de la skill debe ser alfanumérico, sin espacios ni símbolos.");
+            }
+
             code = value;
         }
     }
