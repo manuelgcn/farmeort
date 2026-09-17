@@ -1,0 +1,90 @@
+{
+  "info": {
+    "_postman_id": "a0ec9ebb-e270-4d5b-8d6e-e82029e329e9",
+    "name": "FarmeORT API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "58135897"
+  },
+  "item": [
+    {
+      "name": "sessions",
+      "item": [
+        {
+          "name": "New Request",
+          "request": {
+            "method": "GET",
+            "header": []
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "players",
+      "item": []
+    },
+    {
+      "name": "users",
+      "item": []
+    },
+    {
+      "name": "skills",
+      "item": []
+    },
+    {
+      "name": "tournaments",
+      "item": []
+    },
+    {
+      "name": "registrations",
+      "item": []
+    },
+    {
+      "name": "battles",
+      "item": []
+    },
+    {
+      "name": "ranking",
+      "item": []
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "value",
+        "value": "{{token}}",
+        "type": "string"
+      },
+      {
+        "key": "key",
+        "value": "Authorization",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}
