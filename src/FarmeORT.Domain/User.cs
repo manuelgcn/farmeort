@@ -28,6 +28,11 @@ public class User
             throw new ValidationException("Name must not be empty.");
         }
 
+        if (lastName.Length < 3 || lastName.Length > 25)
+        {
+            throw new ValidationException("LastName must contain between 3 and 25 characters.");
+        }
+
         Name = name;
         LastName = lastName;
         Email = email;
