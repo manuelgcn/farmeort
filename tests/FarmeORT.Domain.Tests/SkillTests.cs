@@ -16,4 +16,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Code = new string('A', 21) });
     }
+
+    [TestMethod]
+    public void CodeWithNonAlphanumericCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Code = "SIX-SEVEN" });
+    }
 }
