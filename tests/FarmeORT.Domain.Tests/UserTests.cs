@@ -226,4 +226,127 @@ public sealed class UserTests
 
         Assert.AreEqual("Chopa123", user.Nickname);
     }
+
+    [TestMethod]
+    public void Constructor_WithPasswordShorterThan15Characters_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPass#1234",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithPasswordLongerThan25Characters_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123456789012",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithPasswordWithoutUppercase_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "validpassword#123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithPasswordWithoutLowercase_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "VALIDPASSWORD#123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithPasswordWithoutNumber_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword###",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithPasswordWithoutSymbol_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithPasswordExactly15Characters_SetsPassword()
+    {
+        var user = new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#1",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player);
+
+        Assert.AreEqual("ValidPassword#1", user.Password);
+    }
+
+    [TestMethod]
+    public void Constructor_WithPasswordExactly25Characters_SetsPassword()
+    {
+        var user = new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#12345678901",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player);
+
+        Assert.AreEqual("ValidPassword#12345678901", user.Password);
+    }
+
+    [TestMethod]
+    public void Constructor_WithValidPassword_SetsPassword()
+    {
+        var user = new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player);
+
+        Assert.AreEqual("ValidPassword#123", user.Password);
+    }
 }
