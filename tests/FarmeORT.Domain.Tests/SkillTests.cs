@@ -1,0 +1,13 @@
+using FarmeORT.Exceptions;
+
+namespace FarmeORT.Domain.Tests;
+
+[TestClass]
+public sealed class SkillTests
+{
+    [TestMethod]
+    public void CodeShorterThanFiveCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Code = "SIXS" });
+    }
+}
