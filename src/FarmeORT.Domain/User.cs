@@ -1,0 +1,39 @@
+using FarmeORT.Exceptions;
+
+namespace FarmeORT.Domain;
+
+public class User
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public string LastName { get; set; }
+    public string Email { get; set; }
+    public string Nickname { get; set; }
+    public string Password { get; set; }
+    public DateTime BirthDate { get; set; }
+    public Role Role { get; set; }
+    public int Elo { get; set; }
+
+    public User(
+        string name,
+        string lastName,
+        string email,
+        string nickname,
+        string password,
+        DateTime birthDate,
+        Role role)
+    {
+        if (name == string.Empty)
+        {
+            throw new ValidationException("Name must not be empty.");
+        }
+
+        Name = name;
+        LastName = lastName;
+        Email = email;
+        Nickname = nickname;
+        Password = password;
+        BirthDate = birthDate;
+        Role = role;
+    }
+}
