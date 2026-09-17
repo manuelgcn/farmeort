@@ -11,7 +11,7 @@ public sealed class Skill
         get => code;
         set
         {
-            if (value.Length is < 5 or > 20)
+            if (value is null || value.Length is < 5 or > 20)
             {
                 throw new ValidationException("El código de la skill debe tener entre 5 y 20 caracteres.");
             }
