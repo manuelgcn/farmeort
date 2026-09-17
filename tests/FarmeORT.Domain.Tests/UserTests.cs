@@ -128,4 +128,102 @@ public sealed class UserTests
 
         Assert.AreEqual("juan@example.com", user.Email);
     }
+
+    [TestMethod]
+    public void Constructor_WithNicknameShorterThan3Characters_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "ab",
+            password: "ValidPassword#123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithNicknameLongerThan20Characters_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: new string('a', 21),
+            password: "ValidPassword#123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithNicknameContainingSpaces_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa 123",
+            password: "ValidPassword#123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithNicknameContainingSpecialCharacters_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa_123",
+            password: "ValidPassword#123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithNicknameExactly3Characters_SetsNickname()
+    {
+        var user = new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "abc",
+            password: "ValidPassword#123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player);
+
+        Assert.AreEqual("abc", user.Nickname);
+    }
+
+    [TestMethod]
+    public void Constructor_WithNicknameExactly20Characters_SetsNickname()
+    {
+        var nickname = new string('a', 20);
+        var user = new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: nickname,
+            password: "ValidPassword#123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player);
+
+        Assert.AreEqual(nickname, user.Nickname);
+    }
+
+    [TestMethod]
+    public void Constructor_WithValidAlphanumericNickname_SetsNickname()
+    {
+        var user = new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: new DateTime(2000, 1, 1),
+            role: Role.Player);
+
+        Assert.AreEqual("Chopa123", user.Nickname);
+    }
 }
