@@ -5,6 +5,7 @@ namespace FarmeORT.Domain;
 public sealed class Skill
 {
     private string code = string.Empty;
+    private string name = string.Empty;
 
     public string Code
     {
@@ -22,6 +23,20 @@ public sealed class Skill
             }
 
             code = value;
+        }
+    }
+
+    public string Name
+    {
+        get => name;
+        set
+        {
+            if (value.Length < 3)
+            {
+                throw new ValidationException("El nombre de la skill debe tener entre 3 y 40 caracteres.");
+            }
+
+            name = value;
         }
     }
 }
