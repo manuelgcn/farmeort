@@ -31,7 +31,7 @@ public sealed class Skill
         get => name;
         set
         {
-            if (value.Length < 3)
+            if (value.Length is < 3 or > 40)
             {
                 throw new ValidationException("El nombre de la skill debe tener entre 3 y 40 caracteres.");
             }
