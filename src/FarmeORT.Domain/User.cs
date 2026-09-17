@@ -39,6 +39,16 @@ public class User
             throw new ValidationException("Email must have a valid format.");
         }
 
+        if (nickname.Length < 3 || nickname.Length > 20)
+        {
+            throw new ValidationException("Nickname must contain between 3 and 20 characters.");
+        }
+
+        if (!nickname.All(char.IsLetterOrDigit))
+        {
+            throw new ValidationException("Nickname must contain only letters and digits.");
+        }
+
         Name = name;
         LastName = lastName;
         Email = email;
