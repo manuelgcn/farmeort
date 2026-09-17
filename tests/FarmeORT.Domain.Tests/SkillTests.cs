@@ -46,4 +46,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Name = null! });
     }
+
+    [TestMethod]
+    public void DescriptionShorterThanTwentyCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Description = new string('A', 19) });
+    }
 }
