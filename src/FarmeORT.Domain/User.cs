@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using FarmeORT.Exceptions;
 
 namespace FarmeORT.Domain;
@@ -31,6 +32,11 @@ public class User
         if (lastName.Length < 3 || lastName.Length > 25)
         {
             throw new ValidationException("LastName must contain between 3 and 25 characters.");
+        }
+
+        if (!MailAddress.TryCreate(email, out _))
+        {
+            throw new ValidationException("Email must have a valid format.");
         }
 
         Name = name;
