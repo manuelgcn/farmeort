@@ -28,4 +28,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Code = null! });
     }
+
+    [TestMethod]
+    public void NameShorterThanThreeCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Name = "Si" });
+    }
 }
