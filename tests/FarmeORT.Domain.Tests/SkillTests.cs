@@ -22,4 +22,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Code = "SIX-SEVEN" });
     }
+
+    [TestMethod]
+    public void NullCodeThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Code = null! });
+    }
 }
