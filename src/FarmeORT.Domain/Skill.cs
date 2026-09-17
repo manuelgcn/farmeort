@@ -4,6 +4,11 @@ namespace FarmeORT.Domain;
 
 public sealed class Skill
 {
+    private const int MinimumCodeLength = 5;
+    private const int MaximumCodeLength = 20;
+    private const int MinimumNameLength = 3;
+    private const int MaximumNameLength = 40;
+
     private string code = string.Empty;
     private string name = string.Empty;
 
@@ -12,15 +17,8 @@ public sealed class Skill
         get => code;
         set
         {
-            if (value is null || value.Length is < 5 or > 20)
-            {
-                throw new ValidationException("El código de la skill debe tener entre 5 y 20 caracteres.");
-            }
-
-            if (!value.All(char.IsLetterOrDigit))
-            {
-                throw new ValidationException("El código de la skill debe ser alfanumérico, sin espacios ni símbolos.");
-            }
+            EnsureLengthIsBetween(value, MinimumCodeLength, MaximumCodeLength, "El código de la skill");
+            EnsureIsAlphanumeric(value);
 
             code = value;
         }
@@ -31,12 +29,25 @@ public sealed class Skill
         get => name;
         set
         {
-            if (value is null || value.Length is < 3 or > 40)
-            {
-                throw new ValidationException("El nombre de la skill debe tener entre 3 y 40 caracteres.");
-            }
+            EnsureLengthIsBetween(value, MinimumNameLength, MaximumNameLength, "El nombre de la skill");
 
             name = value;
+        }
+    }
+
+    private static void EnsureLengthIsBetween(string value, int minimumLength, int maximumLength, string attribute)
+    {
+        if (value is null || value.Length < minimumLength || value.Length > maximumLength)
+        {
+            throw new ValidationException($"{attribute} debe tener entre {minimumLength} y {maximumLength} caracteres.");
+        }
+    }
+
+    private static void EnsureIsAlphanumeric(string value)
+    {
+        if (!value.All(char.IsLetterOrDigit))
+        {
+            throw new ValidationException("El código de la skill debe ser alfanumérico, sin espacios ni símbolos.");
         }
     }
 }
