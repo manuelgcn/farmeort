@@ -40,4 +40,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Name = new string('A', 41) });
     }
+
+    [TestMethod]
+    public void NullNameThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Name = null! });
+    }
 }
