@@ -62,6 +62,18 @@ public class User
             throw new ValidationException("Password must contain at least one uppercase letter, lowercase letter, number, and symbol.");
         }
 
+        var today = DateTime.Today;
+        var age = today.Year - birthDate.Year;
+        if (birthDate.Date.AddYears(age) > today)
+        {
+            age--;
+        }
+
+        if (age < 13)
+        {
+            throw new ValidationException("User must be at least 13 years old.");
+        }
+
         Name = name;
         LastName = lastName;
         Email = email;
