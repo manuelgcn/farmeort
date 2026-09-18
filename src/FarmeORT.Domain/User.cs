@@ -49,6 +49,19 @@ public class User
             throw new ValidationException("Nickname must contain only letters and digits.");
         }
 
+        if (password.Length < 15 || password.Length > 25)
+        {
+            throw new ValidationException("Password must contain between 15 and 25 characters.");
+        }
+
+        if (!password.Any(char.IsUpper) ||
+            !password.Any(char.IsLower) ||
+            !password.Any(char.IsDigit) ||
+            !password.Any(c => char.IsPunctuation(c) || char.IsSymbol(c)))
+        {
+            throw new ValidationException("Password must contain at least one uppercase letter, lowercase letter, number, and symbol.");
+        }
+
         Name = name;
         LastName = lastName;
         Email = email;
