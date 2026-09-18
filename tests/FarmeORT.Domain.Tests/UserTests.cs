@@ -349,4 +349,78 @@ public sealed class UserTests
 
         Assert.AreEqual("ValidPassword#123", user.Password);
     }
+
+    [TestMethod]
+    public void Constructor_WithUserYoungerThan13_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: DateTime.Today.AddYears(-12),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithUserExactly13YearsOld_SetsBirthDate()
+    {
+        var birthDate = DateTime.Today.AddYears(-13);
+        var user = new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: birthDate,
+            role: Role.Player);
+
+        Assert.AreEqual(birthDate, user.BirthDate);
+    }
+
+    [TestMethod]
+    public void Constructor_WithUserTurning13Tomorrow_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: DateTime.Today.AddYears(-13).AddDays(1),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithUserWhoTurned13Yesterday_SetsBirthDate()
+    {
+        var birthDate = DateTime.Today.AddYears(-13).AddDays(-1);
+        var user = new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: birthDate,
+            role: Role.Player);
+
+        Assert.AreEqual(birthDate, user.BirthDate);
+    }
+
+    [TestMethod]
+    public void Constructor_WithUserOlderThan13_SetsBirthDate()
+    {
+        var birthDate = DateTime.Today.AddYears(-14);
+        var user = new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: birthDate,
+            role: Role.Player);
+
+        Assert.AreEqual(birthDate, user.BirthDate);
+    }
 }
