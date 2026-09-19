@@ -1,10 +1,11 @@
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
 namespace FarmeORT.BusinessLogic;
 
-public class PlayerRegistrationService
+public class PlayerRegistrationService : IUserService
 {
     private readonly IUserRepository _repository;
 
