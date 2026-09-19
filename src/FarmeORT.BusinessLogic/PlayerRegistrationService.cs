@@ -13,7 +13,7 @@ public class PlayerRegistrationService
         _repository = repository;
     }
 
-    public void Register(
+    public User Register(
         string name,
         string lastName,
         string email,
@@ -37,5 +37,6 @@ public class PlayerRegistrationService
         };
 
         _repository.Add(user);
+        return user;
     }
 }
