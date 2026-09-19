@@ -9,6 +9,58 @@ namespace FarmeORT.BusinessLogic.Tests;
 public sealed class PlayerRegistrationServiceTests
 {
     [TestMethod]
+    public void Register_WithValidData_ReturnsCreatedUser()
+    {
+        var repository = new Mock<IUserRepository>();
+        var service = new PlayerRegistrationService(repository.Object);
+
+        var user = service.Register(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: new DateTime(2000, 1, 1));
+
+        Assert.IsNotNull(user);
+        Assert.AreEqual("Juan", user.Name);
+        Assert.AreEqual("Ciapessoni", user.LastName);
+        Assert.AreEqual("juan@example.com", user.Email);
+        Assert.AreEqual("Chopa123", user.Nickname);
+        Assert.AreEqual("ValidPassword#123", user.Password);
+        Assert.AreEqual(new DateTime(2000, 1, 1), user.BirthDate);
+        Assert.AreEqual(Role.Player, user.Role);
+        Assert.AreEqual(1200, user.Elo);
+    }
+
+    [TestMethod]
+    public void Register_WithValidData_ReturnsUserPersistedByRepository()
+    {
+        var repository = new Mock<IUserRepository>();
+        User? persistedUser = null;
+        repository.Setup(r => r.Add(It.IsAny<User>()))
+            .Callback<User>(user =>
+            {
+                user.Id = 1;
+                persistedUser = user;
+            });
+        var service = new PlayerRegistrationService(repository.Object);
+
+        var user = service.Register(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: new DateTime(2000, 1, 1));
+
+        Assert.IsNotNull(user);
+        Assert.AreEqual(1, user.Id);
+        Assert.AreSame(persistedUser, user);
+        repository.Verify(r => r.Add(It.IsAny<User>()), Times.Once);
+    }
+
+    [TestMethod]
     public void Register_WithValidData_CreatesUserWithPlayerRole()
     {
         var repository = new Mock<IUserRepository>();
