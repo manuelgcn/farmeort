@@ -3,6 +3,7 @@ using FarmeORT.Domain;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models;
 using FarmeORT.WebApi.Controllers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -54,6 +55,20 @@ public sealed class PlayersControllerTests
             .Returns(_createdUser);
 
         _controller = new PlayersController(_userService.Object);
+    }
+
+    [TestMethod]
+    public void Register_AllowsAnonymousAccess()
+    {
+        var controllerType = typeof(PlayersController);
+        var registerMethod = controllerType.GetMethod(nameof(PlayersController.Register));
+        Assert.IsNotNull(registerMethod);
+
+        var metadata = controllerType.GetCustomAttributes(inherit: true)
+            .Concat(registerMethod.GetCustomAttributes(inherit: true));
+
+        Assert.IsTrue(metadata.OfType<IAllowAnonymous>().Any(),
+            "Player registration must explicitly allow anonymous visitors.");
     }
 
     [TestMethod]
