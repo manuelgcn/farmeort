@@ -1,5 +1,6 @@
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FarmeORT.WebApi.Controllers;
@@ -16,6 +17,7 @@ public sealed class PlayersController : ControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public IActionResult Register(RegisterPlayerRequest request)
     {
         var user = _userService.Register(
