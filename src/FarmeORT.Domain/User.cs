@@ -24,12 +24,12 @@ public class User
         DateTime birthDate,
         Role role)
     {
-        if (name == string.Empty)
+        if (string.IsNullOrEmpty(name))
         {
             throw new ValidationException("Name must not be empty.");
         }
 
-        if (lastName.Length < 3 || lastName.Length > 25)
+        if (lastName is null || lastName.Length < 3 || lastName.Length > 25)
         {
             throw new ValidationException("LastName must contain between 3 and 25 characters.");
         }
@@ -39,7 +39,7 @@ public class User
             throw new ValidationException("Email must have a valid format.");
         }
 
-        if (nickname.Length < 3 || nickname.Length > 20)
+        if (nickname is null || nickname.Length < 3 || nickname.Length > 20)
         {
             throw new ValidationException("Nickname must contain between 3 and 20 characters.");
         }
@@ -49,7 +49,7 @@ public class User
             throw new ValidationException("Nickname must contain only letters and digits.");
         }
 
-        if (password.Length < 15 || password.Length > 25)
+        if (password is null || password.Length < 15 || password.Length > 25)
         {
             throw new ValidationException("Password must contain between 15 and 25 characters.");
         }
