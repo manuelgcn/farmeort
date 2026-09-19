@@ -31,3 +31,8 @@
 - Verificar build, format, tests y cobertura requerida.
 - Informar al final commits realizados, resultados, decisiones y pendientes.
 - Evitar reproducir archivos completos en el informe salvo que sea necesario.
+
+## Límites de automatización
+
+- No modificar Postman, documentación, bitácoras ni entregables externos salvo pedido explícito.
+- No agregar scripts auxiliares permanentes para diagnóstico salvo que sean necesarios para el producto.
