@@ -6,6 +6,86 @@ namespace FarmeORT.Domain.Tests;
 public sealed class UserTests
 {
     [TestMethod]
+    public void Constructor_WithNullName_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: null!,
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: DateTime.Today.AddYears(-20),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithNullLastName_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: null!,
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: DateTime.Today.AddYears(-20),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithNullEmail_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: null!,
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: DateTime.Today.AddYears(-20),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithNullNickname_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: null!,
+            password: "ValidPassword#123",
+            birthDate: DateTime.Today.AddYears(-20),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithNullPassword_ThrowsValidationException()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name: "Juan",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: null!,
+            birthDate: DateTime.Today.AddYears(-20),
+            role: Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithOneCharacterName_SetsName()
+    {
+        var user = new User(
+            name: "J",
+            lastName: "Ciapessoni",
+            email: "juan@example.com",
+            nickname: "Chopa123",
+            password: "ValidPassword#123",
+            birthDate: DateTime.Today.AddYears(-20),
+            role: Role.Player);
+
+        Assert.AreEqual("J", user.Name);
+    }
+
+    [TestMethod]
     public void Constructor_WithEmptyName_ThrowsValidationException()
     {
         Assert.ThrowsExactly<ValidationException>(() => new User(
