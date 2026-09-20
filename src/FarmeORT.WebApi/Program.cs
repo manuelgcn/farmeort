@@ -1,3 +1,7 @@
+using FarmeORT.BusinessLogic;
+using FarmeORT.DataAccess;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.IDataAccess;
 using FarmeORT.WebApi.Filters;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5,6 +9,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>());
+builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
+builder.Services.AddScoped<IUserService, PlayerRegistrationService>();
 
 var app = builder.Build();
 
