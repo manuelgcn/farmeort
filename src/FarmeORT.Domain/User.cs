@@ -1,4 +1,5 @@
 using System.Net.Mail;
+
 using FarmeORT.Exceptions;
 
 namespace FarmeORT.Domain;
