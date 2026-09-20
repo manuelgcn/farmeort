@@ -15,7 +15,7 @@ public sealed class InMemoryUserRepositoryTests
 
         repository.Add(user);
 
-        Assert.IsTrue(user.Id > 0);
+        Assert.IsGreaterThan(0, user.Id);
     }
 
     [TestMethod]
