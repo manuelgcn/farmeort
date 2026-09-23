@@ -36,7 +36,7 @@ public sealed class Skill
         get => name;
         set
         {
-            EnsureLengthIsBetween(value, MinimumNameLength, MaximumNameLength, "El nombre de la skill");
+            EnsureLengthIsBetween(value?.Trim(), MinimumNameLength, MaximumNameLength, "El nombre de la skill");
 
             name = value;
         }
@@ -81,7 +81,7 @@ public sealed class Skill
 
     public void Deactivate() => IsActive = false;
 
-    private static void EnsureLengthIsBetween(string value, int minimumLength, int maximumLength, string attribute)
+    private static void EnsureLengthIsBetween(string? value, int minimumLength, int maximumLength, string attribute)
     {
         if (value is null || value.Length < minimumLength || value.Length > maximumLength)
         {
