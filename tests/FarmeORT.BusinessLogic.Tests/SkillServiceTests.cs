@@ -9,19 +9,18 @@ namespace FarmeORT.BusinessLogic.Tests;
 [TestClass]
 public sealed class SkillServiceTests
 {
+    private readonly Mock<ISkillRepository> repository = new();
+    private readonly SkillService service;
+
+    public SkillServiceTests()
+    {
+        service = new SkillService(repository.Object);
+    }
+
     [TestMethod]
     public void CreateAddsSkillToRepository()
     {
-        var repository = new Mock<ISkillRepository>();
-        var service = new SkillService(repository.Object);
-        var skill = new Skill
-        {
-            Code = "AURA01",
-            Name = "Aura farming",
-            Description = "Posar con calma absoluta mientras todo explota",
-            Category = SkillCategory.Gestual,
-            Difficulty = 3,
-        };
+        var skill = AuraFarmingSkill();
         repository.Setup(r => r.Add(skill)).Returns(skill);
 
         var createdSkill = service.Create(skill);
@@ -33,19 +32,18 @@ public sealed class SkillServiceTests
     [TestMethod]
     public void CreateWithDuplicateCodeThrows()
     {
-        var repository = new Mock<ISkillRepository>();
-        var service = new SkillService(repository.Object);
-        var skill = new Skill
-        {
-            Code = "AURA01",
-            Name = "Aura farming",
-            Description = "Posar con calma absoluta mientras todo explota",
-            Category = SkillCategory.Gestual,
-            Difficulty = 3,
-        };
         repository.Setup(r => r.ExistsByCode("AURA01")).Returns(true);
 
-        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(skill));
+        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(AuraFarmingSkill()));
         repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);
     }
+
+    private static Skill AuraFarmingSkill() => new()
+    {
+        Code = "AURA01",
+        Name = "Aura farming",
+        Description = "Posar con calma absoluta mientras todo explota",
+        Category = SkillCategory.Gestual,
+        Difficulty = 3,
+    };
 }
