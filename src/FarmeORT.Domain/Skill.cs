@@ -75,7 +75,9 @@ public sealed class Skill
         }
     }
 
-    public bool IsActive { get; } = true;
+    public bool IsActive { get; private set; } = true;
+
+    public void Deactivate() => IsActive = false;
 
     private static void EnsureLengthIsBetween(string value, int minimumLength, int maximumLength, string attribute)
     {
