@@ -81,6 +81,19 @@ public sealed class SkillsControllerTests
         service.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void GetAllFiltersByQueryParametersAndReturnsSkills()
+    {
+        var expectedFilter = new SkillFilter(IsActive: true, SkillCategory.Gestual, Difficulty: 3, Name: "aura");
+        service.Setup(s => s.GetAll(expectedFilter)).Returns([AuraFarmingSkill()]);
+
+        var result = controller.GetAll(active: true, category: SkillCategory.Gestual, difficulty: 3, name: "aura");
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        var responses = (IEnumerable<SkillResponse>)((OkObjectResult)result).Value!;
+        CollectionAssert.AreEqual(new[] { AuraFarmingResponse() }, responses.ToList());
+    }
+
     private static bool HasAuraFarmingAttributes(Skill skill) =>
         skill.Code == "AURA01" &&
         skill.Name == "Aura farming" &&
