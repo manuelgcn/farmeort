@@ -26,10 +26,11 @@ public sealed class Skill
         get => code;
         set
         {
-            EnsureLengthIsBetween(value, MinimumCodeLength, MaximumCodeLength, "El código de la skill");
-            EnsureIsAlphanumeric(value);
+            var trimmedCode = value?.Trim();
+            EnsureLengthIsBetween(trimmedCode, MinimumCodeLength, MaximumCodeLength, "El código de la skill");
+            EnsureIsAlphanumeric(trimmedCode);
 
-            code = value;
+            code = trimmedCode;
         }
     }
 
