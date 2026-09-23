@@ -72,6 +72,12 @@ public sealed class SkillServiceTests
         repository.Verify(r => r.Update(storedSkill), Times.Once);
     }
 
+    [TestMethod]
+    public void UpdateOfMissingSkillThrows()
+    {
+        Assert.ThrowsExactly<SkillNotFoundException>(() => service.Update(9999, MewingSkill()));
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
