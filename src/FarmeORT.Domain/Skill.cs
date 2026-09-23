@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using FarmeORT.Exceptions;
 
 namespace FarmeORT.Domain;
@@ -36,9 +38,10 @@ public sealed class Skill
         get => name;
         set
         {
-            EnsureLengthIsBetween(value?.Trim(), MinimumNameLength, MaximumNameLength, "El nombre de la skill");
+            var trimmedName = value?.Trim();
+            EnsureLengthIsBetween(trimmedName, MinimumNameLength, MaximumNameLength, "El nombre de la skill");
 
-            name = value;
+            name = trimmedName;
         }
     }
 
@@ -81,7 +84,7 @@ public sealed class Skill
 
     public void Deactivate() => IsActive = false;
 
-    private static void EnsureLengthIsBetween(string? value, int minimumLength, int maximumLength, string attribute)
+    private static void EnsureLengthIsBetween([NotNull] string? value, int minimumLength, int maximumLength, string attribute)
     {
         if (value is null || value.Length < minimumLength || value.Length > maximumLength)
         {
