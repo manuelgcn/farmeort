@@ -25,7 +25,10 @@ public sealed class InMemorySkillRepository : ISkillRepository
     public IEnumerable<Skill> GetAll(Expression<Func<Skill, bool>> predicate) =>
         skills.AsQueryable().Where(predicate).ToList();
 
-    public void Update(Skill skill) => throw new NotImplementedException();
+    public void Update(Skill skill)
+    {
+        // La lista guarda la misma referencia que se modificó: no hay nada que persistir hasta OD2-36.
+    }
 
     public bool ExistsByCode(string code, int? excludeSkillId = null) =>
         skills.Any(skill =>
