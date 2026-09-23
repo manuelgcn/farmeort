@@ -48,6 +48,12 @@ public sealed class SkillTests
     }
 
     [TestMethod]
+    public void WhitespaceOnlyNameThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Name = "   " });
+    }
+
+    [TestMethod]
     public void DescriptionShorterThanTwentyCharsThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Description = new string('A', 19) });
