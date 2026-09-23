@@ -49,7 +49,8 @@ public sealed class SkillService(ISkillRepository repository)
     public IEnumerable<Skill> GetAll(SkillFilter filter) =>
         repository.GetAll(skill =>
             (filter.IsActive == null || skill.IsActive == filter.IsActive) &&
-            (filter.Category == null || skill.Category == filter.Category));
+            (filter.Category == null || skill.Category == filter.Category) &&
+            (filter.Difficulty == null || skill.Difficulty == filter.Difficulty));
 
     private void EnsureCodeIsAvailable(string code, int? excludeSkillId = null)
     {
