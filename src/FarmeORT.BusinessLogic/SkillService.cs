@@ -24,6 +24,16 @@ public sealed class SkillService(ISkillRepository repository)
         return skill;
     }
 
+    public Skill SetActive(int id, bool isActive)
+    {
+        var skill = repository.GetById(id)!;
+
+        skill.Deactivate();
+        repository.Update(skill);
+
+        return skill;
+    }
+
     public Skill GetById(int id) =>
         repository.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
 
