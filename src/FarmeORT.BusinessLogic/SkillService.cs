@@ -26,7 +26,7 @@ public sealed class SkillService(ISkillRepository repository)
 
     public Skill SetActive(int id, bool isActive)
     {
-        var skill = repository.GetById(id)!;
+        var skill = GetById(id);
 
         if (isActive)
         {
