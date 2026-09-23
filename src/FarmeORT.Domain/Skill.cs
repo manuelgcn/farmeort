@@ -15,6 +15,7 @@ public sealed class Skill
     private string name = string.Empty;
     private string description = string.Empty;
     private SkillCategory category;
+    private int difficulty;
 
     public string Code
     {
@@ -61,6 +62,20 @@ public sealed class Skill
             }
 
             category = value;
+        }
+    }
+
+    public int Difficulty
+    {
+        get => difficulty;
+        set
+        {
+            if (value < 1)
+            {
+                throw new ValidationException("La dificultad de la skill debe ser un entero entre 1 y 5.");
+            }
+
+            difficulty = value;
         }
     }
 
