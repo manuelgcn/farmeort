@@ -62,6 +62,17 @@ public sealed class InMemorySkillRepositoryTests
         Assert.IsFalse(repository.ExistsByCode("AURA01", excludeSkillId: addedSkill.Id));
     }
 
+    [TestMethod]
+    public void UpdatedSkillIsVisibleOnNextRead()
+    {
+        var addedSkill = repository.Add(AuraFarmingSkill());
+        addedSkill.Deactivate();
+
+        repository.Update(addedSkill);
+
+        Assert.IsFalse(repository.GetById(addedSkill.Id)!.IsActive);
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
