@@ -70,7 +70,7 @@ public sealed class Skill
         get => difficulty;
         set
         {
-            if (value < 1)
+            if (value < 1 || value > 5)
             {
                 throw new ValidationException("La dificultad de la skill debe ser un entero entre 1 y 5.");
             }
