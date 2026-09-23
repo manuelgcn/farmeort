@@ -153,6 +153,21 @@ public sealed class SkillServiceTests
         CollectionAssert.AreEquivalent(catalog, skills.ToList());
     }
 
+    [TestMethod]
+    public void GetAllFiltersByActiveState()
+    {
+        var activeSkill = AuraFarmingSkill();
+        var inactiveSkill = MewingSkill();
+        inactiveSkill.Deactivate();
+        List<Skill> catalog = [activeSkill, inactiveSkill];
+        repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
+            .Returns((Expression<Func<Skill, bool>> predicate) => catalog.Where(predicate.Compile()));
+
+        var skills = service.GetAll(new SkillFilter(IsActive: true));
+
+        CollectionAssert.AreEqual(new[] { activeSkill }, skills.ToList());
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
