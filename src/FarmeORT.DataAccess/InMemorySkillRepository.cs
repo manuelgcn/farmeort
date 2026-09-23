@@ -9,16 +9,18 @@ namespace FarmeORT.DataAccess;
 // sobrevivan entre requests de Postman. No es thread-safe; alcanza para el uso secuencial del runner.
 public sealed class InMemorySkillRepository : ISkillRepository
 {
+    private readonly List<Skill> skills = [];
     private int lastAssignedId;
 
     public Skill Add(Skill skill)
     {
         skill.Id = ++lastAssignedId;
+        skills.Add(skill);
 
         return skill;
     }
 
-    public Skill? GetById(int id) => throw new NotImplementedException();
+    public Skill? GetById(int id) => skills.FirstOrDefault(skill => skill.Id == id);
 
     public IEnumerable<Skill> GetAll(Expression<Func<Skill, bool>> predicate) => throw new NotImplementedException();
 
