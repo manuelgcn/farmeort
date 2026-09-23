@@ -51,9 +51,14 @@ public sealed class Skill
         get => description;
         set
         {
-            EnsureLengthIsBetween(value, MinimumDescriptionLength, MaximumDescriptionLength, "La descripción de la skill");
+            var trimmedDescription = value?.Trim();
+            EnsureLengthIsBetween(
+                trimmedDescription,
+                MinimumDescriptionLength,
+                MaximumDescriptionLength,
+                "La descripción de la skill");
 
-            description = value;
+            description = trimmedDescription;
         }
     }
 
