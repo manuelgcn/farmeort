@@ -166,6 +166,17 @@ public sealed class SkillServiceTests
         CollectionAssert.AreEqual(new[] { activeSkill }, skills.ToList());
     }
 
+    [TestMethod]
+    public void GetAllFiltersByCategory()
+    {
+        var gestualSkill = AuraFarmingSkill();
+        StubCatalog(gestualSkill, MewingSkill());
+
+        var skills = service.GetAll(new SkillFilter(Category: SkillCategory.Gestual));
+
+        CollectionAssert.AreEqual(new[] { gestualSkill }, skills.ToList());
+    }
+
     private void StubCatalog(params Skill[] catalog)
     {
         repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
