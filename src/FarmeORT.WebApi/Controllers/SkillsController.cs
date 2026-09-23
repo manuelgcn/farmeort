@@ -26,7 +26,7 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
     // TODO auth: rol Administrador (OD2-18)
     [HttpPatch("{id:int}")]
     public IActionResult SetActive(int id, SetSkillActiveRequest request) =>
-        Ok(SkillResponse.FromEntity(skillService.SetActive(id, request.IsActive!.Value)));
+        Ok(SkillResponse.FromEntity(skillService.SetActive(id, request.ToIsActive())));
 
     [HttpGet("{id:int}")]
     public IActionResult GetById(int id) => Ok(SkillResponse.FromEntity(skillService.GetById(id)));
