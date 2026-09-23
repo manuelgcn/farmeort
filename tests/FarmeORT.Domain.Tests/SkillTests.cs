@@ -88,6 +88,14 @@ public sealed class SkillTests
     }
 
     [TestMethod]
+    public void DescriptionIsStoredWithoutSurroundingSpaces()
+    {
+        var skill = new Skill { Description = "  Cruzar los brazos y mirar fijo  " };
+
+        Assert.AreEqual("Cruzar los brazos y mirar fijo", skill.Description);
+    }
+
+    [TestMethod]
     public void MissingCategoryThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Category = default });
