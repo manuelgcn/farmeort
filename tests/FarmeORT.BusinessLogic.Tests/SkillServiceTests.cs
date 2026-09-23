@@ -49,6 +49,12 @@ public sealed class SkillServiceTests
         Assert.AreSame(skill, foundSkill);
     }
 
+    [TestMethod]
+    public void GetByIdOfMissingSkillThrows()
+    {
+        Assert.ThrowsExactly<SkillNotFoundException>(() => service.GetById(9999));
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
