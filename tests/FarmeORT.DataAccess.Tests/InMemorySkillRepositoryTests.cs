@@ -27,6 +27,17 @@ public sealed class InMemorySkillRepositoryTests
         Assert.AreSame(addedSkill, foundSkill);
     }
 
+    [TestMethod]
+    public void GetAllReturnsSkillsMatchingPredicate()
+    {
+        var memeSkill = repository.Add(MewingSkill());
+        repository.Add(AuraFarmingSkill());
+
+        var skills = repository.GetAll(skill => skill.Category == SkillCategory.Meme);
+
+        CollectionAssert.AreEqual(new[] { memeSkill }, skills.ToList());
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
