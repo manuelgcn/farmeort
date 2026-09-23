@@ -78,6 +78,16 @@ public sealed class SkillServiceTests
         Assert.ThrowsExactly<SkillNotFoundException>(() => service.Update(9999, MewingSkill()));
     }
 
+    [TestMethod]
+    public void UpdateWithCodeOfAnotherSkillThrows()
+    {
+        repository.Setup(r => r.GetById(1)).Returns(AuraFarmingSkill());
+        repository.Setup(r => r.ExistsByCode("MEWING7", It.IsAny<int?>())).Returns(true);
+
+        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Update(1, MewingSkill()));
+        repository.Verify(r => r.Update(It.IsAny<Skill>()), Times.Never);
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
