@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models.Skills;
 using FarmeORT.WebApi.Controllers;
@@ -71,6 +72,13 @@ public sealed class SkillsControllerTests
 
         Assert.IsInstanceOfType<OkObjectResult>(result);
         Assert.AreEqual(AuraFarmingResponse() with { IsActive = false }, ((OkObjectResult)result).Value);
+    }
+
+    [TestMethod]
+    public void PatchWithoutStateThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => controller.SetActive(1, new SetSkillActiveRequest(null)));
+        service.VerifyNoOtherCalls();
     }
 
     private static bool HasAuraFarmingAttributes(Skill skill) =>
