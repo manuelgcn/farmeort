@@ -188,6 +188,17 @@ public sealed class SkillServiceTests
         CollectionAssert.AreEqual(new[] { hardestSkill }, skills.ToList());
     }
 
+    [TestMethod]
+    public void GetAllFiltersByPartialNameIgnoringCase()
+    {
+        var auraFarming = AuraFarmingSkill();
+        StubCatalog(auraFarming, MewingSkill());
+
+        var skills = service.GetAll(new SkillFilter(Name: "aURa"));
+
+        CollectionAssert.AreEqual(new[] { auraFarming }, skills.ToList());
+    }
+
     private void StubCatalog(params Skill[] catalog)
     {
         repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
