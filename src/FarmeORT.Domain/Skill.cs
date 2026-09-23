@@ -10,6 +10,8 @@ public sealed class Skill
     private const int MaximumNameLength = 40;
     private const int MinimumDescriptionLength = 20;
     private const int MaximumDescriptionLength = 300;
+    private const int MinimumDifficulty = 1;
+    private const int MaximumDifficulty = 5;
 
     private string code = string.Empty;
     private string name = string.Empty;
@@ -56,10 +58,7 @@ public sealed class Skill
         get => category;
         set
         {
-            if (!Enum.IsDefined(value))
-            {
-                throw new ValidationException("La categoría de la skill es requerida: Gestual, Vocal, Baile o Meme.");
-            }
+            EnsureCategoryIsInCatalog(value);
 
             category = value;
         }
@@ -70,10 +69,7 @@ public sealed class Skill
         get => difficulty;
         set
         {
-            if (value < 1 || value > 5)
-            {
-                throw new ValidationException("La dificultad de la skill debe ser un entero entre 1 y 5.");
-            }
+            EnsureDifficultyIsInRange(value);
 
             difficulty = value;
         }
@@ -92,6 +88,23 @@ public sealed class Skill
         if (!value.All(char.IsLetterOrDigit))
         {
             throw new ValidationException("El código de la skill debe ser alfanumérico, sin espacios ni símbolos.");
+        }
+    }
+
+    private static void EnsureCategoryIsInCatalog(SkillCategory value)
+    {
+        if (!Enum.IsDefined(value))
+        {
+            throw new ValidationException("La categoría de la skill es requerida: Gestual, Vocal, Baile o Meme.");
+        }
+    }
+
+    private static void EnsureDifficultyIsInRange(int value)
+    {
+        if (value < MinimumDifficulty || value > MaximumDifficulty)
+        {
+            throw new ValidationException(
+                $"La dificultad de la skill debe ser un entero entre {MinimumDifficulty} y {MaximumDifficulty}.");
         }
     }
 }
