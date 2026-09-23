@@ -52,6 +52,24 @@ public sealed class SkillsControllerTests
         Assert.AreEqual(AuraFarmingResponse(), createdResult.Value);
     }
 
+    [TestMethod]
+    public void PutReturnsUpdatedSkill()
+    {
+        service.Setup(s => s.Update(1, It.Is<Skill>(skill => HasAuraFarmingAttributes(skill))))
+            .Returns(AuraFarmingSkill());
+        var request = new SkillRequest(
+            "AURA01",
+            "Aura farming",
+            "Posar con calma absoluta mientras todo explota",
+            SkillCategory.Gestual,
+            3);
+
+        var result = controller.Update(1, request);
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        Assert.AreEqual(AuraFarmingResponse(), ((OkObjectResult)result).Value);
+    }
+
     private static bool HasAuraFarmingAttributes(Skill skill) =>
         skill.Code == "AURA01" &&
         skill.Name == "Aura farming" &&
