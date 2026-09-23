@@ -36,7 +36,7 @@ public sealed class SkillsControllerTests
     {
         service.Setup(s => s.Create(It.Is<Skill>(skill => HasAuraFarmingAttributes(skill))))
             .Returns(AuraFarmingSkill());
-        var request = new CreateSkillRequest(
+        var request = new SkillRequest(
             "AURA01",
             "Aura farming",
             "Posar con calma absoluta mientras todo explota",

@@ -11,7 +11,7 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
 {
     // TODO auth: rol Administrador (OD2-18)
     [HttpPost]
-    public IActionResult Create(CreateSkillRequest request)
+    public IActionResult Create(SkillRequest request)
     {
         var createdSkill = skillService.Create(request.ToEntity());
 

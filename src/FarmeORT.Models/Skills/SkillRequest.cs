@@ -2,7 +2,7 @@ using FarmeORT.Domain;
 
 namespace FarmeORT.Models.Skills;
 
-public sealed record CreateSkillRequest(
+public sealed record SkillRequest(
     string? Code,
     string? Name,
     string? Description,
