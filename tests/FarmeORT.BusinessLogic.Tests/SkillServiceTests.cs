@@ -55,6 +55,23 @@ public sealed class SkillServiceTests
         Assert.ThrowsExactly<SkillNotFoundException>(() => service.GetById(9999));
     }
 
+    [TestMethod]
+    public void UpdateReplacesAttributesOfStoredSkill()
+    {
+        var storedSkill = AuraFarmingSkill();
+        repository.Setup(r => r.GetById(1)).Returns(storedSkill);
+
+        var updatedSkill = service.Update(1, MewingSkill());
+
+        Assert.AreSame(storedSkill, updatedSkill);
+        Assert.AreEqual("MEWING7", updatedSkill.Code);
+        Assert.AreEqual("Mewing", updatedSkill.Name);
+        Assert.AreEqual("Apretar la lengua contra el paladar en silencio", updatedSkill.Description);
+        Assert.AreEqual(SkillCategory.Meme, updatedSkill.Category);
+        Assert.AreEqual(5, updatedSkill.Difficulty);
+        repository.Verify(r => r.Update(storedSkill), Times.Once);
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
@@ -62,5 +79,14 @@ public sealed class SkillServiceTests
         Description = "Posar con calma absoluta mientras todo explota",
         Category = SkillCategory.Gestual,
         Difficulty = 3,
+    };
+
+    private static Skill MewingSkill() => new()
+    {
+        Code = "MEWING7",
+        Name = "Mewing",
+        Description = "Apretar la lengua contra el paladar en silencio",
+        Category = SkillCategory.Meme,
+        Difficulty = 5,
     };
 }
