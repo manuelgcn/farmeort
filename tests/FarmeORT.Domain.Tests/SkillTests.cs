@@ -54,6 +54,14 @@ public sealed class SkillTests
     }
 
     [TestMethod]
+    public void NameIsStoredWithoutSurroundingSpaces()
+    {
+        var skill = new Skill { Name = "  Aura  " };
+
+        Assert.AreEqual("Aura", skill.Name);
+    }
+
+    [TestMethod]
     public void DescriptionShorterThanTwentyCharsThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Description = new string('A', 19) });
