@@ -38,6 +38,22 @@ public sealed class SkillTests
     }
 
     [TestMethod]
+    public void CodeOfFiveCharsIsAccepted()
+    {
+        var skill = new Skill { Code = "SIX67" };
+
+        Assert.AreEqual("SIX67", skill.Code);
+    }
+
+    [TestMethod]
+    public void CodeOfTwentyCharsIsAccepted()
+    {
+        var skill = new Skill { Code = new string('A', 20) };
+
+        Assert.AreEqual(new string('A', 20), skill.Code);
+    }
+
+    [TestMethod]
     public void NameShorterThanThreeCharsThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Name = "Si" });
@@ -70,6 +86,22 @@ public sealed class SkillTests
     }
 
     [TestMethod]
+    public void NameOfThreeCharsIsAccepted()
+    {
+        var skill = new Skill { Name = "Sis" };
+
+        Assert.AreEqual("Sis", skill.Name);
+    }
+
+    [TestMethod]
+    public void NameOfFortyCharsIsAccepted()
+    {
+        var skill = new Skill { Name = new string('A', 40) };
+
+        Assert.AreEqual(new string('A', 40), skill.Name);
+    }
+
+    [TestMethod]
     public void DescriptionShorterThanTwentyCharsThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Description = new string('A', 19) });
@@ -96,6 +128,22 @@ public sealed class SkillTests
     }
 
     [TestMethod]
+    public void DescriptionOfTwentyCharsIsAccepted()
+    {
+        var skill = new Skill { Description = new string('A', 20) };
+
+        Assert.AreEqual(new string('A', 20), skill.Description);
+    }
+
+    [TestMethod]
+    public void DescriptionOfThreeHundredCharsIsAccepted()
+    {
+        var skill = new Skill { Description = new string('A', 300) };
+
+        Assert.AreEqual(new string('A', 300), skill.Description);
+    }
+
+    [TestMethod]
     public void MissingCategoryThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Category = default });
@@ -108,6 +156,14 @@ public sealed class SkillTests
     }
 
     [TestMethod]
+    public void CategoryInTheCatalogIsAccepted()
+    {
+        var skill = new Skill { Category = SkillCategory.Vocal };
+
+        Assert.AreEqual(SkillCategory.Vocal, skill.Category);
+    }
+
+    [TestMethod]
     public void DifficultyBelowOneThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Difficulty = 0 });
@@ -117,6 +173,22 @@ public sealed class SkillTests
     public void DifficultyAboveFiveThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Difficulty = 6 });
+    }
+
+    [TestMethod]
+    public void DifficultyOfOneIsAccepted()
+    {
+        var skill = new Skill { Difficulty = 1 };
+
+        Assert.AreEqual(1, skill.Difficulty);
+    }
+
+    [TestMethod]
+    public void DifficultyOfFiveIsAccepted()
+    {
+        var skill = new Skill { Difficulty = 5 };
+
+        Assert.AreEqual(5, skill.Difficulty);
     }
 
     [TestMethod]
