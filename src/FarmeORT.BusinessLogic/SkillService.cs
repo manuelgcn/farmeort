@@ -15,4 +15,6 @@ public sealed class SkillService(ISkillRepository repository)
 
         return repository.Add(skill);
     }
+
+    public Skill GetById(int id) => repository.GetById(id)!;
 }
