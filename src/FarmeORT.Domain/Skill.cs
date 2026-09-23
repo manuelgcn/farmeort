@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 using FarmeORT.Exceptions;
 
 namespace FarmeORT.Domain;
@@ -26,8 +24,7 @@ public sealed class Skill
         get => code;
         set
         {
-            var trimmedCode = value?.Trim();
-            EnsureLengthIsBetween(trimmedCode, MinimumCodeLength, MaximumCodeLength, "El código de la skill");
+            var trimmedCode = TrimmedWithLengthBetween(value, MinimumCodeLength, MaximumCodeLength, "El código de la skill");
             EnsureIsAlphanumeric(trimmedCode);
 
             code = trimmedCode;
@@ -37,29 +34,17 @@ public sealed class Skill
     public string Name
     {
         get => name;
-        set
-        {
-            var trimmedName = value?.Trim();
-            EnsureLengthIsBetween(trimmedName, MinimumNameLength, MaximumNameLength, "El nombre de la skill");
-
-            name = trimmedName;
-        }
+        set => name = TrimmedWithLengthBetween(value, MinimumNameLength, MaximumNameLength, "El nombre de la skill");
     }
 
     public string Description
     {
         get => description;
-        set
-        {
-            var trimmedDescription = value?.Trim();
-            EnsureLengthIsBetween(
-                trimmedDescription,
-                MinimumDescriptionLength,
-                MaximumDescriptionLength,
-                "La descripción de la skill");
-
-            description = trimmedDescription;
-        }
+        set => description = TrimmedWithLengthBetween(
+            value,
+            MinimumDescriptionLength,
+            MaximumDescriptionLength,
+            "La descripción de la skill");
     }
 
     public SkillCategory Category
@@ -90,12 +75,16 @@ public sealed class Skill
 
     public void Deactivate() => IsActive = false;
 
-    private static void EnsureLengthIsBetween([NotNull] string? value, int minimumLength, int maximumLength, string attribute)
+    private static string TrimmedWithLengthBetween(string? value, int minimumLength, int maximumLength, string attribute)
     {
-        if (value is null || value.Length < minimumLength || value.Length > maximumLength)
+        var trimmedValue = value?.Trim();
+
+        if (trimmedValue is null || trimmedValue.Length < minimumLength || trimmedValue.Length > maximumLength)
         {
             throw new ValidationException($"{attribute} debe tener entre {minimumLength} y {maximumLength} caracteres.");
         }
+
+        return trimmedValue;
     }
 
     private static void EnsureIsAlphanumeric(string value)
