@@ -18,7 +18,7 @@ public sealed class SkillService(ISkillRepository repository)
 
     public Skill Update(int id, Skill changes)
     {
-        var skill = repository.GetById(id)!;
+        var skill = GetById(id);
 
         skill.Code = changes.Code;
         skill.Name = changes.Name;
