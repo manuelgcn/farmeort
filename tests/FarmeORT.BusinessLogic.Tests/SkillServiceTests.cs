@@ -1,5 +1,8 @@
+using System.Linq.Expressions;
+
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
 using Moq;
@@ -136,6 +139,18 @@ public sealed class SkillServiceTests
     public void SetActiveOfMissingSkillThrows()
     {
         Assert.ThrowsExactly<SkillNotFoundException>(() => service.SetActive(9999, isActive: false));
+    }
+
+    [TestMethod]
+    public void GetAllWithoutFiltersReturnsWholeCatalog()
+    {
+        List<Skill> catalog = [AuraFarmingSkill(), MewingSkill()];
+        repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
+            .Returns((Expression<Func<Skill, bool>> predicate) => catalog.Where(predicate.Compile()));
+
+        var skills = service.GetAll(new SkillFilter());
+
+        CollectionAssert.AreEquivalent(catalog, skills.ToList());
     }
 
     private static Skill AuraFarmingSkill() => new()
