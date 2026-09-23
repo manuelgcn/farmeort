@@ -18,6 +18,11 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
         return CreatedAtAction(nameof(GetById), new { id = createdSkill.Id }, SkillResponse.FromEntity(createdSkill));
     }
 
+    // TODO auth: rol Administrador (OD2-18)
+    [HttpPut("{id:int}")]
+    public IActionResult Update(int id, SkillRequest request) =>
+        Ok(SkillResponse.FromEntity(skillService.Update(id, request.ToEntity())));
+
     [HttpGet("{id:int}")]
     public IActionResult GetById(int id) => Ok(SkillResponse.FromEntity(skillService.GetById(id)));
 }
