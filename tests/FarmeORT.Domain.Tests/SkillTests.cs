@@ -70,4 +70,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Category = default });
     }
+
+    [TestMethod]
+    public void CategoryOutsideTheCatalogThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Category = (SkillCategory)99 });
+    }
 }
