@@ -11,4 +11,6 @@ public interface ISkillService
     Skill SetActive(int id, bool isActive);
 
     Skill GetById(int id);
+
+    IEnumerable<Skill> GetAll(SkillFilter filter);
 }
