@@ -38,6 +38,14 @@ public sealed class InMemorySkillRepositoryTests
         CollectionAssert.AreEqual(new[] { memeSkill }, skills.ToList());
     }
 
+    [TestMethod]
+    public void ExistsByCodeOfAddedSkillIsTrue()
+    {
+        repository.Add(AuraFarmingSkill());
+
+        Assert.IsTrue(repository.ExistsByCode("AURA01"));
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
