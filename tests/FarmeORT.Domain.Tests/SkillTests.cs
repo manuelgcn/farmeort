@@ -30,6 +30,14 @@ public sealed class SkillTests
     }
 
     [TestMethod]
+    public void CodeIsStoredWithoutSurroundingSpaces()
+    {
+        var skill = new Skill { Code = "  SIXSEVEN  " };
+
+        Assert.AreEqual("SIXSEVEN", skill.Code);
+    }
+
+    [TestMethod]
     public void NameShorterThanThreeCharsThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Name = "Si" });
