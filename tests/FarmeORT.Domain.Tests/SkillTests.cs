@@ -82,4 +82,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Difficulty = 0 });
     }
+
+    [TestMethod]
+    public void DifficultyAboveFiveThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Difficulty = 6 });
+    }
 }
