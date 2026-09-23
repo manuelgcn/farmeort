@@ -27,5 +27,5 @@ public sealed class InMemorySkillRepository : ISkillRepository
 
     public void Update(Skill skill) => throw new NotImplementedException();
 
-    public bool ExistsByCode(string code, int? excludeSkillId = null) => throw new NotImplementedException();
+    public bool ExistsByCode(string code, int? excludeSkillId = null) => skills.Any(skill => skill.Code == code);
 }
