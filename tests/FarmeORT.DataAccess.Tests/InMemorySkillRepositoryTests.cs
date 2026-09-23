@@ -17,6 +17,16 @@ public sealed class InMemorySkillRepositoryTests
         Assert.AreEqual(2, secondSkill.Id);
     }
 
+    [TestMethod]
+    public void GetByIdReturnsAddedSkill()
+    {
+        var addedSkill = repository.Add(AuraFarmingSkill());
+
+        var foundSkill = repository.GetById(addedSkill.Id);
+
+        Assert.AreSame(addedSkill, foundSkill);
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
