@@ -16,5 +16,6 @@ public sealed class SkillService(ISkillRepository repository)
         return repository.Add(skill);
     }
 
-    public Skill GetById(int id) => repository.GetById(id)!;
+    public Skill GetById(int id) =>
+        repository.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
 }
