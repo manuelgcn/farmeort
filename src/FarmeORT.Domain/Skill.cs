@@ -41,7 +41,7 @@ public sealed class Skill
         get => description;
         set
         {
-            if (value.Length < 20 || value.Length > 300)
+            if (value is null || value.Length < 20 || value.Length > 300)
             {
                 throw new ValidationException("La descripción de la skill debe tener entre 20 y 300 caracteres.");
             }
