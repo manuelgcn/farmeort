@@ -88,6 +88,22 @@ public sealed class SkillServiceTests
         repository.Verify(r => r.Update(It.IsAny<Skill>()), Times.Never);
     }
 
+    [TestMethod]
+    public void UpdateKeepingOwnCodeDoesNotConflict()
+    {
+        var storedSkill = AuraFarmingSkill();
+        repository.Setup(r => r.GetById(1)).Returns(storedSkill);
+        repository.Setup(r => r.ExistsByCode("AURA01", null)).Returns(true);
+        repository.Setup(r => r.ExistsByCode("AURA01", 1)).Returns(false);
+        var changes = AuraFarmingSkill();
+        changes.Name = "Aura farming extremo";
+
+        var updatedSkill = service.Update(1, changes);
+
+        Assert.AreEqual("Aura farming extremo", updatedSkill.Name);
+        repository.Verify(r => r.Update(storedSkill), Times.Once);
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
