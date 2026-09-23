@@ -32,7 +32,7 @@ public sealed class SkillServiceTests
     [TestMethod]
     public void CreateWithDuplicateCodeThrows()
     {
-        repository.Setup(r => r.ExistsByCode("AURA01")).Returns(true);
+        repository.Setup(r => r.ExistsByCode("AURA01", null)).Returns(true);
 
         Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(AuraFarmingSkill()));
         repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);

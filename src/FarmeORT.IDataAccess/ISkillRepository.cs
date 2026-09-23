@@ -10,5 +10,5 @@ public interface ISkillRepository
 
     void Update(Skill skill);
 
-    bool ExistsByCode(string code);
+    bool ExistsByCode(string code, int? excludeSkillId = null);
 }
