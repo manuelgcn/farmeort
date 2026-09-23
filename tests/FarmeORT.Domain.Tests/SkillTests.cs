@@ -76,4 +76,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Category = (SkillCategory)99 });
     }
+
+    [TestMethod]
+    public void DifficultyBelowOneThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Difficulty = 0 });
+    }
 }
