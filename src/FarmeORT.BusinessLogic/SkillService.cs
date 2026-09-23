@@ -47,7 +47,9 @@ public sealed class SkillService(ISkillRepository repository)
         repository.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
 
     public IEnumerable<Skill> GetAll(SkillFilter filter) =>
-        repository.GetAll(skill => filter.IsActive == null || skill.IsActive == filter.IsActive);
+        repository.GetAll(skill =>
+            (filter.IsActive == null || skill.IsActive == filter.IsActive) &&
+            (filter.Category == null || skill.Category == filter.Category));
 
     private void EnsureCodeIsAvailable(string code, int? excludeSkillId = null)
     {
