@@ -119,6 +119,19 @@ public sealed class SkillServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void ActivatingInactiveSkillReactivatesIt()
+    {
+        var storedSkill = AuraFarmingSkill();
+        storedSkill.Deactivate();
+        repository.Setup(r => r.GetById(1)).Returns(storedSkill);
+
+        var activatedSkill = service.SetActive(1, isActive: true);
+
+        Assert.IsTrue(activatedSkill.IsActive);
+        repository.Verify(r => r.Update(storedSkill), Times.Once);
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
