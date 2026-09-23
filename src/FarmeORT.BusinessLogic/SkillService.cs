@@ -1,9 +1,18 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IDataAccess;
 
 namespace FarmeORT.BusinessLogic;
 
 public sealed class SkillService(ISkillRepository repository)
 {
-    public Skill Create(Skill skill) => repository.Add(skill);
+    public Skill Create(Skill skill)
+    {
+        if (repository.ExistsByCode(skill.Code))
+        {
+            throw new SkillCodeAlreadyExistsException($"Ya existe una skill con el código '{skill.Code}'.");
+        }
+
+        return repository.Add(skill);
+    }
 }
