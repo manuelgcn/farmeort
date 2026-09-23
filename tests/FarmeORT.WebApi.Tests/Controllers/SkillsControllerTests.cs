@@ -12,6 +12,8 @@ namespace FarmeORT.WebApi.Tests.Controllers;
 [TestClass]
 public sealed class SkillsControllerTests
 {
+    private const string AuraFarmingDescription = "Posar con calma absoluta mientras todo explota";
+
     private readonly Mock<ISkillService> service = new();
     private readonly SkillsController controller;
 
@@ -36,14 +38,8 @@ public sealed class SkillsControllerTests
     {
         service.Setup(s => s.Create(It.Is<Skill>(skill => HasAuraFarmingAttributes(skill))))
             .Returns(AuraFarmingSkill());
-        var request = new SkillRequest(
-            "AURA01",
-            "Aura farming",
-            "Posar con calma absoluta mientras todo explota",
-            SkillCategory.Gestual,
-            3);
 
-        var result = controller.Create(request);
+        var result = controller.Create(AuraFarmingRequest());
 
         Assert.IsInstanceOfType<CreatedAtActionResult>(result);
         var createdResult = (CreatedAtActionResult)result;
@@ -57,14 +53,8 @@ public sealed class SkillsControllerTests
     {
         service.Setup(s => s.Update(1, It.Is<Skill>(skill => HasAuraFarmingAttributes(skill))))
             .Returns(AuraFarmingSkill());
-        var request = new SkillRequest(
-            "AURA01",
-            "Aura farming",
-            "Posar con calma absoluta mientras todo explota",
-            SkillCategory.Gestual,
-            3);
 
-        var result = controller.Update(1, request);
+        var result = controller.Update(1, AuraFarmingRequest());
 
         Assert.IsInstanceOfType<OkObjectResult>(result);
         Assert.AreEqual(AuraFarmingResponse(), ((OkObjectResult)result).Value);
@@ -73,26 +63,23 @@ public sealed class SkillsControllerTests
     private static bool HasAuraFarmingAttributes(Skill skill) =>
         skill.Code == "AURA01" &&
         skill.Name == "Aura farming" &&
-        skill.Description == "Posar con calma absoluta mientras todo explota" &&
+        skill.Description == AuraFarmingDescription &&
         skill.Category == SkillCategory.Gestual &&
         skill.Difficulty == 3;
+
+    private static SkillRequest AuraFarmingRequest() =>
+        new("AURA01", "Aura farming", AuraFarmingDescription, SkillCategory.Gestual, 3);
 
     private static Skill AuraFarmingSkill() => new()
     {
         Id = 1,
         Code = "AURA01",
         Name = "Aura farming",
-        Description = "Posar con calma absoluta mientras todo explota",
+        Description = AuraFarmingDescription,
         Category = SkillCategory.Gestual,
         Difficulty = 3,
     };
 
-    private static SkillResponse AuraFarmingResponse() => new(
-        1,
-        "AURA01",
-        "Aura farming",
-        "Posar con calma absoluta mientras todo explota",
-        SkillCategory.Gestual,
-        3,
-        true);
+    private static SkillResponse AuraFarmingResponse() =>
+        new(1, "AURA01", "Aura farming", AuraFarmingDescription, SkillCategory.Gestual, 3, true);
 }
