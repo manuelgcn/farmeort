@@ -50,7 +50,8 @@ public sealed class SkillService(ISkillRepository repository)
         repository.GetAll(skill =>
             (filter.IsActive == null || skill.IsActive == filter.IsActive) &&
             (filter.Category == null || skill.Category == filter.Category) &&
-            (filter.Difficulty == null || skill.Difficulty == filter.Difficulty));
+            (filter.Difficulty == null || skill.Difficulty == filter.Difficulty) &&
+            (filter.Name == null || skill.Name.Contains(filter.Name, StringComparison.OrdinalIgnoreCase)));
 
     private void EnsureCodeIsAvailable(string code, int? excludeSkillId = null)
     {
