@@ -20,6 +20,11 @@ public sealed class SkillService(ISkillRepository repository)
     {
         var skill = GetById(id);
 
+        if (repository.ExistsByCode(changes.Code))
+        {
+            throw new SkillCodeAlreadyExistsException($"Ya existe una skill con el código '{changes.Code}'.");
+        }
+
         skill.Code = changes.Code;
         skill.Name = changes.Name;
         skill.Description = changes.Description;
