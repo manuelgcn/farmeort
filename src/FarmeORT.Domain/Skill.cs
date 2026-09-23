@@ -55,7 +55,7 @@ public sealed class Skill
         get => category;
         set
         {
-            if (value == default)
+            if (!Enum.IsDefined(value))
             {
                 throw new ValidationException("La categoría de la skill es requerida: Gestual, Vocal, Baile o Meme.");
             }
