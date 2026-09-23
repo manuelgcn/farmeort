@@ -64,4 +64,10 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Description = null! });
     }
+
+    [TestMethod]
+    public void MissingCategoryThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Skill { Category = default });
+    }
 }
