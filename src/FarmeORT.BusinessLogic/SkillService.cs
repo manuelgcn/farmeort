@@ -7,7 +7,7 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.BusinessLogic;
 
-public sealed class SkillService(ISkillRepository repository)
+public sealed class SkillService(ISkillRepository repository) : ISkillService
 {
     public Skill Create(Skill skill)
     {

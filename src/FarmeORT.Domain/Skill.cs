@@ -19,6 +19,8 @@ public sealed class Skill
     private SkillCategory category;
     private int difficulty;
 
+    public int Id { get; set; }
+
     public string Code
     {
         get => code;
