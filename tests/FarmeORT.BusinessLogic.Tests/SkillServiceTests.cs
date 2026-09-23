@@ -177,6 +177,17 @@ public sealed class SkillServiceTests
         CollectionAssert.AreEqual(new[] { gestualSkill }, skills.ToList());
     }
 
+    [TestMethod]
+    public void GetAllFiltersByDifficulty()
+    {
+        var hardestSkill = MewingSkill();
+        StubCatalog(AuraFarmingSkill(), hardestSkill);
+
+        var skills = service.GetAll(new SkillFilter(Difficulty: 5));
+
+        CollectionAssert.AreEqual(new[] { hardestSkill }, skills.ToList());
+    }
+
     private void StubCatalog(params Skill[] catalog)
     {
         repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
