@@ -8,5 +8,7 @@ public interface ISkillRepository
 
     Skill? GetById(int id);
 
+    void Update(Skill skill);
+
     bool ExistsByCode(string code);
 }
