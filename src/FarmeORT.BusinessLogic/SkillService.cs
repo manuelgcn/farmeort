@@ -28,7 +28,15 @@ public sealed class SkillService(ISkillRepository repository)
     {
         var skill = repository.GetById(id)!;
 
-        skill.Deactivate();
+        if (isActive)
+        {
+            skill.Activate();
+        }
+        else
+        {
+            skill.Deactivate();
+        }
+
         repository.Update(skill);
 
         return skill;
