@@ -144,13 +144,13 @@ public sealed class SkillServiceTests
     [TestMethod]
     public void GetAllWithoutFiltersReturnsWholeCatalog()
     {
-        List<Skill> catalog = [AuraFarmingSkill(), MewingSkill()];
-        repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
-            .Returns((Expression<Func<Skill, bool>> predicate) => catalog.Where(predicate.Compile()));
+        var auraFarming = AuraFarmingSkill();
+        var mewing = MewingSkill();
+        StubCatalog(auraFarming, mewing);
 
         var skills = service.GetAll(new SkillFilter());
 
-        CollectionAssert.AreEquivalent(catalog, skills.ToList());
+        CollectionAssert.AreEquivalent(new[] { auraFarming, mewing }, skills.ToList());
     }
 
     [TestMethod]
@@ -159,13 +159,17 @@ public sealed class SkillServiceTests
         var activeSkill = AuraFarmingSkill();
         var inactiveSkill = MewingSkill();
         inactiveSkill.Deactivate();
-        List<Skill> catalog = [activeSkill, inactiveSkill];
-        repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
-            .Returns((Expression<Func<Skill, bool>> predicate) => catalog.Where(predicate.Compile()));
+        StubCatalog(activeSkill, inactiveSkill);
 
         var skills = service.GetAll(new SkillFilter(IsActive: true));
 
         CollectionAssert.AreEqual(new[] { activeSkill }, skills.ToList());
+    }
+
+    private void StubCatalog(params Skill[] catalog)
+    {
+        repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
+            .Returns((Expression<Func<Skill, bool>> predicate) => catalog.Where(predicate.Compile()));
     }
 
     private static Skill AuraFarmingSkill() => new()
