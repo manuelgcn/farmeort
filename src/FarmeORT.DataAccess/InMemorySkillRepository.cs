@@ -1,0 +1,28 @@
+using System.Linq.Expressions;
+
+using FarmeORT.Domain;
+using FarmeORT.IDataAccess;
+
+namespace FarmeORT.DataAccess;
+
+// Temporal hasta OD2-36 (repositorios con EF Core): se registra como Singleton para que los datos
+// sobrevivan entre requests de Postman. No es thread-safe; alcanza para el uso secuencial del runner.
+public sealed class InMemorySkillRepository : ISkillRepository
+{
+    private int lastAssignedId;
+
+    public Skill Add(Skill skill)
+    {
+        skill.Id = ++lastAssignedId;
+
+        return skill;
+    }
+
+    public Skill? GetById(int id) => throw new NotImplementedException();
+
+    public IEnumerable<Skill> GetAll(Expression<Func<Skill, bool>> predicate) => throw new NotImplementedException();
+
+    public void Update(Skill skill) => throw new NotImplementedException();
+
+    public bool ExistsByCode(string code, int? excludeSkillId = null) => throw new NotImplementedException();
+}
