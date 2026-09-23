@@ -1,0 +1,37 @@
+using FarmeORT.Domain;
+
+namespace FarmeORT.DataAccess.Tests;
+
+[TestClass]
+public sealed class InMemorySkillRepositoryTests
+{
+    private readonly InMemorySkillRepository repository = new();
+
+    [TestMethod]
+    public void AddAssignsConsecutiveIds()
+    {
+        var firstSkill = repository.Add(AuraFarmingSkill());
+        var secondSkill = repository.Add(MewingSkill());
+
+        Assert.AreEqual(1, firstSkill.Id);
+        Assert.AreEqual(2, secondSkill.Id);
+    }
+
+    private static Skill AuraFarmingSkill() => new()
+    {
+        Code = "AURA01",
+        Name = "Aura farming",
+        Description = "Posar con calma absoluta mientras todo explota",
+        Category = SkillCategory.Gestual,
+        Difficulty = 3,
+    };
+
+    private static Skill MewingSkill() => new()
+    {
+        Code = "MEWING7",
+        Name = "Mewing",
+        Description = "Apretar la lengua contra el paladar en silencio",
+        Category = SkillCategory.Meme,
+        Difficulty = 5,
+    };
+}
