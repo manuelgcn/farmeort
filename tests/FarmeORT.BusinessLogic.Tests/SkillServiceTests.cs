@@ -38,6 +38,17 @@ public sealed class SkillServiceTests
         repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);
     }
 
+    [TestMethod]
+    public void GetByIdReturnsStoredSkill()
+    {
+        var skill = AuraFarmingSkill();
+        repository.Setup(r => r.GetById(1)).Returns(skill);
+
+        var foundSkill = service.GetById(1);
+
+        Assert.AreSame(skill, foundSkill);
+    }
+
     private static Skill AuraFarmingSkill() => new()
     {
         Code = "AURA01",
