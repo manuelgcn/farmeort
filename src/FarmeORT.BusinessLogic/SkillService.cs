@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
@@ -46,12 +48,15 @@ public sealed class SkillService(ISkillRepository repository)
     public Skill GetById(int id) =>
         repository.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
 
-    public IEnumerable<Skill> GetAll(SkillFilter filter) =>
-        repository.GetAll(skill =>
-            (filter.IsActive == null || skill.IsActive == filter.IsActive) &&
-            (filter.Category == null || skill.Category == filter.Category) &&
-            (filter.Difficulty == null || skill.Difficulty == filter.Difficulty) &&
-            (filter.Name == null || skill.Name.Contains(filter.Name, StringComparison.OrdinalIgnoreCase)));
+    public IEnumerable<Skill> GetAll(SkillFilter filter) => repository.GetAll(MatchesFilter(filter));
+
+    // Un filtro nulo no restringe. Ojo en OD2-36: EF Core no traduce Contains con StringComparison;
+    // con la collation case-insensitive por defecto de SQL Server alcanza con Contains(filter.Name).
+    private static Expression<Func<Skill, bool>> MatchesFilter(SkillFilter filter) => skill =>
+        (filter.IsActive == null || skill.IsActive == filter.IsActive) &&
+        (filter.Category == null || skill.Category == filter.Category) &&
+        (filter.Difficulty == null || skill.Difficulty == filter.Difficulty) &&
+        (filter.Name == null || skill.Name.Contains(filter.Name, StringComparison.OrdinalIgnoreCase));
 
     private void EnsureCodeIsAvailable(string code, int? excludeSkillId = null)
     {
