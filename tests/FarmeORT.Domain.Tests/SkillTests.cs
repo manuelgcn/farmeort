@@ -96,4 +96,14 @@ public sealed class SkillTests
 
         Assert.IsTrue(skill.IsActive);
     }
+
+    [TestMethod]
+    public void DeactivateMakesSkillInactive()
+    {
+        var skill = new Skill();
+
+        skill.Deactivate();
+
+        Assert.IsFalse(skill.IsActive);
+    }
 }
