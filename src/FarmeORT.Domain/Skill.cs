@@ -8,6 +8,8 @@ public sealed class Skill
     private const int MaximumCodeLength = 20;
     private const int MinimumNameLength = 3;
     private const int MaximumNameLength = 40;
+    private const int MinimumDescriptionLength = 20;
+    private const int MaximumDescriptionLength = 300;
 
     private string code = string.Empty;
     private string name = string.Empty;
@@ -41,10 +43,7 @@ public sealed class Skill
         get => description;
         set
         {
-            if (value is null || value.Length < 20 || value.Length > 300)
-            {
-                throw new ValidationException("La descripción de la skill debe tener entre 20 y 300 caracteres.");
-            }
+            EnsureLengthIsBetween(value, MinimumDescriptionLength, MaximumDescriptionLength, "La descripción de la skill");
 
             description = value;
         }
