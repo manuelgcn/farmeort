@@ -60,6 +60,19 @@ public sealed class SkillsControllerTests
         Assert.AreEqual(AuraFarmingResponse(), ((OkObjectResult)result).Value);
     }
 
+    [TestMethod]
+    public void PatchReturnsSkillWithItsNewState()
+    {
+        var deactivatedSkill = AuraFarmingSkill();
+        deactivatedSkill.Deactivate();
+        service.Setup(s => s.SetActive(1, false)).Returns(deactivatedSkill);
+
+        var result = controller.SetActive(1, new SetSkillActiveRequest(false));
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        Assert.AreEqual(AuraFarmingResponse() with { IsActive = false }, ((OkObjectResult)result).Value);
+    }
+
     private static bool HasAuraFarmingAttributes(Skill skill) =>
         skill.Code == "AURA01" &&
         skill.Name == "Aura farming" &&
