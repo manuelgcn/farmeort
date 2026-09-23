@@ -88,4 +88,12 @@ public sealed class SkillTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Skill { Difficulty = 6 });
     }
+
+    [TestMethod]
+    public void NewSkillIsActive()
+    {
+        var skill = new Skill();
+
+        Assert.IsTrue(skill.IsActive);
+    }
 }
