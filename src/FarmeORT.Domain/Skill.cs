@@ -14,6 +14,7 @@ public sealed class Skill
     private string code = string.Empty;
     private string name = string.Empty;
     private string description = string.Empty;
+    private SkillCategory category;
 
     public string Code
     {
@@ -46,6 +47,20 @@ public sealed class Skill
             EnsureLengthIsBetween(value, MinimumDescriptionLength, MaximumDescriptionLength, "La descripción de la skill");
 
             description = value;
+        }
+    }
+
+    public SkillCategory Category
+    {
+        get => category;
+        set
+        {
+            if (value == default)
+            {
+                throw new ValidationException("La categoría de la skill es requerida: Gestual, Vocal, Baile o Meme.");
+            }
+
+            category = value;
         }
     }
 
