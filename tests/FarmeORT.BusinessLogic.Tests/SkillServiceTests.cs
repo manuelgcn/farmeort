@@ -108,6 +108,18 @@ public sealed class SkillServiceTests
     }
 
     [TestMethod]
+    public void UpdateKeepsActiveStateOfStoredSkill()
+    {
+        var storedSkill = AuraFarmingSkill();
+        storedSkill.Deactivate();
+        repository.Setup(r => r.GetById(1)).Returns(storedSkill);
+
+        var updatedSkill = service.Update(1, MewingSkill());
+
+        Assert.IsFalse(updatedSkill.IsActive);
+    }
+
+    [TestMethod]
     public void DeactivatingSkillOnlyChangesItsState()
     {
         var storedSkill = AuraFarmingSkill();
