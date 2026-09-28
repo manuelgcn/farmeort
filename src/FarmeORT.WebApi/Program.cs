@@ -17,6 +17,7 @@ builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>(
 
 builder.Services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
 builder.Services.AddScoped<ISkillService, SkillService>();
+builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
 
 var app = builder.Build();
 
