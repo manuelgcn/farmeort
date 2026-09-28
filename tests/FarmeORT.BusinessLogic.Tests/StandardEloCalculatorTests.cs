@@ -17,4 +17,12 @@ public sealed class StandardEloCalculatorTests
         Assert.AreEqual(expectedWinnerElo, newWinnerElo);
         Assert.AreEqual(expectedLoserElo, newLoserElo);
     }
+
+    [TestMethod]
+    public void CalculateDoesNotDropLoserBelowFloor()
+    {
+        var (_, newLoserElo) = calculator.Calculate(110, 110);
+
+        Assert.AreEqual(100, newLoserElo);
+    }
 }
