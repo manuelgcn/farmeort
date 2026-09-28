@@ -25,4 +25,14 @@ public sealed class StandardEloCalculatorTests
 
         Assert.AreEqual(100, newLoserElo);
     }
+
+    // Si el perdedor se calculara contra el ELO ya actualizado del ganador (1024) daria 1177.
+    [TestMethod]
+    public void CalculateUsesPreviousRatingsOfBothPlayers()
+    {
+        var (newWinnerElo, newLoserElo) = calculator.Calculate(1000, 1200);
+
+        Assert.AreEqual(1024, newWinnerElo);
+        Assert.AreEqual(1176, newLoserElo);
+    }
 }
