@@ -7,6 +7,8 @@ public sealed class StandardEloCalculatorTests
 
     [TestMethod]
     [DataRow(1200, 1200, 1216, 1184)]
+    [DataRow(1600, 1200, 1603, 1197)]
+    [DataRow(1200, 1600, 1229, 1571)]
     public void CalculateReturnsNewRatingsOfWinnerAndLoser(
         int winnerElo, int loserElo, int expectedWinnerElo, int expectedLoserElo)
     {
