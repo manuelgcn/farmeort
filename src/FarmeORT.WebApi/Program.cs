@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using FarmeORT.BusinessLogic;
 using FarmeORT.DataAccess;
 using FarmeORT.IBusinessLogic;
@@ -8,7 +10,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>());
+builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>())
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    .ConfigureApiBehaviorOptions(options =>
+        options.InvalidModelStateResponseFactory = InvalidModelStateResponse.Create);
+
+builder.Services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
+builder.Services.AddScoped<ISkillService, SkillService>();
+builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
 builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
 builder.Services.AddScoped<IUserService, PlayerRegistrationService>();
 

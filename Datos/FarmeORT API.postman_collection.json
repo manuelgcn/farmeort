@@ -29,7 +29,2289 @@
     },
     {
       "name": "skills",
-      "item": []
+      "item": [
+        {
+          "name": "Alta (POST)",
+          "item": [
+            {
+              "name": "Alta valida",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});",
+                      "pm.test('mapea los atributos enviados', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.name).to.eql('Aura farming');",
+                      "    pm.expect(body.category).to.eql('Gestual');",
+                      "    pm.expect(body.difficulty).to.eql(3);",
+                      "});",
+                      "pm.collectionVariables.set('skillId', pm.response.json().id);",
+                      "pm.collectionVariables.set('skillCode', pm.response.json().code);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Alta de una segunda skill (Vocal, dificultad 5)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});",
+                      "pm.collectionVariables.set('secondSkillId', pm.response.json().id);",
+                      "pm.collectionVariables.set('secondSkillCode', pm.response.json().code);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Grito epico\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Vocal\",\r\n  \"difficulty\": 5\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - codigo duplicado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('cuerpo de error uniforme con error SkillCodeAlreadyExists', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(409);",
+                      "    pm.expect(body.error).to.eql('SkillCodeAlreadyExists');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{skillCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - codigo duplicado con otras mayusculas",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "pm.variables.set('lowerSkillCode', pm.collectionVariables.get('skillCode').toLowerCase());"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('cuerpo de error uniforme con error SkillCodeAlreadyExists', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(409);",
+                      "    pm.expect(body.error).to.eql('SkillCodeAlreadyExists');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{lowerSkillCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Campo redundante - se ignora",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});",
+                      "pm.test('no devuelve el campo redundante', () => pm.expect(pm.response.json()).to.not.have.property('foo'));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3,\r\n  \"foo\": \"bar\"\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - codigo de 4 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"ABCD\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - codigo de 5 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{code5}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - codigo de 20 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{code20}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - codigo de 21 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"AAAAAAAAAAAAAAAAAAAAA\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - codigo con guion",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"AB-123\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - codigo con espacio interno",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"AB 123\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Vacio - codigo vacio",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Tipo erroneo - codigo numerico",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": 12345,\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - nombre de 2 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Au\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - nombre de 3 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aur\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - nombre de 40 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - nombre de 41 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Vacio - nombre de solo espacios",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"     \",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Nulo - nombre null",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": null,\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - descripcion de 19 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"DDDDDDDDDDDDDDDDDDD\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - descripcion de 20 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"DDDDDDDDDDDDDDDDDDDD\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - descripcion de 300 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - descripcion de 301 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Faltante - sin descripcion",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - categoria inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Cumbia\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Faltante - sin categoria",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - dificultad 0",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 0\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - dificultad 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 1\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - dificultad 5",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve la skill creada, activa y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/skills/' + body.id);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 5\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - dificultad 6",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 6\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Tipo erroneo - dificultad como texto",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": \"cinco\"\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Faltante - sin dificultad",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\"\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Vacio - body {}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Vacio - body totalmente vacio",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Formato invalido - JSON malformado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"AURA99\",\n  \"name\": \"Aura farming\"",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Consulta (GET)",
+          "item": [
+            {
+              "name": "Listado sin filtros",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('incluye las skills creadas', () => {",
+                      "    const ids = pm.response.json().map(skill => skill.id);",
+                      "    pm.expect(ids).to.include(pm.collectionVariables.get('skillId'));",
+                      "    pm.expect(ids).to.include(pm.collectionVariables.get('secondSkillId'));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills"
+              },
+              "response": []
+            },
+            {
+              "name": "Por id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve la skill pedida', () => pm.expect(pm.response.json().code).to.eql(pm.collectionVariables.get('skillCode')));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills/{{skillId}}"
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - id inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme con error SkillNotFound', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(404);",
+                      "    pm.expect(body.error).to.eql('SkillNotFound');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills/2147483647"
+              },
+              "response": []
+            },
+            {
+              "name": "Formato invalido - id no numerico",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills/abc"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Modificacion (PUT)",
+          "item": [
+            {
+              "name": "Conservando su propio codigo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('reemplaza los atributos y no toca el estado', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.name).to.eql('Aura farming pro');",
+                      "    pm.expect(body.difficulty).to.eql(4);",
+                      "    pm.expect(body.isActive).to.eql(true);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{skillCode}}\",\r\n  \"name\": \"Aura farming pro\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 4\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - codigo de otra skill",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('cuerpo de error uniforme con error SkillCodeAlreadyExists', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(409);",
+                      "    pm.expect(body.error).to.eql('SkillCodeAlreadyExists');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{secondSkillCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - id inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme con error SkillNotFound', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(404);",
+                      "    pm.expect(body.error).to.eql('SkillNotFound');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/2147483647",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{uniqueCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 3\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - dificultad 9",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"code\": \"{{skillCode}}\",\r\n  \"name\": \"Aura farming\",\r\n  \"description\": \"Posar con calma absoluta mientras todo explota\",\r\n  \"category\": \"Gestual\",\r\n  \"difficulty\": 9\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Vacio - body {}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Activacion (PATCH)",
+          "item": [
+            {
+              "name": "Desactivar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('queda inactiva sin cambiar sus atributos', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.isActive).to.eql(false);",
+                      "    pm.expect(body.name).to.eql('Aura farming pro');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"isActive\": false\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "La desactivada no aparece entre las activas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('no incluye la skill desactivada', () => {",
+                      "    const ids = pm.response.json().map(skill => skill.id);",
+                      "    pm.expect(ids).to.not.include(pm.collectionVariables.get('skillId'));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills?active=true"
+              },
+              "response": []
+            },
+            {
+              "name": "La desactivada sigue existiendo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('sigue existiendo pero inactiva', () => pm.expect(pm.response.json().isActive).to.eql(false));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills/{{skillId}}"
+              },
+              "response": []
+            },
+            {
+              "name": "La desactivada aparece entre las inactivas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('incluye la skill desactivada y solo inactivas', () => {",
+                      "    const skills = pm.response.json();",
+                      "    pm.expect(skills.map(skill => skill.id)).to.include(pm.collectionVariables.get('skillId'));",
+                      "    skills.forEach(skill => pm.expect(skill.isActive).to.eql(false));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills?active=false"
+              },
+              "response": []
+            },
+            {
+              "name": "Reactivar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('vuelve a estar activa', () => pm.expect(pm.response.json().isActive).to.eql(true));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"isActive\": true\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Tipo erroneo - isActive como texto",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"isActive\": \"no\"\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Faltante - body {}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Nulo - isActive null",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"isActive\": null\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - id inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme con error SkillNotFound', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(404);",
+                      "    pm.expect(body.error).to.eql('SkillNotFound');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills/2147483647",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\r\n  \"isActive\": true\r\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Filtros (GET)",
+          "item": [
+            {
+              "name": "Por categoria",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('incluye la segunda skill y todas cumplen el filtro', () => {",
+                      "    const skills = pm.response.json();",
+                      "    pm.expect(skills.map(skill => skill.id)).to.include(pm.collectionVariables.get('secondSkillId'));",
+                      "    skills.forEach(skill => pm.expect(skill.category === 'Vocal').to.eql(true));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills?category=Vocal"
+              },
+              "response": []
+            },
+            {
+              "name": "Por dificultad",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('incluye la segunda skill y todas cumplen el filtro', () => {",
+                      "    const skills = pm.response.json();",
+                      "    pm.expect(skills.map(skill => skill.id)).to.include(pm.collectionVariables.get('secondSkillId'));",
+                      "    skills.forEach(skill => pm.expect(skill.difficulty === 5).to.eql(true));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills?difficulty=5"
+              },
+              "response": []
+            },
+            {
+              "name": "Por nombre parcial sin distinguir mayusculas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('incluye la segunda skill y todas cumplen el filtro', () => {",
+                      "    const skills = pm.response.json();",
+                      "    pm.expect(skills.map(skill => skill.id)).to.include(pm.collectionVariables.get('secondSkillId'));",
+                      "    skills.forEach(skill => pm.expect(skill.name.toLowerCase().includes('grito')).to.eql(true));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills?name=grito"
+              },
+              "response": []
+            },
+            {
+              "name": "Combinados",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('incluye la segunda skill y todas cumplen el filtro', () => {",
+                      "    const skills = pm.response.json();",
+                      "    pm.expect(skills.map(skill => skill.id)).to.include(pm.collectionVariables.get('secondSkillId'));",
+                      "    skills.forEach(skill => pm.expect(skill.isActive && skill.category === 'Vocal' && skill.difficulty === 5 && skill.name.toLowerCase().includes('grito')).to.eql(true));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills?active=true&category=Vocal&difficulty=5&name=GRITO"
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - categoria inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills?category=Cumbia"
+              },
+              "response": []
+            },
+            {
+              "name": "Tipo erroneo - dificultad como texto",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills?difficulty=cinco"
+              },
+              "response": []
+            },
+            {
+              "name": "Tipo erroneo - active no booleano",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/skills?active=quizas"
+              },
+              "response": []
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Codigos alfanumericos aleatorios para que la carpeta se pueda correr varias veces sin reiniciar la API.",
+              "const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';",
+              "const randomCode = length => Array.from({ length }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('');",
+              "pm.variables.set('uniqueCode', randomCode(10));",
+              "pm.variables.set('code5', randomCode(5));",
+              "pm.variables.set('code20', randomCode(20));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
     },
     {
       "name": "tournaments",
