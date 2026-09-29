@@ -1,6 +1,7 @@
 using FarmeORT.Domain;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models.Skills;
+using FarmeORT.WebApi.Filters;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,8 +11,9 @@ namespace FarmeORT.WebApi.Controllers;
 [Route("api/v1/skills")]
 public sealed class SkillsController(ISkillService skillService) : ControllerBase
 {
-    // TODO auth: rol Administrador (OD2-18)
     [HttpPost]
+    [AuthenticationFilter]
+    [AuthorizationFilter(Role.Administrator)]
     public IActionResult Create(SkillRequest request)
     {
         var createdSkill = skillService.Create(request.ToEntity());
@@ -19,13 +21,15 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
         return CreatedAtAction(nameof(GetById), new { id = createdSkill.Id }, SkillResponse.FromEntity(createdSkill));
     }
 
-    // TODO auth: rol Administrador (OD2-18)
     [HttpPut("{id:int}")]
+    [AuthenticationFilter]
+    [AuthorizationFilter(Role.Administrator)]
     public IActionResult Update(int id, SkillRequest request) =>
         Ok(SkillResponse.FromEntity(skillService.Update(id, request.ToEntity())));
 
-    // TODO auth: rol Administrador (OD2-18)
     [HttpPatch("{id:int}")]
+    [AuthenticationFilter]
+    [AuthorizationFilter(Role.Administrator)]
     public IActionResult SetActive(int id, SetSkillActiveRequest request) =>
         Ok(SkillResponse.FromEntity(skillService.SetActive(id, request.ToIsActive())));
 
