@@ -23,7 +23,7 @@ public sealed class SessionServiceTests
         var session = service.Login("Juan@example.com", user.Password);
 
         Assert.AreSame(user, session.User);
-        Assert.AreEqual(32, Convert.FromHexString(session.Token).Length);
+        Assert.HasCount(32, Convert.FromHexString(session.Token));
         users.Verify(repository => repository.GetByEmail("Juan@example.com"), Times.Once);
         sessions.Verify(repository => repository.Add(session), Times.Once);
         users.VerifyNoOtherCalls();
