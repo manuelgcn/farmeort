@@ -6,6 +6,36 @@ namespace FarmeORT.Domain.Tests;
 public sealed class UserTests
 {
     [TestMethod]
+    [DataRow(" ")]
+    [DataRow("\t\r\n")]
+    public void Constructor_WithWhitespaceName_ThrowsValidationException(string name)
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            name, "Ciapessoni", "juan@example.com", "Chopa123", "ValidPassword#123",
+            new DateTime(2000, 1, 1), Role.Player));
+    }
+
+    [TestMethod]
+    [DataRow("Juan <juan@example.com>")]
+    [DataRow("<juan@example.com>")]
+    public void Constructor_WithNonExactEmail_ThrowsValidationException(string email)
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new User(
+            "Juan", "Ciapessoni", email, "Chopa123", "ValidPassword#123",
+            new DateTime(2000, 1, 1), Role.Player));
+    }
+
+    [TestMethod]
+    public void Constructor_WithDefaultBirthDate_ThrowsValidationException()
+    {
+        var exception = Assert.ThrowsExactly<ValidationException>(() => new User(
+            "Juan", "Ciapessoni", "juan@example.com", "Chopa123", "ValidPassword#123",
+            default, Role.Player));
+
+        Assert.AreEqual("La fecha de nacimiento es requerida.", exception.Message);
+    }
+
+    [TestMethod]
     public void Constructor_WithNullName_ThrowsValidationException()
     {
         Assert.ThrowsExactly<ValidationException>(() => new User(
