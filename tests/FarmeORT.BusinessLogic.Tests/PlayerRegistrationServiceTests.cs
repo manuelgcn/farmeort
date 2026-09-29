@@ -10,6 +10,27 @@ namespace FarmeORT.BusinessLogic.Tests;
 public sealed class PlayerRegistrationServiceTests
 {
     [TestMethod]
+    [DataRow(true, "EmailAlreadyInUseException", "El email ya está en uso.")]
+    [DataRow(false, "NicknameAlreadyInUseException", "El nickname ya está en uso.")]
+    public void Register_WithDuplicate_ThrowsSpecificExceptionWithoutPersisting(bool duplicateEmail, string expectedType, string expectedMessage)
+    {
+        var repository = new Mock<IUserRepository>(MockBehavior.Strict);
+        repository.Setup(r => r.ExistsByEmail("juan@example.com")).Returns(duplicateEmail);
+        if (!duplicateEmail)
+        {
+            repository.Setup(r => r.ExistsByNickname("Chopa123")).Returns(true);
+        }
+
+        var service = new PlayerRegistrationService(repository.Object);
+        var exception = Assert.Throws<BusinessRuleException>(() => service.Register(
+            "Juan", "Ciapessoni", "juan@example.com", "Chopa123", "ValidPassword#123", new DateTime(2000, 1, 1)));
+
+        Assert.AreEqual(expectedType, exception.GetType().Name);
+        Assert.AreEqual(expectedMessage, exception.Message);
+        repository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
     public void Register_WithValidData_ReturnsCreatedUser()
     {
         var repository = new Mock<IUserRepository>();
@@ -121,19 +142,20 @@ public sealed class PlayerRegistrationServiceTests
     }
 
     [TestMethod]
-    public void Register_WithExistingEmail_ThrowsBusinessRuleException()
+    public void Register_WithExistingEmail_ThrowsSpecificException()
     {
         var repository = new Mock<IUserRepository>();
         repository.Setup(r => r.ExistsByEmail("juan@example.com")).Returns(true);
         var service = new PlayerRegistrationService(repository.Object);
 
-        Assert.ThrowsExactly<BusinessRuleException>(() => service.Register(
+        var exception = Assert.Throws<BusinessRuleException>(() => service.Register(
             name: "Juan",
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
             password: "ValidPassword#123",
             birthDate: new DateTime(2000, 1, 1)));
+        Assert.AreEqual("EmailAlreadyInUseException", exception.GetType().Name);
     }
 
     [TestMethod]
@@ -162,20 +184,21 @@ public sealed class PlayerRegistrationServiceTests
     }
 
     [TestMethod]
-    public void Register_WithExistingNickname_ThrowsBusinessRuleException()
+    public void Register_WithExistingNickname_ThrowsSpecificException()
     {
         var repository = new Mock<IUserRepository>();
         repository.Setup(r => r.ExistsByEmail("juan@example.com")).Returns(false);
         repository.Setup(r => r.ExistsByNickname("Chopa123")).Returns(true);
         var service = new PlayerRegistrationService(repository.Object);
 
-        Assert.ThrowsExactly<BusinessRuleException>(() => service.Register(
+        var exception = Assert.Throws<BusinessRuleException>(() => service.Register(
             name: "Juan",
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
             password: "ValidPassword#123",
             birthDate: new DateTime(2000, 1, 1)));
+        Assert.AreEqual("NicknameAlreadyInUseException", exception.GetType().Name);
     }
 
     [TestMethod]

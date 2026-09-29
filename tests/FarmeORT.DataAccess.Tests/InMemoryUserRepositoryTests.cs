@@ -7,6 +7,28 @@ namespace FarmeORT.DataAccess.Tests;
 public sealed class InMemoryUserRepositoryTests
 {
     [TestMethod]
+    public void ExistsByEmail_IgnoresCaseAndPreservesStoredValue()
+    {
+        var repository = new InMemoryUserRepository();
+        var user = CreateValidUser("Juan@example.com", "Chopa");
+        repository.Add(user);
+
+        Assert.IsTrue(repository.ExistsByEmail("juan@example.com"));
+        Assert.AreEqual("Juan@example.com", user.Email);
+    }
+
+    [TestMethod]
+    public void ExistsByNickname_IgnoresCaseAndPreservesStoredValue()
+    {
+        var repository = new InMemoryUserRepository();
+        var user = CreateValidUser("Juan@example.com", "Chopa");
+        repository.Add(user);
+
+        Assert.IsTrue(repository.ExistsByNickname("chopa"));
+        Assert.AreEqual("Chopa", user.Nickname);
+    }
+
+    [TestMethod]
     public void Add_AssignsGeneratedNonZeroId()
     {
         IUserRepository repository = new InMemoryUserRepository();

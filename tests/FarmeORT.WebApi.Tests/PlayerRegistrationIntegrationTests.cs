@@ -10,6 +10,37 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class PlayerRegistrationIntegrationTests
 {
     [TestMethod]
+    [DataRow("email", "juan@example.com", "EmailAlreadyInUse", "El email ya está en uso.")]
+    [DataRow("nickname", "chopa", "NicknameAlreadyInUse", "El nickname ya está en uso.")]
+    public async Task Register_WithCaseVariantDuplicate_ReturnsSpecific409(string field, string value, string expectedError, string expectedMessage)
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var first = await client.PostAsJsonAsync("/api/v1/players", ValidRequest());
+        Assert.AreEqual(HttpStatusCode.Created, first.StatusCode);
+        var duplicate = ValidRequest();
+        duplicate["email"] = "other@example.com";
+        duplicate["nickname"] = "OtherPlayer";
+        duplicate[field] = value;
+
+        using var response = await client.PostAsJsonAsync("/api/v1/players", duplicate);
+
+        Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(409, body.GetProperty("status").GetInt32());
+        Assert.AreEqual(expectedError, body.GetProperty("error").GetString());
+        Assert.AreEqual(expectedMessage, body.GetProperty("message").GetString());
+
+        var next = ValidRequest();
+        next["email"] = "next@example.com";
+        next["nickname"] = "NextPlayer";
+        using var nextResponse = await client.PostAsJsonAsync("/api/v1/players", next);
+        Assert.AreEqual(HttpStatusCode.Created, nextResponse.StatusCode);
+        var nextBody = await nextResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(2, nextBody.GetProperty("id").GetInt32());
+    }
+
+    [TestMethod]
     [DataRow("missing")]
     [DataRow("null")]
     [DataRow("0001-01-01")]
