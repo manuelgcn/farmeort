@@ -21,7 +21,1215 @@
     },
     {
       "name": "players",
-      "item": []
+      "item": [
+        {
+          "name": "Registro (POST)",
+          "item": [
+            {
+              "name": "Registro valido",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve el jugador creado con id y Elo inicial', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number').and.to.be.above(0);",
+                      "    pm.expect(body.elo).to.eql(1200);",
+                      "});",
+                      "pm.test('mapea los atributos enviados', () => {",
+                      "    const body = pm.response.json();",
+                      "    const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                      "    pm.expect(body.name).to.eql(sent.name);",
+                      "    pm.expect(body.lastName).to.eql(sent.lastName);",
+                      "    pm.expect(body.email).to.eql(sent.email);",
+                      "    pm.expect(body.nickname).to.eql(sent.nickname);",
+                      "});",
+                      "pm.test('no expone la contraseña', () => pm.expect(pm.response.json()).to.not.have.property('password'));",
+                      "const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                      "pm.collectionVariables.set('registeredPlayerEmail', sent.email);",
+                      "pm.collectionVariables.set('registeredPlayerNickname', sent.nickname);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/players",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite valido - cumple 13 hoy",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('mantiene Elo 1200 y no expone password', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.elo).to.eql(1200);",
+                      "    pm.expect(body).to.not.have.property('password');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/players",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"{{exactly13BirthDate}}\"\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Validaciones (400)",
+              "item": [
+                {
+                  "name": "Vacio - nombre vacio",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Vacio - nombre solo espacios",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"   \",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Limite - apellido de 2 caracteres",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ci\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Limite - apellido de 26 caracteres",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"AAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Invalido - email sin arroba",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"juanexample.com\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Invalido - email con display name",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"Juan <juan@example.com>\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Limite - nickname de 2 caracteres",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"JM\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Limite - nickname de 21 caracteres",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"AAAAAAAAAAAAAAAAAAAAA\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Invalido - nickname con espacio",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"Chopa 123\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Invalido - nickname con simbolo",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"Chopa_123\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Limite - password de 14 caracteres",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPass#1234\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Limite - password de 26 caracteres",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123456789012\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Invalido - password sin mayuscula",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"validpassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Invalido - password sin minuscula",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"VALIDPASSWORD#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Invalido - password sin numero",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword###\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Invalido - password sin simbolo",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Invalido - cumple 13 manana",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"{{turning13TomorrowBirthDate}}\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Faltante - sin birthDate",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Nulo - birthDate null",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": null\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Invalido - birthDate DateTime default",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                          "pm.test('si usa el formato uniforme, informa Validation', () => {",
+                          "    const body = pm.response.json();",
+                          "    if (Object.prototype.hasOwnProperty.call(body, 'error')) pm.expect(body.error).to.eql('Validation');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"0001-01-01\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Formato invalido - birthDate DD/MM/YYYY",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"23/10/2005\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "Duplicados (409)",
+              "item": [
+                {
+                  "name": "Duplicado - email",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                          "pm.test('informa EmailAlreadyInUse', () => {",
+                          "    const body = pm.response.json();",
+                          "    pm.expect(body.status).to.eql(409);",
+                          "    pm.expect(body.error).to.eql('EmailAlreadyInUse');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{registeredPlayerEmail}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Duplicado - email con otras mayusculas",
+                  "event": [
+                    {
+                      "listen": "prerequest",
+                      "script": {
+                        "exec": [
+                          "const email = pm.collectionVariables.get('registeredPlayerEmail');",
+                          "pm.variables.set('duplicateEmailCaseVariant', email ? email.toUpperCase() : 'MISSING-SETUP@example.com');"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    },
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                          "pm.test('informa EmailAlreadyInUse', () => {",
+                          "    const body = pm.response.json();",
+                          "    pm.expect(body.status).to.eql(409);",
+                          "    pm.expect(body.error).to.eql('EmailAlreadyInUse');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{duplicateEmailCaseVariant}}\",\n  \"nickname\": \"{{validationNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Duplicado - nickname",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                          "pm.test('informa NicknameAlreadyInUse', () => {",
+                          "    const body = pm.response.json();",
+                          "    pm.expect(body.status).to.eql(409);",
+                          "    pm.expect(body.error).to.eql('NicknameAlreadyInUse');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{registeredPlayerNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Duplicado - nickname con otras mayusculas",
+                  "event": [
+                    {
+                      "listen": "prerequest",
+                      "script": {
+                        "exec": [
+                          "const nickname = pm.collectionVariables.get('registeredPlayerNickname');",
+                          "pm.variables.set('duplicateNicknameCaseVariant', nickname ? nickname.toLowerCase() : 'missingsetup');"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    },
+                    {
+                      "listen": "test",
+                      "script": {
+                        "exec": [
+                          "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                          "pm.test('informa NicknameAlreadyInUse', () => {",
+                          "    const body = pm.response.json();",
+                          "    pm.expect(body.status).to.eql(409);",
+                          "    pm.expect(body.error).to.eql('NicknameAlreadyInUse');",
+                          "});"
+                        ],
+                        "type": "text/javascript"
+                      }
+                    }
+                  ],
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "value": "application/json",
+                        "key": "Content-Type",
+                        "type": "text"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/players",
+                    "body": {
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      },
+                      "raw": "{\n  \"name\": \"J\",\n  \"lastName\": \"Ciapessoni\",\n  \"email\": \"{{validationEmail}}\",\n  \"nickname\": \"{{duplicateNicknameCaseVariant}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2005-10-23\"\n}",
+                      "mode": "raw"
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Datos aleatorios para que las validaciones puedan correrse varias veces sin chocar por unicidad.",
+              "const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';",
+              "const randomText = length => Array.from({ length }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('');",
+              "const suffix = randomText(10);",
+              "pm.variables.set('validationEmail', `postman.${suffix}@example.com`);",
+              "pm.variables.set('validationNickname', `P${suffix}`);",
+              "",
+              "// Fechas relativas para que los casos de edad sigan siendo validos con el paso del tiempo.",
+              "const today = new Date();",
+              "const exactly13 = new Date(today.getFullYear() - 13, today.getMonth(), today.getDate());",
+              "const turning13Tomorrow = new Date(today.getFullYear() - 13, today.getMonth(), today.getDate() + 1);",
+              "const toDateOnly = value => {",
+              "    const year = value.getFullYear();",
+              "    const month = String(value.getMonth() + 1).padStart(2, '0');",
+              "    const day = String(value.getDate()).padStart(2, '0');",
+              "    return `${year}-${month}-${day}`;",
+              "};",
+              "pm.variables.set('exactly13BirthDate', toDateOnly(exactly13));",
+              "pm.variables.set('turning13TomorrowBirthDate', toDateOnly(turning13Tomorrow));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
     },
     {
       "name": "users",
