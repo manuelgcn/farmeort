@@ -1,0 +1,144 @@
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.IDataAccess;
+
+using Moq;
+
+namespace FarmeORT.BusinessLogic.Tests;
+
+[TestClass]
+public sealed class SessionServiceTests
+{
+    [TestMethod]
+    public void Login_WithExactPasswordStoresAndReturnsSessionForExactUser()
+    {
+        var user = CreateUser();
+        var users = new Mock<IUserRepository>(MockBehavior.Strict);
+        var sessions = new Mock<ISessionRepository>(MockBehavior.Strict);
+        users.Setup(repository => repository.GetByEmail("Juan@example.com")).Returns(user);
+        sessions.Setup(repository => repository.Add(It.IsAny<Session>()));
+        ISessionService service = new SessionService(users.Object, sessions.Object);
+
+        var session = service.Login("Juan@example.com", user.Password);
+
+        Assert.AreSame(user, session.User);
+        Assert.AreEqual(32, Convert.FromHexString(session.Token).Length);
+        users.Verify(repository => repository.GetByEmail("Juan@example.com"), Times.Once);
+        sessions.Verify(repository => repository.Add(session), Times.Once);
+        users.VerifyNoOtherCalls();
+        sessions.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow("unknown@example.com", "ValidPassword#123")]
+    [DataRow("Juan@example.com", "WrongPassword#123")]
+    [DataRow("Juan@example.com", "validPassword#123")]
+    [DataRow("Juan@example.com", " ValidPassword#123 ")]
+    [DataRow(null, "ValidPassword#123")]
+    [DataRow("Juan@example.com", null)]
+    [DataRow("", "ValidPassword#123")]
+    [DataRow("Juan@example.com", "")]
+    public void Login_WithInvalidCredentialsThrowsSameErrorWithoutPersisting(string? email, string? password)
+    {
+        var users = new Mock<IUserRepository>();
+        var sessions = new Mock<ISessionRepository>(MockBehavior.Strict);
+        users.Setup(repository => repository.GetByEmail("Juan@example.com")).Returns(CreateUser());
+        var service = new SessionService(users.Object, sessions.Object);
+
+        var exception = Assert.ThrowsExactly<UnauthorizedException>(() => service.Login(email, password));
+
+        Assert.AreEqual("Credenciales inválidas.", exception.Message);
+        sessions.Verify(repository => repository.Add(It.IsAny<Session>()), Times.Never);
+        sessions.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void Login_PreservesPasswordWhitespace()
+    {
+        var user = CreateUser();
+        user.Password = " ValidPassword#123 ";
+        var users = new Mock<IUserRepository>();
+        var sessions = new Mock<ISessionRepository>();
+        users.Setup(repository => repository.GetByEmail(user.Email)).Returns(user);
+        var service = new SessionService(users.Object, sessions.Object);
+
+        Assert.ThrowsExactly<UnauthorizedException>(() => service.Login(user.Email, "ValidPassword#123"));
+        Assert.AreSame(user, service.Login(user.Email, " ValidPassword#123 ").User);
+        sessions.Verify(repository => repository.Add(It.IsAny<Session>()), Times.Once);
+    }
+
+    [TestMethod]
+    public void Login_TwiceCreatesDistinctSessionsAndTokens()
+    {
+        var user = CreateUser();
+        var users = new Mock<IUserRepository>();
+        var sessions = new Mock<ISessionRepository>();
+        users.Setup(repository => repository.GetByEmail(user.Email)).Returns(user);
+        var service = new SessionService(users.Object, sessions.Object);
+
+        var first = service.Login(user.Email, user.Password);
+        var second = service.Login(user.Email, user.Password);
+
+        Assert.AreNotSame(first, second);
+        Assert.AreNotEqual(first.Token, second.Token);
+        Assert.AreSame(user, second.User);
+        sessions.Verify(repository => repository.Add(first), Times.Once);
+        sessions.Verify(repository => repository.Add(second), Times.Once);
+    }
+
+    [TestMethod]
+    public void Logout_RemovesOnlyTargetAndPreventsFurtherAuthentication()
+    {
+        var user = CreateUser();
+        var first = new Session("first", user);
+        var second = new Session("second", user);
+        var stored = new List<Session> { first, second };
+        var sessions = new Mock<ISessionRepository>(MockBehavior.Strict);
+        sessions.Setup(repository => repository.GetByToken(It.IsAny<string>()))
+            .Returns((string token) => stored.SingleOrDefault(session => session.Token == token));
+        sessions.Setup(repository => repository.Remove(first)).Callback(() => stored.Remove(first));
+        var service = new SessionService(Mock.Of<IUserRepository>(), sessions.Object);
+
+        service.Logout(first.Token);
+
+        sessions.Verify(repository => repository.Remove(first), Times.Once);
+        Assert.ThrowsExactly<UnauthorizedException>(() => service.GetUserByToken(first.Token));
+        Assert.ThrowsExactly<UnauthorizedException>(() => service.Logout(first.Token));
+        Assert.AreSame(user, service.GetUserByToken(second.Token));
+        sessions.Verify(repository => repository.Remove(second), Times.Never);
+    }
+
+    [TestMethod]
+    public void Logout_WithUnknownTokenThrowsWithoutRemoving()
+    {
+        var sessions = new Mock<ISessionRepository>();
+        var service = new SessionService(Mock.Of<IUserRepository>(), sessions.Object);
+
+        Assert.ThrowsExactly<UnauthorizedException>(() => service.Logout("unknown"));
+
+        sessions.Verify(repository => repository.Remove(It.IsAny<Session>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void GetUserByToken_WithValidTokenReturnsExactUser()
+    {
+        var user = CreateUser();
+        var sessions = new Mock<ISessionRepository>();
+        sessions.Setup(repository => repository.GetByToken("token")).Returns(new Session("token", user));
+        var service = new SessionService(Mock.Of<IUserRepository>(), sessions.Object);
+
+        Assert.AreSame(user, service.GetUserByToken("token"));
+    }
+
+    [TestMethod]
+    public void GetUserByToken_WithUnknownTokenThrows()
+    {
+        var service = new SessionService(Mock.Of<IUserRepository>(), Mock.Of<ISessionRepository>());
+
+        Assert.ThrowsExactly<UnauthorizedException>(() => service.GetUserByToken("unknown"));
+    }
+
+    private static User CreateUser() => new("Juan", "Perez", "Juan@example.com", "Juan123",
+        "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player);
+}
