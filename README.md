@@ -18,7 +18,7 @@ Web API REST de FarmeORT (Batallas de Aura). .NET 10 / ASP.NET Core 10 / EF Core
 |---|---|---|
 | Manuel García Conde | 255503 | manuelgcn |
 | _(completar)_ | 302873 | _(completar)_ |
-| _(completar)_ | 308985 | _(completar)_ |
+| Juan Manuel Ciapessoni | 308985 | JuanCiapessoni |
 
 ## Convención de ramas (GitFlow)
 
