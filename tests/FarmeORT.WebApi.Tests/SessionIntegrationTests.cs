@@ -57,7 +57,7 @@ public sealed class SessionIntegrationTests
     [DataRow("email", false)]
     [DataRow("password", true)]
     [DataRow("password", false)]
-    public async Task Login_NullOrMissingCredentialReturns401(string field, bool missing)
+    public async Task Login_NullOrMissingCredentialReturns400(string field, bool missing)
     {
         using var factory = CreateFactory();
         using var client = CreateClient(factory);
@@ -74,7 +74,13 @@ public sealed class SessionIntegrationTests
 
         using var response = await client.PostAsJsonAsync("/api/v1/sessions", request);
 
-        await AssertError(response, HttpStatusCode.Unauthorized, "Unauthorized", "Credenciales inválidas.");
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(400, body.GetProperty("status").GetInt32());
+        Assert.AreEqual("Validation", body.GetProperty("error").GetString());
+        Assert.AreEqual("La solicitud tiene campos con un tipo o formato inválido.", body.GetProperty("message").GetString());
+        Assert.IsTrue(body.GetProperty("details").EnumerateArray()
+            .Any(detail => detail.GetString()!.StartsWith(field + ":", StringComparison.OrdinalIgnoreCase)));
     }
 
     [TestMethod]
