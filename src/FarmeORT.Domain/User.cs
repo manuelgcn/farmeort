@@ -25,34 +25,34 @@ public class User
         DateTime birthDate,
         Role role)
     {
-        if (string.IsNullOrEmpty(name))
+        if (string.IsNullOrWhiteSpace(name))
         {
-            throw new ValidationException("Name must not be empty.");
+            throw new ValidationException("El nombre es requerido y no puede contener solo espacios.");
         }
 
         if (lastName is null || lastName.Length < 3 || lastName.Length > 25)
         {
-            throw new ValidationException("LastName must contain between 3 and 25 characters.");
+            throw new ValidationException("El apellido debe tener entre 3 y 25 caracteres.");
         }
 
-        if (!MailAddress.TryCreate(email, out _))
+        if (!MailAddress.TryCreate(email, out var address) || address.Address != email)
         {
-            throw new ValidationException("Email must have a valid format.");
+            throw new ValidationException("El email debe tener un formato válido.");
         }
 
         if (nickname is null || nickname.Length < 3 || nickname.Length > 20)
         {
-            throw new ValidationException("Nickname must contain between 3 and 20 characters.");
+            throw new ValidationException("El nickname debe tener entre 3 y 20 caracteres.");
         }
 
         if (!nickname.All(char.IsLetterOrDigit))
         {
-            throw new ValidationException("Nickname must contain only letters and digits.");
+            throw new ValidationException("El nickname debe contener solo letras y dígitos.");
         }
 
         if (password is null || password.Length < 15 || password.Length > 25)
         {
-            throw new ValidationException("Password must contain between 15 and 25 characters.");
+            throw new ValidationException("La contraseña debe tener entre 15 y 25 caracteres.");
         }
 
         if (!password.Any(char.IsUpper) ||
@@ -60,7 +60,12 @@ public class User
             !password.Any(char.IsDigit) ||
             !password.Any(c => char.IsPunctuation(c) || char.IsSymbol(c)))
         {
-            throw new ValidationException("Password must contain at least one uppercase letter, lowercase letter, number, and symbol.");
+            throw new ValidationException("La contraseña debe contener al menos una mayúscula, una minúscula, un número y un símbolo.");
+        }
+
+        if (birthDate == default)
+        {
+            throw new ValidationException("La fecha de nacimiento es requerida.");
         }
 
         var today = DateTime.Today;
@@ -72,7 +77,7 @@ public class User
 
         if (age < 13)
         {
-            throw new ValidationException("User must be at least 13 years old.");
+            throw new ValidationException("El usuario debe tener al menos 13 años.");
         }
 
         Name = name;
