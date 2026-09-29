@@ -185,6 +185,82 @@ public sealed class SessionIntegrationTests
         }
     }
 
+    [TestMethod]
+    [DataRow("POST", false)]
+    [DataRow("PUT", false)]
+    [DataRow("PATCH", false)]
+    [DataRow("POST", true)]
+    [DataRow("PUT", true)]
+    [DataRow("PATCH", true)]
+    public async Task SkillsWrites_RequireAuthenticatedAdministrator(string method, bool authenticated)
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory);
+        string? token = null;
+        if (authenticated)
+        {
+            await Register(client);
+            token = await Login(client);
+        }
+
+        var url = method == "POST" ? "/api/v1/skills" : "/api/v1/skills/1";
+        using var request = new HttpRequestMessage(new HttpMethod(method), url)
+        {
+            Content = JsonContent.Create(method == "PATCH" ? new { isActive = false } : ValidSkillRequest()),
+        };
+        if (token is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Authorization", token);
+        }
+
+        using var response = await client.SendAsync(request);
+
+        await AssertError(response,
+            authenticated ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized,
+            authenticated ? "Forbidden" : "Unauthorized",
+            authenticated ? "No tiene permisos para realizar esta acción." : "La sesión es inválida.");
+    }
+
+    [TestMethod]
+    public async Task Skills_AdministratorCanWriteAndAnonymousUsersCanRead()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory);
+        factory.Services.GetRequiredService<IUserRepository>().Add(new User("Juan", "Perez", "Juan@example.com",
+            "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Administrator));
+        var token = await Login(client);
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", token);
+
+        using var created = await client.PostAsJsonAsync("/api/v1/skills", ValidSkillRequest());
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var body = await created.Content.ReadFromJsonAsync<JsonElement>();
+        var url = $"/api/v1/skills/{body.GetProperty("id").GetInt32()}";
+
+        using var updated = await client.PutAsJsonAsync(url, ValidSkillRequest("Updated skill"));
+        Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
+        using var deactivated = await client.PatchAsJsonAsync(url, new { isActive = false });
+        Assert.AreEqual(HttpStatusCode.OK, deactivated.StatusCode);
+
+        client.DefaultRequestHeaders.Remove("Authorization");
+        using var found = await client.GetAsync(url);
+        Assert.AreEqual(HttpStatusCode.OK, found.StatusCode);
+        var skill = await found.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("Updated skill", skill.GetProperty("name").GetString());
+        Assert.IsFalse(skill.GetProperty("isActive").GetBoolean());
+        using var listed = await client.GetAsync("/api/v1/skills");
+        Assert.AreEqual(HttpStatusCode.OK, listed.StatusCode);
+        Assert.HasCount(1, (await listed.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList());
+    }
+
+    private static object ValidSkillRequest(string name = "Test skill") => new
+    {
+        code = "SKILL01",
+        name,
+        description = "A valid skill description for authorization tests.",
+        category = "Gestual",
+        difficulty = 3,
+    };
+
     private static WebApplicationFactory<Program> CreateFactory() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             services.AddControllers().AddApplicationPart(typeof(SessionProbeController).Assembly)));
