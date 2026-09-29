@@ -16,11 +16,11 @@ public class InMemoryUserRepository : IUserRepository
 
     public bool ExistsByEmail(string email)
     {
-        return _users.Any(user => user.Email == email);
+        return _users.Any(user => string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase));
     }
 
     public bool ExistsByNickname(string nickname)
     {
-        return _users.Any(user => user.Nickname == nickname);
+        return _users.Any(user => string.Equals(user.Nickname, nickname, StringComparison.OrdinalIgnoreCase));
     }
 }

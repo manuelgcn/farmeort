@@ -24,12 +24,12 @@ public class PlayerRegistrationService : IUserService
     {
         if (_repository.ExistsByEmail(email))
         {
-            throw new BusinessRuleException("Email is already in use.");
+            throw new EmailAlreadyInUseException("El email ya está en uso.");
         }
 
         if (_repository.ExistsByNickname(nickname))
         {
-            throw new BusinessRuleException("Nickname is already in use.");
+            throw new NicknameAlreadyInUseException("El nickname ya está en uso.");
         }
 
         var user = new User(name, lastName, email, nickname, password, birthDate, Role.Player)
