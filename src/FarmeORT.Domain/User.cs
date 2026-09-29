@@ -6,13 +6,124 @@ namespace FarmeORT.Domain;
 
 public class User
 {
+    private string name = string.Empty;
+    private string lastName = string.Empty;
+    private string email = string.Empty;
+    private string nickname = string.Empty;
+    private string password = string.Empty;
+    private DateTime birthDate;
+
     public int Id { get; set; }
-    public string Name { get; set; }
-    public string LastName { get; set; }
-    public string Email { get; set; }
-    public string Nickname { get; set; }
-    public string Password { get; set; }
-    public DateTime BirthDate { get; set; }
+
+    public string Name
+    {
+        get => name;
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new ValidationException("El nombre es requerido y no puede contener solo espacios.");
+            }
+
+            name = value;
+        }
+    }
+
+    public string LastName
+    {
+        get => lastName;
+        set
+        {
+            if (value is null || value.Length < 3 || value.Length > 25)
+            {
+                throw new ValidationException("El apellido debe tener entre 3 y 25 caracteres.");
+            }
+
+            lastName = value;
+        }
+    }
+
+    public string Email
+    {
+        get => email;
+        set
+        {
+            if (!MailAddress.TryCreate(value, out var address) || address.Address != value)
+            {
+                throw new ValidationException("El email debe tener un formato válido.");
+            }
+
+            email = value;
+        }
+    }
+
+    public string Nickname
+    {
+        get => nickname;
+        set
+        {
+            if (value is null || value.Length < 3 || value.Length > 20)
+            {
+                throw new ValidationException("El nickname debe tener entre 3 y 20 caracteres.");
+            }
+
+            if (!value.All(char.IsLetterOrDigit))
+            {
+                throw new ValidationException("El nickname debe contener solo letras y dígitos.");
+            }
+
+            nickname = value;
+        }
+    }
+
+    public string Password
+    {
+        get => password;
+        set
+        {
+            if (value is null || value.Length < 15 || value.Length > 25)
+            {
+                throw new ValidationException("La contraseña debe tener entre 15 y 25 caracteres.");
+            }
+
+            if (!value.Any(char.IsUpper) ||
+                !value.Any(char.IsLower) ||
+                !value.Any(char.IsDigit) ||
+                !value.Any(c => char.IsPunctuation(c) || char.IsSymbol(c)))
+            {
+                throw new ValidationException("La contraseña debe contener al menos una mayúscula, una minúscula, un número y un símbolo.");
+            }
+
+            password = value;
+        }
+    }
+
+    public DateTime BirthDate
+    {
+        get => birthDate;
+        set
+        {
+            if (value == default)
+            {
+                throw new ValidationException("La fecha de nacimiento es requerida.");
+            }
+
+            var today = DateTime.Today;
+            var age = today.Year - value.Year;
+            if (value.Date.AddYears(age) > today)
+            {
+                age--;
+            }
+
+            if (age < 13)
+            {
+                throw new ValidationException("El usuario debe tener al menos 13 años.");
+            }
+
+            birthDate = value;
+        }
+    }
+
     public Role Role { get; set; }
     public int Elo { get; set; }
 
@@ -25,61 +136,6 @@ public class User
         DateTime birthDate,
         Role role)
     {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new ValidationException("El nombre es requerido y no puede contener solo espacios.");
-        }
-
-        if (lastName is null || lastName.Length < 3 || lastName.Length > 25)
-        {
-            throw new ValidationException("El apellido debe tener entre 3 y 25 caracteres.");
-        }
-
-        if (!MailAddress.TryCreate(email, out var address) || address.Address != email)
-        {
-            throw new ValidationException("El email debe tener un formato válido.");
-        }
-
-        if (nickname is null || nickname.Length < 3 || nickname.Length > 20)
-        {
-            throw new ValidationException("El nickname debe tener entre 3 y 20 caracteres.");
-        }
-
-        if (!nickname.All(char.IsLetterOrDigit))
-        {
-            throw new ValidationException("El nickname debe contener solo letras y dígitos.");
-        }
-
-        if (password is null || password.Length < 15 || password.Length > 25)
-        {
-            throw new ValidationException("La contraseña debe tener entre 15 y 25 caracteres.");
-        }
-
-        if (!password.Any(char.IsUpper) ||
-            !password.Any(char.IsLower) ||
-            !password.Any(char.IsDigit) ||
-            !password.Any(c => char.IsPunctuation(c) || char.IsSymbol(c)))
-        {
-            throw new ValidationException("La contraseña debe contener al menos una mayúscula, una minúscula, un número y un símbolo.");
-        }
-
-        if (birthDate == default)
-        {
-            throw new ValidationException("La fecha de nacimiento es requerida.");
-        }
-
-        var today = DateTime.Today;
-        var age = today.Year - birthDate.Year;
-        if (birthDate.Date.AddYears(age) > today)
-        {
-            age--;
-        }
-
-        if (age < 13)
-        {
-            throw new ValidationException("El usuario debe tener al menos 13 años.");
-        }
-
         Name = name;
         LastName = lastName;
         Email = email;
