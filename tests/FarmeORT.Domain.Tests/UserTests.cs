@@ -6,6 +6,75 @@ namespace FarmeORT.Domain.Tests;
 public sealed class UserTests
 {
     [TestMethod]
+    [DataRow(nameof(User.Name), null)]
+    [DataRow(nameof(User.Name), "")]
+    [DataRow(nameof(User.Name), "   ")]
+    [DataRow(nameof(User.LastName), "Ab")]
+    [DataRow(nameof(User.Email), "invalid")]
+    [DataRow(nameof(User.Email), "Juan <juan@example.com>")]
+    [DataRow(nameof(User.Nickname), "x")]
+    [DataRow(nameof(User.Nickname), "Chopa_123")]
+    [DataRow(nameof(User.Password), "short")]
+    [DataRow(nameof(User.Password), "validpassword123")]
+    public void InvalidStringReassignment_ThrowsAndPreservesPreviousValue(string property, string? value)
+    {
+        var user = ReassignmentUser();
+        Action assign = property switch
+        {
+            nameof(User.Name) => () => user.Name = value!,
+            nameof(User.LastName) => () => user.LastName = value!,
+            nameof(User.Email) => () => user.Email = value!,
+            nameof(User.Nickname) => () => user.Nickname = value!,
+            nameof(User.Password) => () => user.Password = value!,
+            _ => throw new InvalidOperationException(),
+        };
+
+        Assert.ThrowsExactly<ValidationException>(assign);
+        Assert.AreEqual("Juan", user.Name);
+        Assert.AreEqual("Ciapessoni", user.LastName);
+        Assert.AreEqual("Juan@example.com", user.Email);
+        Assert.AreEqual("Chopa123", user.Nickname);
+        Assert.AreEqual("ValidPassword#123", user.Password);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void InvalidBirthDateReassignment_ThrowsAndPreservesPreviousValue(bool useDefault)
+    {
+        var user = ReassignmentUser();
+
+        Assert.ThrowsExactly<ValidationException>(() =>
+            user.BirthDate = useDefault ? default : DateTime.Today.AddYears(-12));
+
+        Assert.AreEqual(new DateTime(2000, 1, 1), user.BirthDate);
+    }
+
+    [TestMethod]
+    public void ValidReassignment_PreservesOriginalStrings()
+    {
+        var user = ReassignmentUser();
+
+        user.Name = "J";
+        user.LastName = "Perez";
+        user.Email = "Other@example.com";
+        user.Nickname = "Other123";
+        user.Password = " ValidPassword#123 ";
+        user.BirthDate = new DateTime(2001, 1, 1);
+
+        Assert.AreEqual("J", user.Name);
+        Assert.AreEqual("Perez", user.LastName);
+        Assert.AreEqual("Other@example.com", user.Email);
+        Assert.AreEqual("Other123", user.Nickname);
+        Assert.AreEqual(" ValidPassword#123 ", user.Password);
+        Assert.AreEqual(new DateTime(2001, 1, 1), user.BirthDate);
+    }
+
+    private static User ReassignmentUser() => new(
+        "Juan", "Ciapessoni", "Juan@example.com", "Chopa123", "ValidPassword#123",
+        new DateTime(2000, 1, 1), Role.Player);
+
+    [TestMethod]
     [DataRow(" ")]
     [DataRow("\t\r\n")]
     public void Constructor_WithWhitespaceName_ThrowsValidationException(string name)
