@@ -22,8 +22,7 @@ public sealed class PlayerRegistrationServiceTests
         }
 
         var service = new PlayerRegistrationService(repository.Object);
-        var exception = Assert.Throws<BusinessRuleException>(() => service.Register(
-            "Juan", "Ciapessoni", "juan@example.com", "Chopa123", "ValidPassword#123", new DateTime(2000, 1, 1)));
+        var exception = Assert.Throws<BusinessRuleException>(() => service.Register(ValidPlayer()));
 
         Assert.AreEqual(expectedType, exception.GetType().Name);
         Assert.AreEqual(expectedMessage, exception.Message);
@@ -36,13 +35,7 @@ public sealed class PlayerRegistrationServiceTests
         var repository = new Mock<IUserRepository>();
         var service = new PlayerRegistrationService(repository.Object);
 
-        var user = service.Register(
-            name: "Juan",
-            lastName: "Ciapessoni",
-            email: "juan@example.com",
-            nickname: "Chopa123",
-            password: "ValidPassword#123",
-            birthDate: new DateTime(2000, 1, 1));
+        var user = service.Register(ValidPlayer());
 
         Assert.IsNotNull(user);
         Assert.AreEqual("Juan", user.Name);
@@ -68,13 +61,7 @@ public sealed class PlayerRegistrationServiceTests
             });
         var service = new PlayerRegistrationService(repository.Object);
 
-        var user = service.Register(
-            name: "Juan",
-            lastName: "Ciapessoni",
-            email: "juan@example.com",
-            nickname: "Chopa123",
-            password: "ValidPassword#123",
-            birthDate: new DateTime(2000, 1, 1));
+        var user = service.Register(ValidPlayer());
 
         Assert.IsNotNull(user);
         Assert.AreEqual(1, user.Id);
@@ -83,7 +70,7 @@ public sealed class PlayerRegistrationServiceTests
     }
 
     [TestMethod]
-    public void Register_WithValidData_CreatesUserWithPlayerRole()
+    public void Register_WithValidData_PreservesPlayerRole()
     {
         var repository = new Mock<IUserRepository>();
         User? persistedUser = null;
@@ -91,20 +78,14 @@ public sealed class PlayerRegistrationServiceTests
             .Callback<User>(user => persistedUser = user);
         var service = new PlayerRegistrationService(repository.Object);
 
-        service.Register(
-            name: "Juan",
-            lastName: "Ciapessoni",
-            email: "juan@example.com",
-            nickname: "Chopa123",
-            password: "ValidPassword#123",
-            birthDate: new DateTime(2000, 1, 1));
+        service.Register(ValidPlayer());
 
         Assert.IsNotNull(persistedUser);
         Assert.AreEqual(Role.Player, persistedUser.Role);
     }
 
     [TestMethod]
-    public void Register_WithValidData_CreatesUserWith1200Elo()
+    public void Register_WithValidData_PreservesInitialElo()
     {
         var repository = new Mock<IUserRepository>();
         User? persistedUser = null;
@@ -112,13 +93,7 @@ public sealed class PlayerRegistrationServiceTests
             .Callback<User>(user => persistedUser = user);
         var service = new PlayerRegistrationService(repository.Object);
 
-        service.Register(
-            name: "Juan",
-            lastName: "Ciapessoni",
-            email: "juan@example.com",
-            nickname: "Chopa123",
-            password: "ValidPassword#123",
-            birthDate: new DateTime(2000, 1, 1));
+        service.Register(ValidPlayer());
 
         Assert.IsNotNull(persistedUser);
         Assert.AreEqual(1200, persistedUser.Elo);
@@ -130,13 +105,7 @@ public sealed class PlayerRegistrationServiceTests
         var repository = new Mock<IUserRepository>();
         var service = new PlayerRegistrationService(repository.Object);
 
-        service.Register(
-            name: "Juan",
-            lastName: "Ciapessoni",
-            email: "juan@example.com",
-            nickname: "Chopa123",
-            password: "ValidPassword#123",
-            birthDate: new DateTime(2000, 1, 1));
+        service.Register(ValidPlayer());
 
         repository.Verify(r => r.Add(It.IsAny<User>()), Times.Once);
     }
@@ -148,13 +117,7 @@ public sealed class PlayerRegistrationServiceTests
         repository.Setup(r => r.ExistsByEmail("juan@example.com")).Returns(true);
         var service = new PlayerRegistrationService(repository.Object);
 
-        var exception = Assert.Throws<BusinessRuleException>(() => service.Register(
-            name: "Juan",
-            lastName: "Ciapessoni",
-            email: "juan@example.com",
-            nickname: "Chopa123",
-            password: "ValidPassword#123",
-            birthDate: new DateTime(2000, 1, 1)));
+        var exception = Assert.Throws<BusinessRuleException>(() => service.Register(ValidPlayer()));
         Assert.AreEqual("EmailAlreadyInUseException", exception.GetType().Name);
     }
 
@@ -167,13 +130,7 @@ public sealed class PlayerRegistrationServiceTests
 
         try
         {
-            service.Register(
-                name: "Juan",
-                lastName: "Ciapessoni",
-                email: "juan@example.com",
-                nickname: "Chopa123",
-                password: "ValidPassword#123",
-                birthDate: new DateTime(2000, 1, 1));
+            service.Register(ValidPlayer());
         }
         catch (BusinessRuleException)
         {
@@ -191,13 +148,7 @@ public sealed class PlayerRegistrationServiceTests
         repository.Setup(r => r.ExistsByNickname("Chopa123")).Returns(true);
         var service = new PlayerRegistrationService(repository.Object);
 
-        var exception = Assert.Throws<BusinessRuleException>(() => service.Register(
-            name: "Juan",
-            lastName: "Ciapessoni",
-            email: "juan@example.com",
-            nickname: "Chopa123",
-            password: "ValidPassword#123",
-            birthDate: new DateTime(2000, 1, 1)));
+        var exception = Assert.Throws<BusinessRuleException>(() => service.Register(ValidPlayer()));
         Assert.AreEqual("NicknameAlreadyInUseException", exception.GetType().Name);
     }
 
@@ -211,13 +162,7 @@ public sealed class PlayerRegistrationServiceTests
 
         try
         {
-            service.Register(
-                name: "Juan",
-                lastName: "Ciapessoni",
-                email: "juan@example.com",
-                nickname: "Chopa123",
-                password: "ValidPassword#123",
-                birthDate: new DateTime(2000, 1, 1));
+            service.Register(ValidPlayer());
         }
         catch (BusinessRuleException)
         {
@@ -226,4 +171,10 @@ public sealed class PlayerRegistrationServiceTests
 
         repository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
     }
+
+    private static User ValidPlayer() => new(
+        "Juan", "Ciapessoni", "juan@example.com", "Chopa123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player)
+    {
+        Elo = User.InitialPlayerElo,
+    };
 }

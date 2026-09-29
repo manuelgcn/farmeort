@@ -4,8 +4,10 @@ using FarmeORT.Exceptions;
 
 namespace FarmeORT.Domain;
 
-public class User
+public sealed class User
 {
+    public const int InitialPlayerElo = 1200;
+
     private string name = string.Empty;
     private string lastName = string.Empty;
     private string email = string.Empty;

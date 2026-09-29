@@ -19,27 +19,6 @@ public sealed class PlayersController : ControllerBase
 
     [HttpPost]
     [AllowAnonymous]
-    public IActionResult Register(RegisterPlayerRequest request)
-    {
-        var user = _userService.Register(
-            request.Name,
-            request.LastName,
-            request.Email,
-            request.Nickname,
-            request.Password,
-            request.BirthDate);
-
-        var response = new PlayerResponse
-        {
-            Id = user.Id,
-            Name = user.Name,
-            LastName = user.LastName,
-            Email = user.Email,
-            Nickname = user.Nickname,
-            BirthDate = user.BirthDate,
-            Elo = user.Elo,
-        };
-
-        return StatusCode(StatusCodes.Status201Created, response);
-    }
+    public IActionResult Register(RegisterPlayerRequest request) =>
+        StatusCode(StatusCodes.Status201Created, PlayerResponse.FromEntity(_userService.Register(request.ToEntity())));
 }

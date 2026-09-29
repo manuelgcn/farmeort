@@ -3,7 +3,7 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.DataAccess;
 
-public class InMemoryUserRepository : IUserRepository
+public sealed class InMemoryUserRepository : IUserRepository
 {
     private readonly List<User> _users = new();
     private int _nextId = 1;

@@ -1,3 +1,5 @@
+using FarmeORT.Domain;
+
 namespace FarmeORT.Models;
 
 public sealed class PlayerResponse
@@ -9,4 +11,15 @@ public sealed class PlayerResponse
     public string Nickname { get; set; } = string.Empty;
     public DateTime BirthDate { get; set; }
     public int Elo { get; set; }
+
+    public static PlayerResponse FromEntity(User user) => new()
+    {
+        Id = user.Id,
+        Name = user.Name,
+        LastName = user.LastName,
+        Email = user.Email,
+        Nickname = user.Nickname,
+        BirthDate = user.BirthDate,
+        Elo = user.Elo,
+    };
 }
