@@ -1,7 +1,6 @@
 using FarmeORT.BusinessLogic;
 using FarmeORT.DataAccess;
 using FarmeORT.Domain;
-using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models;
 using FarmeORT.WebApi.Filters;
@@ -24,9 +23,7 @@ public sealed class AuthenticationFilterTests
     [DataRow(null)]
     [DataRow("")]
     [DataRow("   ")]
-    [DataRow("Bearer token")]
-    [DataRow("bearer token")]
-    public void MissingEmptyOrBearerHeader_Returns401WithoutResolving(string? header)
+    public void MissingOrBlankHeader_Returns401(string? header)
     {
         var service = new Mock<ISessionService>(MockBehavior.Strict);
         var context = CreateContext(header);
@@ -38,29 +35,34 @@ public sealed class AuthenticationFilterTests
     }
 
     [TestMethod]
-    public void MultipleHeaderValues_Returns401WithoutResolving()
+    public void MultipleHeaderValues_WithoutMatchingSessionReturn401()
     {
-        var service = new Mock<ISessionService>(MockBehavior.Strict);
+        var sessions = new InMemorySessionRepository();
+        sessions.Add(new Session("first", CreateUser()));
+        sessions.Add(new Session("second", CreateUser()));
+        var service = new SessionService(new InMemoryUserRepository(), sessions);
         var context = CreateContext(null);
         context.HttpContext.Request.Headers.Authorization = new[] { "first", "second" };
 
-        new AuthenticationFilter(service.Object).OnAuthorization(context);
+        new AuthenticationFilter(service).OnAuthorization(context);
 
         AssertUnauthorized(context);
-        service.VerifyNoOtherCalls();
     }
 
     [TestMethod]
-    public void UnknownToken_Returns401ErrorResponse()
+    [DataRow("unknown")]
+    [DataRow("Bearer raw-token")]
+    [DataRow("bearer raw-token")]
+    public void ValueWithoutMatchingSession_Returns401ErrorResponse(string header)
     {
-        var service = new Mock<ISessionService>(MockBehavior.Strict);
-        service.Setup(s => s.GetUserByToken("unknown")).Throws(new UnauthorizedException("La sesión es inválida."));
-        var context = CreateContext("unknown");
+        var sessions = new InMemorySessionRepository();
+        sessions.Add(new Session("raw-token", CreateUser()));
+        var service = new SessionService(new InMemoryUserRepository(), sessions);
+        var context = CreateContext(header);
 
-        new AuthenticationFilter(service.Object).OnAuthorization(context);
+        new AuthenticationFilter(service).OnAuthorization(context);
 
         AssertUnauthorized(context);
-        service.Verify(s => s.GetUserByToken("unknown"), Times.Once);
     }
 
     [TestMethod]
