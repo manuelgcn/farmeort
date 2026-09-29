@@ -12,11 +12,7 @@ public sealed class AuthorizationFilter(Role requiredRole) : IAuthorizationFilte
     {
         if (context.HttpContext.Items[AuthenticatedUserContext.UserKey] is not User user)
         {
-            context.Result = new ObjectResult(
-                new ErrorResponse(StatusCodes.Status401Unauthorized, "Unauthorized", "La sesión es inválida.", []))
-            {
-                StatusCode = StatusCodes.Status401Unauthorized,
-            };
+            context.Result = InvalidSessionResponse.Create();
             return;
         }
 
