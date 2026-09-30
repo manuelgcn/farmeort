@@ -10,6 +10,16 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class PlayerRegistrationIntegrationTests
 {
     [TestMethod]
+    public void UserServiceRegistration_UsesGeneralUserService()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(factory.Services);
+        var service = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
+            .GetRequiredService<FarmeORT.IBusinessLogic.IUserService>(scope.ServiceProvider);
+        Assert.AreEqual("UserService", service.GetType().Name);
+    }
+
+    [TestMethod]
     [DataRow("email", "juan@example.com", "EmailAlreadyInUse", "El email ya está en uso.")]
     [DataRow("nickname", "chopa", "NicknameAlreadyInUse", "El nickname ya está en uso.")]
     public async Task Register_WithCaseVariantDuplicate_ReturnsSpecific409(string field, string value, string expectedError, string expectedMessage)
