@@ -228,13 +228,17 @@ public sealed class SessionIntegrationTests
     }
 
     [TestMethod]
-    public async Task Skills_AdministratorCanWriteAndAnonymousUsersCanRead()
+    public async Task Skills_SeededAdministratorCanLoginWriteAndAnonymousUsersCanRead()
     {
-        using var factory = CreateFactory();
+        using var factory = new WebApplicationFactory<Program>();
         using var client = CreateClient(factory);
-        factory.Services.GetRequiredService<IUserRepository>().Add(new User("Juan", "Perez", "Juan@example.com",
-            "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Administrator));
-        var token = await Login(client);
+        using var login = await client.PostAsJsonAsync("/api/v1/sessions",
+            Credentials("admin@farmeort.local", "AdminPassword#123"));
+        Assert.AreEqual(HttpStatusCode.OK, login.StatusCode);
+        var session = await login.Content.ReadFromJsonAsync<JsonElement>();
+        var token = session.GetProperty("token").GetString();
+        Assert.IsNotNull(token);
+        Assert.HasCount(32, Convert.FromHexString(token));
         client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", token);
 
         using var created = await client.PostAsJsonAsync("/api/v1/skills", ValidSkillRequest());
