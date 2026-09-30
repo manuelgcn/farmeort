@@ -1,0 +1,8 @@
+using FarmeORT.Domain;
+
+namespace FarmeORT.IBusinessLogic;
+
+public interface IPlayerSkillService
+{
+    PlayerSkill Add(User currentPlayer, int skillId, int level, DateTime declarationDate);
+}
