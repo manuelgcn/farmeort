@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
@@ -28,6 +30,16 @@ public sealed class UserService : IUserService
         _repository.Add(user);
         return user;
     }
+
+    public User GetById(int id) =>
+        _repository.GetById(id) ?? throw new UserNotFoundException($"No existe un usuario con id {id}.");
+
+    public IEnumerable<User> GetAll(UserFilter filter) => _repository.GetAll(MatchesFilter(filter));
+
+    private static Expression<Func<User, bool>> MatchesFilter(UserFilter filter) => user =>
+        (filter.Name == null || user.Name.Contains(filter.Name, StringComparison.OrdinalIgnoreCase)) &&
+        (filter.LastName == null || user.LastName.Contains(filter.LastName, StringComparison.OrdinalIgnoreCase)) &&
+        (filter.Nickname == null || user.Nickname.Contains(filter.Nickname, StringComparison.OrdinalIgnoreCase));
 
     private void EnsureUnique(User user)
     {
