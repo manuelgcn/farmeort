@@ -4,6 +4,7 @@ using FarmeORT.BusinessLogic;
 using FarmeORT.DataAccess;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
+using FarmeORT.WebApi.Bootstrap;
 using FarmeORT.WebApi.Filters;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +25,8 @@ builder.Services.AddSingleton<ISessionRepository, InMemorySessionRepository>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 
 var app = builder.Build();
+
+InMemoryAdministratorBootstrap.Seed(app.Services.GetRequiredService<IUserRepository>());
 
 // Configure the HTTP request pipeline.
 
