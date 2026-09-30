@@ -1,0 +1,59 @@
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.IDataAccess;
+
+using Moq;
+
+namespace FarmeORT.BusinessLogic.Tests;
+
+[TestClass]
+public sealed class UserCreationTests
+{
+    [TestMethod]
+    [DataRow(Role.Player, 1200)]
+    [DataRow(Role.Organizer, 0)]
+    [DataRow(Role.Administrator, 0)]
+    public void Create_PersistsRoleAndInitialEloAndReturnsStoredUser(Role role, int elo)
+    {
+        var repository = new Mock<IUserRepository>(MockBehavior.Strict);
+        var user = ValidUser(role);
+        repository.Setup(r => r.ExistsByEmail(user.Email, null)).Returns(false);
+        repository.Setup(r => r.ExistsByNickname(user.Nickname, null)).Returns(false);
+        repository.Setup(r => r.Add(user)).Callback<User>(stored => stored.Id = 12);
+        IUserService service = new UserService(repository.Object);
+
+        var result = service.Create(user);
+
+        Assert.AreSame(user, result);
+        Assert.AreEqual(12, result.Id);
+        Assert.AreEqual(role, result.Role);
+        Assert.AreEqual(elo, result.Elo);
+        repository.Verify(r => r.Add(user), Times.Once);
+        repository.VerifyAll();
+        repository.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Create_DuplicateThrowsSpecializedConflictWithoutAdding(bool email)
+    {
+        var repository = new Mock<IUserRepository>(MockBehavior.Strict);
+        var user = ValidUser(Role.Organizer);
+        repository.Setup(r => r.ExistsByEmail(user.Email, null)).Returns(email);
+        if (!email)
+        {
+            repository.Setup(r => r.ExistsByNickname(user.Nickname, null)).Returns(true);
+        }
+
+        var service = new UserService(repository.Object);
+        var exception = Assert.Throws<BusinessRuleException>(() => service.Create(user));
+
+        Assert.AreEqual(email ? typeof(EmailAlreadyInUseException) : typeof(NicknameAlreadyInUseException), exception.GetType());
+        repository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
+    }
+
+    private static User ValidUser(Role role) => new(
+        "Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), role);
+}
