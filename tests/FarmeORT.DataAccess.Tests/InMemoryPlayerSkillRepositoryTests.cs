@@ -77,6 +77,7 @@ public sealed class InMemoryPlayerSkillRepositoryTests
 
     private static PlayerSkill Declaration(int playerId, int skillId) => new(
         new User("Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123",
-            new DateTime(2000, 1, 1), Role.Player) { Id = playerId },
+            new DateTime(2000, 1, 1), Role.Player)
+        { Id = playerId },
         new Skill { Id = skillId }, 3, new DateTime(2026, 9, 1));
 }

@@ -165,5 +165,6 @@ public sealed class PlayerSkillServiceTests
     }
 
     private static User Player(int id) => new(
-        "Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player) { Id = id };
+        "Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player)
+    { Id = id };
 }
