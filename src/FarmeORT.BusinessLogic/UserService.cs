@@ -31,6 +31,30 @@ public sealed class UserService : IUserService
         return user;
     }
 
+    public User Update(User currentAdmin, int targetUserId, UserUpdate changes)
+    {
+        var target = GetById(targetUserId);
+        if (currentAdmin.Id == target.Id)
+        {
+            throw new SelfModificationException("No puede modificarse a sí mismo.");
+        }
+
+        // Validar el estado completo fuera de la referencia compartida antes de modificarla.
+        var candidate = new User(changes.Name, changes.LastName, changes.Email, changes.Nickname,
+            changes.Password ?? target.Password, changes.BirthDate, changes.Role);
+        EnsureUnique(candidate, target.Id);
+
+        target.Name = candidate.Name;
+        target.LastName = candidate.LastName;
+        target.Email = candidate.Email;
+        target.Nickname = candidate.Nickname;
+        target.Password = candidate.Password;
+        target.BirthDate = candidate.BirthDate;
+        target.Role = candidate.Role;
+        _repository.Update(target);
+        return target;
+    }
+
     public User GetById(int id) =>
         _repository.GetById(id) ?? throw new UserNotFoundException($"No existe un usuario con id {id}.");
 
@@ -41,17 +65,16 @@ public sealed class UserService : IUserService
         (filter.LastName == null || user.LastName.Contains(filter.LastName, StringComparison.OrdinalIgnoreCase)) &&
         (filter.Nickname == null || user.Nickname.Contains(filter.Nickname, StringComparison.OrdinalIgnoreCase));
 
-    private void EnsureUnique(User user)
+    private void EnsureUnique(User user, int? excludeUserId = null)
     {
-        if (_repository.ExistsByEmail(user.Email))
+        if (_repository.ExistsByEmail(user.Email, excludeUserId))
         {
             throw new EmailAlreadyInUseException("El email ya está en uso.");
         }
 
-        if (_repository.ExistsByNickname(user.Nickname))
+        if (_repository.ExistsByNickname(user.Nickname, excludeUserId))
         {
             throw new NicknameAlreadyInUseException("El nickname ya está en uso.");
         }
-
     }
 }
