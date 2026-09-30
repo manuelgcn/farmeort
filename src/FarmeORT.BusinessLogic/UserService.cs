@@ -14,7 +14,22 @@ public sealed class UserService : IUserService
         _repository = repository;
     }
 
+    public User Create(User user)
+    {
+        EnsureUnique(user);
+        user.Elo = user.Role == Role.Player ? User.InitialPlayerElo : 0;
+        _repository.Add(user);
+        return user;
+    }
+
     public User Register(User user)
+    {
+        EnsureUnique(user);
+        _repository.Add(user);
+        return user;
+    }
+
+    private void EnsureUnique(User user)
     {
         if (_repository.ExistsByEmail(user.Email))
         {
@@ -26,7 +41,5 @@ public sealed class UserService : IUserService
             throw new NicknameAlreadyInUseException("El nickname ya está en uso.");
         }
 
-        _repository.Add(user);
-        return user;
     }
 }
