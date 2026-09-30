@@ -5,11 +5,11 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.BusinessLogic;
 
-public sealed class PlayerRegistrationService : IUserService
+public sealed class UserService : IUserService
 {
     private readonly IUserRepository _repository;
 
-    public PlayerRegistrationService(IUserRepository repository)
+    public UserService(IUserRepository repository)
     {
         _repository = repository;
     }

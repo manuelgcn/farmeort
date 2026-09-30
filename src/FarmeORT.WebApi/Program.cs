@@ -20,7 +20,7 @@ builder.Services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
 builder.Services.AddScoped<ISkillService, SkillService>();
 builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
 builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
-builder.Services.AddScoped<IUserService, PlayerRegistrationService>();
+builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddSingleton<ISessionRepository, InMemorySessionRepository>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 

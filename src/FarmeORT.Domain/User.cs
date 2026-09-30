@@ -14,6 +14,7 @@ public sealed class User
     private string nickname = string.Empty;
     private string password = string.Empty;
     private DateTime birthDate;
+    private Role role;
 
     public int Id { get; set; }
 
@@ -126,7 +127,19 @@ public sealed class User
         }
     }
 
-    public Role Role { get; set; }
+    public Role Role
+    {
+        get => role;
+        set
+        {
+            if (!Enum.IsDefined(value))
+            {
+                throw new ValidationException("El rol debe ser válido.");
+            }
+
+            role = value;
+        }
+    }
     public int Elo { get; set; }
 
     public User(
