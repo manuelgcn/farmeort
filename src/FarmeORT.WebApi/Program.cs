@@ -18,6 +18,8 @@ builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>(
 
 builder.Services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
 builder.Services.AddScoped<ISkillService, SkillService>();
+builder.Services.AddSingleton<IPlayerSkillRepository, InMemoryPlayerSkillRepository>();
+builder.Services.AddScoped<IPlayerSkillService, PlayerSkillService>();
 builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
 builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
 builder.Services.AddScoped<IUserService, PlayerRegistrationService>();
