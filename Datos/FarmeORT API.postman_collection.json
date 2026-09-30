@@ -1584,6 +1584,48 @@
       "name": "skills",
       "item": [
         {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve un token opaco no vacio', () => {",
+                  "    pm.expect(pm.response.json().token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('adminToken', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"admin@farmeort.local\",\n  \"password\": \"AdminPassword#123\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Alta (POST)",
           "item": [
             {
@@ -3067,7 +3109,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills"
+                "url": "{{baseUrl}}/skills",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3088,7 +3133,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills/{{skillId}}"
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3114,7 +3162,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills/2147483647"
+                "url": "{{baseUrl}}/skills/2147483647",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3134,7 +3185,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills/abc"
+                "url": "{{baseUrl}}/skills/abc",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             }
@@ -3413,7 +3467,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?active=true"
+                "url": "{{baseUrl}}/skills?active=true",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3434,7 +3491,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills/{{skillId}}"
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3459,7 +3519,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?active=false"
+                "url": "{{baseUrl}}/skills?active=false",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3689,7 +3752,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?category=Vocal"
+                "url": "{{baseUrl}}/skills?category=Vocal",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3714,7 +3780,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?difficulty=5"
+                "url": "{{baseUrl}}/skills?difficulty=5",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3739,7 +3808,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?name=grito"
+                "url": "{{baseUrl}}/skills?name=grito",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3764,7 +3836,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?active=true&category=Vocal&difficulty=5&name=GRITO"
+                "url": "{{baseUrl}}/skills?active=true&category=Vocal&difficulty=5&name=GRITO",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3790,7 +3865,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?category=Cumbia"
+                "url": "{{baseUrl}}/skills?category=Cumbia",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3816,7 +3894,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?difficulty=cinco"
+                "url": "{{baseUrl}}/skills?difficulty=cinco",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3842,7 +3923,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?active=quizas"
+                "url": "{{baseUrl}}/skills?active=quizas",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             }
@@ -3864,7 +3948,27 @@
             "type": "text/javascript"
           }
         }
-      ]
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "{{adminToken}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "Authorization",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
+        ]
+      }
     },
     {
       "name": "tournaments",
