@@ -19,4 +19,6 @@ public sealed class PlayerSkillService(ISkillRepository skills, IPlayerSkillRepo
 
         return repertoire.Add(declaration);
     }
+
+    public IEnumerable<PlayerSkill> GetAll(User currentPlayer) => repertoire.GetAllByPlayerId(currentPlayer.Id);
 }
