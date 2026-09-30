@@ -124,6 +124,46 @@ public sealed class PlayerSkillServiceTests
         repertoire.Verify(r => r.Add(It.IsAny<PlayerSkill>()), Times.Once);
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void GetAllReturnsOnlyCurrentPlayersDeclarationsIncludingInactiveSkills(bool deactivate)
+    {
+        var own = new PlayerSkill(player, skill, 4, date);
+        var other = new PlayerSkill(Player(2), skill, 1, date.AddDays(-1));
+        if (deactivate)
+        {
+            skill.Deactivate();
+        }
+
+        repertoire.Setup(r => r.GetAllByPlayerId(It.IsAny<int>()))
+            .Returns((int playerId) => new[] { own, other }.Where(declaration => declaration.Player.Id == playerId));
+
+        var result = Service.GetAll(player).ToList();
+
+        CollectionAssert.AreEqual(new[] { own }, result);
+        Assert.AreEqual(4, result[0].Level);
+        Assert.AreEqual(date, result[0].DeclarationDate);
+        Assert.AreSame(skill, result[0].Skill);
+        Assert.AreEqual("Aura farming", result[0].Skill.Name);
+        Assert.AreEqual(!deactivate, result[0].Skill.IsActive);
+        repertoire.Verify(r => r.GetAllByPlayerId(1), Times.Once);
+        repertoire.VerifyNoOtherCalls();
+        skills.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void GetAllForEmptyRepertoireReturnsEmptyCollection()
+    {
+        repertoire.Setup(r => r.GetAllByPlayerId(1)).Returns([]);
+
+        Assert.IsEmpty(Service.GetAll(player));
+
+        repertoire.Verify(r => r.GetAllByPlayerId(1), Times.Once);
+        repertoire.VerifyNoOtherCalls();
+        skills.VerifyNoOtherCalls();
+    }
+
     private static User Player(int id) => new(
         "Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player) { Id = id };
 }
