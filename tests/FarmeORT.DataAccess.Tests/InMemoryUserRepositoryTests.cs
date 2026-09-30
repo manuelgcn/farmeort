@@ -7,6 +7,26 @@ namespace FarmeORT.DataAccess.Tests;
 public sealed class InMemoryUserRepositoryTests
 {
     [TestMethod]
+    public void GetByEmail_IgnoresCaseAndPreservesExactUser()
+    {
+        IUserRepository repository = new InMemoryUserRepository();
+        var user = CreateValidUser("Juan@example.com", "Chopa");
+        repository.Add(user);
+
+        Assert.AreSame(user, repository.GetByEmail("juan@EXAMPLE.com"));
+        Assert.AreEqual("Juan@example.com", user.Email);
+    }
+
+    [TestMethod]
+    public void GetByEmail_WithUnknownEmailReturnsNull()
+    {
+        IUserRepository repository = new InMemoryUserRepository();
+        repository.Add(CreateValidUser());
+
+        Assert.IsNull(repository.GetByEmail("unknown@example.com"));
+    }
+
+    [TestMethod]
     public void ExistsByEmail_IgnoresCaseAndPreservesStoredValue()
     {
         var repository = new InMemoryUserRepository();

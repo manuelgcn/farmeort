@@ -18,6 +18,8 @@ public sealed class PlayerRegistrationIntegrationTests
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         using var first = await client.PostAsJsonAsync("/api/v1/players", ValidRequest());
         Assert.AreEqual(HttpStatusCode.Created, first.StatusCode);
+        var firstBody = await first.Content.ReadFromJsonAsync<JsonElement>();
+        var firstId = firstBody.GetProperty("id").GetInt32();
         var duplicate = ValidRequest();
         duplicate["email"] = "other@example.com";
         duplicate["nickname"] = "OtherPlayer";
@@ -37,7 +39,7 @@ public sealed class PlayerRegistrationIntegrationTests
         using var nextResponse = await client.PostAsJsonAsync("/api/v1/players", next);
         Assert.AreEqual(HttpStatusCode.Created, nextResponse.StatusCode);
         var nextBody = await nextResponse.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.AreEqual(2, nextBody.GetProperty("id").GetInt32());
+        Assert.AreEqual(firstId + 1, nextBody.GetProperty("id").GetInt32());
     }
 
     [TestMethod]

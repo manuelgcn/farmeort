@@ -10,14 +10,359 @@
       "name": "sessions",
       "item": [
         {
-          "name": "New Request",
+          "name": "Preparacion - registrar jugador",
           "request": {
-            "method": "GET",
-            "header": []
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/players",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Session\",\n  \"lastName\": \"Tester\",\n  \"email\": \"{{sessionEmail}}\",\n  \"nickname\": \"{{sessionNickname}}\",\n  \"password\": \"{{sessionPassword}}\",\n  \"birthDate\": \"2000-01-01\"\n}",
+              "mode": "raw"
+            }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Usuario único para que la carpeta sessions pueda ejecutarse varias veces sin reiniciar la API.",
+                  "const suffix = Math.random().toString(36).slice(2, 12);",
+                  "pm.collectionVariables.set('sessionEmail', `session.${suffix}@example.com`);",
+                  "pm.collectionVariables.set('sessionNickname', `S${suffix}`);",
+                  "pm.collectionVariables.set('sessionPassword', 'ValidPassword#123');",
+                  "pm.environment.set('token', '');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('crea un jugador utilizable para login', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.email).to.eql(pm.collectionVariables.get('sessionEmail'));",
+                  "    pm.expect(body.nickname).to.eql(pm.collectionVariables.get('sessionNickname'));",
+                  "    pm.expect(body.elo).to.eql(1200);",
+                  "    pm.expect(body).to.not.have.property('password');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login valido - guarda {{token}}",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{sessionEmail}}\",\n  \"password\": \"{{sessionPassword}}\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve un token opaco no vacio', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('token');",
+                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.token.toLowerCase()).to.not.include('bearer');",
+                  "});",
+                  "// Jira exige guardar el token para las siguientes requests.",
+                  "pm.environment.set('token', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login invalido - email inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"no-existe-{{sessionEmail}}\",\n  \"password\": \"{{sessionPassword}}\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('no revela que fallo el email', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(401);",
+                  "    pm.expect(body.error).to.eql('Unauthorized');",
+                  "    pm.expect(body.message).to.eql('Credenciales inválidas.');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login invalido - contraseña incorrecta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{sessionEmail}}\",\n  \"password\": \"WrongPassword#999\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('usa el mismo error que un email inexistente', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(401);",
+                  "    pm.expect(body.error).to.eql('Unauthorized');",
+                  "    pm.expect(body.message).to.eql('Credenciales inválidas.');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Autenticacion y autorizacion",
+          "item": [
+            {
+              "name": "Protegido sin token - 401",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{authSkillCode}}\",\n  \"name\": \"Auth test skill\",\n  \"description\": \"Skill valida usada para probar autorizacion por rol\",\n  \"category\": \"Gestual\",\n  \"difficulty\": 3\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';",
+                      "const code = Array.from({ length: 10 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('');",
+                      "pm.variables.set('authSkillCode', code);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('request protegido sin token responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('error de autenticacion uniforme', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql(401);",
+                      "    pm.expect(body.error).to.eql('Unauthorized');",
+                      "    pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Protegido con rol incorrecto - 403",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{authSkillCode}}\",\n  \"name\": \"Auth test skill\",\n  \"description\": \"Skill valida usada para probar autorizacion por rol\",\n  \"category\": \"Gestual\",\n  \"difficulty\": 3\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';",
+                      "const code = Array.from({ length: 10 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('');",
+                      "pm.variables.set('authSkillCode', code);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('jugador en endpoint de Administrator responde 403', () => pm.response.to.have.status(403));",
+                      "pm.test('error de autorizacion uniforme', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql(403);",
+                      "    pm.expect(body.error).to.eql('Forbidden');",
+                      "    pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Logout valido - invalida {{token}}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/sessions"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 204', () => pm.response.to.have.status(204));",
+                  "pm.test('logout no devuelve body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout repetido - token revocado 401",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/sessions"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('el token cerrado ya no es valido', () => pm.response.to.have.status(401));",
+                  "pm.test('devuelve Unauthorized', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(401);",
+                  "    pm.expect(body.error).to.eql('Unauthorized');",
+                  "    pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "description": "Login/logout y pruebas de autenticación/autorización. Ejecutar la carpeta completa en orden para preparar el jugador, guardar {{token}}, probar permisos y luego cerrar la sesión."
     },
     {
       "name": "players",
@@ -1238,6 +1583,48 @@
     {
       "name": "skills",
       "item": [
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve un token opaco no vacio', () => {",
+                  "    pm.expect(pm.response.json().token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('adminToken', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"admin@farmeort.local\",\n  \"password\": \"AdminPassword#123\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": []
+        },
         {
           "name": "Alta (POST)",
           "item": [
@@ -2722,7 +3109,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills"
+                "url": "{{baseUrl}}/skills",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -2743,7 +3133,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills/{{skillId}}"
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -2769,7 +3162,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills/2147483647"
+                "url": "{{baseUrl}}/skills/2147483647",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -2789,7 +3185,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills/abc"
+                "url": "{{baseUrl}}/skills/abc",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             }
@@ -3068,7 +3467,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?active=true"
+                "url": "{{baseUrl}}/skills?active=true",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3089,7 +3491,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills/{{skillId}}"
+                "url": "{{baseUrl}}/skills/{{skillId}}",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3114,7 +3519,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?active=false"
+                "url": "{{baseUrl}}/skills?active=false",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3344,7 +3752,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?category=Vocal"
+                "url": "{{baseUrl}}/skills?category=Vocal",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3369,7 +3780,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?difficulty=5"
+                "url": "{{baseUrl}}/skills?difficulty=5",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3394,7 +3808,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?name=grito"
+                "url": "{{baseUrl}}/skills?name=grito",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3419,7 +3836,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?active=true&category=Vocal&difficulty=5&name=GRITO"
+                "url": "{{baseUrl}}/skills?active=true&category=Vocal&difficulty=5&name=GRITO",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3445,7 +3865,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?category=Cumbia"
+                "url": "{{baseUrl}}/skills?category=Cumbia",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3471,7 +3894,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?difficulty=cinco"
+                "url": "{{baseUrl}}/skills?difficulty=cinco",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },
@@ -3497,7 +3923,10 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/skills?active=quizas"
+                "url": "{{baseUrl}}/skills?active=quizas",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             }
@@ -3519,7 +3948,27 @@
             "type": "text/javascript"
           }
         }
-      ]
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "{{adminToken}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "Authorization",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
+        ]
+      }
     },
     {
       "name": "tournaments",
