@@ -1,0 +1,129 @@
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.IDataAccess;
+
+using Moq;
+
+namespace FarmeORT.BusinessLogic.Tests;
+
+[TestClass]
+public sealed class PlayerSkillServiceTests
+{
+    private readonly Mock<ISkillRepository> skills = new(MockBehavior.Strict);
+    private readonly Mock<IPlayerSkillRepository> repertoire = new(MockBehavior.Strict);
+    private readonly DateTime date = new(2026, 9, 1);
+    private readonly User player = Player(1);
+    private readonly Skill skill = new()
+    {
+        Id = 7,
+        Code = "AURA01",
+        Name = "Aura farming",
+        Description = "Posar con calma absoluta mientras todo explota",
+        Category = SkillCategory.Gestual,
+        Difficulty = 3,
+    };
+
+    private IPlayerSkillService Service => new PlayerSkillService(skills.Object, repertoire.Object);
+
+    [TestMethod]
+    public void MissingSkillThrowsWithoutPersisting()
+    {
+        skills.Setup(r => r.GetById(7)).Returns((Skill?)null);
+
+        var exception = Assert.ThrowsExactly<SkillNotFoundException>(() => Service.Add(player, 7, 3, date));
+
+        Assert.AreEqual("No existe una skill con id 7.", exception.Message);
+        repertoire.Verify(r => r.Add(It.IsAny<PlayerSkill>()), Times.Never);
+        repertoire.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void InactiveSkillThrowsExplicitConflictWithoutPersisting()
+    {
+        skill.Deactivate();
+        skills.Setup(r => r.GetById(7)).Returns(skill);
+
+        var exception = Assert.ThrowsExactly<InactiveSkillException>(() => Service.Add(player, 7, 3, date));
+
+        Assert.AreEqual("La skill 7 está inactiva y no puede declararse.", exception.Message);
+        repertoire.Verify(r => r.Add(It.IsAny<PlayerSkill>()), Times.Never);
+        repertoire.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(0, false)]
+    [DataRow(6, false)]
+    [DataRow(3, true)]
+    public void InvalidDeclarationThrowsWithoutPersisting(int level, bool missingDate)
+    {
+        skills.Setup(r => r.GetById(7)).Returns(skill);
+
+        Assert.ThrowsExactly<ValidationException>(() => Service.Add(player, 7, level, missingDate ? default : date));
+
+        repertoire.Verify(r => r.Add(It.IsAny<PlayerSkill>()), Times.Never);
+        repertoire.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void DuplicateThrowsConflictWithoutPersisting()
+    {
+        skills.Setup(r => r.GetById(7)).Returns(skill);
+        repertoire.Setup(r => r.GetByPlayerAndSkill(1, 7)).Returns(new PlayerSkill(player, skill, 1, date));
+
+        var exception = Assert.ThrowsExactly<PlayerSkillAlreadyDeclaredException>(() => Service.Add(player, 7, 3, date));
+
+        Assert.IsInstanceOfType<BusinessRuleException>(exception);
+        Assert.AreEqual("La skill ya está declarada en el repertorio del jugador.", exception.Message);
+        repertoire.Verify(r => r.Add(It.IsAny<PlayerSkill>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void SuccessReturnsStoredDeclarationAndDoesNotChangeCatalog()
+    {
+        skills.Setup(r => r.GetById(7)).Returns(skill);
+        repertoire.Setup(r => r.GetByPlayerAndSkill(1, 7)).Returns((PlayerSkill?)null);
+        PlayerSkill? stored = null;
+        repertoire.Setup(r => r.Add(It.IsAny<PlayerSkill>())).Returns((PlayerSkill declaration) => stored = declaration);
+
+        var result = Service.Add(player, 7, 5, date);
+
+        Assert.AreSame(stored, result);
+        Assert.AreSame(player, result.Player);
+        Assert.AreSame(skill, result.Skill);
+        Assert.AreEqual(5, result.Level);
+        Assert.AreEqual(date, result.DeclarationDate);
+        Assert.AreEqual(7, skill.Id);
+        Assert.AreEqual("AURA01", skill.Code);
+        Assert.AreEqual("Aura farming", skill.Name);
+        Assert.AreEqual("Posar con calma absoluta mientras todo explota", skill.Description);
+        Assert.AreEqual(SkillCategory.Gestual, skill.Category);
+        Assert.AreEqual(3, skill.Difficulty);
+        Assert.IsTrue(skill.IsActive);
+        repertoire.Verify(r => r.Add(It.IsAny<PlayerSkill>()), Times.Once);
+        repertoire.Verify(r => r.GetByPlayerAndSkill(1, 7), Times.Once);
+        skills.Verify(r => r.GetById(7), Times.Once);
+        skills.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void DeclarationByAnotherPlayerDoesNotConflict()
+    {
+        var otherPlayer = Player(2);
+        var existing = new PlayerSkill(otherPlayer, skill, 1, date);
+        skills.Setup(r => r.GetById(7)).Returns(skill);
+        repertoire.Setup(r => r.GetByPlayerAndSkill(It.IsAny<int>(), 7))
+            .Returns((int playerId, int _) => playerId == 2 ? existing : null);
+        repertoire.Setup(r => r.Add(It.IsAny<PlayerSkill>())).Returns((PlayerSkill declaration) => declaration);
+
+        var result = Service.Add(player, 7, 3, date);
+
+        Assert.AreSame(player, result.Player);
+        repertoire.Verify(r => r.GetByPlayerAndSkill(1, 7), Times.Once);
+        repertoire.Verify(r => r.GetByPlayerAndSkill(2, 7), Times.Never);
+        repertoire.Verify(r => r.Add(It.IsAny<PlayerSkill>()), Times.Once);
+    }
+
+    private static User Player(int id) => new(
+        "Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player) { Id = id };
+}
