@@ -39,7 +39,7 @@ public class Torneo
             {
                 throw new DomainException("El código del torneo debe ser alfanumérico.");
             }
-            else if (value.Length < 5 ||  value.Length > 60)
+            else if (value.Length < 5 ||  value.Length > 20)
             {
                 throw new DomainException("El nombre debe contener entre 5 y 60 caracteres.");
             }

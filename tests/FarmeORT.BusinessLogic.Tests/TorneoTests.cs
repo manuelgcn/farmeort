@@ -133,10 +133,10 @@ public class TorneoTests
     }
     
     [TestMethod]
-    public void CodigoDeMasDe60Caracteres_CodigoTorneo_ThrowsException()
+    public void CodigoDeMasDe20Caracteres_CodigoTorneo_ThrowsException()
     {
         string p1 = "F67";
-        string p2 = new string('a', 58);
+        string p2 = new string('a', 18);
         string prueba = p1 + p2;
         Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = prueba);
     }
