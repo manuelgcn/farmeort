@@ -92,5 +92,11 @@ public class TorneoTests
         _torneo.Rondas = lista;
         Assert.AreSame(lista, _torneo.Rondas);
     }
+    [TestMethod]
+    public void SetGet_IdCampeon_Correcto()
+    {
+        _torneo.IdCampeon = 10;
+        Assert.AreEqual(10, _torneo.IdCampeon);
+    }
     
 }
