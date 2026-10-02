@@ -27,5 +27,12 @@ public class TorneoTests
         Assert.AreEqual("f4-67b3th4", _torneo.Codigo.ToLower());
     }
     
+    [TestMethod]
+    public void SetGetIdTorneo()
+    {
+        _torneo.IdTorneo = 1;
+        Assert.AreEqual(1, _torneo.IdTorneo);
+    }
+    
     
 }
