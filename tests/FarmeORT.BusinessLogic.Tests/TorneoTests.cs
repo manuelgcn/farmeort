@@ -99,4 +99,24 @@ public class TorneoTests
         Assert.AreEqual(10, _torneo.IdCampeon);
     }
     
+    [TestMethod]
+    public void WhenNombreIsNullOrWithWhiteSpaces_NombreTorneo_ThrowException()
+    {
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Nombre = "");
+    }
+    
+    [TestMethod]
+    public void CodigoDeMenosDe5__ThrowsException()
+    {
+        string prueba = "F4-6";
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = prueba);
+    }
+    
+    [TestMethod]
+    public void CodigoDeMenosDe5__ThrowsException()
+    {
+        string prueba = "F4-6";
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = prueba);
+    }
 }
+
