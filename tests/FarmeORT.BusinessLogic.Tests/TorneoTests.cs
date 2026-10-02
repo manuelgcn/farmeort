@@ -70,7 +70,12 @@ public class TorneoTests
         _torneo.Cupos = 8;
         Assert.AreEqual<uint>(8, _torneo.Cupos);
     }
-    
-    
+    [TestMethod]
+    public void SetGet_SkillsObligatoriasIds_Correcto()
+    {
+        var lista = new List<int> { 1, 3 };
+        _torneo.ListaIdsSkillsObligatorias = lista;
+        CollectionAssert.AreEquivalent(new List<int> { 1, 3 }, _torneo.ListaIdsSkillsObligatorias);
+    }
     
 }
