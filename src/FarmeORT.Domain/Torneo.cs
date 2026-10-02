@@ -41,7 +41,7 @@ public class Torneo
             }
             else
             {
-                _nombre = value;
+                _codigo = value;
             }
         } 
     }
