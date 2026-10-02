@@ -42,5 +42,12 @@ public class TorneoTests
         Assert.AreEqual(dia, _torneo.FechaInicio);
     }
     
+    [TestMethod]
+    public void SetGet_FechaFin_Correcto()
+    {
+        DateTime dia = new  DateTime(2026, 10, 23);
+        _torneo.FechaFin = new DateTime(2026, 10, 23);
+        Assert.AreEqual(dia, _torneo.FechaFin);
+    }
     
 }
