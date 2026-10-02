@@ -19,4 +19,13 @@ public class TorneoTests
         _torneo.Nombre = "FarTorneoMeo 67 muy cold para bethas";
         Assert.AreEqual("fartorneomeo 67 muy cold para bethas", _torneo.Nombre.ToLower());
     }
+    
+    [TestMethod]
+    public void SetGetCodigoTorneo()
+    {
+        _torneo.Codigo = "F4-67B3TH4";
+        Assert.AreEqual("f4-67b3th4", _torneo.Codigo.ToLower());
+    }
+    
+    
 }
