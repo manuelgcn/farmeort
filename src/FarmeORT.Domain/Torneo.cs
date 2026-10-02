@@ -9,7 +9,9 @@ public class Torneo
     public DateTime FechaFin { get; set; }
     public Estado Estado { get; set; }
     public int OrganizadorId  { get; set; }
+    public uint Cupos  { get; set; }
     
+
     
 }
 
