@@ -12,7 +12,7 @@ public class Torneo
     public uint Cupos  { get; set; }
     public List<int> ListaIdsSkillsObligatorias { get; set; }
     public List<Inscripcion>  Inscripciones { get; set; }
-    
+    public List<Ronda> Rondas { get; set; }
     
 }
 
