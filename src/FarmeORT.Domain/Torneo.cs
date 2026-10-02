@@ -5,6 +5,8 @@ using FarmeORT.Exceptions;
 public class Torneo
 {
     private string _nombre;
+    private string _codigo;
+    
     public string Nombre
     {
         get => _nombre; 
@@ -24,7 +26,17 @@ public class Torneo
         }
             
     }
-    public string Codigo { get; set; }
+    public string Codigo
+    {
+        get => _codigo;
+        set
+        {
+            if (String.IsNullOrWhiteSpace(value))
+            {
+                throw new DomainException("El nombre no puede ser vacio");
+            }
+        } 
+    }
     public int IdTorneo { get; set; }
     public DateTime FechaInicio { get; set; }
     public DateTime FechaFin { get; set; }

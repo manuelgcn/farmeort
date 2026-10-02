@@ -118,6 +118,15 @@ public class TorneoTests
         string prueba = new string('a', 61);
         Assert.ThrowsExactly<DomainException>(() => _torneo.Nombre = prueba);
     }
+
+    [TestMethod]
+    public void WhenCodigoIsNullOrWithWhiteSpaces_CodigoTorneo_ThrowException()
+    {
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = "");
+    }
+    
+   
+    
     
     
 }
