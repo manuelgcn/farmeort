@@ -112,5 +112,13 @@ public class TorneoTests
         Assert.ThrowsExactly<DomainException>(() => _torneo.Nombre = prueba);
     }
     
+    [TestMethod]
+    public void NombreDeMasDe60Caracteres_NombreTorneo_ThrowsException()
+    {
+        string prueba = new string('a', 61);
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Nombre = prueba);
+    }
+    
+    
 }
 

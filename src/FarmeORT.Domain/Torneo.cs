@@ -13,7 +13,7 @@ public class Torneo
             {
                 throw new DomainException("El nombre no puede ser vacio");
             }
-            else if (value.Length < 5)
+            else if (value.Length < 5 ||  value.Length > 60)
             {
                 throw new DomainException("El nombre debe contener entre 5 y 60 caracteres.");
             }
