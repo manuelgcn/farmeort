@@ -50,4 +50,11 @@ public class TorneoTests
         Assert.AreEqual(dia, _torneo.FechaFin);
     }
     
+    [TestMethod]
+    public void SetGet_Estado_Correcto()
+    {
+        _torneo.Estado = Estado.EnCurso;
+        Assert.AreEqual(Estado.EnCurso, _torneo.Estado);
+    }
+    
 }
