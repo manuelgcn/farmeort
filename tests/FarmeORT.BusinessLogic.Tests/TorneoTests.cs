@@ -68,7 +68,7 @@ public class TorneoTests
     public void SetGet_Cupos_Correcto()
     {
         _torneo.Cupos = 8;
-        Assert.AreEqual(8, _torneo.Cupos);
+        Assert.AreEqual<uint>(8, _torneo.Cupos);
     }
     
     
