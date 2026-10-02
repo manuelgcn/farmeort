@@ -8,6 +8,7 @@ public class Torneo
     public DateTime FechaInicio { get; set; }
     public DateTime FechaFin { get; set; }
     public Estado Estado { get; set; }
+    public int OrganizadorId  { get; set; }
     
     
 }
