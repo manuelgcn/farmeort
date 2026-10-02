@@ -64,4 +64,13 @@ public class TorneoTests
         Assert.AreEqual(5, _torneo.OrganizadorId);
     }
     
+    [TestMethod]
+    public void SetGet_Cupos_Correcto()
+    {
+        _torneo.Cupos = 8;
+        Assert.AreEqual(8, _torneo.Cupos);
+    }
+    
+    
+    
 }
