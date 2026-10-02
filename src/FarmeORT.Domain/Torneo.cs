@@ -13,6 +13,6 @@ public class Torneo
     public List<int> ListaIdsSkillsObligatorias { get; set; }
     public List<Inscripcion>  Inscripciones { get; set; }
     public List<Ronda> Rondas { get; set; }
-    
+    public int IdCampeon { get; set; }
 }
 
