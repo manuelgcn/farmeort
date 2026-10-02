@@ -105,5 +105,7 @@ public class TorneoTests
         Assert.ThrowsExactly<DomainException>(() => _torneo.Nombre = "");
     }
     
+    
+    
 }
 
