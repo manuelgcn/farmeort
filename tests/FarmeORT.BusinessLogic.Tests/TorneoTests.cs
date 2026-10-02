@@ -78,4 +78,12 @@ public class TorneoTests
         CollectionAssert.AreEquivalent(new List<int> { 1, 3 }, _torneo.ListaIdsSkillsObligatorias);
     }
     
+    [TestMethod]
+    public void SetGet_Inscripciones_Correcto()
+    {
+        var lista = new List<Inscripcion>();
+        _torneo.Inscripciones = lista;
+        Assert.AreSame(lista, _torneo.Inscripciones);
+    }
+    
 }
