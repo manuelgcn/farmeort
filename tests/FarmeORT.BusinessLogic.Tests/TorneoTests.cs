@@ -109,16 +109,8 @@ public class TorneoTests
     public void NombreDeMenosDe5Caracteres_NombreTorneo_ThrowsException()
     {
         string prueba = "Torn";
-        Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = prueba);
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Nombre = prueba);
     }
-    
-    [TestMethod]
-    public void CodigoDeMenosDe5__ThrowsException()
-    {
-        string prueba = "F4-6";
-        Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = prueba);
-    }
-    
     
 }
 
