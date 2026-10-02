@@ -34,5 +34,13 @@ public class TorneoTests
         Assert.AreEqual(1, _torneo.IdTorneo);
     }
     
+    [TestMethod]
+    public void SetGet_FechaInicio_Correcto()
+    {
+        DateOnly dia = new  DateOnly(2026, 10, 23);
+        _torneo.FechaInicio = new DateOnly(2026, 10, 23);
+        Assert.AreEqual(dia, _torneo.FechaInicio);
+    }
+    
     
 }
