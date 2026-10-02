@@ -23,8 +23,8 @@ public class TorneoTests
     [TestMethod]
     public void SetGetCodigoTorneo()
     {
-        _torneo.Codigo = "F4-67B3TH4";
-        Assert.AreEqual("f4-67b3th4", _torneo.Codigo.ToLower());
+        _torneo.Codigo = "F467B3TH4";
+        Assert.AreEqual("f467b3th4", _torneo.Codigo.ToLower());
     }
     
     [TestMethod]
@@ -128,15 +128,15 @@ public class TorneoTests
     [TestMethod]
     public void CodigoDeMenosDe5Caracteres_CodigoTorneo_ThrowsException()
     {
-        string prueba = "F-67";
+        string prueba = "F67";
         Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = prueba);
     }
     
     [TestMethod]
     public void CodigoDeMasDe60Caracteres_CodigoTorneo_ThrowsException()
     {
-        string p1 = "F-67";
-        string p2 = new string('a', 57);
+        string p1 = "F67";
+        string p2 = new string('a', 58);
         string prueba = p1 + p2;
         Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = prueba);
     }
