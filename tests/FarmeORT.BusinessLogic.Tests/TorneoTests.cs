@@ -140,6 +140,18 @@ public class TorneoTests
         string prueba = p1 + p2;
         Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = prueba);
     }
+    [TestMethod]
+    public void CodigoConCaracteresNoAlfanumericos_CodigoTorneo_ThrowsException()
+    {
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = "F4@67B3TH4");
+    }
+
+    [TestMethod]
+    public void CodigoConEspacioInterno_CodigoTorneo_ThrowsException()
+    {
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = "F4 67B3TH4");
+    }
+
     
     
 }

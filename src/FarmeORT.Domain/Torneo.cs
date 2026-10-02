@@ -35,6 +35,10 @@ public class Torneo
             {
                 throw new DomainException("El nombre no puede ser vacio");
             }
+            else if (!value.All(char.IsLetterOrDigit))
+            {
+                throw new DomainException("El código del torneo debe ser alfanumérico.");
+            }
             else if (value.Length < 5 ||  value.Length > 60)
             {
                 throw new DomainException("El nombre debe contener entre 5 y 60 caracteres.");
