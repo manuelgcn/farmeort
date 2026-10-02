@@ -11,7 +11,8 @@ public class Torneo
     public int OrganizadorId  { get; set; }
     public uint Cupos  { get; set; }
     public List<int> ListaIdsSkillsObligatorias { get; set; }
-
+    public List<Inscripcion>  Inscripciones { get; set; }
+    
     
 }
 
