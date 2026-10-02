@@ -1,8 +1,25 @@
 ﻿namespace FarmeORT.Domain;
 
+using FarmeORT.Exceptions;
+
 public class Torneo
 {
-    public string Nombre { get; set; }
+    private string _nombre;
+    public string Nombre
+    {
+        get => _nombre; 
+        set {
+            if (String.IsNullOrWhiteSpace(value))
+            {
+                throw new DomainException("El nombre no puede ser vacio");
+            }
+            else
+            {
+                _nombre = value;
+            }
+        }
+            
+    }
     public string Codigo { get; set; }
     public int IdTorneo { get; set; }
     public DateTime FechaInicio { get; set; }
@@ -14,5 +31,7 @@ public class Torneo
     public List<Inscripcion>  Inscripciones { get; set; }
     public List<Ronda> Rondas { get; set; }
     public int IdCampeon { get; set; }
+    
+    
 }
 
