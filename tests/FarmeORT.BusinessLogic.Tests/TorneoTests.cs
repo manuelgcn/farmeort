@@ -85,5 +85,12 @@ public class TorneoTests
         _torneo.Inscripciones = lista;
         Assert.AreSame(lista, _torneo.Inscripciones);
     }
+    [TestMethod]
+    public void SetGet_Rondas_Correcto()
+    {
+        var lista = new List<Ronda>();
+        _torneo.Rondas = lista;
+        Assert.AreSame(lista, _torneo.Rondas);
+    }
     
 }
