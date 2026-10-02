@@ -57,4 +57,11 @@ public class TorneoTests
         Assert.AreEqual(Estado.EnCurso, _torneo.Estado);
     }
     
+    [TestMethod]
+    public void SetGet_OrganizadorId_Correcto()
+    {
+        _torneo.OrganizadorId = 5;
+        Assert.AreEqual(5, _torneo.OrganizadorId);
+    }
+    
 }
