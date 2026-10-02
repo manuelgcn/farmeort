@@ -10,7 +10,7 @@ public class Torneo
     public Estado Estado { get; set; }
     public int OrganizadorId  { get; set; }
     public uint Cupos  { get; set; }
-    
+    public List<int> ListaIdsSkillsObligatorias { get; set; }
 
     
 }
