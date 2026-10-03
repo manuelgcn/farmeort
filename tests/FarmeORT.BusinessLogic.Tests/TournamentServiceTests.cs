@@ -13,12 +13,15 @@ public sealed class TournamentServiceTests
 
     private readonly Mock<ITournamentRepository> tournaments = new();
     private readonly Mock<IUserRepository> users = new();
+    private readonly Mock<ISkillRepository> skills = new();
+    private readonly Mock<IPlayerSkillRepository> repertoire = new();
     private readonly TournamentService service;
 
     public TournamentServiceTests()
     {
-        service = new TournamentService(tournaments.Object, users.Object);
+        service = new TournamentService(tournaments.Object, users.Object, skills.Object, repertoire.Object);
         users.Setup(r => r.GetById(OrganizerId)).Returns(UserWithRole(Role.Organizer));
+        skills.Setup(r => r.GetById(It.IsAny<int>())).Returns((int id) => new Skill { Id = id });
     }
 
     [TestMethod]
@@ -153,7 +156,7 @@ public sealed class TournamentServiceTests
     public void CancelTournamentCancelsItsRegistrations()
     {
         var storedTournament = SpringTournament();
-        storedTournament.Registrations.Add(new Registration());
+        storedTournament.Registrations.Add(new Registration(UserWithRole(Role.Player)));
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
 
         service.SetStatus(1, TournamentStatus.Cancelled);
@@ -167,7 +170,7 @@ public sealed class TournamentServiceTests
         var storedTournament = SpringTournament();
         for (var i = 0; i < 5; i++)
         {
-            storedTournament.Registrations.Add(new Registration());
+            storedTournament.Registrations.Add(new Registration(UserWithRole(Role.Player)));
         }
 
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
@@ -184,7 +187,7 @@ public sealed class TournamentServiceTests
         var storedTournament = SpringTournament();
         for (var i = 0; i < 5; i++)
         {
-            storedTournament.Registrations.Add(new Registration());
+            storedTournament.Registrations.Add(new Registration(UserWithRole(Role.Player)));
         }
 
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
@@ -194,6 +197,126 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => service.Update(1, changes));
         Assert.AreEqual("Torneo de primavera", storedTournament.Name);
+    }
+
+    [TestMethod]
+    public void SetMandatorySkillsReplacesSkillsAndPersists()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.RequiredSkillIds = [1];
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        var mandatorySkills = service.SetMandatorySkills(1, [3, 5], Organizer());
+
+        CollectionAssert.AreEqual(new List<int> { 3, 5 }, storedTournament.RequiredSkillIds);
+        CollectionAssert.AreEqual(new List<int> { 3, 5 }, mandatorySkills.Select(skill => skill.Id).ToList());
+        tournaments.Verify(r => r.Update(storedTournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void SetMandatorySkillsByAnotherOrganizerThrows()
+    {
+        tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
+        var anotherOrganizer = Organizer();
+        anotherOrganizer.Id = OrganizerId + 1;
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(() => service.SetMandatorySkills(1, [3], anotherOrganizer));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void SetMandatorySkillsOfTournamentInProgressThrows()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.Status = TournamentStatus.InProgress;
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => service.SetMandatorySkills(1, [3], Organizer()));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void SetUnknownMandatorySkillThrows()
+    {
+        tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
+        skills.Setup(r => r.GetById(99)).Returns((Skill?)null);
+
+        Assert.ThrowsExactly<SkillNotFoundException>(() => service.SetMandatorySkills(1, [3, 99], Organizer()));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void SetInactiveMandatorySkillThrows()
+    {
+        tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
+        var inactiveSkill = new Skill { Id = 5 };
+        inactiveSkill.Deactivate();
+        skills.Setup(r => r.GetById(5)).Returns(inactiveSkill);
+
+        Assert.ThrowsExactly<InactiveSkillException>(() => service.SetMandatorySkills(1, [3, 5], Organizer()));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void SetMandatorySkillsMissingInAcceptedPlayersRepertoireThrowsListingTheirNicknames()
+    {
+        var storedTournament = SpringTournament();
+        var ana = Player(10, "ana");
+        storedTournament.Registrations.Add(new Registration(Player(11, "pepe")));
+        storedTournament.Registrations.Add(new Registration(ana));
+        storedTournament.Registrations.Add(new Registration(Player(12, "juan")));
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+        repertoire.Setup(r => r.GetByPlayerAndSkill(ana.Id, It.IsAny<int>()))
+            .Returns((int _, int skillId) => new PlayerSkill(ana, new Skill { Id = skillId }, 3, DateTime.Today));
+
+        var exception = Assert.ThrowsExactly<PlayersMissingMandatorySkillException>(
+            () => service.SetMandatorySkills(1, [3, 5], Organizer()));
+
+        StringAssert.EndsWith(exception.Message, ": pepe, juan.");
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void CancelledRegistrationsAreNotCheckedForMandatorySkills()
+    {
+        var storedTournament = SpringTournament();
+        var cancelledRegistration = new Registration(Player(11, "pepe"));
+        cancelledRegistration.Cancel();
+        storedTournament.Registrations.Add(cancelledRegistration);
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        service.SetMandatorySkills(1, [3], Organizer());
+
+        CollectionAssert.AreEqual(new List<int> { 3 }, storedTournament.RequiredSkillIds);
+    }
+
+    [TestMethod]
+    public void GetMandatorySkillsReturnsTournamentSkills()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.RequiredSkillIds = [3, 5];
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        var mandatorySkills = service.GetMandatorySkills(1);
+
+        CollectionAssert.AreEqual(new List<int> { 3, 5 }, mandatorySkills.Select(skill => skill.Id).ToList());
+    }
+
+    private static User Player(int id, string nickname)
+    {
+        var player = UserWithRole(Role.Player);
+        player.Id = id;
+        player.Nickname = nickname;
+
+        return player;
+    }
+
+    private static User Organizer()
+    {
+        var organizer = UserWithRole(Role.Organizer);
+        organizer.Id = OrganizerId;
+
+        return organizer;
     }
 
     private static User UserWithRole(Role role) => new(

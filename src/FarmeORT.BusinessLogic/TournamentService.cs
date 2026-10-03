@@ -5,7 +5,11 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.BusinessLogic;
 
-public sealed class TournamentService(ITournamentRepository tournaments, IUserRepository users) : ITournamentService
+public sealed class TournamentService(
+    ITournamentRepository tournaments,
+    IUserRepository users,
+    ISkillRepository skills,
+    IPlayerSkillRepository repertoire) : ITournamentService
 {
     public Tournament Create(Tournament tournament)
     {
@@ -71,6 +75,61 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
 
     public Tournament GetById(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
+
+    public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
+    {
+        var tournament = GetById(id);
+        EnsureIsOrganizerOf(tournament, organizer);
+        tournament.EnsureIsOpen();
+        var mandatorySkills = skillIds.Select(GetSkill).ToList();
+        EnsureSkillsAreActive(mandatorySkills);
+        EnsurePlayersHaveSkills(tournament.Registrations, skillIds);
+
+        tournament.RequiredSkillIds = skillIds;
+        tournaments.Update(tournament);
+
+        return mandatorySkills;
+    }
+
+    public IEnumerable<Skill> GetMandatorySkills(int id) => GetById(id).RequiredSkillIds.Select(GetSkill).ToList();
+
+    private Skill GetSkill(int id) =>
+        skills.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
+
+    private static void EnsureSkillsAreActive(List<Skill> mandatorySkills)
+    {
+        var inactiveSkill = mandatorySkills.FirstOrDefault(skill => !skill.IsActive);
+        if (inactiveSkill is not null)
+        {
+            throw new InactiveSkillException(
+                $"La skill {inactiveSkill.Id} está inactiva y no puede ser obligatoria en un torneo.");
+        }
+    }
+
+    private void EnsurePlayersHaveSkills(IEnumerable<Registration> registrations, List<int> skillIds)
+    {
+        var nicknames = registrations
+            .Where(registration => registration.Status == RegistrationStatus.Accepted)
+            .Select(registration => registration.Player)
+            .Where(player => skillIds.Any(skillId => repertoire.GetByPlayerAndSkill(player.Id, skillId) is null))
+            .Select(player => player.Nickname)
+            .ToList();
+
+        if (nicknames.Count > 0)
+        {
+            throw new PlayersMissingMandatorySkillException(
+                $"Jugadores inscriptos que no tienen todas las skills obligatorias en su repertorio: {string.Join(", ", nicknames)}.");
+        }
+    }
+
+    private static void EnsureIsOrganizerOf(Tournament tournament, User organizer)
+    {
+        if (tournament.OrganizerId != organizer.Id)
+        {
+            throw new NotTournamentOrganizerException(
+                $"Solo el organizador del torneo {tournament.Id} puede definir sus skills obligatorias.");
+        }
+    }
 
     private void EnsureCodeIsAvailable(string code, int? excludeTournamentId = null)
     {
