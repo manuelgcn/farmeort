@@ -10,9 +10,12 @@ public sealed class Tournament
     private const int MaximumCodeLength = 20;
     private const int MinimumNameLength = 5;
     private const int MaximumNameLength = 60;
+    private const int MinimumDescriptionLength = 20;
+    private const int MaximumDescriptionLength = 500;
 
     private string name;
     private string code;
+    private string description = string.Empty;
     private int capacity;
     private List<int> requiredSkillIds;
 
@@ -38,6 +41,16 @@ public sealed class Tournament
 
             code = trimmedCode;
         }
+    }
+
+    public string Description
+    {
+        get => description;
+        set => description = TrimmedWithLengthBetween(
+            value,
+            MinimumDescriptionLength,
+            MaximumDescriptionLength,
+            "La descripción del torneo");
     }
 
     public DateTime StartDate { get; set; }
