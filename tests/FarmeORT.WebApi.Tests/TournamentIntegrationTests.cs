@@ -44,6 +44,53 @@ public sealed class TournamentIntegrationTests
         Assert.AreEqual("TournamentCannotBeCancelled", error.GetProperty("error").GetString());
     }
 
+    [TestMethod]
+    [DataRow("POST", false)]
+    [DataRow("PUT", false)]
+    [DataRow("PATCH", false)]
+    [DataRow("POST", true)]
+    [DataRow("PUT", true)]
+    [DataRow("PATCH", true)]
+    public async Task TournamentWritesRequireAdministrator(string method, bool asPlayer)
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+        });
+        var url = method == "POST" ? "/api/v1/tournaments" : "/api/v1/tournaments/1";
+        using var request = new HttpRequestMessage(new HttpMethod(method), url)
+        {
+            Content = JsonContent.Create(method == "PATCH" ? new { status = "Cancelled" } : TournamentRequest(1)),
+        };
+        if (asPlayer)
+        {
+            request.Headers.TryAddWithoutValidation("Authorization", await LoginAsNewPlayer(client));
+        }
+
+        using var response = await client.SendAsync(request);
+
+        Assert.AreEqual(asPlayer ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    private static async Task<string> LoginAsNewPlayer(HttpClient client)
+    {
+        using var registered = await client.PostAsJsonAsync("/api/v1/players", new
+        {
+            name = "Juan",
+            lastName = "Perez",
+            email = "juan@farmeort.com",
+            nickname = "Juan123",
+            password = "ValidPassword#123",
+            birthDate = "2000-01-01",
+        });
+        using var response = await client.PostAsJsonAsync("/api/v1/sessions",
+            new { email = "juan@farmeort.com", password = "ValidPassword#123" });
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        return body.GetProperty("token").GetString()!;
+    }
+
     private static int SeedOrganizer(WebApplicationFactory<Program> factory)
     {
         var organizer = new User(
