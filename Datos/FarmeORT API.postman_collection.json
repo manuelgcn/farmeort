@@ -1794,6 +1794,117 @@
                       "  pm.expect(body.skillId).to.eql(Number(pm.collectionVariables.get('repertoireSkillId')));",
                       "  pm.expect(body.level).to.eql(3);",
                       "  pm.expect(body).to.have.property('declarationDate');",
+                      "});",
+                      "pm.test('fecha sin hora', () => pm.expect(pm.response.json().declarationDate).to.eql('2026-10-01'));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/players/me/skills",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{playerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skillId\": \"{{repertoireSkillId}}\",\n  \"level\": 3,\n  \"declarationDate\": \"2026-10-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Consulta OK - repertorio propio",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('incluye la skill declarada', () => {",
+                      "  const id = Number(pm.collectionVariables.get('repertoireSkillId'));",
+                      "  const row = pm.response.json().find(x => x.skillId === id);",
+                      "  pm.expect(row).to.exist; pm.expect(row.level).to.eql(3);",
+                      "  pm.expect(row).to.have.property('declarationDate');",
+                      "  pm.expect(row).to.not.have.property('player');",
+                      "  pm.expect(row).to.not.have.property('password');",
+                      "});",
+                      "pm.test('fechas sin hora', () => pm.response.json().forEach(row => pm.expect(row.declarationDate).to.match(/^\\d{4}-\\d{2}-\\d{2}$/)));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/players/me/skills",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{playerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Validación - skillId ausente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('informa Validation', () => pm.expect(pm.response.json().error).to.eql('Validation')); ",
+                      "pm.test('mensaje en español sin detalles internos', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.message).to.eql(\"La skill es requerida: skillId.\");",
+                      "  pm.expect(body.details).to.eql([]);",
                       "});"
                     ],
                     "type": "text/javascript"
@@ -1832,7 +1943,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"skillId\": \"{{repertoireSkillId}}\",\n  \"level\": 3,\n  \"declarationDate\": \"2026-10-01T00:00:00\"\n}",
+                  "raw": "{\n  \"level\": 3,\n  \"declarationDate\": \"2026-10-01\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1843,20 +1954,18 @@
               "response": []
             },
             {
-              "name": "Consulta OK - repertorio propio",
+              "name": "Validación - skillId nulo",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "exec": [
-                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
-                      "pm.test('incluye la skill declarada', () => {",
-                      "  const id = Number(pm.collectionVariables.get('repertoireSkillId'));",
-                      "  const row = pm.response.json().find(x => x.skillId === id);",
-                      "  pm.expect(row).to.exist; pm.expect(row.level).to.eql(3);",
-                      "  pm.expect(row).to.have.property('declarationDate');",
-                      "  pm.expect(row).to.not.have.property('player');",
-                      "  pm.expect(row).to.not.have.property('password');",
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('informa Validation', () => pm.expect(pm.response.json().error).to.eql('Validation')); ",
+                      "pm.test('mensaje en español sin detalles internos', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.message).to.eql(\"La skill es requerida: skillId.\");",
+                      "  pm.expect(body.details).to.eql([]);",
                       "});"
                     ],
                     "type": "text/javascript"
@@ -1864,8 +1973,14 @@
                 }
               ],
               "request": {
-                "method": "GET",
-                "header": [],
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
                 "url": "{{baseUrl}}/players/me/skills",
                 "auth": {
                   "type": "apikey",
@@ -1886,6 +2001,88 @@
                       "type": "string"
                     }
                   ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skillId\": null,\n  \"level\": 3,\n  \"declarationDate\": \"2026-10-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Validación - fecha de declaración futura",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "const future = new Date();",
+                      "future.setDate(future.getDate() + 2);",
+                      "const date = [future.getFullYear(), String(future.getMonth() + 1).padStart(2, '0'), String(future.getDate()).padStart(2, '0')].join('-');",
+                      "pm.variables.set('repertoireFutureDate', date);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('informa Validation', () => pm.expect(pm.response.json().error).to.eql('Validation')); ",
+                      "pm.test('mensaje en español sin detalles internos', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.message).to.eql(\"La fecha de declaración no puede ser posterior a hoy.\");",
+                      "  pm.expect(body.details).to.eql([]);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/players/me/skills",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{playerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skillId\": \"{{repertoireSkillId}}\",\n  \"level\": 3,\n  \"declarationDate\": \"{{repertoireFutureDate}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
               },
               "response": []
@@ -1936,7 +2133,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"skillId\": \"{{repertoireSkillId}}\",\n  \"level\": 0,\n  \"declarationDate\": \"2026-10-01T00:00:00\"\n}",
+                  "raw": "{\n  \"skillId\": \"{{repertoireSkillId}}\",\n  \"level\": 0,\n  \"declarationDate\": \"2026-10-01\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1992,7 +2189,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"skillId\": \"{{repertoireSkillId}}\",\n  \"level\": 6,\n  \"declarationDate\": \"2026-10-01T00:00:00\"\n}",
+                  "raw": "{\n  \"skillId\": \"{{repertoireSkillId}}\",\n  \"level\": 6,\n  \"declarationDate\": \"2026-10-01\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2048,7 +2245,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"skillId\": \"{{repertoireSkillId}}\",\n  \"level\": 4,\n  \"declarationDate\": \"2026-10-02T00:00:00\"\n}",
+                  "raw": "{\n  \"skillId\": \"{{repertoireSkillId}}\",\n  \"level\": 4,\n  \"declarationDate\": \"2026-10-02\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2104,7 +2301,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"skillId\": 2147483647,\n  \"level\": 3,\n  \"declarationDate\": \"2026-10-01T00:00:00\"\n}",
+                  "raw": "{\n  \"skillId\": 2147483647,\n  \"level\": 3,\n  \"declarationDate\": \"2026-10-01\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2283,7 +2480,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"skillId\": \"{{repertoireInactiveSkillId}}\",\n  \"level\": 2,\n  \"declarationDate\": \"2026-10-01T00:00:00\"\n}",
+                  "raw": "{\n  \"skillId\": \"{{repertoireInactiveSkillId}}\",\n  \"level\": 2,\n  \"declarationDate\": \"2026-10-01\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
