@@ -41,6 +41,7 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
     public Tournament Update(int id, Tournament changes)
     {
         var tournament = GetById(id);
+        tournament.EnsureIsOpen();
 
         ReplaceAttributes(tournament, changes);
         tournaments.Update(tournament);
