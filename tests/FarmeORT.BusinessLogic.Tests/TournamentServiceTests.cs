@@ -257,6 +257,34 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void SetMandatorySkillsMissingInAcceptedPlayersRepertoireThrowsListingTheirNicknames()
+    {
+        var storedTournament = SpringTournament();
+        var ana = Player(10, "ana");
+        storedTournament.Registrations.Add(new Registration(Player(11, "pepe")));
+        storedTournament.Registrations.Add(new Registration(ana));
+        storedTournament.Registrations.Add(new Registration(Player(12, "juan")));
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+        repertoire.Setup(r => r.GetByPlayerAndSkill(ana.Id, It.IsAny<int>()))
+            .Returns((int _, int skillId) => new PlayerSkill(ana, new Skill { Id = skillId }, 3, DateTime.Today));
+
+        var exception = Assert.ThrowsExactly<PlayersMissingMandatorySkillException>(
+            () => service.SetMandatorySkills(1, [3, 5], Organizer()));
+
+        StringAssert.EndsWith(exception.Message, ": pepe, juan.");
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    private static User Player(int id, string nickname)
+    {
+        var player = UserWithRole(Role.Player);
+        player.Id = id;
+        player.Nickname = nickname;
+
+        return player;
+    }
+
     private static User Organizer()
     {
         var organizer = UserWithRole(Role.Organizer);
