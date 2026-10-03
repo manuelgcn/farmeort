@@ -6,6 +6,9 @@ namespace FarmeORT.Domain;
 
 public sealed class Tournament
 {
+    private const int MinimumNameLength = 5;
+    private const int MaximumNameLength = 60;
+
     private string name;
     private string code;
     private int capacity;
@@ -16,20 +19,7 @@ public sealed class Tournament
     public string Name
     {
         get => name;
-        set
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                throw new ValidationException("El nombre no puede ser vacio");
-            }
-
-            if (value.Length < 5 || value.Length > 60)
-            {
-                throw new ValidationException("El nombre debe contener entre 5 y 60 caracteres.");
-            }
-
-            name = value;
-        }
+        set => name = TrimmedWithLengthBetween(value, MinimumNameLength, MaximumNameLength, "El nombre del torneo");
     }
 
     public string Code
@@ -96,4 +86,16 @@ public sealed class Tournament
 
     public List<Registration> Registrations { get; set; }
     public int? ChampionId { get; set; }
+
+    private static string TrimmedWithLengthBetween(string? value, int minimumLength, int maximumLength, string attribute)
+    {
+        var trimmedValue = value?.Trim();
+
+        if (trimmedValue is null || trimmedValue.Length < minimumLength || trimmedValue.Length > maximumLength)
+        {
+            throw new ValidationException($"{attribute} debe tener entre {minimumLength} y {maximumLength} caracteres.");
+        }
+
+        return trimmedValue;
+    }
 }
