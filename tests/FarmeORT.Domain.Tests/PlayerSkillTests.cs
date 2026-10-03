@@ -6,13 +6,32 @@ namespace FarmeORT.Domain.Tests;
 public sealed class PlayerSkillTests
 {
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(-1)]
+    public void TodayAndPastDeclarationDatesAreAccepted(int days)
+    {
+        var date = DateOnly.FromDateTime(DateTime.Today).AddDays(days);
+
+        Assert.AreEqual(date, new PlayerSkill(Player(), new Skill(), 3, date).DeclarationDate);
+    }
+
+    [TestMethod]
+    public void TomorrowDeclarationDateThrows()
+    {
+        var exception = Assert.ThrowsExactly<ValidationException>(() =>
+            new PlayerSkill(Player(), new Skill(), 3, DateOnly.FromDateTime(DateTime.Today).AddDays(1)));
+
+        Assert.AreEqual("La fecha de declaración no puede ser posterior a hoy.", exception.Message);
+    }
+
+    [TestMethod]
     [DataRow(1)]
     [DataRow(5)]
     public void ValidDeclarationPreservesLevelDateAndExactAssociations(int level)
     {
         var player = Player();
         var skill = new Skill { Id = 7 };
-        var date = new DateTime(2026, 9, 1);
+        var date = new DateOnly(2026, 9, 1);
 
         var declaration = new PlayerSkill(player, skill, level, date);
 
@@ -26,7 +45,7 @@ public sealed class PlayerSkillTests
     [DataRow(0)]
     [DataRow(6)]
     public void InvalidLevelThrows(int level) =>
-        Assert.ThrowsExactly<ValidationException>(() => new PlayerSkill(Player(), new Skill(), level, DateTime.Today));
+        Assert.ThrowsExactly<ValidationException>(() => new PlayerSkill(Player(), new Skill(), level, DateOnly.FromDateTime(DateTime.Today)));
 
     [TestMethod]
     public void DefaultDeclarationDateThrows() =>
@@ -34,17 +53,17 @@ public sealed class PlayerSkillTests
 
     [TestMethod]
     public void MissingPlayerThrows() =>
-        Assert.ThrowsExactly<ValidationException>(() => new PlayerSkill(null!, new Skill(), 1, DateTime.Today));
+        Assert.ThrowsExactly<ValidationException>(() => new PlayerSkill(null!, new Skill(), 1, DateOnly.FromDateTime(DateTime.Today)));
 
     [TestMethod]
     public void MissingSkillThrows() =>
-        Assert.ThrowsExactly<ValidationException>(() => new PlayerSkill(Player(), null!, 1, DateTime.Today));
+        Assert.ThrowsExactly<ValidationException>(() => new PlayerSkill(Player(), null!, 1, DateOnly.FromDateTime(DateTime.Today)));
 
     [TestMethod]
     [DataRow(Role.Organizer)]
     [DataRow(Role.Administrator)]
     public void NonPlayerOwnerThrows(Role role) =>
-        Assert.ThrowsExactly<ValidationException>(() => new PlayerSkill(Player(role), new Skill(), 1, DateTime.Today));
+        Assert.ThrowsExactly<ValidationException>(() => new PlayerSkill(Player(role), new Skill(), 1, DateOnly.FromDateTime(DateTime.Today)));
 
     [TestMethod]
     public void InactiveSkillThrowsExplicitBusinessRule()
@@ -52,7 +71,7 @@ public sealed class PlayerSkillTests
         var skill = new Skill { Id = 7 };
         skill.Deactivate();
 
-        var exception = Assert.ThrowsExactly<InactiveSkillException>(() => new PlayerSkill(Player(), skill, 1, DateTime.Today));
+        var exception = Assert.ThrowsExactly<InactiveSkillException>(() => new PlayerSkill(Player(), skill, 1, DateOnly.FromDateTime(DateTime.Today)));
 
         Assert.IsInstanceOfType<BusinessRuleException>(exception);
         Assert.AreEqual("La skill 7 está inactiva y no puede declararse.", exception.Message);
@@ -62,7 +81,7 @@ public sealed class PlayerSkillTests
     public void LaterDeactivationPreservesExistingDeclaration()
     {
         var skill = new Skill();
-        var declaration = new PlayerSkill(Player(), skill, 3, DateTime.Today);
+        var declaration = new PlayerSkill(Player(), skill, 3, DateOnly.FromDateTime(DateTime.Today));
 
         skill.Deactivate();
 

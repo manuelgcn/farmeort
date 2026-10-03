@@ -267,7 +267,7 @@ public sealed class TournamentServiceTests
         storedTournament.Registrations.Add(new Registration(Player(12, "juan")));
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
         repertoire.Setup(r => r.GetByPlayerAndSkill(ana.Id, It.IsAny<int>()))
-            .Returns((int _, int skillId) => new PlayerSkill(ana, new Skill { Id = skillId }, 3, DateTime.Today));
+            .Returns((int _, int skillId) => new PlayerSkill(ana, new Skill { Id = skillId }, 3, DateOnly.FromDateTime(DateTime.Today)));
 
         var exception = Assert.ThrowsExactly<PlayersMissingMandatorySkillException>(
             () => service.SetMandatorySkills(1, [3, 5], Organizer()));

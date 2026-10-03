@@ -8,6 +8,27 @@ public sealed class InMemoryTournamentRepositoryTests
     private readonly InMemoryTournamentRepository repository = new();
 
     [TestMethod]
+    public void GetAllForEmptyRepositoryReturnsEmptyCollection()
+    {
+        Assert.IsEmpty(repository.GetAll());
+    }
+
+    [TestMethod]
+    public void GetAllReturnsMaterializedCollectionWithStoredReferences()
+    {
+        var first = repository.Add(TournamentWithCode("AURA2026"));
+        var second = repository.Add(TournamentWithCode("MEWING2026"));
+
+        var result = repository.GetAll();
+        repository.Add(TournamentWithCode("OTHER2026"));
+
+        var items = result.ToList();
+        Assert.HasCount(2, items);
+        Assert.AreSame(first, items[0]);
+        Assert.AreSame(second, items[1]);
+    }
+
+    [TestMethod]
     public void AddAssignsConsecutiveIds()
     {
         var firstTournament = repository.Add(TournamentWithCode("AURA2026"));

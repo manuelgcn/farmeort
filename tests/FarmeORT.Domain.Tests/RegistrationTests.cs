@@ -4,6 +4,19 @@ namespace FarmeORT.Domain.Tests;
 public sealed class RegistrationTests
 {
     [TestMethod]
+    public void EliminateChangesAcceptedRegistrationAndPreservesPlayer()
+    {
+        var player = Player();
+        var registration = new Registration(player);
+        Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
+
+        registration.Eliminate();
+
+        Assert.AreEqual(RegistrationStatus.Eliminated, registration.Status);
+        Assert.AreSame(player, registration.Player);
+    }
+
+    [TestMethod]
     public void NewRegistrationIsAccepted()
     {
         Assert.AreEqual(RegistrationStatus.Accepted, new Registration(Player()).Status);

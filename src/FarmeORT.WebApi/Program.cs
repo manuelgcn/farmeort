@@ -18,6 +18,8 @@ builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>(
 
 builder.Services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
 builder.Services.AddScoped<ISkillService, SkillService>();
+builder.Services.AddSingleton<IPlayerSkillRepository, InMemoryPlayerSkillRepository>();
+builder.Services.AddScoped<IPlayerSkillService, PlayerSkillService>();
 builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
 builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
 builder.Services.AddScoped<IUserService, PlayerRegistrationService>();
@@ -25,7 +27,6 @@ builder.Services.AddSingleton<ISessionRepository, InMemorySessionRepository>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddSingleton<ITournamentRepository, InMemoryTournamentRepository>();
 builder.Services.AddScoped<ITournamentService, TournamentService>();
-builder.Services.AddSingleton<IPlayerSkillRepository, InMemoryPlayerSkillRepository>();
 
 var app = builder.Build();
 
