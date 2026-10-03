@@ -12,6 +12,7 @@ public sealed class PlayerSkillServiceTests
 {
     private readonly Mock<ISkillRepository> skills = new(MockBehavior.Strict);
     private readonly Mock<IPlayerSkillRepository> repertoire = new(MockBehavior.Strict);
+    private readonly Mock<ITournamentRepository> tournaments = new(MockBehavior.Strict);
     private readonly DateTime date = new(2026, 9, 1);
     private readonly User player = Player(1);
     private readonly Skill skill = new()
@@ -24,7 +25,145 @@ public sealed class PlayerSkillServiceTests
         Difficulty = 3,
     };
 
-    private IPlayerSkillService Service => new PlayerSkillService(skills.Object, repertoire.Object);
+    private IPlayerSkillService Service => new PlayerSkillService(skills.Object, repertoire.Object, tournaments.Object);
+
+    [TestMethod]
+    public void RemoveUndeclaredSkillThrowsWithoutQueryingTournamentsOrRemoving()
+    {
+        repertoire.Setup(r => r.GetByPlayerAndSkill(player.Id, skill.Id)).Returns((PlayerSkill?)null);
+
+        var exception = Assert.ThrowsExactly<PlayerSkillNotFoundException>(() => Service.Remove(player, skill.Id));
+
+        Assert.IsInstanceOfType<NotFoundException>(exception);
+        Assert.AreEqual("La skill no está declarada en el repertorio del jugador.", exception.Message);
+        repertoire.Verify(r => r.GetByPlayerAndSkill(player.Id, skill.Id), Times.Once);
+        repertoire.Verify(r => r.Remove(It.IsAny<PlayerSkill>()), Times.Never);
+        repertoire.VerifyNoOtherCalls();
+        tournaments.VerifyNoOtherCalls();
+        skills.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RemoveWithoutTournamentsRemovesExactDeclarationIncludingInactiveSkill(bool deactivate)
+    {
+        var declaration = new PlayerSkill(player, skill, 3, date);
+        if (deactivate)
+        {
+            skill.Deactivate();
+        }
+
+        AssertRemovalSucceeds(declaration, []);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public void RemoveRequiredSkillWithOwnAcceptedRegistrationInNonterminalTournamentThrows(TournamentStatus status)
+    {
+        var declaration = new PlayerSkill(player, skill, 3, date);
+        var tournament = new Tournament { Status = status, RequiredSkillIds = [skill.Id] };
+        tournament.Registrations.Add(new Registration(player));
+        repertoire.Setup(r => r.GetByPlayerAndSkill(player.Id, skill.Id)).Returns(declaration);
+        tournaments.Setup(r => r.GetAll()).Returns([tournament]);
+
+        var exception = Assert.ThrowsExactly<PlayerSkillRemovalBlockedException>(() => Service.Remove(player, skill.Id));
+
+        Assert.IsInstanceOfType<BusinessRuleException>(exception);
+        Assert.AreEqual("No se puede quitar la skill: es obligatoria en un torneo no finalizado ni cancelado en el que el jugador tiene una inscripción aceptada.", exception.Message);
+        repertoire.Verify(r => r.GetByPlayerAndSkill(player.Id, skill.Id), Times.Once);
+        repertoire.Verify(r => r.Remove(It.IsAny<PlayerSkill>()), Times.Never);
+        repertoire.VerifyNoOtherCalls();
+        tournaments.Verify(r => r.GetAll(), Times.Once);
+        tournaments.VerifyNoOtherCalls();
+        skills.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Cancelled)]
+    public void RemoveRequiredSkillInTerminalTournamentSucceeds(TournamentStatus status)
+    {
+        var tournament = new Tournament { Status = status, RequiredSkillIds = [skill.Id] };
+        tournament.Registrations.Add(new Registration(player));
+
+        AssertRemovalSucceeds(new PlayerSkill(player, skill, 3, date), [tournament]);
+    }
+
+    [TestMethod]
+    [DataRow(RegistrationStatus.Eliminated)]
+    [DataRow(RegistrationStatus.Cancelled)]
+    public void RemoveRequiredSkillWithNonacceptedRegistrationSucceeds(RegistrationStatus status)
+    {
+        var tournament = new Tournament { RequiredSkillIds = [skill.Id] };
+        var registration = new Registration(player);
+        if (status == RegistrationStatus.Eliminated)
+        {
+            registration.Eliminate();
+        }
+        else
+        {
+            registration.Cancel();
+        }
+
+        tournament.Registrations.Add(registration);
+
+        AssertRemovalSucceeds(new PlayerSkill(player, skill, 3, date), [tournament]);
+    }
+
+    [TestMethod]
+    public void RemoveRequiredSkillWithAnotherPlayersAcceptedRegistrationSucceeds()
+    {
+        var tournament = new Tournament { RequiredSkillIds = [skill.Id] };
+        tournament.Registrations.Add(new Registration(Player(2)));
+
+        AssertRemovalSucceeds(new PlayerSkill(player, skill, 3, date), [tournament]);
+    }
+
+    [TestMethod]
+    public void RemoveWhenTournamentRequiresAnotherSkillSucceeds()
+    {
+        var tournament = new Tournament { RequiredSkillIds = [skill.Id + 1] };
+        tournament.Registrations.Add(new Registration(player));
+
+        AssertRemovalSucceeds(new PlayerSkill(player, skill, 3, date), [tournament]);
+    }
+
+    [TestMethod]
+    public void RemoveRequiredSkillWithoutRegistrationSucceeds()
+    {
+        var tournament = new Tournament { RequiredSkillIds = [skill.Id] };
+
+        AssertRemovalSucceeds(new PlayerSkill(player, skill, 3, date), [tournament]);
+    }
+
+    [TestMethod]
+    public void RemoveDoesNotCombineRegistrationAndRequiredSkillAcrossTournaments()
+    {
+        var first = new Tournament { Id = 1, RequiredSkillIds = [skill.Id + 1] };
+        first.Registrations.Add(new Registration(player));
+        var second = new Tournament { Id = 2, RequiredSkillIds = [skill.Id] };
+        second.Registrations.Add(new Registration(Player(2)));
+
+        AssertRemovalSucceeds(new PlayerSkill(player, skill, 3, date), [first, second]);
+    }
+
+    private void AssertRemovalSucceeds(PlayerSkill declaration, IEnumerable<Tournament> storedTournaments)
+    {
+        repertoire.Setup(r => r.GetByPlayerAndSkill(player.Id, skill.Id)).Returns(declaration);
+        tournaments.Setup(r => r.GetAll()).Returns(storedTournaments);
+        repertoire.Setup(r => r.Remove(It.Is<PlayerSkill>(value => ReferenceEquals(value, declaration))));
+
+        Service.Remove(player, skill.Id);
+
+        repertoire.Verify(r => r.GetByPlayerAndSkill(player.Id, skill.Id), Times.Once);
+        repertoire.Verify(r => r.Remove(It.Is<PlayerSkill>(value => ReferenceEquals(value, declaration))), Times.Once);
+        repertoire.VerifyNoOtherCalls();
+        tournaments.Verify(r => r.GetAll(), Times.Once);
+        tournaments.VerifyNoOtherCalls();
+        skills.VerifyNoOtherCalls();
+    }
 
     [TestMethod]
     public void MissingSkillThrowsWithoutPersisting()
