@@ -196,6 +196,12 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void NewTournamentHasNoRegistrations()
+    {
+        Assert.IsEmpty(new Tournament().Registrations);
+    }
+
+    [TestMethod]
     public void NullRequiredSkillsThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Tournament { RequiredSkillIds = null! });
