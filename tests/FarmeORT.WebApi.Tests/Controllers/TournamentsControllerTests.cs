@@ -51,6 +51,18 @@ public sealed class TournamentsControllerTests
         Assert.AreEqual(SpringResponse(), createdResult.Value);
     }
 
+    [TestMethod]
+    public void PutReturnsUpdatedTournament()
+    {
+        service.Setup(s => s.Update(1, It.Is<Tournament>(tournament => HasSpringAttributes(tournament))))
+            .Returns(SpringTournament());
+
+        var result = controller.Update(1, SpringRequest());
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        Assert.AreEqual(SpringResponse(), ((OkObjectResult)result).Value);
+    }
+
     private static bool HasSpringAttributes(Tournament tournament) =>
         tournament.Code == "AURA2026" &&
         tournament.Name == "Torneo de primavera" &&
