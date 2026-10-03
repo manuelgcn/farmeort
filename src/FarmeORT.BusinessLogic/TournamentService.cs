@@ -82,6 +82,7 @@ public sealed class TournamentService(
         EnsureIsOrganizerOf(tournament, organizer);
         tournament.EnsureIsOpen();
         var mandatorySkills = skillIds.Select(GetSkill).ToList();
+        EnsureSkillsAreActive(mandatorySkills);
 
         tournament.RequiredSkillIds = skillIds;
         tournaments.Update(tournament);
@@ -91,6 +92,16 @@ public sealed class TournamentService(
 
     private Skill GetSkill(int id) =>
         skills.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
+
+    private static void EnsureSkillsAreActive(List<Skill> mandatorySkills)
+    {
+        var inactiveSkill = mandatorySkills.FirstOrDefault(skill => !skill.IsActive);
+        if (inactiveSkill is not null)
+        {
+            throw new InactiveSkillException(
+                $"La skill {inactiveSkill.Id} está inactiva y no puede ser obligatoria en un torneo.");
+        }
+    }
 
     private static void EnsureIsOrganizerOf(Tournament tournament, User organizer)
     {
