@@ -8,5 +8,5 @@ public interface ITournamentRepository
 
     Tournament? GetById(int id);
 
-    bool ExistsByCode(string code);
+    bool ExistsByCode(string code, int? excludeTournamentId = null);
 }
