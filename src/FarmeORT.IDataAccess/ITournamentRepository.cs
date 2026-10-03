@@ -5,4 +5,6 @@ namespace FarmeORT.IDataAccess;
 public interface ITournamentRepository
 {
     Tournament Add(Tournament tournament);
+
+    Tournament? GetById(int id);
 }

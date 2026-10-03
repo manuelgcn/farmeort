@@ -17,4 +17,6 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
 
         return tournament;
     }
+
+    public Tournament? GetById(int id) => tournaments.FirstOrDefault(tournament => tournament.Id == id);
 }
