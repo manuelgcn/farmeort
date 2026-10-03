@@ -6,6 +6,8 @@ namespace FarmeORT.Domain;
 
 public sealed class Tournament
 {
+    private const int MinimumCodeLength = 5;
+    private const int MaximumCodeLength = 20;
     private const int MinimumNameLength = 5;
     private const int MaximumNameLength = 60;
 
@@ -27,22 +29,14 @@ public sealed class Tournament
         get => code;
         set
         {
-            if (string.IsNullOrWhiteSpace(value))
+            var trimmedCode = TrimmedWithLengthBetween(value, MinimumCodeLength, MaximumCodeLength, "El código del torneo");
+
+            if (!trimmedCode.All(char.IsLetterOrDigit))
             {
-                throw new ValidationException("El código del torneo es requerido.");
+                throw new ValidationException("El código del torneo debe ser alfanumérico, sin espacios ni símbolos.");
             }
 
-            if (!value.All(char.IsLetterOrDigit))
-            {
-                throw new ValidationException("El código del torneo debe ser alfanumérico.");
-            }
-
-            if (value.Length < 5 || value.Length > 20)
-            {
-                throw new ValidationException("El código del torneo debe tener entre 5 y 20 caracteres.");
-            }
-
-            code = value;
+            code = trimmedCode;
         }
     }
 
