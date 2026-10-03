@@ -17,6 +17,40 @@ public sealed class PlayerSkillIntegrationTests
     private static readonly DateTime DeclarationDate = new(2026, 9, 1);
 
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(-1)]
+    [DataRow(1)]
+    public async Task DeclarationDateUsesCalendarDateAndRejectsFuture(int days)
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = CreateClient(factory);
+        var player = await Authenticate(factory, client);
+        var payload = Request(AddSkill(factory).Id);
+        var date = DateOnly.FromDateTime(DateTime.Today).AddDays(days).ToString("yyyy-MM-dd",
+            System.Globalization.CultureInfo.InvariantCulture);
+        payload["declarationDate"] = date;
+
+        using var response = await client.PostAsJsonAsync(Route, payload);
+
+        if (days > 0)
+        {
+            await AssertError(response, HttpStatusCode.BadRequest, "Validation",
+                "La fecha de declaración no puede ser posterior a hoy.");
+            Assert.IsEmpty(factory.Services.GetRequiredService<IPlayerSkillRepository>().GetAllByPlayerId(player.Id));
+        }
+        else
+        {
+            Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.AreEqual(date, body.GetProperty("declarationDate").GetString());
+            using var list = await client.GetAsync(Route);
+            Assert.AreEqual(HttpStatusCode.OK, list.StatusCode);
+            var items = await list.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.AreEqual(date, items[0].GetProperty("declarationDate").GetString());
+        }
+    }
+
+    [TestMethod]
     [DataRow("empty", "skillId", "La skill es requerida: skillId.")]
     [DataRow("missing", "skillId", "La skill es requerida: skillId.")]
     [DataRow("null", "skillId", "La skill es requerida: skillId.")]
