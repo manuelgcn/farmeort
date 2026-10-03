@@ -104,6 +104,12 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void DescriptionShorterThanTwentyCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Description = new string('a', 19) });
+    }
+
+    [TestMethod]
     public void PowerOfTwoCapacityIsStored()
     {
         var tournament = new Tournament { Capacity = 8 };
