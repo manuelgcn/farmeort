@@ -23,6 +23,8 @@ builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
 builder.Services.AddScoped<IUserService, PlayerRegistrationService>();
 builder.Services.AddSingleton<ISessionRepository, InMemorySessionRepository>();
 builder.Services.AddScoped<ISessionService, SessionService>();
+builder.Services.AddSingleton<ITournamentRepository, InMemoryTournamentRepository>();
+builder.Services.AddScoped<ITournamentService, TournamentService>();
 
 var app = builder.Build();
 
