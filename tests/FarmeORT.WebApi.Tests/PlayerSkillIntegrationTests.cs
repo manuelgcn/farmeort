@@ -17,6 +17,42 @@ public sealed class PlayerSkillIntegrationTests
     private static readonly DateTime DeclarationDate = new(2026, 9, 1);
 
     [TestMethod]
+    [DataRow("empty", "skillId", "La skill es requerida: skillId.")]
+    [DataRow("missing", "skillId", "La skill es requerida: skillId.")]
+    [DataRow("null", "skillId", "La skill es requerida: skillId.")]
+    [DataRow("missing", "level", "El nivel de dominio es requerido: level.")]
+    [DataRow("null", "level", "El nivel de dominio es requerido: level.")]
+    [DataRow("missing", "declarationDate", "La fecha de declaración es requerida: declarationDate.")]
+    [DataRow("null", "declarationDate", "La fecha de declaración es requerida: declarationDate.")]
+    public async Task RequiredFieldsReturnSpanishValidationWithoutInternalDetails(string kind, string field, string message)
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = CreateClient(factory);
+        var player = await Authenticate(factory, client);
+        var payload = Request(AddSkill(factory).Id);
+        if (kind == "empty")
+        {
+            payload.Clear();
+        }
+        else if (kind == "missing")
+        {
+            payload.Remove(field);
+        }
+        else
+        {
+            payload[field] = null;
+        }
+
+        using var response = await client.PostAsJsonAsync(Route, payload);
+
+        await AssertError(response, HttpStatusCode.BadRequest, "Validation", message);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(0, body.GetProperty("details").GetArrayLength());
+        Assert.IsFalse(body.GetRawText().Contains("System.", StringComparison.Ordinal));
+        Assert.IsEmpty(factory.Services.GetRequiredService<IPlayerSkillRepository>().GetAllByPlayerId(player.Id));
+    }
+
+    [TestMethod]
     [DataRow("POST", -1, HttpStatusCode.Unauthorized)]
     [DataRow("GET", -1, HttpStatusCode.Unauthorized)]
     [DataRow("POST", (int)Role.Organizer, HttpStatusCode.Forbidden)]
