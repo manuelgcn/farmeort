@@ -1,0 +1,144 @@
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.Models.Tournaments;
+using FarmeORT.WebApi.Controllers;
+
+using Microsoft.AspNetCore.Mvc;
+
+using Moq;
+
+namespace FarmeORT.WebApi.Tests.Controllers;
+
+[TestClass]
+public sealed class TournamentsControllerTests
+{
+    private const string SpringDescription = "Torneo abierto a todos los jugadores";
+
+    private static readonly DateOnly StartDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
+    private static readonly DateOnly EndDate = StartDate.AddDays(2);
+
+    private readonly Mock<ITournamentService> service = new();
+    private readonly TournamentsController controller;
+
+    public TournamentsControllerTests()
+    {
+        controller = new TournamentsController(service.Object);
+    }
+
+    [TestMethod]
+    public void GetByIdReturnsTournamentResponse()
+    {
+        service.Setup(s => s.GetById(1)).Returns(SpringTournament());
+
+        var result = controller.GetById(1);
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        Assert.AreEqual(SpringResponse(), ((OkObjectResult)result).Value);
+    }
+
+    [TestMethod]
+    public void PostReturnsCreatedTournamentWithItsLocation()
+    {
+        service.Setup(s => s.Create(It.Is<Tournament>(tournament => HasSpringAttributes(tournament))))
+            .Returns(SpringTournament());
+
+        var result = controller.Create(SpringRequest());
+
+        Assert.IsInstanceOfType<CreatedAtActionResult>(result);
+        var createdResult = (CreatedAtActionResult)result;
+        Assert.AreEqual(nameof(TournamentsController.GetById), createdResult.ActionName);
+        Assert.AreEqual(1, createdResult.RouteValues!["id"]);
+        Assert.AreEqual(SpringResponse(), createdResult.Value);
+    }
+
+    [TestMethod]
+    public void PutReturnsUpdatedTournament()
+    {
+        service.Setup(s => s.Update(1, It.Is<Tournament>(tournament => HasSpringAttributes(tournament))))
+            .Returns(SpringTournament());
+
+        var result = controller.Update(1, SpringRequest());
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        Assert.AreEqual(SpringResponse(), ((OkObjectResult)result).Value);
+    }
+
+    [TestMethod]
+    public void PatchReturnsTournamentWithItsNewStatus()
+    {
+        var cancelledTournament = SpringTournament();
+        cancelledTournament.Cancel();
+        service.Setup(s => s.SetStatus(1, TournamentStatus.Cancelled)).Returns(cancelledTournament);
+
+        var result = controller.SetStatus(1, new SetTournamentStatusRequest(TournamentStatus.Cancelled));
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        Assert.AreEqual(SpringResponse() with { Status = TournamentStatus.Cancelled }, ((OkObjectResult)result).Value);
+    }
+
+    [TestMethod]
+    public void PatchWithoutStatusThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => controller.SetStatus(1, new SetTournamentStatusRequest(null)));
+        service.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void PostWithoutDatesThrowsRequiredDatesError()
+    {
+        var request = SpringRequest() with { StartDate = null, EndDate = null };
+
+        var exception = Assert.ThrowsExactly<ValidationException>(() => controller.Create(request));
+        Assert.AreEqual("Las fechas de inicio y de fin del torneo son requeridas.", exception.Message);
+        service.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void PostWithoutOrganizerThrows()
+    {
+        var request = SpringRequest() with { OrganizerId = null };
+
+        Assert.ThrowsExactly<ValidationException>(() => controller.Create(request));
+        service.VerifyNoOtherCalls();
+    }
+
+    private static bool HasSpringAttributes(Tournament tournament) =>
+        tournament.Code == "AURA2026" &&
+        tournament.Name == "Torneo de primavera" &&
+        tournament.Description == SpringDescription &&
+        tournament.StartDate == StartDate &&
+        tournament.EndDate == EndDate &&
+        tournament.Capacity == 8 &&
+        tournament.OrganizerId == 7;
+
+    private static TournamentRequest SpringRequest() =>
+        new("AURA2026", "Torneo de primavera", SpringDescription, StartDate, EndDate, 8, 7);
+
+    private static Tournament SpringTournament()
+    {
+        var tournament = new Tournament
+        {
+            Id = 1,
+            Code = "AURA2026",
+            Name = "Torneo de primavera",
+            Description = SpringDescription,
+            Capacity = 8,
+            OrganizerId = 7,
+        };
+        tournament.SetDates(StartDate, EndDate);
+
+        return tournament;
+    }
+
+    private static TournamentResponse SpringResponse() => new(
+        1,
+        "AURA2026",
+        "Torneo de primavera",
+        SpringDescription,
+        StartDate,
+        EndDate,
+        8,
+        7,
+        TournamentStatus.Open);
+}

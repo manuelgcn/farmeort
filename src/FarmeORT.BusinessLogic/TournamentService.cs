@@ -1,0 +1,82 @@
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.IDataAccess;
+
+namespace FarmeORT.BusinessLogic;
+
+public sealed class TournamentService(ITournamentRepository tournaments, IUserRepository users) : ITournamentService
+{
+    public Tournament Create(Tournament tournament)
+    {
+        EnsureCodeIsAvailable(tournament.Code);
+        EnsureOrganizerIsValid(tournament.OrganizerId);
+
+        return tournaments.Add(tournament);
+    }
+
+    // Las skills obligatorias se asocian aparte (2.4), así que el PUT no las reemplaza.
+    // El cupo va primero: es lo único que puede chocar con las inscripciones del torneo guardado,
+    // y si falla no tiene que quedar nada modificado a medias.
+    private static void ReplaceAttributes(Tournament tournament, Tournament changes)
+    {
+        tournament.Capacity = changes.Capacity;
+        tournament.Code = changes.Code;
+        tournament.Name = changes.Name;
+        tournament.Description = changes.Description;
+        tournament.SetDates(changes.StartDate, changes.EndDate);
+        tournament.OrganizerId = changes.OrganizerId;
+    }
+
+    private void EnsureOrganizerIsValid(int organizerId)
+    {
+        var organizer = users.GetById(organizerId)
+            ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
+
+        if (organizer.Role != Role.Organizer)
+        {
+            throw new OrganizerRoleRequiredException(
+                $"El usuario {organizerId} no tiene rol Organizador y no puede organizar torneos.");
+        }
+    }
+
+    public Tournament Update(int id, Tournament changes)
+    {
+        var tournament = GetById(id);
+        tournament.EnsureIsOpen();
+        EnsureCodeIsAvailable(changes.Code, excludeTournamentId: id);
+        EnsureOrganizerIsValid(changes.OrganizerId);
+
+        ReplaceAttributes(tournament, changes);
+        tournaments.Update(tournament);
+
+        return tournament;
+    }
+
+    public Tournament SetStatus(int id, TournamentStatus status)
+    {
+        // Finalizar se agrega en 2.5; pasar a En curso lo hace la generación de la primera ronda.
+        if (status != TournamentStatus.Cancelled)
+        {
+            throw new ValidationException("Por ahora un torneo solo se puede pasar a estado Cancelled.");
+        }
+
+        var tournament = GetById(id);
+
+        tournament.Cancel();
+        tournaments.Update(tournament);
+
+        return tournament;
+    }
+
+    public Tournament GetById(int id) =>
+        tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
+
+    private void EnsureCodeIsAvailable(string code, int? excludeTournamentId = null)
+    {
+        if (tournaments.ExistsByCode(code, excludeTournamentId))
+        {
+            throw new TournamentCodeAlreadyExistsException($"Ya existe un torneo con el código '{code}'.");
+        }
+    }
+}
