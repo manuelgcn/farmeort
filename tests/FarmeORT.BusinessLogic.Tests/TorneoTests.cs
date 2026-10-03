@@ -151,8 +151,13 @@ public class TorneoTests
     {
         Assert.ThrowsExactly<DomainException>(() => _torneo.Codigo = "F4 67B3TH4");
     }
-
     
+    [TestMethod]
+    public void CuposDeMenosDe4_CuposTorneo_ThrowsException()
+    {
+        // Potencia de 2 pero menor al mínimo (4).
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Cupos = 2);
+    }
     
 }
 

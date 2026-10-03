@@ -1,4 +1,6 @@
-﻿namespace FarmeORT.Domain;
+﻿using System.Numerics;
+
+namespace FarmeORT.Domain;
 
 using FarmeORT.Exceptions;
 
@@ -6,6 +8,7 @@ public class Torneo
 {
     private string _nombre;
     private string _codigo;
+    private uint  _cupos;
     
     public string Nombre
     {
@@ -54,7 +57,21 @@ public class Torneo
     public DateTime FechaFin { get; set; }
     public Estado Estado { get; set; }
     public int OrganizadorId  { get; set; }
-    public uint Cupos  { get; set; }
+    public uint Cupos
+    {
+        get => _cupos;
+        set
+        {
+            if (value < 4 || value > 64)
+            {
+                throw new DomainException("Los cupos deben ser un valor entre 4 y 64");
+            }
+            else
+            {
+                _cupos = value;
+            }
+        }
+    }
     public List<int> ListaIdsSkillsObligatorias { get; set; }
     public List<Inscripcion>  Inscripciones { get; set; }
     public List<Ronda> Rondas { get; set; }
