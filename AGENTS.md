@@ -6,7 +6,17 @@ Guía para los agentes de código (Codex, Claude Code, etc.) que trabajan en est
 
 Obligatorio 1 de DA2 (ORT) — **FarmeORT: Batallas de Aura**, una Web API REST en .NET 10. Entrega: **jueves 08/Oct/2026 21:00**, con release mergeado a `main` en `IngSoft-DA2/255503-302873-308985` + zip de 4 PDFs en Gestión. Merge a `main` fuera de hora = −50 % de la nota.
 
-La documentación del proyecto está en español; escribir código en inglés y documentos/commits/PRs en español salvo indicación contraria.
+Código en inglés; documentos, commits y PRs en español salvo indicación contraria.
+
+### Equipo y reparto
+
+| Quién | Rebanada | Funcionalidades | Clase que arranca |
+|---|---|---|---|
+| Ciapessoni (A) | Usuarios y auth | 1.2 registro, 1.1 login/logout + filtros, 1.4 repertorio, 2.1 usuarios, 2.6 ranking | `User` |
+| Rodríguez (B) | Torneos e inscripciones | 2.3 torneos, 2.4 skills obligatorias, 1.3 consulta, 1.5 inscripción `*`, 1.6 consulta de inscripciones | `Tournament` |
+| Manuel (C, usuario de esta sesión, GitHub `manuelgcn`) | Skills y batallas | 2.2 catálogo `*`, 1.10 ELO, 2.5 rondas `*`, 1.8 lanzar `*`, 1.9 fallar `*`, 1.7 batallas | `Skill` |
+
+Cada clase del dominio tiene un dueño; para cambiar una ajena se le avisa. Las historias están en Jira (`https://manuelgarciaconde.atlassian.net`, proyecto `OD2`, p. ej. OD2-23 = 2.3 Torneos), con criterios de aceptación y DoD: antes de dar una historia por terminada, contrastarla con su ticket.
 
 ### Layout del workspace
 
@@ -14,14 +24,21 @@ La documentación del proyecto está en español; escribir código en inglés y 
 Obligatorio DA2/
 ├── 255503-302873-308985/                      repo git (org IngSoft-DA2), rama por defecto develop
 ├── 255503-302873-308985-self-hosted-runner/   runner Docker, FUERA del repo, NUNCA se commitea
-├── Guia 1 - Repositorio y GitHub Actions.md   pasos 0–8: repo, runner, workflows, esqueleto, PRs
-├── Guia 2 - Documento de especificacion...md  contrato HTTP: REST, auth, códigos, recursos
-├── Plan obligatorio DA2.md                    cronograma semana 0–4, reparto, rúbrica
+├── ObligatorioDA2_2026.2_1.pdf                letra oficial (fuente de verdad de los requisitos)
+├── aclaraciones-foro-letra.md                 respuestas del foro docente por funcionalidad (modifican la letra)
+├── Plan obligatorio DA2.md                    cronograma, reglas de la letra resumidas, rúbrica
+├── guia-equipo-farmeort.md                    reparto, flujo por historia y DoD del equipo
+├── Bitacora de diseno.md                      bitácora de diseño (entregable; también en Drive)
+├── Diseño/                                    modelo de dominio (.puml, .svg, .png, .asta)
+├── documentacion-fuera-del-repo/
+│   ├── plans/                                 planes por historia (01 setup, 02 OD2-23 torneos, …)
+│   └── para-drive/                            versiones nuevas de documentos para subir a Drive
 ├── github-self-hosted-runner-docker.md        Dockerfile/compose/entrypoint de la cátedra (ya con .NET 10)
+├── Deploy Ob1.pdf                             instrucciones de deploy de la cátedra
 └── token github.txt                           PAT (usuario GitHub: manuelgcn) — no commitear
 ```
 
-Antes de trabajar en una tarea, leer la guía correspondiente: son la fuente de verdad y la rúbrica se corrige contra ellas.
+Bitácora, planes y documentos van fuera del repo; dentro del repo solo código, `Datos/` (Postman), `CLAUDE.md`/`AGENTS.md`. `AGENTS.md` (en el repo) tiene las mismas reglas que este archivo para otros agentes: si se cambia una regla acá, se actualiza allá.
 
 ## Comandos
 
@@ -38,12 +55,21 @@ dotnet format FarmeORT.slnx                        # obligatorio antes de cada p
 Un solo proyecto / un solo test:
 
 ```bash
-dotnet test tests/FarmeORT.BusinessLogic.Tests --settings .runsettings
-dotnet test tests/FarmeORT.BusinessLogic.Tests --filter "FullyQualifiedName~EloCalculatorTests"
-dotnet test tests/FarmeORT.Domain.Tests --filter "Name=NicknameShorterThanThreeCharsThrows"
+dotnet test tests/FarmeORT.Domain.Tests --settings .runsettings
+dotnet test tests/FarmeORT.BusinessLogic.Tests --filter "FullyQualifiedName~TournamentServiceTests"
+dotnet test tests/FarmeORT.Domain.Tests --filter "Name=CodeShorterThanFiveCharsThrows"
 ```
 
-Esos cuatro comandos son exactamente lo que ejecuta el runner: si pasan localmente, el PR pasa.
+Esos comandos son exactamente lo que ejecuta el runner: si pasan localmente, el PR pasa.
+
+### API local y Postman
+
+```bash
+dotnet run --project src/FarmeORT.WebApi --launch-profile http        # http://localhost:5193
+npx --yes newman run "Datos/FarmeORT API.postman_collection.json" -e Datos/FarmeORT.postman_environment.json --folder tournaments
+```
+
+Al arrancar, `InMemoryAdministratorBootstrap` siembra dos usuarios temporales: `admin@farmeort.local` / `AdminPassword#123` (Administrador, id 1) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador, id 2). Se reemplazan por el seed de EF Core. Cada carpeta de la colección se corre completa y en orden (prepara sus datos y guarda ids en variables); se puede repetir sin reiniciar la API porque genera códigos y emails aleatorios.
 
 ### Runner self-hosted
 
@@ -54,7 +80,7 @@ docker logs -f da2-self-hosted-runner    # debe terminar en "Listening for Jobs"
 docker exec -it da2-self-hosted-runner dotnet --version   # debe ser 10.x
 ```
 
-Requiere Docker Desktop corriendo (`docker info` falla con `npipe:////./pipe/dockerDesktopLinuxEngine` si no lo está). Los runners son un **pool compartido del equipo**: si ninguno está online, todos los PRs quedan en "Waiting for a runner". Si se regenera el PAT, actualizar `.env` y reiniciar el contenedor.
+Requiere Docker Desktop corriendo (`docker info` falla con `npipe:////./pipe/dockerDesktopLinuxEngine` si no lo está). Los runners son un **pool compartido del equipo**: si ninguno está online, todos los PRs quedan en "pending"/"Waiting for a runner". Si se regenera el PAT, actualizar `.env` y reiniciar el contenedor.
 
 ## Arquitectura
 
@@ -62,11 +88,11 @@ Un assembly por paquete lógico (lo exige el ítem "Independencia de librerías"
 
 | Proyecto | Responsabilidad |
 |---|---|
-| `FarmeORT.WebApi` | Controllers, filtros (auth y excepciones), `Program.cs`, registro de DI |
-| `FarmeORT.Domain` | Entidades y reglas puras: `User`, `Skill`, `Tournament`, `Registration`, `Battle`, `BattleTurn`, enums de estado |
+| `FarmeORT.WebApi` | Controllers, filtros (auth y excepciones), `Bootstrap/`, `Program.cs`, registro de DI |
+| `FarmeORT.Domain` | Entidades y reglas puras (`User`, `Session`, `Skill`, `Tournament`, `Registration`; faltan `Round`, `Battle`, `BattleTurn`) y enums |
 | `FarmeORT.IBusinessLogic` / `FarmeORT.BusinessLogic` | Interfaces de servicios / casos de uso + ELO |
-| `FarmeORT.IDataAccess` / `FarmeORT.DataAccess` | Interfaces de repositorios / EF Core Code First, `DbContext`, migrations |
-| `FarmeORT.Models` | DTOs de request/response |
+| `FarmeORT.IDataAccess` / `FarmeORT.DataAccess` | Interfaces de repositorios / repositorios en memoria (Singleton) hasta EF Core |
+| `FarmeORT.Models` | DTOs de request/response con `ToEntity()` / `FromEntity()` |
 | `FarmeORT.Exceptions` | Excepciones de dominio, mapeadas a códigos HTTP en el filtro global |
 
 **Dirección de dependencias** (invariante que no se rompe): la WebApi conoce las *interfaces*; las implementaciones conocen el dominio; nadie referencia a la WebApi. `WebApi` referencia `BusinessLogic` y `DataAccess` **únicamente** para registrarlos en DI — los controllers solo tipan contra `IBusinessLogic`.
@@ -74,35 +100,58 @@ Un assembly por paquete lógico (lo exige el ítem "Independencia de librerías"
 Reglas de diseño que la rúbrica mira explícitamente:
 
 - **Todo se inyecta por interfaz.** Servicios y repositorios se resuelven por `IXxx` en `Program.cs`.
-- **Sin `try/catch` en controllers.** Las excepciones de dominio suben y un único filtro global las traduce a status + cuerpo de error.
+- **Sin `try/catch` en controllers.** Las excepciones de dominio suben y un único `ExceptionFilter` las traduce a status + cuerpo de error.
 - **`IEloCalculator` es punto de extensión obligatorio:** el servicio que finaliza la batalla lo recibe inyectado; una regla de ELO nueva = clase nueva + registro en DI, sin tocar el código de finalización.
-- Controllers: `[Route("recurso")]` en minúscula y plural (sin `[controller]`), clase `sealed`, sin lógica de negocio.
-- El data access se define por interfaces desde el día uno y la lógica se testea con Moq, para no bloquearse hasta que se dé EF Core en clase.
+- Controllers: `[Route("api/v1/recurso")]` en minúscula y plural (sin `[controller]`), clase `sealed`, sin lógica de negocio; escrituras con `[AuthenticationFilter]` + `[AuthorizationFilter(Role.X)]`.
 
-Tests: MSTest. `BusinessLogic.Tests` y `WebApi.Tests` con Moq (servicios/repos mockeados); `DataAccess.Tests` con EF Core Sqlite in-memory. **Todos** los proyectos de test necesitan `coverlet.collector` o el job Test falla.
+### Convenciones de código (seguir lo hecho en `Skill`, `SkillService`, `SkillsController`)
+
+- **Dominio:** clases `sealed`; validación en los setters con `ValidationException`; límites como constantes (`MinimumCodeLength`…); textos recortados con `TrimmedWithLengthBetween` antes de validar el largo; campos privados sin `_` (`code`, `name`), inicializados (`= string.Empty`, `= []`). Reglas que relacionan dos atributos van en un método que los recibe juntos (`Tournament.SetDates(start, end)`); transiciones de estado como métodos de la entidad (`EnsureIsOpen()`, `Cancel()`).
+- **Servicios:** `sealed` con constructor primario; `GetById` lanza `XxxNotFoundException`; `EnsureXxx` privados para cada regla; al modificar, lo que puede fallar contra el estado guardado va primero para no dejar la entidad a medias.
+- **DTOs:** records con propiedades nullable; los faltantes llegan al dominio para que rechace con su mensaje, salvo los que el dominio no puede distinguir (fechas, ids) que el DTO rechaza con 400.
+- **Excepciones:** una clase de tres líneas por motivo que hereda de la base de su código (`ValidationException` 400, `UnauthorizedException` 401, `ForbiddenException` 403, `NotFoundException` 404, `BusinessRuleException` 409). El código `error` del cuerpo es el nombre de la clase sin `Exception` (`TournamentNotOpen`).
+- **Tests:** MSTest, nombres en inglés que describen la regla (`CapacityAboveSixtyFourThrows`), Moq en `BusinessLogic.Tests` y `WebApi.Tests`, tests de integración con `WebApplicationFactory<Program>` para auth y flujo completo. Todos los proyectos de test necesitan `coverlet.collector`.
 
 ## Contrato de la API
 
-- Base `/api/v1`. Recursos en plural y minúscula, JSON `camelCase`, fechas ISO 8601.
+- Base `/api/v1`. Recursos en plural y minúscula, JSON `camelCase`, enums como texto, fechas ISO 8601 (`DateOnly` para fechas sin hora, p. ej. torneos).
 - Acciones no-CRUD como sub-recursos: `POST /battles/{id}/turns`, `POST /battles/{id}/verdict`, `POST /tournaments/{id}/rounds`.
-- Auth por header `Authorization` emitido en `POST /sessions`; filtro que devuelve 401 sin token / token inválido y 403 por rol insuficiente o recurso ajeno.
-- **Frontera 400 vs 409** (decisión ya tomada, mantenerla consistente): 400 = request mal formado o violación de una regla del atributo en sí; 409 = request bien formado que choca con el estado del sistema (cupo lleno, ya inscripto, torneo no Abierto, no es tu turno, skill inactiva, duplicados).
-- Cuerpo de error único en toda la API: `{ "status", "error", "message", "details" }`, donde `error` es un código estable (`TournamentNotOpen`, `AlreadyRegistered`, …). La letra exige "rechazada, indicando el motivo" en 1.5, 1.8, 1.9, 2.4 y 2.5.
+- **Cambios de estado con `PATCH`** sobre el recurso, nunca `DELETE` ni endpoints de acción: skills `{ "isActive": bool }`, torneos `{ "status": "Cancelled" }` (2.5 agrega `Finished`). Decisiones en la bitácora (2026-09-17 y 2026-10-03).
+- Auth: token opaco emitido en `POST /sessions`, enviado como `Authorization: <token>` (sin `Bearer`); 401 sin token / token inválido, 403 por rol insuficiente o recurso ajeno.
+- **Frontera 400 vs 409** (decisión ya tomada, mantenerla consistente): 400 = request mal formado o violación de una regla del atributo en sí; 409 = request bien formado que choca con el estado del sistema (cupo lleno, ya inscripto, torneo no Abierto, no es tu turno, skill inactiva, duplicados, organizador sin rol).
+- Cuerpo de error único en toda la API: `{ "status", "error", "message", "details" }`. La letra exige "rechazada, indicando el motivo" en 1.5, 1.8, 1.9, 2.4 y 2.5.
 
-El mapa completo de recursos, roles y responses está en `Guia 2`, sección 5.1.
+Implementado en `develop` o en PR: `sessions`, `players` (registro), `skills` (2.2) y `tournaments` (2.3, PR #9: `POST`, `PUT`, `PATCH`, y `GET /{id}` solo para Administrador hasta 1.3). El contrato completo está en el documento de especificación de la API (Drive, ver abajo), sección 3.
 
 ## CI y flujo de trabajo
 
-Dos workflows en `.github/workflows/` que reusan los de la cátedra (`IngSoft-DA2/workflows@self-hosted`, `runs-on: self-hosted`) y reciben `solution-name`:
+Dos workflows en `.github/workflows/` que reusan los de la cátedra (`IngSoft-DA2/workflows@self-hosted`, `runs-on: self-hosted`) con `solution-name: FarmeORT.slnx`:
 
-- **Build:** `dotnet restore` + `dotnet build -c Release`.
-- **Test:** `dotnet test` con cobertura XPlat, ReportGenerator, y comenta el PR con la tabla de cobertura (ese reporte va al PDF de TDD).
-- **Analysis:** `dotnet format --verify-no-changes`.
+- **`build-test.yml`** → checks **Run / Build** y **Run / Test** (`dotnet test` con cobertura XPlat y ReportGenerator; comenta el PR con la tabla de cobertura, que va al PDF de TDD).
+- **`code-analysis.yml`** → check **Run / Analysis** (`dotnet format --verify-no-changes`).
 
-GitFlow: `feature/<funcionalidad>` sale de `develop` y vuelve por PR; `release/1.0` → `main` solo el día de la entrega. `main` y `develop` protegidas: PR obligatorio, Build/Test/Analysis en verde, 1 approval de otro integrante, sin bypass. Nunca commitear directo a `develop` ni `main`, y nadie mergea su propio PR sin review.
+GitFlow: las ramas de historia salen de `develop` y vuelven por PR; `release/1.0` → `main` solo el día de la entrega. `main` y `develop` protegidas: PR obligatorio, Build/Test/Analysis en verde, 1 approval de otro integrante, sin bypass. Nunca commitear directo a `develop` ni `main`, y nadie mergea su propio PR sin review. Merge con merge commit (no squash).
 
-Funcionalidades marcadas con `*` en la letra — **1.5 Inscripción, 1.8 Lanzar skill, 1.9 Fallar batalla, 2.2 Catálogo de skills, 2.5 Generar rondas/finalizar torneo** — exigen evidencia de TDD en el historial: commits separados por fase (`test:` rojo → `feat:` verde → `refactor:`), sin aplastar, y cobertura 90–100 %.
+### Commits y TDD
 
-Cada decisión de diseño con impacto (capas, DI, excepciones, ELO extensible, emparejamiento, formato de token) se registra el mismo día en la **bitácora de diseño** (problema / alternativas / decisión y justificación / conceptos del curso / evidencia), marcando si la propuso una IA y qué se aceptó o rechazó. Este archivo y `CLAUDE.md` cuentan como evidencia de uso de IA en la entrega.
+- Mensajes en español con prefijo: `test:`, `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`. En los ciclos TDD, el título termina en `[red]` o `[green]` (`test: un torneo Finalizado no se puede cancelar [red]`). Los tests de cobertura que ya pasan van como `test:` sin sufijo.
+- **Un solo test por commit rojo**, nunca varios juntos; el verde implementa lo mínimo; el refactor va en commit aparte con todo en verde.
+- Funcionalidades `*` de la letra — **1.5 Inscripción, 1.8 Lanzar skill, 1.9 Fallar batalla, 2.2 Catálogo de skills, 2.5 Generar rondas/finalizar torneo** — exigen esa evidencia en el historial, sin aplastar, y cobertura 90–100 %. El resto se hace igual por consistencia.
+- Sin línea `Claude-Session` en los commits; solo el trailer `Co-Authored-By`.
 
-La colección Postman (`FarmeORT API` + environment con `baseUrl`, `token`, `adminToken`, `organizerToken`, `playerToken`) se actualiza en el mismo PR que agrega endpoints, no al final, y se exporta a `Datos/`.
+### Bitácora, Postman y documentos
+
+Cada decisión de diseño con impacto se registra el mismo día en `Bitacora de diseno.md` (problema / alternativas / decisión y justificación / conceptos del curso / evidencia), marcando si la propuso una IA y qué se aceptó o rechazó. Este archivo y `CLAUDE.md` cuentan como evidencia de uso de IA en la entrega.
+
+La colección Postman (`FarmeORT API` + environment con `baseUrl`, `token`, `adminToken`, `organizerToken`, `playerToken`) se actualiza en el mismo PR que agrega endpoints, con el camino feliz y cada rechazo, se exporta a `Datos/` y se verifica con newman antes de commitear.
+
+**Documentos en Google Drive** (cuenta `manu10.garciaconde@gmail.com`, conector de Drive):
+
+| Documento | Carpeta de Drive |
+|---|---|
+| `2. Evidencia del diseño y especificación de la API.docx` | `2. Documentos de entrega` |
+| `Bitacora de diseno.md` | `4. Bitácora de diseño` |
+
+El conector puede leer, bajar, crear carpetas y mover archivos, pero **no reemplazar el contenido** de un archivo existente. Flujo para actualizar un documento: bajarlo, editarlo en local (los .docx editando `word/document.xml` sin reformatear), dejar la versión nueva en `documentacion-fuera-del-repo/para-drive/`, mover la versión vieja a la carpeta `to_delete` que está junto a ella (se borra a mano después) y que Manuel suba la nueva en la carpeta original. En los .docx, los marcadores `[COMPLETAR …]` y `[PENDIENTE …]` señalan lo que falta y no pueden quedar en la entrega.
+
+Nota de entorno: el `python` del PATH es el de Microsoft Store y no puede leer `AppData\Roaming`; para usar scripts de skills, copiarlos antes al scratchpad.
