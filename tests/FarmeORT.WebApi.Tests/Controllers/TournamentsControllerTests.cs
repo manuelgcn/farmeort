@@ -131,6 +131,20 @@ public sealed class TournamentsControllerTests
         service.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void GetMandatorySkillsReturnsSkillResponses()
+    {
+        List<Skill> mandatorySkills = [new Skill { Id = 3 }];
+        service.Setup(s => s.GetMandatorySkills(1)).Returns(mandatorySkills);
+
+        var result = controller.GetMandatorySkills(1);
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        CollectionAssert.AreEqual(
+            mandatorySkills.Select(SkillResponse.FromEntity).ToList(),
+            ((IEnumerable<SkillResponse>)((OkObjectResult)result).Value!).ToList());
+    }
+
     private static bool HasSpringAttributes(Tournament tournament) =>
         tournament.Code == "AURA2026" &&
         tournament.Name == "Torneo de primavera" &&
