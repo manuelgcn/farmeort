@@ -254,6 +254,21 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void CancelledRegistrationsDoNotCountAgainstCapacity()
+    {
+        var tournament = new Tournament { Capacity = 8 };
+        for (var i = 0; i < 5; i++)
+        {
+            tournament.Registrations.Add(new Registration());
+        }
+
+        tournament.Registrations[0].Cancel();
+        tournament.Capacity = 4;
+
+        Assert.AreEqual(4, tournament.Capacity);
+    }
+
+    [TestMethod]
     public void EvenCapacityThatIsNotPowerOfTwoThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Tournament { Capacity = 6 });
