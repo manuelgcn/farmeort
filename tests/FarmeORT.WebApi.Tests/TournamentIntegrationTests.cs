@@ -73,6 +73,21 @@ public sealed class TournamentIntegrationTests
         Assert.AreEqual(asPlayer ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [TestMethod]
+    public async Task SeededOrganizerCanLogIn()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+        });
+
+        using var response = await client.PostAsJsonAsync("/api/v1/sessions",
+            new { email = "organizador@farmeort.local", password = "OrganizerPassword#123" });
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+    }
+
     private static async Task<string> LoginAsNewPlayer(HttpClient client)
     {
         using var registered = await client.PostAsJsonAsync("/api/v1/players", new
