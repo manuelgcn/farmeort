@@ -13,12 +13,15 @@ public sealed class TournamentServiceTests
 
     private readonly Mock<ITournamentRepository> tournaments = new();
     private readonly Mock<IUserRepository> users = new();
+    private readonly Mock<ISkillRepository> skills = new();
+    private readonly Mock<IPlayerSkillRepository> repertoire = new();
     private readonly TournamentService service;
 
     public TournamentServiceTests()
     {
-        service = new TournamentService(tournaments.Object, users.Object);
+        service = new TournamentService(tournaments.Object, users.Object, skills.Object, repertoire.Object);
         users.Setup(r => r.GetById(OrganizerId)).Returns(UserWithRole(Role.Organizer));
+        skills.Setup(r => r.GetById(It.IsAny<int>())).Returns((int id) => new Skill { Id = id });
     }
 
     [TestMethod]
@@ -194,6 +197,28 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => service.Update(1, changes));
         Assert.AreEqual("Torneo de primavera", storedTournament.Name);
+    }
+
+    [TestMethod]
+    public void SetMandatorySkillsReplacesSkillsAndPersists()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.RequiredSkillIds = [1];
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        var mandatorySkills = service.SetMandatorySkills(1, [3, 5], Organizer());
+
+        CollectionAssert.AreEqual(new List<int> { 3, 5 }, storedTournament.RequiredSkillIds);
+        CollectionAssert.AreEqual(new List<int> { 3, 5 }, mandatorySkills.Select(skill => skill.Id).ToList());
+        tournaments.Verify(r => r.Update(storedTournament), Times.Once);
+    }
+
+    private static User Organizer()
+    {
+        var organizer = UserWithRole(Role.Organizer);
+        organizer.Id = OrganizerId;
+
+        return organizer;
     }
 
     private static User UserWithRole(Role role) => new(
