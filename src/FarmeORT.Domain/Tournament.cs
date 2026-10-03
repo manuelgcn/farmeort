@@ -96,6 +96,11 @@ public sealed class Tournament
 
     public void SetDates(DateTime startDate, DateTime endDate)
     {
+        if (startDate.Date < DateTime.Today)
+        {
+            throw new ValidationException("La fecha de inicio del torneo no puede ser anterior a hoy.");
+        }
+
         if (endDate <= startDate)
         {
             throw new ValidationException("La fecha de fin del torneo debe ser posterior a la de inicio.");
