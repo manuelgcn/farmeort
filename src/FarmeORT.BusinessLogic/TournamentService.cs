@@ -27,6 +27,9 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
         }
     }
 
+    public Tournament GetById(int id) =>
+        tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
+
     private void EnsureCodeIsAvailable(string code, int? excludeTournamentId = null)
     {
         if (tournaments.ExistsByCode(code, excludeTournamentId))
