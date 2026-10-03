@@ -1,0 +1,20 @@
+using FarmeORT.Domain;
+using FarmeORT.IDataAccess;
+
+namespace FarmeORT.DataAccess;
+
+// Temporal hasta los repositorios con EF Core (OD2-35): Singleton para que los datos sobrevivan
+// entre requests de Postman, igual que InMemorySkillRepository.
+public sealed class InMemoryTournamentRepository : ITournamentRepository
+{
+    private readonly List<Tournament> tournaments = [];
+    private int lastAssignedId;
+
+    public Tournament Add(Tournament tournament)
+    {
+        tournament.Id = ++lastAssignedId;
+        tournaments.Add(tournament);
+
+        return tournament;
+    }
+}
