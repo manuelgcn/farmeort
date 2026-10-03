@@ -71,6 +71,15 @@ npx --yes newman run "Datos/FarmeORT API.postman_collection.json" -e Datos/Farme
 
 Al arrancar, `InMemoryAdministratorBootstrap` siembra dos usuarios temporales: `admin@farmeort.local` / `AdminPassword#123` (Administrador, id 1) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador, id 2). Se reemplazan por el seed de EF Core. Cada carpeta de la colección se corre completa y en orden (prepara sus datos y guarda ids en variables); se puede repetir sin reiniciar la API porque genera códigos y emails aleatorios.
 
+### Base de datos (EF Core Code First)
+
+```bash
+dotnet ef database update --project src/FarmeORT.DataAccess --startup-project src/FarmeORT.WebApi
+dotnet ef migrations add <Nombre> --project src/FarmeORT.DataAccess --startup-project src/FarmeORT.WebApi
+```
+
+`FarmeORTContext` vive en `FarmeORT.DataAccess` y las migraciones en `src/FarmeORT.DataAccess/Migrations/` (excluidas de la cobertura). La connection string `FarmeORT` de `appsettings.json` apunta a `.\SQLEXPRESS`; quien use otra instancia la sobrescribe sin tocar el archivo con la variable de entorno `ConnectionStrings__FarmeORT` (p. ej. `Server=(localdb)\MSSQLLocalDB;Database=FarmeORT;Trusted_Connection=True;TrustServerCertificate=True`). Enums como texto, ids `int` identity, `Session` con el token como clave. Los tests del contexto usan Sqlite en memoria.
+
 ### Runner self-hosted
 
 ```bash
