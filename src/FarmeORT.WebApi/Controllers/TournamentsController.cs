@@ -11,6 +11,19 @@ namespace FarmeORT.WebApi.Controllers;
 [Route("api/v1/tournaments")]
 public sealed class TournamentsController(ITournamentService tournamentService) : ControllerBase
 {
+    [HttpPost]
+    [AuthenticationFilter]
+    [AuthorizationFilter(Role.Administrator)]
+    public IActionResult Create(TournamentRequest request)
+    {
+        var createdTournament = tournamentService.Create(request.ToEntity());
+
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = createdTournament.Id },
+            TournamentResponse.FromEntity(createdTournament));
+    }
+
     // Solo Administrador hasta 1.3 (OD2-25), que abre la consulta y oculta los Cancelados a los anónimos.
     [HttpGet("{id:int}")]
     [AuthenticationFilter]
