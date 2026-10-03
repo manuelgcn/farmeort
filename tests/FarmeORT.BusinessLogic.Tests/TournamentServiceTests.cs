@@ -245,6 +245,18 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void SetInactiveMandatorySkillThrows()
+    {
+        tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
+        var inactiveSkill = new Skill { Id = 5 };
+        inactiveSkill.Deactivate();
+        skills.Setup(r => r.GetById(5)).Returns(inactiveSkill);
+
+        Assert.ThrowsExactly<InactiveSkillException>(() => service.SetMandatorySkills(1, [3, 5], Organizer()));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static User Organizer()
     {
         var organizer = UserWithRole(Role.Organizer);
