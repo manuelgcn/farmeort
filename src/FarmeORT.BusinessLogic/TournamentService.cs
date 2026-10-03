@@ -107,6 +107,7 @@ public sealed class TournamentService(
     private void EnsurePlayersHaveSkills(IEnumerable<Registration> registrations, List<int> skillIds)
     {
         var nicknames = registrations
+            .Where(registration => registration.Status == RegistrationStatus.Accepted)
             .Select(registration => registration.Player)
             .Where(player => skillIds.Any(skillId => repertoire.GetByPlayerAndSkill(player.Id, skillId) is null))
             .Select(player => player.Nickname)
