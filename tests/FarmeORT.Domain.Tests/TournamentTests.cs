@@ -187,8 +187,8 @@ public sealed class TournamentTests
     public void CancellingTournamentCancelsItsRegistrations()
     {
         var tournament = new Tournament();
-        tournament.Registrations.Add(new Registration());
-        tournament.Registrations.Add(new Registration());
+        tournament.Registrations.Add(AcceptedRegistration());
+        tournament.Registrations.Add(AcceptedRegistration());
 
         tournament.Cancel();
 
@@ -253,7 +253,7 @@ public sealed class TournamentTests
         var tournament = new Tournament { Capacity = 8 };
         for (var i = 0; i < 5; i++)
         {
-            tournament.Registrations.Add(new Registration());
+            tournament.Registrations.Add(AcceptedRegistration());
         }
 
         Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => tournament.Capacity = 4);
@@ -265,7 +265,7 @@ public sealed class TournamentTests
         var tournament = new Tournament { Capacity = 8 };
         for (var i = 0; i < 5; i++)
         {
-            tournament.Registrations.Add(new Registration());
+            tournament.Registrations.Add(AcceptedRegistration());
         }
 
         tournament.Registrations[0].Cancel();
@@ -319,4 +319,7 @@ public sealed class TournamentTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new Tournament { RequiredSkillIds = [1, 3, 5] });
     }
+
+    private static Registration AcceptedRegistration() =>
+        new(new User("Pedro", "Perez", "pepe@farmeort.uy", "pepe", "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player));
 }

@@ -153,7 +153,7 @@ public sealed class TournamentServiceTests
     public void CancelTournamentCancelsItsRegistrations()
     {
         var storedTournament = SpringTournament();
-        storedTournament.Registrations.Add(new Registration());
+        storedTournament.Registrations.Add(new Registration(UserWithRole(Role.Player)));
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
 
         service.SetStatus(1, TournamentStatus.Cancelled);
@@ -167,7 +167,7 @@ public sealed class TournamentServiceTests
         var storedTournament = SpringTournament();
         for (var i = 0; i < 5; i++)
         {
-            storedTournament.Registrations.Add(new Registration());
+            storedTournament.Registrations.Add(new Registration(UserWithRole(Role.Player)));
         }
 
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
@@ -184,7 +184,7 @@ public sealed class TournamentServiceTests
         var storedTournament = SpringTournament();
         for (var i = 0; i < 5; i++)
         {
-            storedTournament.Registrations.Add(new Registration());
+            storedTournament.Registrations.Add(new Registration(UserWithRole(Role.Player)));
         }
 
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
