@@ -160,6 +160,12 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void OpenTournamentCanBeModified()
+    {
+        new Tournament().EnsureIsOpen();
+    }
+
+    [TestMethod]
     public void TournamentInProgressCannotBeModified()
     {
         var tournament = new Tournament { Status = TournamentStatus.InProgress };
