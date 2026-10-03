@@ -49,5 +49,10 @@ public sealed class TournamentsController(ITournamentService tournamentService) 
     public IActionResult SetMandatorySkills(int id, SetMandatorySkillsRequest request) =>
         Ok(tournamentService.SetMandatorySkills(id, request.ToSkillIds(), CurrentUser).Select(SkillResponse.FromEntity));
 
+    // Pública como el catálogo de skills: el detalle de torneo (1.3) es anónimo y ya las expone.
+    [HttpGet("{id:int}/mandatory-skills")]
+    public IActionResult GetMandatorySkills(int id) =>
+        Ok(tournamentService.GetMandatorySkills(id).Select(SkillResponse.FromEntity));
+
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }
