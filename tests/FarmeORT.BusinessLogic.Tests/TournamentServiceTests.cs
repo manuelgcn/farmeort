@@ -84,6 +84,17 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(storedTournament), Times.Once);
     }
 
+    [TestMethod]
+    public void UpdateTournamentInProgressThrows()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.Status = TournamentStatus.InProgress;
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => service.Update(1, SpringTournament()));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static User UserWithRole(Role role) => new(
         "Ana",
         "Organizadora",
