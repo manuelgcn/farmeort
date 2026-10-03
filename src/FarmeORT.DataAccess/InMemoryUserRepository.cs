@@ -17,6 +17,8 @@ public sealed class InMemoryUserRepository : IUserRepository
     public User? GetByEmail(string email) =>
         _users.FirstOrDefault(user => string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase));
 
+    public User? GetById(int id) => _users.FirstOrDefault(user => user.Id == id);
+
     public bool ExistsByEmail(string email)
     {
         return _users.Any(user => string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase));
