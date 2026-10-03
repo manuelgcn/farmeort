@@ -72,6 +72,14 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void CodeIsStoredWithoutSurroundingSpaces()
+    {
+        var tournament = new Tournament { Code = "  F467B3TH4  " };
+
+        Assert.AreEqual("F467B3TH4", tournament.Code);
+    }
+
+    [TestMethod]
     public void CodeShorterThanFiveCharsThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Tournament { Code = "F67" });
