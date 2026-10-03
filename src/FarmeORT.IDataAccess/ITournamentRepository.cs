@@ -7,4 +7,6 @@ public interface ITournamentRepository
     Tournament Add(Tournament tournament);
 
     Tournament? GetById(int id);
+
+    bool ExistsByCode(string code);
 }
