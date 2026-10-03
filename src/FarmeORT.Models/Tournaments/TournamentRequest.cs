@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 
 namespace FarmeORT.Models.Tournaments;
 
@@ -22,7 +23,12 @@ public sealed record TournamentRequest(
             Capacity = Capacity.GetValueOrDefault(),
             OrganizerId = OrganizerId.GetValueOrDefault(),
         };
-        tournament.SetDates(StartDate.GetValueOrDefault(), EndDate.GetValueOrDefault());
+        if (StartDate is null || EndDate is null)
+        {
+            throw new ValidationException("Las fechas de inicio y de fin del torneo son requeridas.");
+        }
+
+        tournament.SetDates(StartDate.Value, EndDate.Value);
 
         return tournament;
     }
