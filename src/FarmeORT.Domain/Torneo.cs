@@ -10,6 +10,7 @@ public class Torneo
     private string _codigo;
     private uint  _cupos;
     private List<int> _idsSkillsObligatorias;
+    private List<Inscripcion> _inscripciones;
 
     public string Nombre
     {
@@ -92,7 +93,19 @@ public class Torneo
             }
         } 
 }
-    public List<Inscripcion>  Inscripciones { get; set; }
+    public List<Inscripcion>  Inscripciones { get => _inscripciones;
+        set
+        {
+            if (value == null)
+            {
+                throw new DomainException("La lista de inscripciones no puede ser nula.");
+            }
+            else
+            {
+                _inscripciones = value;
+            }
+        }
+    }
     public List<Ronda> Rondas { get; set; }
     public int IdCampeon { get; set; }
     
