@@ -94,19 +94,7 @@ public class Torneo
             }
         } 
 }
-    public List<Inscripcion>  Inscripciones { get => _inscripciones;
-        set
-        {
-            if (value == null)
-            {
-                throw new DomainException("La lista de inscripciones no puede ser nula.");
-            }
-            else
-            {
-                _inscripciones = value;
-            }
-        }
-    }
+    public List<Inscripcion>  Inscripciones { get; set; }
     public List<Ronda> Rondas
     {
         get => _rondas;
