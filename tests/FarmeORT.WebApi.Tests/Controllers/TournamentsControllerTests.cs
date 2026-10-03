@@ -84,6 +84,16 @@ public sealed class TournamentsControllerTests
         service.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void PostWithoutDatesThrowsRequiredDatesError()
+    {
+        var request = SpringRequest() with { StartDate = null, EndDate = null };
+
+        var exception = Assert.ThrowsExactly<ValidationException>(() => controller.Create(request));
+        Assert.AreEqual("Las fechas de inicio y de fin del torneo son requeridas.", exception.Message);
+        service.VerifyNoOtherCalls();
+    }
+
     private static bool HasSpringAttributes(Tournament tournament) =>
         tournament.Code == "AURA2026" &&
         tournament.Name == "Torneo de primavera" &&
