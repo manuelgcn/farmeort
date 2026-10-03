@@ -121,6 +121,12 @@ public sealed class Tournament
         }
 
         Status = TournamentStatus.Cancelled;
+
+        // Las Eliminadas quedan como historia; las batallas se cancelan en 2.5, cuando existan.
+        foreach (var registration in Registrations.Where(r => r.Status == RegistrationStatus.Accepted))
+        {
+            registration.Cancel();
+        }
     }
 
     public void SetDates(DateOnly startDate, DateOnly endDate)
