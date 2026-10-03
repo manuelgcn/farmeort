@@ -5,7 +5,11 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.BusinessLogic;
 
-public sealed class TournamentService(ITournamentRepository tournaments, IUserRepository users) : ITournamentService
+public sealed class TournamentService(
+    ITournamentRepository tournaments,
+    IUserRepository users,
+    ISkillRepository skills,
+    IPlayerSkillRepository repertoire) : ITournamentService
 {
     public Tournament Create(Tournament tournament)
     {
@@ -71,6 +75,17 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
 
     public Tournament GetById(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
+
+    public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
+    {
+        var tournament = GetById(id);
+        var mandatorySkills = skillIds.Select(skillId => skills.GetById(skillId)!).ToList();
+
+        tournament.RequiredSkillIds = skillIds;
+        tournaments.Update(tournament);
+
+        return mandatorySkills;
+    }
 
     private void EnsureCodeIsAvailable(string code, int? excludeTournamentId = null)
     {
