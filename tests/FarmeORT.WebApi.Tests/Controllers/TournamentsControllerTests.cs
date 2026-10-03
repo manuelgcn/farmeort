@@ -94,6 +94,15 @@ public sealed class TournamentsControllerTests
         service.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void PostWithoutOrganizerThrows()
+    {
+        var request = SpringRequest() with { OrganizerId = null };
+
+        Assert.ThrowsExactly<ValidationException>(() => controller.Create(request));
+        service.VerifyNoOtherCalls();
+    }
+
     private static bool HasSpringAttributes(Tournament tournament) =>
         tournament.Code == "AURA2026" &&
         tournament.Name == "Torneo de primavera" &&
