@@ -12,9 +12,12 @@ public sealed class Tournament
     private const int MaximumNameLength = 60;
     private const int MinimumDescriptionLength = 20;
     private const int MaximumDescriptionLength = 500;
+    private const int MinimumCapacity = 4;
+    private const int MaximumCapacity = 64;
+    private const int MaximumRequiredSkills = 2;
 
-    private string name;
-    private string code;
+    private string name = string.Empty;
+    private string code = string.Empty;
     private string description = string.Empty;
     private int capacity;
     private List<int> requiredSkillIds = [];
@@ -63,9 +66,10 @@ public sealed class Tournament
         get => capacity;
         set
         {
-            if (value < 4 || value > 64)
+            if (value < MinimumCapacity || value > MaximumCapacity)
             {
-                throw new ValidationException("Los cupos deben ser un valor entre 4 y 64");
+                throw new ValidationException(
+                    $"El cupo del torneo debe estar entre {MinimumCapacity} y {MaximumCapacity}.");
             }
 
             if (!BitOperations.IsPow2(value))
@@ -87,9 +91,10 @@ public sealed class Tournament
                 throw new ValidationException("La lista de skills obligatorias del torneo es requerida.");
             }
 
-            if (value.Count > 2)
+            if (value.Count > MaximumRequiredSkills)
             {
-                throw new ValidationException("La lista de skills obligatorias deben ser hasta 2 incluido.");
+                throw new ValidationException(
+                    $"El torneo puede tener como máximo {MaximumRequiredSkills} skills obligatorias.");
             }
 
             requiredSkillIds = value;
