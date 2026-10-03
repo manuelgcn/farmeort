@@ -178,6 +178,24 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void TournamentInProgressCanBeCancelled()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+
+        tournament.Cancel();
+
+        Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
+    }
+
+    [TestMethod]
+    public void CancelledTournamentCannotBeCancelledAgain()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.Cancelled };
+
+        Assert.ThrowsExactly<TournamentCannotBeCancelledException>(tournament.Cancel);
+    }
+
+    [TestMethod]
     public void FinishedTournamentCannotBeCancelled()
     {
         var tournament = new Tournament { Status = TournamentStatus.Finished };
