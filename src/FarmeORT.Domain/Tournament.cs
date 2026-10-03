@@ -104,6 +104,11 @@ public sealed class Tournament
                     $"El torneo puede tener como máximo {MaximumRequiredSkills} skills obligatorias.");
             }
 
+            if (value.Distinct().Count() != value.Count)
+            {
+                throw new ValidationException("El torneo no puede repetir una skill obligatoria.");
+            }
+
             requiredSkillIds = value;
         }
     }
