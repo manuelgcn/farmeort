@@ -53,8 +53,8 @@ public sealed class Tournament
             "La descripción del torneo");
     }
 
-    public DateTime StartDate { get; set; }
-    public DateTime EndDate { get; set; }
+    public DateTime StartDate { get; private set; }
+    public DateTime EndDate { get; private set; }
     public TournamentStatus Status { get; set; }
     public int OrganizerId { get; set; }
 
@@ -93,6 +93,17 @@ public sealed class Tournament
 
     public List<Registration> Registrations { get; set; }
     public int? ChampionId { get; set; }
+
+    public void SetDates(DateTime startDate, DateTime endDate)
+    {
+        if (endDate <= startDate)
+        {
+            throw new ValidationException("La fecha de fin del torneo debe ser posterior a la de inicio.");
+        }
+
+        StartDate = startDate;
+        EndDate = endDate;
+    }
 
     private static string TrimmedWithLengthBetween(string? value, int minimumLength, int maximumLength, string attribute)
     {
