@@ -178,6 +178,24 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void RejectedUpdateLeavesTournamentUnchanged()
+    {
+        var storedTournament = SpringTournament();
+        for (var i = 0; i < 5; i++)
+        {
+            storedTournament.Registrations.Add(new Registration());
+        }
+
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+        var changes = SpringTournament();
+        changes.Name = "Torneo de verano";
+        changes.Capacity = 4;
+
+        Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => service.Update(1, changes));
+        Assert.AreEqual("Torneo de primavera", storedTournament.Name);
+    }
+
     private static User UserWithRole(Role role) => new(
         "Ana",
         "Organizadora",
