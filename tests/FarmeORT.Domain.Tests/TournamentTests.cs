@@ -320,6 +320,12 @@ public sealed class TournamentTests
         Assert.ThrowsExactly<ValidationException>(() => new Tournament { RequiredSkillIds = [1, 3, 5] });
     }
 
+    [TestMethod]
+    public void RepeatedRequiredSkillThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { RequiredSkillIds = [3, 3] });
+    }
+
     private static Registration AcceptedRegistration() =>
         new(new User("Pedro", "Perez", "pepe@farmeort.uy", "pepe", "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player));
 }
