@@ -77,6 +77,13 @@ public sealed class Tournament
                 throw new ValidationException("El cupo del torneo debe ser una potencia de 2 (4, 8, 16, 32 o 64).");
             }
 
+            var acceptedRegistrations = Registrations.Count(r => r.Status == RegistrationStatus.Accepted);
+            if (value < acceptedRegistrations)
+            {
+                throw new TournamentCapacityBelowRegistrationsException(
+                    $"El cupo no puede ser menor que las {acceptedRegistrations} inscripciones Aceptadas del torneo.");
+            }
+
             capacity = value;
         }
     }
