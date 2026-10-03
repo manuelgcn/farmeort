@@ -6,6 +6,15 @@ namespace FarmeORT.Domain.Tests;
 public sealed class PlayerSkillTests
 {
     [TestMethod]
+    public void TomorrowDeclarationDateThrows()
+    {
+        var exception = Assert.ThrowsExactly<ValidationException>(() =>
+            new PlayerSkill(Player(), new Skill(), 3, DateTime.Today.AddDays(1)));
+
+        Assert.AreEqual("La fecha de declaración no puede ser posterior a hoy.", exception.Message);
+    }
+
+    [TestMethod]
     [DataRow(1)]
     [DataRow(5)]
     public void ValidDeclarationPreservesLevelDateAndExactAssociations(int level)
