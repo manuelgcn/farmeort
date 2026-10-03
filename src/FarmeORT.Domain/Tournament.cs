@@ -104,6 +104,14 @@ public sealed class Tournament
     public List<Registration> Registrations { get; } = [];
     public int? ChampionId { get; set; }
 
+    public void EnsureIsOpen()
+    {
+        if (Status != TournamentStatus.Open)
+        {
+            throw new TournamentNotOpenException("Solo se puede modificar un torneo Abierto.");
+        }
+    }
+
     public void SetDates(DateOnly startDate, DateOnly endDate)
     {
         if (startDate < DateOnly.FromDateTime(DateTime.Today))
