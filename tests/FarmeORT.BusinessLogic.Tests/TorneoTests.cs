@@ -171,6 +171,20 @@ public class TorneoTests
         Assert.ThrowsExactly<DomainException>(() => _torneo.Cupos = 5);
     }
     
+    [TestMethod]
+    public void ListaIdsSkillsObligatoriasVacia_SetGet_Correcto()
+    {
+        var lista = new List<int>();
+        _torneo.ListaIdsSkillsObligatorias = lista;
+        CollectionAssert.AreEquivalent(lista, _torneo.ListaIdsSkillsObligatorias);
+    }
+    
+    [TestMethod]
+    public void ListaIdsSkillsObligatoriasCon3Elementos_ThrowsException()
+    {
+        var lista = new List<int> { 1, 3, 5 };
+        Assert.ThrowsExactly<DomainException>(() => _torneo.ListaIdsSkillsObligatorias = lista);
+    }
     
 }
 

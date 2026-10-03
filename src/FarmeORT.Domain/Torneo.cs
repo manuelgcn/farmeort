@@ -9,7 +9,8 @@ public class Torneo
     private string _nombre;
     private string _codigo;
     private uint  _cupos;
-    
+    private List<int> _idsSkillsObligatorias;
+
     public string Nombre
     {
         get => _nombre; 
@@ -76,7 +77,21 @@ public class Torneo
             }
         }
     }
-    public List<int> ListaIdsSkillsObligatorias { get; set; }
+    public List<int> ListaIdsSkillsObligatorias
+    {
+        get => _idsSkillsObligatorias;
+        set 
+        {
+            if (value.Count > 2)
+            {
+                throw new DomainException("La lista de skills obligatorias deben ser hasta 2 incluido.");
+            }
+            else
+            {
+                _idsSkillsObligatorias = value;
+            }
+        } 
+}
     public List<Inscripcion>  Inscripciones { get; set; }
     public List<Ronda> Rondas { get; set; }
     public int IdCampeon { get; set; }
