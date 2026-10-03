@@ -1,0 +1,44 @@
+using FarmeORT.Exceptions;
+
+namespace FarmeORT.Domain;
+
+public sealed class PlayerSkill
+{
+    public User Player { get; }
+    public Skill Skill { get; }
+    public int Level { get; }
+    public DateTime DeclarationDate { get; }
+
+    public PlayerSkill(User player, Skill skill, int level, DateTime declarationDate)
+    {
+        if (player is null || player.Role != Role.Player)
+        {
+            throw new ValidationException("El repertorio debe pertenecer a un jugador.");
+        }
+
+        if (skill is null)
+        {
+            throw new ValidationException("La skill es requerida.");
+        }
+
+        if (!skill.IsActive)
+        {
+            throw new InactiveSkillException($"La skill {skill.Id} está inactiva y no puede declararse.");
+        }
+
+        if (level is < 1 or > 5)
+        {
+            throw new ValidationException("El nivel de dominio debe estar entre 1 y 5.");
+        }
+
+        if (declarationDate == default)
+        {
+            throw new ValidationException("La fecha de declaración es requerida.");
+        }
+
+        Player = player;
+        Skill = skill;
+        Level = level;
+        DeclarationDate = declarationDate;
+    }
+}
