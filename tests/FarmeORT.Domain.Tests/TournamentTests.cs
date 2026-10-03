@@ -242,6 +242,18 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void CapacityBelowAcceptedRegistrationsThrows()
+    {
+        var tournament = new Tournament { Capacity = 8 };
+        for (var i = 0; i < 5; i++)
+        {
+            tournament.Registrations.Add(new Registration());
+        }
+
+        Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => tournament.Capacity = 4);
+    }
+
+    [TestMethod]
     public void EvenCapacityThatIsNotPowerOfTwoThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Tournament { Capacity = 6 });
