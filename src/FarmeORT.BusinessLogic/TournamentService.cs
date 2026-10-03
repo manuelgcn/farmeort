@@ -81,13 +81,16 @@ public sealed class TournamentService(
         var tournament = GetById(id);
         EnsureIsOrganizerOf(tournament, organizer);
         tournament.EnsureIsOpen();
-        var mandatorySkills = skillIds.Select(skillId => skills.GetById(skillId)!).ToList();
+        var mandatorySkills = skillIds.Select(GetSkill).ToList();
 
         tournament.RequiredSkillIds = skillIds;
         tournaments.Update(tournament);
 
         return mandatorySkills;
     }
+
+    private Skill GetSkill(int id) =>
+        skills.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
 
     private static void EnsureIsOrganizerOf(Tournament tournament, User organizer)
     {
