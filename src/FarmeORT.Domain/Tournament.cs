@@ -82,6 +82,11 @@ public sealed class Tournament
         get => requiredSkillIds;
         set
         {
+            if (value is null)
+            {
+                throw new ValidationException("La lista de skills obligatorias del torneo es requerida.");
+            }
+
             if (value.Count > 2)
             {
                 throw new ValidationException("La lista de skills obligatorias deben ser hasta 2 incluido.");
