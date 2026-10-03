@@ -158,6 +158,12 @@ public class TorneoTests
         // Potencia de 2 pero menor al mínimo (4).
         Assert.ThrowsExactly<DomainException>(() => _torneo.Cupos = 2);
     }
+    [TestMethod]
+    public void CuposDeMasDe64_CuposTorneo_ThrowsException() 
+    {
+             // Potencia de 2 pero mayor al máximo (64): caso trampa.
+             Assert.ThrowsExactly<DomainException>(() => _torneo.Cupos = 128);
+    }
     
 }
 
