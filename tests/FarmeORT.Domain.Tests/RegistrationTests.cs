@@ -8,4 +8,14 @@ public sealed class RegistrationTests
     {
         Assert.AreEqual(RegistrationStatus.Accepted, new Registration().Status);
     }
+
+    [TestMethod]
+    public void CancelledRegistrationIsCancelled()
+    {
+        var registration = new Registration();
+
+        registration.Cancel();
+
+        Assert.AreEqual(RegistrationStatus.Cancelled, registration.Status);
+    }
 }
