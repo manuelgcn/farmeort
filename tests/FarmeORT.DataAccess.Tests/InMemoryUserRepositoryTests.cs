@@ -184,6 +184,16 @@ public sealed class InMemoryUserRepositoryTests
         Assert.IsFalse(exists);
     }
 
+    [TestMethod]
+    public void GetByIdReturnsAddedUser()
+    {
+        IUserRepository repository = new InMemoryUserRepository();
+        var user = CreateValidUser();
+        repository.Add(user);
+
+        Assert.AreSame(user, repository.GetById(user.Id));
+    }
+
     private static User CreateValidUser(
         string email = "juan@example.com",
         string nickname = "Chopa123")

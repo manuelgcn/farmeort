@@ -58,13 +58,14 @@ public sealed class UserMaintenanceIntegrationTests
             await Login(actor.Email);
         }
 
+        var userCountBefore = repository.GetAll(u => true).Count();
         using var response = await Send(endpoint, target.Id, Request());
 
         Assert.AreEqual((HttpStatusCode)expectedStatus, response.StatusCode);
         if (expectedStatus is 401 or 403)
         {
             Assert.AreEqual("Target", target.Name);
-            Assert.HasCount(role == null ? 2 : 3, repository.GetAll(u => true).ToArray());
+            Assert.HasCount(userCountBefore, repository.GetAll(u => true).ToArray());
         }
         else
         {
@@ -207,13 +208,14 @@ public sealed class UserMaintenanceIntegrationTests
         var value = field == "email" ? duplicate.Email : duplicate.Nickname;
         request[field] = changeCase ? value.ToUpperInvariant() : value;
 
+        var userCountBefore = repository.GetAll(u => true).Count();
         using var response = await Send(endpoint, target.Id, request);
 
         Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.AreEqual(field == "email" ? "EmailAlreadyInUse" : "NicknameAlreadyInUse", body.GetProperty("error").GetString());
         Assert.AreEqual(before, Snapshot(target));
-        Assert.HasCount(3, repository.GetAll(u => true).ToArray());
+        Assert.HasCount(userCountBefore, repository.GetAll(u => true).ToArray());
     }
 
     [TestMethod]
@@ -252,15 +254,16 @@ public sealed class UserMaintenanceIntegrationTests
             request["role"] = role == "null" ? null : 99;
         }
 
+        var userCountBefore = repository.GetAll(u => true).Count();
         using var response = await Send(endpoint, target.Id, request);
 
         Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.AreEqual(before, Snapshot(target));
-        Assert.HasCount(2, repository.GetAll(u => true).ToArray());
+        Assert.HasCount(userCountBefore, repository.GetAll(u => true).ToArray());
     }
 
     [TestMethod]
-    [DataRow("", 3)]
+    [DataRow("", 4)]
     [DataRow("?name=ARG", 1)]
     [DataRow("?lastName=ERE", 1)]
     [DataRow("?nickname=ARG", 1)]
