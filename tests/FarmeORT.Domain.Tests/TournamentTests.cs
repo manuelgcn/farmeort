@@ -138,6 +138,18 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void DatesStartingTodayAreStored()
+    {
+        var tournament = new Tournament();
+        var endDate = DateTime.Today.AddDays(3);
+
+        tournament.SetDates(DateTime.Today, endDate);
+
+        Assert.AreEqual(DateTime.Today, tournament.StartDate);
+        Assert.AreEqual(endDate, tournament.EndDate);
+    }
+
+    [TestMethod]
     public void StartDateBeforeTodayThrows()
     {
         var yesterday = DateTime.Today.AddDays(-1);
