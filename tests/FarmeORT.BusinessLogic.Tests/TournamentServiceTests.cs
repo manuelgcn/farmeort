@@ -115,6 +115,19 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void SetStatusCancelledCancelsAndPersists()
+    {
+        var storedTournament = SpringTournament();
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        var cancelledTournament = service.SetStatus(1, TournamentStatus.Cancelled);
+
+        Assert.AreSame(storedTournament, cancelledTournament);
+        Assert.AreEqual(TournamentStatus.Cancelled, storedTournament.Status);
+        tournaments.Verify(r => r.Update(storedTournament), Times.Once);
+    }
+
     private static User UserWithRole(Role role) => new(
         "Ana",
         "Organizadora",
