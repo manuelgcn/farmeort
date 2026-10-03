@@ -25,5 +25,13 @@ public sealed class InMemoryTournamentRepositoryTests
         Assert.AreSame(addedTournament, repository.GetById(addedTournament.Id));
     }
 
+    [TestMethod]
+    public void ExistsByCodeIgnoresCase()
+    {
+        repository.Add(TournamentWithCode("AURA2026"));
+
+        Assert.IsTrue(repository.ExistsByCode("aura2026"));
+    }
+
     private static Tournament TournamentWithCode(string code) => new() { Code = code };
 }
