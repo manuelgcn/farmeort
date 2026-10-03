@@ -16,7 +16,7 @@ public sealed class PlayerSkillsController(IPlayerSkillService repertoire) : Con
     [HttpPost]
     public IActionResult Add(AddPlayerSkillRequest request)
     {
-        var declaration = repertoire.Add(CurrentPlayer, request.SkillId, request.Level, request.DeclarationDate);
+        var declaration = repertoire.Add(CurrentPlayer, request.ToSkillId(), request.ToLevel(), request.ToDeclarationDate());
 
         return StatusCode(StatusCodes.Status201Created, PlayerSkillResponse.FromEntity(declaration));
     }

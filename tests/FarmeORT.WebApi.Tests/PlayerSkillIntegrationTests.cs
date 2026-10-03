@@ -45,8 +45,9 @@ public sealed class PlayerSkillIntegrationTests
 
         using var response = await client.PostAsJsonAsync(Route, payload);
 
+        var responseBody = await response.Content.ReadAsStringAsync();
         await AssertError(response, HttpStatusCode.BadRequest, "Validation", message);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var body = JsonSerializer.Deserialize<JsonElement>(responseBody);
         Assert.AreEqual(0, body.GetProperty("details").GetArrayLength());
         Assert.IsFalse(body.GetRawText().Contains("System.", StringComparison.Ordinal));
         Assert.IsEmpty(factory.Services.GetRequiredService<IPlayerSkillRepository>().GetAllByPlayerId(player.Id));
