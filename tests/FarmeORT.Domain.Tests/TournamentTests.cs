@@ -20,6 +20,14 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void NameIsStoredWithoutSurroundingSpaces()
+    {
+        var tournament = new Tournament { Name = "  Torneo de primavera  " };
+
+        Assert.AreEqual("Torneo de primavera", tournament.Name);
+    }
+
+    [TestMethod]
     public void NameShorterThanFiveCharsThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Tournament { Name = "Torn" });
