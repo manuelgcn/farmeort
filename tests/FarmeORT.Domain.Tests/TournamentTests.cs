@@ -160,6 +160,14 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void TournamentInProgressCannotBeModified()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+
+        Assert.ThrowsExactly<TournamentNotOpenException>(tournament.EnsureIsOpen);
+    }
+
+    [TestMethod]
     public void PowerOfTwoCapacityIsStored()
     {
         var tournament = new Tournament { Capacity = 8 };
