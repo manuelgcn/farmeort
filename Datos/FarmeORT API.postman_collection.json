@@ -3972,7 +3972,1612 @@
     },
     {
       "name": "tournaments",
-      "item": []
+      "description": "Alta, consulta, modificación y cancelación de torneos (2.3). Ejecutar la carpeta completa en orden: prepara un jugador, crea los torneos y los usa en las subcarpetas. organizerId es el organizador sembrado al arrancar la API (usuario 2) hasta que 2.1 permita crear organizadores. 'Modificar En curso' no se puede preparar por la API hasta 2.5, así que se prueba con un torneo Cancelado, que tampoco está Abierto.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Códigos y fechas calculados en cada request para poder correr la carpeta varias veces sin reiniciar la API.",
+              "const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';",
+              "pm.variables.set('uniqueCode', Array.from({ length: 10 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join(''));",
+              "const isoDate = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+              "pm.variables.set('startDate', isoDate(7));",
+              "pm.variables.set('endDate', isoDate(9));",
+              "pm.variables.set('pastDate', isoDate(-1));",
+              "pm.variables.set('organizerId', 2);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "{{adminToken}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "Authorization",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('adminToken', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"admin@farmeort.local\",\n  \"password\": \"AdminPassword#123\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - registrar jugador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const suffix = Math.random().toString(36).slice(2, 12);",
+                  "pm.collectionVariables.set('tournamentPlayerEmail', `torneo.${suffix}@example.com`);",
+                  "pm.collectionVariables.set('tournamentPlayerNickname', `T${suffix}`);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('tournamentPlayerId', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Torneo\",\n  \"lastName\": \"Tester\",\n  \"email\": \"{{tournamentPlayerEmail}}\",\n  \"nickname\": \"{{tournamentPlayerNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - login jugador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('playerToken', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{tournamentPlayerEmail}}\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Alta (POST)",
+          "item": [
+            {
+              "name": "Alta valida",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve el torneo Abierto y con Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.be.a('number');",
+                      "    pm.expect(body.status).to.eql('Open');",
+                      "    pm.expect(body.startDate).to.eql(pm.variables.get('startDate'));",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/tournaments/' + body.id);",
+                      "});",
+                      "pm.collectionVariables.set('tournamentId', pm.response.json().id);",
+                      "pm.collectionVariables.set('tournamentCode', pm.response.json().code);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Alta de un segundo torneo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('secondTournamentCode', pm.response.json().code);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - codigo duplicado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('cuerpo de error uniforme con error TournamentCodeAlreadyExists', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(409);",
+                      "    pm.expect(body.error).to.eql('TournamentCodeAlreadyExists');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - organizador inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme con error UserNotFound', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(404);",
+                      "    pm.expect(body.error).to.eql('UserNotFound');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": 2147483647\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - organizador que es Jugador",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('cuerpo de error uniforme con error OrganizerRoleRequired', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(409);",
+                      "    pm.expect(body.error).to.eql('OrganizerRoleRequired');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{tournamentPlayerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - codigo de 4 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"AB12\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - codigo de 21 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"ABCDEFGHIJKLMNOPQRSTU\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - codigo con guion",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"AURA-2026\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - nombre de 4 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torn\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - nombre de 61 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - descripcion de 19 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"aaaaaaaaaaaaaaaaaaa\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - descripcion de 501 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - cupo 5 (no es potencia de 2)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 5,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - cupo 2",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 2,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - cupo 128",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 128,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - inicio en el pasado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{pastDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - fin anterior al inicio",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{endDate}}\",\n  \"endDate\": \"{{startDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - fin igual al inicio",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{startDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Faltante - sin fechas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Faltante - sin organizador",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Formato invalido - fecha DD/MM/YYYY",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"23/10/2026\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Sin token - 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('cuerpo de error uniforme con error Unauthorized', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(401);",
+                      "    pm.expect(body.error).to.eql('Unauthorized');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Con rol Jugador - 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 403', () => pm.response.to.have.status(403));",
+                      "pm.test('cuerpo de error uniforme con error Forbidden', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(403);",
+                      "    pm.expect(body.error).to.eql('Forbidden');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                },
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{playerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Consulta (GET)",
+          "item": [
+            {
+              "name": "Por id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve el torneo pedido', () => {",
+                      "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('tournamentId')));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}"
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - id inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme con error TournamentNotFound', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(404);",
+                      "    pm.expect(body.error).to.eql('TournamentNotFound');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/2147483647"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Modificacion (PUT)",
+          "item": [
+            {
+              "name": "Conservando su propio codigo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('reemplaza los atributos', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.name).to.eql('Torneo de verano');",
+                      "    pm.expect(body.capacity).to.eql(16);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de verano\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 16,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - codigo de otro torneo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('cuerpo de error uniforme con error TournamentCodeAlreadyExists', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(409);",
+                      "    pm.expect(body.error).to.eql('TournamentCodeAlreadyExists');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{secondTournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - id inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme con error TournamentNotFound', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(404);",
+                      "    pm.expect(body.error).to.eql('TournamentNotFound');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/2147483647",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Limite - cupo 128",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 128,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Cancelacion (PATCH)",
+          "item": [
+            {
+              "name": "Faltante - body {}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - pasar a InProgress",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"status\": \"InProgress\"\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cancelar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('el torneo queda Cancelado', () => pm.expect(pm.response.json().status).to.eql('Cancelled'));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - cancelar dos veces",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('cuerpo de error uniforme con error TournamentCannotBeCancelled', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(409);",
+                      "    pm.expect(body.error).to.eql('TournamentCannotBeCancelled');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - modificar un torneo que no esta Abierto",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('cuerpo de error uniforme con error TournamentNotOpen', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(409);",
+                      "    pm.expect(body.error).to.eql('TournamentNotOpen');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - id inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme con error TournamentNotFound', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(404);",
+                      "    pm.expect(body.error).to.eql('TournamentNotFound');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/2147483647",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "registrations",
