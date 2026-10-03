@@ -174,20 +174,114 @@ public sealed class PlayerSkillIntegrationTests
     }
 
     [TestMethod]
-    public async Task DeleteIsNotExposedAndDoesNotRemoveDeclaration()
+    public async Task DeleteOwnDeclarationReturnsEmpty204AndRemovesIt()
     {
         using var factory = new WebApplicationFactory<Program>();
         using var client = CreateClient(factory);
-        await Authenticate(factory, client);
+        var player = await Authenticate(factory, client);
         var skill = AddSkill(factory);
         using var created = await client.PostAsJsonAsync(Route, Request(skill.Id));
         Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
 
         using var response = await client.DeleteAsync($"{Route}/{skill.Id}");
 
-        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.AreEqual(string.Empty, await response.Content.ReadAsStringAsync());
+        Assert.IsNull(factory.Services.GetRequiredService<IPlayerSkillRepository>().GetByPlayerAndSkill(player.Id, skill.Id));
         using var list = await client.GetAsync(Route);
-        Assert.AreEqual(1, (await list.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength());
+        Assert.AreEqual(0, (await list.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength());
+    }
+
+    [TestMethod]
+    public async Task DeleteMissingDeclarationReturnsExplicit404()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = CreateClient(factory);
+        await Authenticate(factory, client);
+
+        using var response = await client.DeleteAsync($"{Route}/999");
+
+        await AssertError(response, HttpStatusCode.NotFound, "PlayerSkillNotFound",
+            "La skill no está declarada en el repertorio del jugador.");
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.InProgress)]
+    public async Task DeleteRequiredSkillReturns409AndPreservesDeclaration(TournamentStatus status)
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = CreateClient(factory);
+        var player = await Authenticate(factory, client);
+        var skill = AddSkill(factory);
+        var repository = factory.Services.GetRequiredService<IPlayerSkillRepository>();
+        var declaration = repository.Add(new PlayerSkill(player, skill, 3, DeclarationDate));
+        var tournament = new Tournament { Status = status, RequiredSkillIds = [skill.Id] };
+        tournament.Registrations.Add(new Registration(player));
+        factory.Services.GetRequiredService<ITournamentRepository>().Add(tournament);
+
+        using var response = await client.DeleteAsync($"{Route}/{skill.Id}");
+
+        await AssertError(response, HttpStatusCode.Conflict, "PlayerSkillRemovalBlocked",
+            "No se puede quitar la skill: es obligatoria en un torneo no finalizado ni cancelado en el que el jugador tiene una inscripción aceptada.");
+        Assert.AreSame(declaration, repository.GetByPlayerAndSkill(player.Id, skill.Id));
+    }
+
+    [TestMethod]
+    [DataRow(-1, HttpStatusCode.Unauthorized)]
+    [DataRow((int)Role.Organizer, HttpStatusCode.Forbidden)]
+    [DataRow((int)Role.Administrator, HttpStatusCode.Forbidden)]
+    public async Task DeleteRequiresAuthenticatedPlayer(int role, HttpStatusCode expected)
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = CreateClient(factory);
+        using var ownerClient = CreateClient(factory);
+        var owner = await Authenticate(factory, ownerClient, Role.Player, "Owner123");
+        var skill = AddSkill(factory);
+        var repository = factory.Services.GetRequiredService<IPlayerSkillRepository>();
+        var declaration = repository.Add(new PlayerSkill(owner, skill, 3, DeclarationDate));
+        if (role >= 0)
+        {
+            await Authenticate(factory, client, (Role)role);
+        }
+
+        using var response = await client.DeleteAsync($"{Route}/{skill.Id}");
+
+        await AssertError(response, expected, expected == HttpStatusCode.Unauthorized ? "Unauthorized" : "Forbidden");
+        Assert.AreSame(declaration, repository.GetByPlayerAndSkill(owner.Id, skill.Id));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task DeleteOnlyAffectsAuthenticatedPlayersRepertoire(bool hasOwnDeclaration)
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var firstClient = CreateClient(factory);
+        using var secondClient = CreateClient(factory);
+        var first = await Authenticate(factory, firstClient, Role.Player, "First123");
+        var second = await Authenticate(factory, secondClient, Role.Player, "Second123");
+        var skill = AddSkill(factory);
+        var repository = factory.Services.GetRequiredService<IPlayerSkillRepository>();
+        var otherDeclaration = repository.Add(new PlayerSkill(second, skill, 3, DeclarationDate));
+        if (hasOwnDeclaration)
+        {
+            repository.Add(new PlayerSkill(first, skill, 3, DeclarationDate));
+        }
+
+        using var response = await firstClient.DeleteAsync($"{Route}/{skill.Id}");
+
+        if (hasOwnDeclaration)
+        {
+            Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
+        }
+        else
+        {
+            await AssertError(response, HttpStatusCode.NotFound, "PlayerSkillNotFound");
+        }
+
+        Assert.IsNull(repository.GetByPlayerAndSkill(first.Id, skill.Id));
+        Assert.AreSame(otherDeclaration, repository.GetByPlayerAndSkill(second.Id, skill.Id));
     }
 
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory) =>
