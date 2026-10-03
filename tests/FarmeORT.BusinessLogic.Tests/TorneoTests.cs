@@ -164,6 +164,13 @@ public class TorneoTests
              // Potencia de 2 pero mayor al máximo (64): caso trampa.
              Assert.ThrowsExactly<DomainException>(() => _torneo.Cupos = 128);
     }
+    [TestMethod]
+    public void CuposDeJugadoresImpares_CuposTorneo_ThrowsException()
+    {
+        // Dentro del rango pero no es potencia de 2.
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Cupos = 5);
+    }
+    
     
 }
 

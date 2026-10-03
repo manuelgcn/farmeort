@@ -66,6 +66,10 @@ public class Torneo
             {
                 throw new DomainException("Los cupos deben ser un valor entre 4 y 64");
             }
+            else if (!BitOperations.IsPow2(value))
+            {
+                throw new DomainException("Los cupos deben ser un valor par");
+            }
             else
             {
                 _cupos = value;
