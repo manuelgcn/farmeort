@@ -178,6 +178,14 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void FinishedTournamentCannotBeCancelled()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.Finished };
+
+        Assert.ThrowsExactly<TournamentCannotBeCancelledException>(tournament.Cancel);
+    }
+
+    [TestMethod]
     public void PowerOfTwoCapacityIsStored()
     {
         var tournament = new Tournament { Capacity = 8 };
