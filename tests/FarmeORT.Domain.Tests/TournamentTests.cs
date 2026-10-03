@@ -104,6 +104,26 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void DescriptionIsStoredWithoutSurroundingSpaces()
+    {
+        var tournament = new Tournament { Description = "  Torneo abierto a todos los jugadores  " };
+
+        Assert.AreEqual("Torneo abierto a todos los jugadores", tournament.Description);
+    }
+
+    [TestMethod]
+    public void NullDescriptionThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Description = null! });
+    }
+
+    [TestMethod]
+    public void DescriptionLongerThanFiveHundredCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Description = new string('a', 501) });
+    }
+
+    [TestMethod]
     public void DescriptionShorterThanTwentyCharsThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Tournament { Description = new string('a', 19) });
