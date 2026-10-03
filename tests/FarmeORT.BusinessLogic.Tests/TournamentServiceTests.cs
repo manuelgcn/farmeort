@@ -52,6 +52,15 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void CreateWithOrganizerWhoIsPlayerThrows()
+    {
+        users.Setup(r => r.GetById(OrganizerId)).Returns(UserWithRole(Role.Player));
+
+        Assert.ThrowsExactly<OrganizerRoleRequiredException>(() => service.Create(SpringTournament()));
+        tournaments.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static User UserWithRole(Role role) => new(
         "Ana",
         "Organizadora",
