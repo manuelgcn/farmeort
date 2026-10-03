@@ -190,6 +190,12 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void NewTournamentHasNoRequiredSkills()
+    {
+        Assert.IsEmpty(new Tournament().RequiredSkillIds);
+    }
+
+    [TestMethod]
     public void TwoRequiredSkillsAreStored()
     {
         var tournament = new Tournament { RequiredSkillIds = [1, 3] };
