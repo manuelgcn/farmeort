@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IDataAccess;
 
 using Moq;
@@ -29,6 +30,15 @@ public sealed class TournamentServiceTests
 
         Assert.AreSame(tournament, createdTournament);
         tournaments.Verify(r => r.Add(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void CreateWithDuplicateCodeThrows()
+    {
+        tournaments.Setup(r => r.ExistsByCode("AURA2026", null)).Returns(true);
+
+        Assert.ThrowsExactly<TournamentCodeAlreadyExistsException>(() => service.Create(SpringTournament()));
+        tournaments.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
     }
 
     private static Tournament SpringTournament()
