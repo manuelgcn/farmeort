@@ -137,6 +137,47 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void CancelFinishedTournamentThrows()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.Status = TournamentStatus.Finished;
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        Assert.ThrowsExactly<TournamentCannotBeCancelledException>(
+            () => service.SetStatus(1, TournamentStatus.Cancelled));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void CancelTournamentCancelsItsRegistrations()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.Registrations.Add(new Registration());
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        service.SetStatus(1, TournamentStatus.Cancelled);
+
+        Assert.AreEqual(RegistrationStatus.Cancelled, storedTournament.Registrations[0].Status);
+    }
+
+    [TestMethod]
+    public void UpdateCapacityBelowAcceptedRegistrationsThrows()
+    {
+        var storedTournament = SpringTournament();
+        for (var i = 0; i < 5; i++)
+        {
+            storedTournament.Registrations.Add(new Registration());
+        }
+
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+        var changes = SpringTournament();
+        changes.Capacity = 4;
+
+        Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => service.Update(1, changes));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static User UserWithRole(Role role) => new(
         "Ana",
         "Organizadora",
