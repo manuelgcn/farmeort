@@ -80,6 +80,7 @@ public sealed class TournamentService(
     {
         var tournament = GetById(id);
         EnsureIsOrganizerOf(tournament, organizer);
+        tournament.EnsureIsOpen();
         var mandatorySkills = skillIds.Select(skillId => skills.GetById(skillId)!).ToList();
 
         tournament.RequiredSkillIds = skillIds;
