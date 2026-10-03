@@ -130,6 +130,14 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void EndDateNotAfterStartDateThrows()
+    {
+        var startDate = DateTime.Today.AddDays(10);
+
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament().SetDates(startDate, startDate));
+    }
+
+    [TestMethod]
     public void PowerOfTwoCapacityIsStored()
     {
         var tournament = new Tournament { Capacity = 8 };
