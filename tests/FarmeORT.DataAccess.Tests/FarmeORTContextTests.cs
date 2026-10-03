@@ -48,7 +48,7 @@ public sealed class FarmeORTContextTests
             .Single(t => t.Id == tournamentId);
 
         Assert.AreEqual("AURA2026", savedTournament.Code);
-        Assert.AreEqual(1, savedTournament.RequiredSkillIds.Count);
+        Assert.HasCount(1, savedTournament.RequiredSkillIds);
         Assert.AreEqual("jugador1", savedTournament.Registrations.Single().Player.Nickname);
     }
 
