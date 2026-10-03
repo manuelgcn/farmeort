@@ -10,7 +10,6 @@ public class Torneo
     private string _codigo;
     private uint  _cupos;
     private List<int> _idsSkillsObligatorias;
-    private List<Inscripcion> _inscripciones;
     private List<Ronda> _rondas;
 
     public string Nombre
@@ -95,8 +94,7 @@ public class Torneo
         } 
 }
     public List<Inscripcion>  Inscripciones { get; set; }
-    public List<Ronda> Rondas
-    {
+    public List<Ronda> Rondas {
         get => _rondas;
         set
         {
