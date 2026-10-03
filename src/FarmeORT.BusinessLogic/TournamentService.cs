@@ -51,6 +51,16 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
         return tournament;
     }
 
+    public Tournament SetStatus(int id, TournamentStatus status)
+    {
+        var tournament = GetById(id);
+
+        tournament.Cancel();
+        tournaments.Update(tournament);
+
+        return tournament;
+    }
+
     public Tournament GetById(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
 

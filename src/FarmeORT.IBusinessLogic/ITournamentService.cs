@@ -8,5 +8,7 @@ public interface ITournamentService
 
     Tournament Update(int id, Tournament changes);
 
+    Tournament SetStatus(int id, TournamentStatus status);
+
     Tournament GetById(int id);
 }
