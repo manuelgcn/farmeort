@@ -36,6 +36,33 @@ public sealed class TournamentsControllerTests
         Assert.AreEqual(SpringResponse(), ((OkObjectResult)result).Value);
     }
 
+    [TestMethod]
+    public void PostReturnsCreatedTournamentWithItsLocation()
+    {
+        service.Setup(s => s.Create(It.Is<Tournament>(tournament => HasSpringAttributes(tournament))))
+            .Returns(SpringTournament());
+
+        var result = controller.Create(SpringRequest());
+
+        Assert.IsInstanceOfType<CreatedAtActionResult>(result);
+        var createdResult = (CreatedAtActionResult)result;
+        Assert.AreEqual(nameof(TournamentsController.GetById), createdResult.ActionName);
+        Assert.AreEqual(1, createdResult.RouteValues!["id"]);
+        Assert.AreEqual(SpringResponse(), createdResult.Value);
+    }
+
+    private static bool HasSpringAttributes(Tournament tournament) =>
+        tournament.Code == "AURA2026" &&
+        tournament.Name == "Torneo de primavera" &&
+        tournament.Description == SpringDescription &&
+        tournament.StartDate == StartDate &&
+        tournament.EndDate == EndDate &&
+        tournament.Capacity == 8 &&
+        tournament.OrganizerId == 7;
+
+    private static TournamentRequest SpringRequest() =>
+        new("AURA2026", "Torneo de primavera", SpringDescription, StartDate, EndDate, 8, 7);
+
     private static Tournament SpringTournament()
     {
         var tournament = new Tournament
