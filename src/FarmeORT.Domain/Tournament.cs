@@ -17,7 +17,7 @@ public sealed class Tournament
     private string code;
     private string description = string.Empty;
     private int capacity;
-    private List<int> requiredSkillIds;
+    private List<int> requiredSkillIds = [];
 
     public int Id { get; set; }
 
