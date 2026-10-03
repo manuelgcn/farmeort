@@ -18,6 +18,7 @@ public sealed class TournamentServiceTests
     public TournamentServiceTests()
     {
         service = new TournamentService(tournaments.Object, users.Object);
+        users.Setup(r => r.GetById(OrganizerId)).Returns(UserWithRole(Role.Organizer));
     }
 
     [TestMethod]
@@ -40,6 +41,25 @@ public sealed class TournamentServiceTests
         Assert.ThrowsExactly<TournamentCodeAlreadyExistsException>(() => service.Create(SpringTournament()));
         tournaments.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public void CreateWithUnknownOrganizerThrows()
+    {
+        var tournament = SpringTournament();
+        tournament.OrganizerId = 99;
+
+        Assert.ThrowsExactly<UserNotFoundException>(() => service.Create(tournament));
+        tournaments.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    private static User UserWithRole(Role role) => new(
+        "Ana",
+        "Organizadora",
+        "ana@farmeort.com",
+        "AnaOrganiza",
+        "ClaveSegura#2026",
+        new DateTime(1995, 5, 10),
+        role);
 
     private static Tournament SpringTournament()
     {
