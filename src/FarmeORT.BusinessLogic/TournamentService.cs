@@ -79,12 +79,22 @@ public sealed class TournamentService(
     public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
     {
         var tournament = GetById(id);
+        EnsureIsOrganizerOf(tournament, organizer);
         var mandatorySkills = skillIds.Select(skillId => skills.GetById(skillId)!).ToList();
 
         tournament.RequiredSkillIds = skillIds;
         tournaments.Update(tournament);
 
         return mandatorySkills;
+    }
+
+    private static void EnsureIsOrganizerOf(Tournament tournament, User organizer)
+    {
+        if (tournament.OrganizerId != organizer.Id)
+        {
+            throw new NotTournamentOrganizerException(
+                $"Solo el organizador del torneo {tournament.Id} puede definir sus skills obligatorias.");
+        }
     }
 
     private void EnsureCodeIsAvailable(string code, int? excludeTournamentId = null)
