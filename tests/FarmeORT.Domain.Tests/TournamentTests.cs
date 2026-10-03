@@ -178,6 +178,18 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void CancellingTournamentCancelsItsRegistrations()
+    {
+        var tournament = new Tournament();
+        tournament.Registrations.Add(new Registration());
+        tournament.Registrations.Add(new Registration());
+
+        tournament.Cancel();
+
+        Assert.IsTrue(tournament.Registrations.All(registration => registration.Status == RegistrationStatus.Cancelled));
+    }
+
+    [TestMethod]
     public void TournamentInProgressCanBeCancelled()
     {
         var tournament = new Tournament { Status = TournamentStatus.InProgress };
