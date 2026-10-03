@@ -168,6 +168,16 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void CancellingOpenTournamentMarksItCancelled()
+    {
+        var tournament = new Tournament();
+
+        tournament.Cancel();
+
+        Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
+    }
+
+    [TestMethod]
     public void PowerOfTwoCapacityIsStored()
     {
         var tournament = new Tournament { Capacity = 8 };
