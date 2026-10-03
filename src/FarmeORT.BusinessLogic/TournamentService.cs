@@ -10,8 +10,14 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
     public Tournament Create(Tournament tournament)
     {
         EnsureCodeIsAvailable(tournament.Code);
+        EnsureOrganizerIsValid(tournament.OrganizerId);
 
         return tournaments.Add(tournament);
+    }
+
+    private void EnsureOrganizerIsValid(int organizerId)
+    {
+        _ = users.GetById(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
     }
 
     private void EnsureCodeIsAvailable(string code, int? excludeTournamentId = null)
