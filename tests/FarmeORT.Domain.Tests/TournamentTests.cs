@@ -96,6 +96,12 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void EvenCapacityThatIsNotPowerOfTwoThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Capacity = 6 });
+    }
+
+    [TestMethod]
     public void TwoRequiredSkillsAreStored()
     {
         var tournament = new Tournament { RequiredSkillIds = [1, 3] };
