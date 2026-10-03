@@ -112,7 +112,16 @@ public sealed class Tournament
         }
     }
 
-    public void Cancel() => Status = TournamentStatus.Cancelled;
+    public void Cancel()
+    {
+        if (Status is TournamentStatus.Finished or TournamentStatus.Cancelled)
+        {
+            throw new TournamentCannotBeCancelledException(
+                $"Solo se puede cancelar un torneo Abierto o En curso; este está {Status}.");
+        }
+
+        Status = TournamentStatus.Cancelled;
+    }
 
     public void SetDates(DateOnly startDate, DateOnly endDate)
     {
