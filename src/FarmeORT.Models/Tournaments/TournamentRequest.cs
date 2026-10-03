@@ -15,13 +15,18 @@ public sealed record TournamentRequest(
     // Los campos faltantes llegan al dominio tal cual para que Tournament los rechace con su propio mensaje.
     public Tournament ToEntity()
     {
+        if (OrganizerId is null)
+        {
+            throw new ValidationException("El organizador del torneo es requerido: organizerId.");
+        }
+
         var tournament = new Tournament
         {
             Code = Code!,
             Name = Name!,
             Description = Description!,
             Capacity = Capacity.GetValueOrDefault(),
-            OrganizerId = OrganizerId.GetValueOrDefault(),
+            OrganizerId = OrganizerId.Value,
         };
         if (StartDate is null || EndDate is null)
         {
