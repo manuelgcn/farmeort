@@ -96,7 +96,7 @@ public sealed class Tournament
         }
     }
 
-    public List<Registration> Registrations { get; set; }
+    public List<Registration> Registrations { get; } = [];
     public int? ChampionId { get; set; }
 
     public void SetDates(DateTime startDate, DateTime endDate)
