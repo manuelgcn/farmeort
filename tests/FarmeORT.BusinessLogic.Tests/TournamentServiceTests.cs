@@ -224,6 +224,17 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void SetMandatorySkillsOfTournamentInProgressThrows()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.Status = TournamentStatus.InProgress;
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => service.SetMandatorySkills(1, [3], Organizer()));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static User Organizer()
     {
         var organizer = UserWithRole(Role.Organizer);
