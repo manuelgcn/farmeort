@@ -186,5 +186,11 @@ public class TorneoTests
         Assert.ThrowsExactly<DomainException>(() => _torneo.ListaIdsSkillsObligatorias = lista);
     }
     
+    [TestMethod]
+    public void InscripcionesNull_ThrowsException()
+    {
+        Assert.ThrowsExactly<DomainException>(() => _torneo.Inscripciones = null!);
+    }
+    
 }
 
