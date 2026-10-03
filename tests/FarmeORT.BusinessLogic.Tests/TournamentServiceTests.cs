@@ -276,6 +276,20 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void CancelledRegistrationsAreNotCheckedForMandatorySkills()
+    {
+        var storedTournament = SpringTournament();
+        var cancelledRegistration = new Registration(Player(11, "pepe"));
+        cancelledRegistration.Cancel();
+        storedTournament.Registrations.Add(cancelledRegistration);
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        service.SetMandatorySkills(1, [3], Organizer());
+
+        CollectionAssert.AreEqual(new List<int> { 3 }, storedTournament.RequiredSkillIds);
+    }
+
     private static User Player(int id, string nickname)
     {
         var player = UserWithRole(Role.Player);
