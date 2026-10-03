@@ -20,6 +20,11 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
 
     public Tournament? GetById(int id) => tournaments.FirstOrDefault(tournament => tournament.Id == id);
 
+    public void Update(Tournament tournament)
+    {
+        // La lista guarda la misma referencia que se modificó: no hay nada que persistir hasta EF Core.
+    }
+
     public bool ExistsByCode(string code, int? excludeTournamentId = null) =>
         tournaments.Any(tournament =>
             tournament.Id != excludeTournamentId && tournament.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
