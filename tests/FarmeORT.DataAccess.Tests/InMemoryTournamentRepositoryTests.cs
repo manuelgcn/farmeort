@@ -17,5 +17,13 @@ public sealed class InMemoryTournamentRepositoryTests
         Assert.AreEqual(2, secondTournament.Id);
     }
 
+    [TestMethod]
+    public void GetByIdReturnsAddedTournament()
+    {
+        var addedTournament = repository.Add(TournamentWithCode("AURA2026"));
+
+        Assert.AreSame(addedTournament, repository.GetById(addedTournament.Id));
+    }
+
     private static Tournament TournamentWithCode(string code) => new() { Code = code };
 }
