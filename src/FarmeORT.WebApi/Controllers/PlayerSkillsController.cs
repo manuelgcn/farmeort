@@ -24,5 +24,12 @@ public sealed class PlayerSkillsController(IPlayerSkillService repertoire) : Con
     [HttpGet]
     public IActionResult GetAll() => Ok(repertoire.GetAll(CurrentPlayer).Select(PlayerSkillResponse.FromEntity));
 
+    [HttpDelete("{skillId:int}")]
+    public IActionResult Remove(int skillId)
+    {
+        repertoire.Remove(CurrentPlayer, skillId);
+        return NoContent();
+    }
+
     private User CurrentPlayer => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }
