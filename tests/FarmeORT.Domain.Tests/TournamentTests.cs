@@ -196,6 +196,12 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void NullRequiredSkillsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { RequiredSkillIds = null! });
+    }
+
+    [TestMethod]
     public void TwoRequiredSkillsAreStored()
     {
         var tournament = new Tournament { RequiredSkillIds = [1, 3] };
