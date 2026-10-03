@@ -83,6 +83,7 @@ public sealed class TournamentService(
         tournament.EnsureIsOpen();
         var mandatorySkills = skillIds.Select(GetSkill).ToList();
         EnsureSkillsAreActive(mandatorySkills);
+        EnsurePlayersHaveSkills(tournament.Registrations, skillIds);
 
         tournament.RequiredSkillIds = skillIds;
         tournaments.Update(tournament);
@@ -100,6 +101,21 @@ public sealed class TournamentService(
         {
             throw new InactiveSkillException(
                 $"La skill {inactiveSkill.Id} está inactiva y no puede ser obligatoria en un torneo.");
+        }
+    }
+
+    private void EnsurePlayersHaveSkills(IEnumerable<Registration> registrations, List<int> skillIds)
+    {
+        var nicknames = registrations
+            .Select(registration => registration.Player)
+            .Where(player => skillIds.Any(skillId => repertoire.GetByPlayerAndSkill(player.Id, skillId) is null))
+            .Select(player => player.Nickname)
+            .ToList();
+
+        if (nicknames.Count > 0)
+        {
+            throw new PlayersMissingMandatorySkillException(
+                $"Jugadores inscriptos que no tienen todas las skills obligatorias en su repertorio: {string.Join(", ", nicknames)}.");
         }
     }
 
