@@ -17,7 +17,14 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
 
     private void EnsureOrganizerIsValid(int organizerId)
     {
-        _ = users.GetById(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
+        var organizer = users.GetById(organizerId)
+            ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
+
+        if (organizer.Role != Role.Organizer)
+        {
+            throw new OrganizerRoleRequiredException(
+                $"El usuario {organizerId} no tiene rol Organizador y no puede organizar torneos.");
+        }
     }
 
     private void EnsureCodeIsAvailable(string code, int? excludeTournamentId = null)
