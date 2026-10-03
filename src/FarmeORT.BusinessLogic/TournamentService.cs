@@ -15,6 +15,17 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
         return tournaments.Add(tournament);
     }
 
+    // Las skills obligatorias se asocian aparte (2.4), así que el PUT no las reemplaza.
+    private static void ReplaceAttributes(Tournament tournament, Tournament changes)
+    {
+        tournament.Code = changes.Code;
+        tournament.Name = changes.Name;
+        tournament.Description = changes.Description;
+        tournament.SetDates(changes.StartDate, changes.EndDate);
+        tournament.Capacity = changes.Capacity;
+        tournament.OrganizerId = changes.OrganizerId;
+    }
+
     private void EnsureOrganizerIsValid(int organizerId)
     {
         var organizer = users.GetById(organizerId)
@@ -25,6 +36,16 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
             throw new OrganizerRoleRequiredException(
                 $"El usuario {organizerId} no tiene rol Organizador y no puede organizar torneos.");
         }
+    }
+
+    public Tournament Update(int id, Tournament changes)
+    {
+        var tournament = GetById(id);
+
+        ReplaceAttributes(tournament, changes);
+        tournaments.Update(tournament);
+
+        return tournament;
     }
 
     public Tournament GetById(int id) =>
