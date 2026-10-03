@@ -128,6 +128,15 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(storedTournament), Times.Once);
     }
 
+    [TestMethod]
+    public void SetStatusToInProgressThrows()
+    {
+        tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
+
+        Assert.ThrowsExactly<ValidationException>(() => service.SetStatus(1, TournamentStatus.InProgress));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static User UserWithRole(Role role) => new(
         "Ana",
         "Organizadora",
