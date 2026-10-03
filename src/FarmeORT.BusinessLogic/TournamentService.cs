@@ -16,13 +16,15 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
     }
 
     // Las skills obligatorias se asocian aparte (2.4), así que el PUT no las reemplaza.
+    // El cupo va primero: es lo único que puede chocar con las inscripciones del torneo guardado,
+    // y si falla no tiene que quedar nada modificado a medias.
     private static void ReplaceAttributes(Tournament tournament, Tournament changes)
     {
+        tournament.Capacity = changes.Capacity;
         tournament.Code = changes.Code;
         tournament.Name = changes.Name;
         tournament.Description = changes.Description;
         tournament.SetDates(changes.StartDate, changes.EndDate);
-        tournament.Capacity = changes.Capacity;
         tournament.OrganizerId = changes.OrganizerId;
     }
 
