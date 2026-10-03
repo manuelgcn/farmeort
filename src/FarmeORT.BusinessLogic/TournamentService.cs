@@ -53,6 +53,12 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
 
     public Tournament SetStatus(int id, TournamentStatus status)
     {
+        // Finalizar se agrega en 2.5; pasar a En curso lo hace la generación de la primera ronda.
+        if (status != TournamentStatus.Cancelled)
+        {
+            throw new ValidationException("Por ahora un torneo solo se puede pasar a estado Cancelled.");
+        }
+
         var tournament = GetById(id);
 
         tournament.Cancel();
