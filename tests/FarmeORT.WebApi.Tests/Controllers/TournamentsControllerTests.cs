@@ -63,6 +63,19 @@ public sealed class TournamentsControllerTests
         Assert.AreEqual(SpringResponse(), ((OkObjectResult)result).Value);
     }
 
+    [TestMethod]
+    public void PatchReturnsTournamentWithItsNewStatus()
+    {
+        var cancelledTournament = SpringTournament();
+        cancelledTournament.Cancel();
+        service.Setup(s => s.SetStatus(1, TournamentStatus.Cancelled)).Returns(cancelledTournament);
+
+        var result = controller.SetStatus(1, new SetTournamentStatusRequest(TournamentStatus.Cancelled));
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        Assert.AreEqual(SpringResponse() with { Status = TournamentStatus.Cancelled }, ((OkObjectResult)result).Value);
+    }
+
     private static bool HasSpringAttributes(Tournament tournament) =>
         tournament.Code == "AURA2026" &&
         tournament.Name == "Torneo de primavera" &&
