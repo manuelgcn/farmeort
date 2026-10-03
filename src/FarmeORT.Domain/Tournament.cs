@@ -56,8 +56,8 @@ public sealed class Tournament
             "La descripción del torneo");
     }
 
-    public DateTime StartDate { get; private set; }
-    public DateTime EndDate { get; private set; }
+    public DateOnly StartDate { get; private set; }
+    public DateOnly EndDate { get; private set; }
     public TournamentStatus Status { get; set; }
     public int OrganizerId { get; set; }
 
@@ -104,9 +104,9 @@ public sealed class Tournament
     public List<Registration> Registrations { get; } = [];
     public int? ChampionId { get; set; }
 
-    public void SetDates(DateTime startDate, DateTime endDate)
+    public void SetDates(DateOnly startDate, DateOnly endDate)
     {
-        if (startDate.Date < DateTime.Today)
+        if (startDate < DateOnly.FromDateTime(DateTime.Today))
         {
             throw new ValidationException("La fecha de inicio del torneo no puede ser anterior a hoy.");
         }

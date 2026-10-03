@@ -5,6 +5,8 @@ namespace FarmeORT.Domain.Tests;
 [TestClass]
 public sealed class TournamentTests
 {
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
     [TestMethod]
     public void ValidNameIsStored()
     {
@@ -132,7 +134,7 @@ public sealed class TournamentTests
     [TestMethod]
     public void EndDateNotAfterStartDateThrows()
     {
-        var startDate = DateTime.Today.AddDays(10);
+        var startDate = Today.AddDays(10);
 
         Assert.ThrowsExactly<ValidationException>(() => new Tournament().SetDates(startDate, startDate));
     }
@@ -141,20 +143,20 @@ public sealed class TournamentTests
     public void DatesStartingTodayAreStored()
     {
         var tournament = new Tournament();
-        var endDate = DateTime.Today.AddDays(3);
+        var endDate = Today.AddDays(3);
 
-        tournament.SetDates(DateTime.Today, endDate);
+        tournament.SetDates(Today, endDate);
 
-        Assert.AreEqual(DateTime.Today, tournament.StartDate);
+        Assert.AreEqual(Today, tournament.StartDate);
         Assert.AreEqual(endDate, tournament.EndDate);
     }
 
     [TestMethod]
     public void StartDateBeforeTodayThrows()
     {
-        var yesterday = DateTime.Today.AddDays(-1);
+        var yesterday = Today.AddDays(-1);
 
-        Assert.ThrowsExactly<ValidationException>(() => new Tournament().SetDates(yesterday, DateTime.Today.AddDays(5)));
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament().SetDates(yesterday, Today.AddDays(5)));
     }
 
     [TestMethod]
