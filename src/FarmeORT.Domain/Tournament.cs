@@ -39,7 +39,7 @@ public sealed class Tournament
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                throw new ValidationException("El nombre no puede ser vacio");
+                throw new ValidationException("El código del torneo es requerido.");
             }
 
             if (!value.All(char.IsLetterOrDigit))
@@ -49,7 +49,7 @@ public sealed class Tournament
 
             if (value.Length < 5 || value.Length > 20)
             {
-                throw new ValidationException("El nombre debe contener entre 5 y 60 caracteres.");
+                throw new ValidationException("El código del torneo debe tener entre 5 y 20 caracteres.");
             }
 
             code = value;
@@ -73,7 +73,7 @@ public sealed class Tournament
 
             if (!BitOperations.IsPow2(value))
             {
-                throw new ValidationException("Los cupos deben ser un valor par");
+                throw new ValidationException("El cupo del torneo debe ser una potencia de 2 (4, 8, 16, 32 o 64).");
             }
 
             capacity = value;
