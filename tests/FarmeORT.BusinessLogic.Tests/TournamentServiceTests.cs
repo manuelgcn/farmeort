@@ -95,6 +95,16 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void UpdateWithCodeOfAnotherTournamentThrows()
+    {
+        tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
+        tournaments.Setup(r => r.ExistsByCode("AURA2026", 1)).Returns(true);
+
+        Assert.ThrowsExactly<TournamentCodeAlreadyExistsException>(() => service.Update(1, SpringTournament()));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static User UserWithRole(Role role) => new(
         "Ana",
         "Organizadora",
