@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models.Tournaments;
 using FarmeORT.WebApi.Controllers;
@@ -74,6 +75,13 @@ public sealed class TournamentsControllerTests
 
         Assert.IsInstanceOfType<OkObjectResult>(result);
         Assert.AreEqual(SpringResponse() with { Status = TournamentStatus.Cancelled }, ((OkObjectResult)result).Value);
+    }
+
+    [TestMethod]
+    public void PatchWithoutStatusThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => controller.SetStatus(1, new SetTournamentStatusRequest(null)));
+        service.VerifyNoOtherCalls();
     }
 
     private static bool HasSpringAttributes(Tournament tournament) =>
