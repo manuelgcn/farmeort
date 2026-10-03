@@ -1,0 +1,119 @@
+using FarmeORT.Exceptions;
+
+namespace FarmeORT.Domain.Tests;
+
+[TestClass]
+public sealed class TournamentTests
+{
+    [TestMethod]
+    public void ValidNameIsStored()
+    {
+        var tournament = new Tournament { Name = "Torneo de primavera" };
+
+        Assert.AreEqual("Torneo de primavera", tournament.Name);
+    }
+
+    [TestMethod]
+    public void EmptyNameThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Name = "" });
+    }
+
+    [TestMethod]
+    public void NameShorterThanFiveCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Name = "Torn" });
+    }
+
+    [TestMethod]
+    public void NameLongerThanSixtyCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Name = new string('a', 61) });
+    }
+
+    [TestMethod]
+    public void ValidCodeIsStored()
+    {
+        var tournament = new Tournament { Code = "F467B3TH4" };
+
+        Assert.AreEqual("F467B3TH4", tournament.Code);
+    }
+
+    [TestMethod]
+    public void EmptyCodeThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Code = "" });
+    }
+
+    [TestMethod]
+    public void CodeShorterThanFiveCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Code = "F67" });
+    }
+
+    [TestMethod]
+    public void CodeLongerThanTwentyCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Code = new string('A', 21) });
+    }
+
+    [TestMethod]
+    public void CodeWithNonAlphanumericCharsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Code = "F4@67B3TH4" });
+    }
+
+    [TestMethod]
+    public void CodeWithInnerSpaceThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Code = "F4 67B3TH4" });
+    }
+
+    [TestMethod]
+    public void PowerOfTwoCapacityIsStored()
+    {
+        var tournament = new Tournament { Capacity = 8 };
+
+        Assert.AreEqual(8, tournament.Capacity);
+    }
+
+    [TestMethod]
+    public void CapacityBelowFourThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Capacity = 2 });
+    }
+
+    [TestMethod]
+    public void CapacityAboveSixtyFourThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Capacity = 128 });
+    }
+
+    [TestMethod]
+    public void OddCapacityThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Capacity = 5 });
+    }
+
+    [TestMethod]
+    public void TwoRequiredSkillsAreStored()
+    {
+        var tournament = new Tournament { RequiredSkillIds = [1, 3] };
+
+        CollectionAssert.AreEqual(new List<int> { 1, 3 }, tournament.RequiredSkillIds);
+    }
+
+    [TestMethod]
+    public void NoRequiredSkillsAreAccepted()
+    {
+        var tournament = new Tournament { RequiredSkillIds = [] };
+
+        Assert.IsEmpty(tournament.RequiredSkillIds);
+    }
+
+    [TestMethod]
+    public void MoreThanTwoRequiredSkillsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { RequiredSkillIds = [1, 3, 5] });
+    }
+}
