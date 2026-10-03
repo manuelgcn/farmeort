@@ -43,6 +43,7 @@ public sealed class TournamentService(ITournamentRepository tournaments, IUserRe
         var tournament = GetById(id);
         tournament.EnsureIsOpen();
         EnsureCodeIsAvailable(changes.Code, excludeTournamentId: id);
+        EnsureOrganizerIsValid(changes.OrganizerId);
 
         ReplaceAttributes(tournament, changes);
         tournaments.Update(tournament);
