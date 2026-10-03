@@ -61,6 +61,12 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void GetByIdWithUnknownIdThrows()
+    {
+        Assert.ThrowsExactly<TournamentNotFoundException>(() => service.GetById(42));
+    }
+
     private static User UserWithRole(Role role) => new(
         "Ana",
         "Organizadora",
