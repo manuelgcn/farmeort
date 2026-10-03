@@ -33,5 +33,13 @@ public sealed class InMemoryTournamentRepositoryTests
         Assert.IsTrue(repository.ExistsByCode("aura2026"));
     }
 
+    [TestMethod]
+    public void ExistsByCodeExcludesGivenTournament()
+    {
+        var tournament = repository.Add(TournamentWithCode("AURA2026"));
+
+        Assert.IsFalse(repository.ExistsByCode("AURA2026", excludeTournamentId: tournament.Id));
+    }
+
     private static Tournament TournamentWithCode(string code) => new() { Code = code };
 }
