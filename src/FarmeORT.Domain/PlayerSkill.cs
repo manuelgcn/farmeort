@@ -7,9 +7,9 @@ public sealed class PlayerSkill
     public User Player { get; }
     public Skill Skill { get; }
     public int Level { get; }
-    public DateTime DeclarationDate { get; }
+    public DateOnly DeclarationDate { get; }
 
-    public PlayerSkill(User player, Skill skill, int level, DateTime declarationDate)
+    public PlayerSkill(User player, Skill skill, int level, DateOnly declarationDate)
     {
         if (player is null || player.Role != Role.Player)
         {
@@ -36,7 +36,7 @@ public sealed class PlayerSkill
             throw new ValidationException("La fecha de declaración es requerida.");
         }
 
-        if (declarationDate.Date > DateTime.Today)
+        if (declarationDate > DateOnly.FromDateTime(DateTime.Today))
         {
             throw new ValidationException("La fecha de declaración no puede ser posterior a hoy.");
         }

@@ -14,7 +14,7 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class PlayerSkillIntegrationTests
 {
     private const string Route = "/api/v1/players/me/skills";
-    private static readonly DateTime DeclarationDate = new(2026, 9, 1);
+    private static readonly DateOnly DeclarationDate = new(2026, 9, 1);
 
     [TestMethod]
     [DataRow(0)]
@@ -188,7 +188,7 @@ public sealed class PlayerSkillIntegrationTests
         }
         else
         {
-            payload["declarationDate"] = kind == "null" ? null : default(DateTime);
+            payload["declarationDate"] = kind == "null" ? null : default(DateOnly);
         }
 
         using var response = await client.PostAsJsonAsync(Route, payload);
@@ -387,12 +387,12 @@ public sealed class PlayerSkillIntegrationTests
         ["declarationDate"] = DeclarationDate,
     };
 
-    private static void AssertDeclaration(JsonElement body, int skillId, int level, DateTime date)
+    private static void AssertDeclaration(JsonElement body, int skillId, int level, DateOnly date)
     {
         CollectionAssert.AreEquivalent(new[] { "skillId", "level", "declarationDate" }, body.EnumerateObject().Select(property => property.Name).ToList());
         Assert.AreEqual(skillId, body.GetProperty("skillId").GetInt32());
         Assert.AreEqual(level, body.GetProperty("level").GetInt32());
-        Assert.AreEqual(date, body.GetProperty("declarationDate").GetDateTime());
+        Assert.AreEqual(date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), body.GetProperty("declarationDate").GetString());
     }
 
     private static async Task AssertError(HttpResponseMessage response, HttpStatusCode status, string error, string? message = null)

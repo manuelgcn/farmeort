@@ -13,7 +13,7 @@ public sealed class PlayerSkillServiceTests
     private readonly Mock<ISkillRepository> skills = new(MockBehavior.Strict);
     private readonly Mock<IPlayerSkillRepository> repertoire = new(MockBehavior.Strict);
     private readonly Mock<ITournamentRepository> tournaments = new(MockBehavior.Strict);
-    private readonly DateTime date = new(2026, 9, 1);
+    private readonly DateOnly date = new(2026, 9, 1);
     private readonly User player = Player(1);
     private readonly Skill skill = new()
     {

@@ -10,7 +10,7 @@ public sealed class PlayerSkillService(
     IPlayerSkillRepository repertoire,
     ITournamentRepository tournaments) : IPlayerSkillService
 {
-    public PlayerSkill Add(User currentPlayer, int skillId, int level, DateTime declarationDate)
+    public PlayerSkill Add(User currentPlayer, int skillId, int level, DateOnly declarationDate)
     {
         var skill = skills.GetById(skillId) ?? throw new SkillNotFoundException($"No existe una skill con id {skillId}.");
         var declaration = new PlayerSkill(currentPlayer, skill, level, declarationDate);
