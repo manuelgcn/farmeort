@@ -8,6 +8,8 @@ public interface ITournamentRepository
 
     Tournament? GetById(int id);
 
+    IEnumerable<Tournament> GetAll();
+
     void Update(Tournament tournament);
 
     bool ExistsByCode(string code, int? excludeTournamentId = null);

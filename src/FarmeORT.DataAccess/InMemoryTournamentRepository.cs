@@ -20,6 +20,8 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
 
     public Tournament? GetById(int id) => tournaments.FirstOrDefault(tournament => tournament.Id == id);
 
+    public IEnumerable<Tournament> GetAll() => tournaments.ToList();
+
     public void Update(Tournament tournament)
     {
         // La lista guarda la misma referencia que se modificó: no hay nada que persistir hasta EF Core.

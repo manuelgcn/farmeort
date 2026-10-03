@@ -27,7 +27,6 @@ builder.Services.AddSingleton<ISessionRepository, InMemorySessionRepository>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddSingleton<ITournamentRepository, InMemoryTournamentRepository>();
 builder.Services.AddScoped<ITournamentService, TournamentService>();
-builder.Services.AddSingleton<IPlayerSkillRepository, InMemoryPlayerSkillRepository>();
 
 var app = builder.Build();
 
