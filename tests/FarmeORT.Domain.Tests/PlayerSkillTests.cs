@@ -6,6 +6,16 @@ namespace FarmeORT.Domain.Tests;
 public sealed class PlayerSkillTests
 {
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(-1)]
+    public void TodayAndPastDeclarationDatesAreAccepted(int days)
+    {
+        var date = DateTime.Today.AddDays(days);
+
+        Assert.AreEqual(date, new PlayerSkill(Player(), new Skill(), 3, date).DeclarationDate);
+    }
+
+    [TestMethod]
     public void TomorrowDeclarationDateThrows()
     {
         var exception = Assert.ThrowsExactly<ValidationException>(() =>

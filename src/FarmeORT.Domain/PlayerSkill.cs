@@ -36,6 +36,11 @@ public sealed class PlayerSkill
             throw new ValidationException("La fecha de declaración es requerida.");
         }
 
+        if (declarationDate.Date > DateTime.Today)
+        {
+            throw new ValidationException("La fecha de declaración no puede ser posterior a hoy.");
+        }
+
         Player = player;
         Skill = skill;
         Level = level;
