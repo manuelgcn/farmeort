@@ -112,6 +112,8 @@ public sealed class Tournament
         }
     }
 
+    public void Cancel() => Status = TournamentStatus.Cancelled;
+
     public void SetDates(DateOnly startDate, DateOnly endDate)
     {
         if (startDate < DateOnly.FromDateTime(DateTime.Today))
