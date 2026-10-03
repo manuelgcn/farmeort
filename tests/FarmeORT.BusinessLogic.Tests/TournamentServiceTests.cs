@@ -67,6 +67,23 @@ public sealed class TournamentServiceTests
         Assert.ThrowsExactly<TournamentNotFoundException>(() => service.GetById(42));
     }
 
+    [TestMethod]
+    public void UpdateReplacesAttributesAndPersists()
+    {
+        var storedTournament = SpringTournament();
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+        var changes = SpringTournament();
+        changes.Name = "Torneo de verano";
+        changes.Capacity = 16;
+
+        var updatedTournament = service.Update(1, changes);
+
+        Assert.AreSame(storedTournament, updatedTournament);
+        Assert.AreEqual("Torneo de verano", storedTournament.Name);
+        Assert.AreEqual(16, storedTournament.Capacity);
+        tournaments.Verify(r => r.Update(storedTournament), Times.Once);
+    }
+
     private static User UserWithRole(Role role) => new(
         "Ana",
         "Organizadora",
