@@ -124,6 +124,13 @@ public sealed class TournamentsControllerTests
             ((IEnumerable<SkillResponse>)((OkObjectResult)result).Value!).ToList());
     }
 
+    [TestMethod]
+    public void PutMandatorySkillsWithoutSkillIdsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => controller.SetMandatorySkills(1, new SetMandatorySkillsRequest(null)));
+        service.VerifyNoOtherCalls();
+    }
+
     private static bool HasSpringAttributes(Tournament tournament) =>
         tournament.Code == "AURA2026" &&
         tournament.Name == "Torneo de primavera" &&
