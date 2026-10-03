@@ -20,6 +20,24 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
+    public void NullNameThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Name = null! });
+    }
+
+    [TestMethod]
+    public void WhitespaceNameThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Name = "      " });
+    }
+
+    [TestMethod]
+    public void NameShorterThanFiveCharsAfterTrimmingThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Tournament { Name = "   Ab   " });
+    }
+
+    [TestMethod]
     public void NameIsStoredWithoutSurroundingSpaces()
     {
         var tournament = new Tournament { Name = "  Torneo de primavera  " };
