@@ -213,6 +213,17 @@ public sealed class TournamentServiceTests
         tournaments.Verify(r => r.Update(storedTournament), Times.Once);
     }
 
+    [TestMethod]
+    public void SetMandatorySkillsByAnotherOrganizerThrows()
+    {
+        tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
+        var anotherOrganizer = Organizer();
+        anotherOrganizer.Id = OrganizerId + 1;
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(() => service.SetMandatorySkills(1, [3], anotherOrganizer));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private static User Organizer()
     {
         var organizer = UserWithRole(Role.Organizer);
