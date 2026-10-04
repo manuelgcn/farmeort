@@ -1,0 +1,74 @@
+using System.Linq.Expressions;
+
+using FarmeORT.Domain;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.IDataAccess;
+
+using Moq;
+
+namespace FarmeORT.BusinessLogic.Tests;
+
+[TestClass]
+public sealed class TournamentQueryTests
+{
+    private const int OrganizerId = 7;
+
+    private readonly Mock<ITournamentRepository> tournaments = new();
+    private readonly Mock<IUserRepository> users = new();
+    private readonly Mock<ISkillRepository> skills = new();
+    private readonly TournamentService service;
+    private readonly User organizer = UserWithRole(OrganizerId, "AnaOrganiza", Role.Organizer);
+
+    public TournamentQueryTests()
+    {
+        service = new TournamentService(tournaments.Object, users.Object, skills.Object, Mock.Of<IPlayerSkillRepository>());
+        users.Setup(r => r.GetById(OrganizerId)).Returns(organizer);
+    }
+
+    [TestMethod]
+    public void GetAllReturnsTournamentsWithTheirOrganizer()
+    {
+        var spring = SpringTournament();
+        StubTournaments(spring);
+
+        var summary = service.GetAll(new TournamentFilter(), viewer: null).Single();
+
+        Assert.AreSame(spring, summary.Tournament);
+        Assert.AreSame(organizer, summary.Organizer);
+    }
+
+    private void StubTournaments(params Tournament[] stored) =>
+        tournaments.Setup(r => r.GetAll(It.IsAny<Expression<Func<Tournament, bool>>>()))
+            .Returns((Expression<Func<Tournament, bool>> predicate) => stored.Where(predicate.Compile()));
+
+    private static User UserWithRole(int id, string nickname, Role role)
+    {
+        var user = new User(
+            "Ana",
+            "Organizadora",
+            $"{nickname}@farmeort.com",
+            nickname,
+            "ClaveSegura#2026",
+            new DateTime(1995, 5, 10),
+            role);
+        user.Id = id;
+
+        return user;
+    }
+
+    private static Tournament SpringTournament(string code = "AURA2026", string name = "Torneo de primavera")
+    {
+        var tournament = new Tournament
+        {
+            Code = code,
+            Name = name,
+            Description = "Torneo abierto a todos los jugadores",
+            Capacity = 8,
+            OrganizerId = OrganizerId,
+        };
+        var startDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
+        tournament.SetDates(startDate, startDate.AddDays(2));
+
+        return tournament;
+    }
+}
