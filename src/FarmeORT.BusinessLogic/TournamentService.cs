@@ -78,10 +78,22 @@ public sealed class TournamentService(
     public Tournament GetById(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
 
-    public IEnumerable<TournamentSummary> GetAll(TournamentFilter filter, User? viewer) =>
-        tournaments.GetAll(MatchesFilter(filter, viewer))
+    public IEnumerable<TournamentSummary> GetAll(TournamentFilter filter, User? viewer)
+    {
+        EnsureDateRangeIsValid(filter);
+
+        return tournaments.GetAll(MatchesFilter(filter, viewer))
             .Select(tournament => new TournamentSummary(tournament, GetOrganizer(tournament.OrganizerId)))
             .ToList();
+    }
+
+    private static void EnsureDateRangeIsValid(TournamentFilter filter)
+    {
+        if (filter.From > filter.To)
+        {
+            throw new ValidationException("La fecha 'from' del filtro no puede ser posterior a la fecha 'to'.");
+        }
+    }
 
     // Aclaración del foro (10/09): solo el anónimo deja de ver los Cancelados; cualquier rol autenticado los ve.
     private static Expression<Func<Tournament, bool>> MatchesFilter(TournamentFilter filter, User? viewer)
