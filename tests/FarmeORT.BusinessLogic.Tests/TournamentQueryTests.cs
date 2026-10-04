@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
@@ -115,6 +116,15 @@ public sealed class TournamentQueryTests
         var summaries = service.GetAll(new TournamentFilter(To: spring.StartDate), viewer: null);
 
         Assert.AreSame(spring, summaries.Single().Tournament);
+    }
+
+    [TestMethod]
+    public void GetAllWithFromAfterToThrows()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        Assert.ThrowsExactly<ValidationException>(() =>
+            service.GetAll(new TournamentFilter(From: today, To: today.AddDays(-1)), viewer: null));
     }
 
     private static Tournament CancelledTournament()
