@@ -9,6 +9,13 @@ public sealed class PlayerSkill
     public int Level { get; }
     public DateOnly DeclarationDate { get; }
 
+    // Para EF Core: materializa sin validar porque lo guardado ya pasó por el constructor público.
+    private PlayerSkill()
+    {
+        Player = null!;
+        Skill = null!;
+    }
+
     public PlayerSkill(User player, Skill skill, int level, DateOnly declarationDate)
     {
         if (player is null || player.Role != Role.Player)
