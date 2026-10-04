@@ -90,12 +90,22 @@ public sealed class TournamentService(
     public TournamentDetail GetDetail(int id, User? viewer)
     {
         var tournament = GetById(id);
+        EnsureIsVisibleTo(tournament, viewer);
 
         return new TournamentDetail(
             tournament,
             GetOrganizer(tournament.OrganizerId),
             tournament.RequiredSkillIds.Select(GetSkill).ToList(),
             PlayersInBracket(tournament));
+    }
+
+    // Para el anónimo un Cancelado no existe: mismo 404 y mismo mensaje que un id inexistente.
+    private static void EnsureIsVisibleTo(Tournament tournament, User? viewer)
+    {
+        if (viewer is null && tournament.Status == TournamentStatus.Cancelled)
+        {
+            throw new TournamentNotFoundException($"No existe un torneo con id {tournament.Id}.");
+        }
     }
 
     // Los Eliminados siguen en el cuadro: sin ellos no se puede dibujar quién jugó las rondas ya resueltas.
