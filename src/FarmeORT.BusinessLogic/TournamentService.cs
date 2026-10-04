@@ -94,8 +94,14 @@ public sealed class TournamentService(
         return new TournamentDetail(
             tournament,
             GetOrganizer(tournament.OrganizerId),
-            tournament.RequiredSkillIds.Select(GetSkill).ToList());
+            tournament.RequiredSkillIds.Select(GetSkill).ToList(),
+            PlayersInBracket(tournament));
     }
+
+    // Los Eliminados siguen en el cuadro: sin ellos no se puede dibujar quién jugó las rondas ya resueltas.
+    // Decisión de bitácora mientras el foro no responde si "jugadores aceptados" los incluye (02/10).
+    private static List<Registration> PlayersInBracket(Tournament tournament) =>
+        tournament.Registrations.Where(registration => registration.Status != RegistrationStatus.Cancelled).ToList();
 
     private static void EnsureDateRangeIsValid(TournamentFilter filter)
     {
