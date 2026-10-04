@@ -7,6 +7,73 @@ namespace FarmeORT.DataAccess.Tests;
 public sealed class InMemoryUserRepositoryTests
 {
     [TestMethod]
+    public void GetById_ReturnsStoredReferenceOrNull()
+    {
+        IUserRepository repository = new InMemoryUserRepository();
+        var user = CreateValidUser();
+        repository.Add(user);
+        Assert.AreSame(user, repository.GetById(user.Id));
+        Assert.IsNull(repository.GetById(user.Id + 1));
+    }
+
+    [TestMethod]
+    public void GetAll_AppliesPredicate()
+    {
+        IUserRepository repository = new InMemoryUserRepository();
+        var user = CreateValidUser();
+        repository.Add(user);
+        repository.Add(CreateValidUser("ana@example.com", "Ana123"));
+        CollectionAssert.AreEqual(new[] { user }, repository.GetAll(u => u.Email == user.Email).ToArray());
+        Assert.HasCount(2, repository.GetAll(u => true).ToArray());
+        Assert.HasCount(0, repository.GetAll(u => false).ToArray());
+    }
+
+    [TestMethod]
+    public void Uniqueness_ExcludesOnlyCurrentUserAndIgnoresCase()
+    {
+        IUserRepository repository = new InMemoryUserRepository();
+        var user = CreateValidUser();
+        var other = CreateValidUser("ana@example.com", "Ana123");
+        repository.Add(user);
+        repository.Add(other);
+        Assert.IsFalse(repository.ExistsByEmail(user.Email.ToUpperInvariant(), user.Id));
+        Assert.IsFalse(repository.ExistsByNickname(user.Nickname.ToUpperInvariant(), user.Id));
+        Assert.IsTrue(repository.ExistsByEmail(other.Email.ToUpperInvariant(), user.Id));
+        Assert.IsTrue(repository.ExistsByNickname(other.Nickname.ToUpperInvariant(), user.Id));
+    }
+
+    [TestMethod]
+    public void Update_PreservesSharedReference()
+    {
+        IUserRepository repository = new InMemoryUserRepository();
+        var user = CreateValidUser();
+        repository.Add(user);
+        user.Name = "Updated";
+        repository.Update(user);
+        Assert.AreSame(user, repository.GetById(user.Id));
+        Assert.AreEqual("Updated", repository.GetById(user.Id)!.Name);
+    }
+
+    [TestMethod]
+    public void Remove_RemovesOnlyTargetAndIdsRemainMonotonic()
+    {
+        IUserRepository repository = new InMemoryUserRepository();
+        var first = CreateValidUser();
+        var last = CreateValidUser("ana@example.com", "Ana123");
+        repository.Add(first);
+        repository.Add(last);
+        var lastId = last.Id;
+        repository.Remove(last);
+        repository.Remove(last);
+        Assert.IsNull(repository.GetById(lastId));
+        Assert.AreSame(first, repository.GetById(first.Id));
+        var next = CreateValidUser("next@example.com", "Next123");
+        repository.Add(next);
+        Assert.IsGreaterThan(lastId, next.Id);
+        Assert.HasCount(2, repository.GetAll(u => true).ToArray());
+    }
+
+    [TestMethod]
     public void GetByEmail_IgnoresCaseAndPreservesExactUser()
     {
         IUserRepository repository = new InMemoryUserRepository();
@@ -125,6 +192,26 @@ public sealed class InMemoryUserRepositoryTests
         repository.Add(user);
 
         Assert.AreSame(user, repository.GetById(user.Id));
+    }
+
+    [TestMethod]
+    public void RemoveHidesUserButPreservesIdentityAndUniqueness()
+    {
+        var repository = new InMemoryUserRepository();
+        var user = CreateValidUser();
+        repository.Add(user);
+        var registration = new Registration(user);
+        Assert.IsFalse(user.IsDeleted);
+
+        repository.Remove(user);
+
+        Assert.IsTrue(user.IsDeleted);
+        Assert.AreSame(user, registration.Player);
+        Assert.IsNull(repository.GetById(user.Id));
+        Assert.IsNull(repository.GetByEmail(user.Email));
+        Assert.HasCount(0, repository.GetAll(u => true).ToArray());
+        Assert.IsTrue(repository.ExistsByEmail(user.Email.ToUpperInvariant()));
+        Assert.IsTrue(repository.ExistsByNickname(user.Nickname.ToUpperInvariant()));
     }
 
     private static User CreateValidUser(

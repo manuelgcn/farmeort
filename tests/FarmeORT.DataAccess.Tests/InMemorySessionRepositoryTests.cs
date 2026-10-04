@@ -44,6 +44,28 @@ public sealed class InMemorySessionRepositoryTests
         Assert.AreSame(remaining, repository.GetByToken("second"));
     }
 
+    [TestMethod]
+    public void RemoveByUserIdRevokesAllMatchingSessionsOnly()
+    {
+        ISessionRepository repository = new InMemorySessionRepository();
+        var first = CreateSession("first");
+        first.User.Id = 7;
+        var second = CreateSession("second");
+        second.User.Id = 7;
+        var other = CreateSession("other");
+        other.User.Id = 8;
+        repository.Add(first);
+        repository.Add(second);
+        repository.Add(other);
+
+        repository.RemoveByUserId(7);
+        repository.RemoveByUserId(99);
+
+        Assert.IsNull(repository.GetByToken("first"));
+        Assert.IsNull(repository.GetByToken("second"));
+        Assert.AreSame(other, repository.GetByToken("other"));
+    }
+
     private static Session CreateSession(string token) => new(token,
         new User("Juan", "Perez", "Juan@example.com", "Juan123", "ValidPassword#123",
             new DateTime(2000, 1, 1), Role.Player));

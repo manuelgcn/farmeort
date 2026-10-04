@@ -2813,7 +2813,1293 @@
     },
     {
       "name": "users",
-      "item": []
+      "item": [
+        {
+          "name": "Preparación - login administrador",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@farmeort.local\",\n  \"password\": \"AdminPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"usersSuffix\", Date.now().toString(36)+Math.random().toString(36).slice(2,6));",
+                  "const start=new Date(); start.setDate(start.getDate()+2); const end=new Date(start); end.setDate(end.getDate()+2);",
+                  "pm.collectionVariables.set(\"usersStart\",start.toISOString().slice(0,10)); pm.collectionVariables.set(\"usersEnd\",end.toISOString().slice(0,10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.environment.set(\"adminToken\",usersResponse.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear Administrator",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Usuario\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"adm{{usersSuffix}}@example.com\",\n  \"nickname\": \"adm{{usersSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Administrator\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
+                  "pm.collectionVariables.set(\"usersAdminId\",usersResponse.id);",
+                  "pm.test(\"Rol y ELO\",()=>{pm.expect(usersResponse.role).to.eql(\"Administrator\");pm.expect(usersResponse.elo).to.eql(0);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear Organizer",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Usuario\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"org{{usersSuffix}}@example.com\",\n  \"nickname\": \"org{{usersSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Organizer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
+                  "pm.collectionVariables.set(\"usersOrganizerId\",usersResponse.id);",
+                  "pm.test(\"Rol y ELO\",()=>{pm.expect(usersResponse.role).to.eql(\"Organizer\");pm.expect(usersResponse.elo).to.eql(0);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear Player",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Usuario\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"ply{{usersSuffix}}@example.com\",\n  \"nickname\": \"ply{{usersSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Player\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
+                  "pm.collectionVariables.set(\"usersPlayerId\",usersResponse.id);",
+                  "pm.test(\"Rol y ELO\",()=>{pm.expect(usersResponse.role).to.eql(\"Player\");pm.expect(usersResponse.elo).to.eql(1200);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preparación - login adm",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"adm{{usersSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.environment.set(\"usersOwnAdminToken\",usersResponse.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preparación - login org",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"org{{usersSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.environment.set(\"organizerToken\",usersResponse.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preparación - login ply",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ply{{usersSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.environment.set(\"playerToken\",usersResponse.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modificar sin password",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersPlayerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Modificado\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"ply{{usersSuffix}}@example.com\",\n  \"nickname\": \"ply{{usersSuffix}}\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Player\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
+                  "pm.test(\"Conserva identidad y ELO\",()=>{pm.expect(usersResponse.id).to.eql(Number(pm.collectionVariables.get(\"usersPlayerId\")));pm.expect(usersResponse.elo).to.eql(1200);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Password omitido conserva login",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ply{{usersSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modificar con password null",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersPlayerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Modificado\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"ply{{usersSuffix}}@example.com\",\n  \"nickname\": \"ply{{usersSuffix}}\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Player\",\n  \"password\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar password vacío",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersPlayerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Modificado\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"ply{{usersSuffix}}@example.com\",\n  \"nickname\": \"ply{{usersSuffix}}\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Player\",\n  \"password\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"Validation\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar modificación propia",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{usersOwnAdminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersAdminId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Usuario\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"adm{{usersSuffix}}@example.com\",\n  \"nickname\": \"adm{{usersSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Administrator\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"SelfModification\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Email duplicado entre roles",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Usuario\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"org{{usersSuffix}}@example.com\",\n  \"nickname\": \"dup{{usersSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Player\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"EmailAlreadyInUse\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nickname duplicado entre roles",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Usuario\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"dup{{usersSuffix}}@example.com\",\n  \"nickname\": \"ply{{usersSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Administrator\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"NicknameAlreadyInUse\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar por name",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users?name=DIFIC"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
+                  "pm.test(\"Contiene sin distinguir mayúsculas\",()=>{pm.expect(usersResponse.length).to.be.above(0);usersResponse.forEach(u=>pm.expect(u.name.toLowerCase()).to.include(pm.variables.replaceIn(\"DIFIC\").toLowerCase()));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar por lastName",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users?lastName=RUE"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
+                  "pm.test(\"Contiene sin distinguir mayúsculas\",()=>{pm.expect(usersResponse.length).to.be.above(0);usersResponse.forEach(u=>pm.expect(u.lastName.toLowerCase()).to.include(pm.variables.replaceIn(\"RUE\").toLowerCase()));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar por nickname",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users?nickname=PLY{{usersSuffix}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
+                  "pm.test(\"Contiene sin distinguir mayúsculas\",()=>{pm.expect(usersResponse.length).to.be.above(0);usersResponse.forEach(u=>pm.expect(u.nickname.toLowerCase()).to.include(pm.variables.replaceIn(\"PLY{{usersSuffix}}\").toLowerCase()));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtros combinados AND",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users?name=DIFIC&lastName=RUE&nickname=ply{{usersSuffix}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
+                  "pm.test(\"Solo el jugador modificado\",()=>{pm.expect(usersResponse.length).to.eql(1);pm.expect(usersResponse[0].id).to.eql(Number(pm.collectionVariables.get(\"usersPlayerId\")));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar por id",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersPlayerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar inexistente",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/2147483647"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"UserNotFound\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar sin autenticación",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{baseUrl}}/users/{{usersPlayerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "var usersResponse = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar como Player",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{playerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersAdminId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "var usersResponse = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar como Organizer",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{organizerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersAdminId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "var usersResponse = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar eliminación propia",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{usersOwnAdminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersAdminId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"SelfDeletion\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preparación - torneo abierto",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"T{{usersSuffix}}\",\n  \"name\": \"Torneo usuarios\",\n  \"description\": \"Torneo para validar el borrado de usuarios.\",\n  \"startDate\": \"{{usersStart}}\",\n  \"endDate\": \"{{usersEnd}}\",\n  \"capacity\": 4,\n  \"organizerId\": \"{{usersOrganizerId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.collectionVariables.set(\"usersTournamentId\",usersResponse.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar organizador activo",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersOrganizerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"UserOrganizesActiveTournament\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar rol preserva vínculo",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersOrganizerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Usuario\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"org{{usersSuffix}}@example.com\",\n  \"nickname\": \"org{{usersSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Player\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar organizador con rol cambiado",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersOrganizerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"UserOrganizesActiveTournament\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar torneo",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{usersTournamentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Cancelled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar organizador de torneo cancelado",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersOrganizerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Sin cuerpo\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar con batalla sin resolver - requiere fixture",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersUnresolvedBattleUserId}}",
+            "description": "Crear un usuario distinto del administrador y llamar InMemoryBattleRepository.MarkUserWithUnresolvedBattle(userId) en el setup del host sobre el singleton registrado como IBattleRepository. Configurar usersUnresolvedBattleUserId en el environment. No hay API pública de Battles ni endpoints ficticios. Cobertura automática: UserMaintenanceIntegrationTests.Delete_UnresolvedBattleReturnsSpecializedConflict."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(!pm.environment.get(\"usersUnresolvedBattleUserId\")){",
+                  "console.warn(\"SKIPPED: configure usersUnresolvedBattleUserId contra el fixture temporal del mismo host.\");",
+                  "pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"UserHasUnresolvedBattles\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar usuario elegible",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersPlayerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Sin cuerpo\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuario eliminado ya no se consulta",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersPlayerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"UserNotFound\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar inexistente",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersPlayerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"UserNotFound\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Limpieza - eliminar administrador creado",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersAdminId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Sin cuerpo\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "OD2-20. Ejecutar completa en orden, datos aleatorios y repetibles. Batallas sin resolver requiere fixture; se omite si no está configurado."
     },
     {
       "name": "skills",

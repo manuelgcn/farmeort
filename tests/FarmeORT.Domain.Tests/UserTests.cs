@@ -6,6 +6,26 @@ namespace FarmeORT.Domain.Tests;
 public sealed class UserTests
 {
     [TestMethod]
+    [DataRow(Role.Player)]
+    [DataRow(Role.Organizer)]
+    [DataRow(Role.Administrator)]
+    public void Role_DefinedValueIsAccepted(Role role)
+    {
+        var user = ReassignmentUser();
+        user.Role = role;
+        Assert.AreEqual(role, user.Role);
+    }
+
+    [TestMethod]
+    public void Role_UndefinedValueIsRejectedWithoutChangingPreviousRole()
+    {
+        var user = ReassignmentUser();
+        var previous = user.Role;
+        Assert.ThrowsExactly<ValidationException>(() => user.Role = (Role)99);
+        Assert.AreEqual(previous, user.Role);
+    }
+
+    [TestMethod]
     [DataRow(nameof(User.Name), null)]
     [DataRow(nameof(User.Name), "")]
     [DataRow(nameof(User.Name), "   ")]

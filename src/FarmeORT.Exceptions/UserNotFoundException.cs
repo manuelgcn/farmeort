@@ -1,3 +1,3 @@
 namespace FarmeORT.Exceptions;
 
-public class UserNotFoundException(string message) : NotFoundException(message);
+public sealed class UserNotFoundException(string message) : NotFoundException(message);

@@ -6,7 +6,7 @@ namespace FarmeORT.Domain;
 
 public sealed class User
 {
-    public const int InitialPlayerElo = 1200;
+    public const int InitialElo = 1200;
 
     private string name = string.Empty;
     private string lastName = string.Empty;
@@ -14,8 +14,12 @@ public sealed class User
     private string nickname = string.Empty;
     private string password = string.Empty;
     private DateTime birthDate;
+    private Role role;
 
     public int Id { get; set; }
+    public bool IsDeleted { get; private set; }
+
+    public void MarkDeleted() => IsDeleted = true;
 
     public string Name
     {
@@ -126,8 +130,20 @@ public sealed class User
         }
     }
 
-    public Role Role { get; set; }
-    public int Elo { get; set; }
+    public Role Role
+    {
+        get => role;
+        set
+        {
+            if (!Enum.IsDefined(value))
+            {
+                throw new ValidationException("El rol debe ser válido.");
+            }
+
+            role = value;
+        }
+    }
+    public int Elo { get; set; } = InitialElo;
 
     public User(
         string name,
