@@ -13,4 +13,6 @@ public sealed class InMemorySessionRepository : ISessionRepository
         _sessions.FirstOrDefault(session => string.Equals(session.Token, token, StringComparison.Ordinal));
 
     public void Remove(Session session) => _sessions.Remove(session);
+
+    public void RemoveByUserId(int userId) => _sessions.RemoveAll(session => session.User.Id == userId);
 }

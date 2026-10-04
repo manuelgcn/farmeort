@@ -52,6 +52,30 @@ public sealed class FarmeORTContextTests
         Assert.AreEqual("jugador1", savedTournament.Registrations.Single().Player.Nickname);
     }
 
+    [TestMethod]
+    public void SoftDeletedUserAndHistoricalRegistrationArePersisted()
+    {
+        using (var context = NewContext())
+        {
+            var organizer = Organizer();
+            var player = Player();
+            context.AddRange(organizer, player);
+            context.SaveChanges();
+            var tournament = AuraTournament(organizer.Id);
+            tournament.Status = TournamentStatus.Finished;
+            tournament.Registrations.Add(new Registration(player));
+            context.Add(tournament);
+            player.MarkDeleted();
+            context.SaveChanges();
+        }
+
+        using var readContext = NewContext();
+        var registration = readContext.Registrations.Include(r => r.Player).Single();
+        Assert.IsTrue(registration.Player.IsDeleted);
+        Assert.AreEqual("jugador1", registration.Player.Nickname);
+        Assert.AreEqual(2, readContext.Users.Count());
+    }
+
     private FarmeORTContext NewContext() =>
         new(new DbContextOptionsBuilder<FarmeORTContext>().UseSqlite(connection).Options);
 

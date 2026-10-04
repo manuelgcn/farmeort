@@ -29,7 +29,7 @@ public sealed class UserUpdateTests
         };
         repository = new Mock<IUserRepository>(MockBehavior.Strict);
         repository.Setup(r => r.GetById(target.Id)).Returns(target);
-        service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object);
+        service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
     }
 
     [TestMethod]

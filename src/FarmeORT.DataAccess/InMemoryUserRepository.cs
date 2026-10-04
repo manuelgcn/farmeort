@@ -17,19 +17,19 @@ public sealed class InMemoryUserRepository : IUserRepository
     }
 
     public User? GetByEmail(string email) =>
-        _users.FirstOrDefault(user => string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase));
+        _users.FirstOrDefault(user => !user.IsDeleted && string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase));
 
-    public User? GetById(int id) => _users.FirstOrDefault(user => user.Id == id);
+    public User? GetById(int id) => _users.FirstOrDefault(user => !user.IsDeleted && user.Id == id);
 
     public IEnumerable<User> GetAll(Expression<Func<User, bool>> predicate) =>
-        _users.AsQueryable().Where(predicate).ToList();
+        _users.AsQueryable().Where(user => !user.IsDeleted).Where(predicate).ToList();
 
     public void Update(User user)
     {
         // La lista guarda la misma referencia que se modificó: no hay nada que persistir hasta OD2-36.
     }
 
-    public void Remove(User user) => _users.Remove(user);
+    public void Remove(User user) => user.MarkDeleted();
 
     public bool ExistsByEmail(string email, int? excludeUserId = null)
     {

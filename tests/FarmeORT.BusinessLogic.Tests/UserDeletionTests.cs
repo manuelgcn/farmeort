@@ -13,6 +13,7 @@ public sealed class UserDeletionTests
     private Mock<IUserRepository> users = null!;
     private Mock<IBattleRepository> battles = null!;
     private Mock<ITournamentRepository> tournaments = null!;
+    private Mock<ISessionRepository> sessions = null!;
     private IUserService service = null!;
     private User target = null!;
     private User admin = null!;
@@ -23,10 +24,11 @@ public sealed class UserDeletionTests
         users = new(MockBehavior.Strict);
         battles = new(MockBehavior.Strict);
         tournaments = new(MockBehavior.Strict);
+        sessions = new(MockBehavior.Strict);
         target = CreateUser(7, Role.Organizer);
         admin = CreateUser(1, Role.Administrator);
         users.Setup(r => r.GetById(7)).Returns(target);
-        service = new UserService(users.Object, battles.Object, tournaments.Object);
+        service = new UserService(users.Object, battles.Object, tournaments.Object, sessions.Object);
     }
 
     [TestMethod]
@@ -104,7 +106,11 @@ public sealed class UserDeletionTests
         tournaments.Setup(r => r.GetAll()).Returns(stored);
     }
 
-    private void AllowRemoval() => users.Setup(r => r.Remove(It.Is<User>(u => ReferenceEquals(u, target))));
+    private void AllowRemoval()
+    {
+        users.Setup(r => r.Remove(It.Is<User>(u => ReferenceEquals(u, target))));
+        sessions.Setup(r => r.RemoveByUserId(target.Id));
+    }
 
     private void VerifyCalls(bool queryBattles, bool queryTournaments, bool removed)
     {
@@ -119,6 +125,8 @@ public sealed class UserDeletionTests
         users.VerifyNoOtherCalls();
         battles.VerifyNoOtherCalls();
         tournaments.VerifyNoOtherCalls();
+        sessions.Verify(r => r.RemoveByUserId(target.Id), removed ? Times.Once() : Times.Never());
+        sessions.VerifyNoOtherCalls();
     }
 
     private static User CreateUser(int id, Role role) => new("Juan", "Perez", "juan@example.com", "Juan123",

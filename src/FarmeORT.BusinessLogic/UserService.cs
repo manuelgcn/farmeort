@@ -12,12 +12,15 @@ public sealed class UserService : IUserService
     private readonly IUserRepository _repository;
     private readonly IBattleRepository battles;
     private readonly ITournamentRepository tournaments;
+    private readonly ISessionRepository sessions;
 
-    public UserService(IUserRepository repository, IBattleRepository battles, ITournamentRepository tournaments)
+    public UserService(IUserRepository repository, IBattleRepository battles, ITournamentRepository tournaments,
+        ISessionRepository sessions)
     {
         _repository = repository;
         this.battles = battles;
         this.tournaments = tournaments;
+        this.sessions = sessions;
     }
 
     public User Create(User user)
@@ -80,6 +83,7 @@ public sealed class UserService : IUserService
         }
 
         _repository.Remove(target);
+        sessions.RemoveByUserId(target.Id);
     }
 
     public User GetById(int id) =>

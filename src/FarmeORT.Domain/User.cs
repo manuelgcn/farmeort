@@ -17,6 +17,9 @@ public sealed class User
     private Role role;
 
     public int Id { get; set; }
+    public bool IsDeleted { get; private set; }
+
+    public void MarkDeleted() => IsDeleted = true;
 
     public string Name
     {

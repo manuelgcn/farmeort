@@ -21,7 +21,7 @@ public sealed class UserCreationTests
         repository.Setup(r => r.ExistsByEmail(user.Email, null)).Returns(false);
         repository.Setup(r => r.ExistsByNickname(user.Nickname, null)).Returns(false);
         repository.Setup(r => r.Add(user)).Callback<User>(stored => stored.Id = 12);
-        IUserService service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object);
+        IUserService service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
 
         var result = service.Create(user);
 
@@ -47,7 +47,7 @@ public sealed class UserCreationTests
             repository.Setup(r => r.ExistsByNickname(user.Nickname, null)).Returns(true);
         }
 
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
         var exception = Assert.Throws<BusinessRuleException>(() => service.Create(user));
 
         Assert.AreEqual(email ? typeof(EmailAlreadyInUseException) : typeof(NicknameAlreadyInUseException), exception.GetType());
