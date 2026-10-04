@@ -87,6 +87,16 @@ public sealed class TournamentService(
             .ToList();
     }
 
+    public TournamentDetail GetDetail(int id, User? viewer)
+    {
+        var tournament = GetById(id);
+
+        return new TournamentDetail(
+            tournament,
+            GetOrganizer(tournament.OrganizerId),
+            tournament.RequiredSkillIds.Select(GetSkill).ToList());
+    }
+
     private static void EnsureDateRangeIsValid(TournamentFilter filter)
     {
         if (filter.From > filter.To)
