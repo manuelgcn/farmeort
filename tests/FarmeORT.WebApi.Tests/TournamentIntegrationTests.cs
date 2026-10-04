@@ -123,6 +123,43 @@ public sealed class TournamentIntegrationTests
         Assert.AreEqual(HttpStatusCode.Forbidden, notOwner.StatusCode);
     }
 
+    [TestMethod]
+    public async Task AnonymousDoesNotSeeCancelledTournamentsButAuthenticatedUsersDo()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+        });
+        var adminToken = await LoginAsAdministrator(client);
+        using var created = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", adminToken, TournamentRequest(2));
+        var url = created.Headers.Location!.AbsolutePath;
+        using var cancelled = await SendAsync(client, HttpMethod.Patch, url, adminToken, new { status = "Cancelled" });
+
+        using var anonymousList = await client.GetAsync("/api/v1/tournaments");
+        Assert.AreEqual(0, (await anonymousList.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength());
+        using var anonymousDetail = await client.GetAsync(url);
+        Assert.AreEqual(HttpStatusCode.NotFound, anonymousDetail.StatusCode);
+
+        var playerToken = await LoginAsNewPlayer(client);
+        using var playerList = await GetAsync(client, "/api/v1/tournaments?status=Cancelled", playerToken);
+        var tournament = (await playerList.Content.ReadFromJsonAsync<JsonElement>())[0];
+        Assert.AreEqual("Organizador FarmeORT", tournament.GetProperty("organizerName").GetString());
+        using var playerDetail = await GetAsync(client, url, playerToken);
+        Assert.AreEqual(HttpStatusCode.OK, playerDetail.StatusCode);
+
+        using var invalidToken = await GetAsync(client, "/api/v1/tournaments", "invalid-token");
+        Assert.AreEqual(HttpStatusCode.Unauthorized, invalidToken.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> GetAsync(HttpClient client, string url, string token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.TryAddWithoutValidation("Authorization", token);
+
+        return await client.SendAsync(request);
+    }
+
     private static async Task<HttpResponseMessage> SendAsync(
         HttpClient client, HttpMethod method, string url, string token, object body)
     {
