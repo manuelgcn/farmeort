@@ -144,6 +144,21 @@ public sealed class TournamentQueryTests
             service.GetAll(new TournamentFilter(From: today, To: today.AddDays(-1)), viewer: null));
     }
 
+    [TestMethod]
+    public void GetDetailReturnsTournamentWithOrganizerAndMandatorySkills()
+    {
+        var spring = SpringTournament();
+        spring.RequiredSkillIds = [3, 5];
+        tournaments.Setup(r => r.GetById(1)).Returns(spring);
+        skills.Setup(r => r.GetById(It.IsAny<int>())).Returns((int id) => new Skill { Id = id });
+
+        var detail = service.GetDetail(1, viewer: null);
+
+        Assert.AreSame(spring, detail.Tournament);
+        Assert.AreSame(organizer, detail.Organizer);
+        CollectionAssert.AreEqual(new[] { 3, 5 }, detail.MandatorySkills.Select(skill => skill.Id).ToArray());
+    }
+
     private static Tournament CancelledTournament()
     {
         var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
