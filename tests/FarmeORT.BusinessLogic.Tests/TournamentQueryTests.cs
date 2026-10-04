@@ -184,6 +184,23 @@ public sealed class TournamentQueryTests
         Assert.ThrowsExactly<TournamentNotFoundException>(() => service.GetDetail(1, viewer: null));
     }
 
+    [TestMethod]
+    public void GetDetailOfCancelledTournamentForAuthenticatedPlayerReturnsIt()
+    {
+        var cancelled = CancelledTournament();
+        tournaments.Setup(r => r.GetById(1)).Returns(cancelled);
+
+        var detail = service.GetDetail(1, UserWithRole(20, "Juan123", Role.Player));
+
+        Assert.AreSame(cancelled, detail.Tournament);
+    }
+
+    [TestMethod]
+    public void GetDetailOfUnknownTournamentThrowsNotFound()
+    {
+        Assert.ThrowsExactly<TournamentNotFoundException>(() => service.GetDetail(42, organizer));
+    }
+
     private static Tournament CancelledTournament()
     {
         var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
