@@ -48,6 +48,17 @@ public sealed class AuthenticationFilterTests
     }
 
     [TestMethod]
+    public void OptionalWithInvalidToken_Returns401()
+    {
+        var service = new SessionService(new InMemoryUserRepository(), new InMemorySessionRepository());
+        var context = CreateContext("unknown");
+
+        new AuthenticationFilter(service, optional: true).OnAuthorization(context);
+
+        AssertUnauthorized(context);
+    }
+
+    [TestMethod]
     public void MultipleHeaderValues_WithoutMatchingSessionReturn401()
     {
         var sessions = new InMemorySessionRepository();
