@@ -10,10 +10,14 @@ namespace FarmeORT.BusinessLogic;
 public sealed class UserService : IUserService
 {
     private readonly IUserRepository _repository;
+    private readonly IBattleRepository battles;
+    private readonly ITournamentRepository tournaments;
 
-    public UserService(IUserRepository repository)
+    public UserService(IUserRepository repository, IBattleRepository battles, ITournamentRepository tournaments)
     {
         _repository = repository;
+        this.battles = battles;
+        this.tournaments = tournaments;
     }
 
     public User Create(User user)
@@ -53,6 +57,29 @@ public sealed class UserService : IUserService
         target.Role = candidate.Role;
         _repository.Update(target);
         return target;
+    }
+
+    public void Delete(User currentAdmin, int targetUserId)
+    {
+        var target = GetById(targetUserId);
+        if (currentAdmin.Id == target.Id)
+        {
+            throw new SelfDeletionException("No puede eliminarse a sí mismo.");
+        }
+
+        if (battles.HasUnresolvedBattles(target.Id))
+        {
+            throw new UserHasUnresolvedBattlesException("No se puede eliminar el usuario porque tiene batallas sin resolver.");
+        }
+
+        if (tournaments.GetAll().Any(t => t.OrganizerId == target.Id &&
+            t.Status is not TournamentStatus.Finished and not TournamentStatus.Cancelled))
+        {
+            throw new UserOrganizesActiveTournamentException(
+                "No se puede eliminar el usuario porque organiza un torneo no finalizado ni cancelado.");
+        }
+
+        _repository.Remove(target);
     }
 
     public User GetById(int id) =>
