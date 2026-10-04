@@ -83,8 +83,13 @@ public sealed class TournamentService(
             .Select(tournament => new TournamentSummary(tournament, GetOrganizer(tournament.OrganizerId)))
             .ToList();
 
-    private static Expression<Func<Tournament, bool>> MatchesFilter(TournamentFilter filter, User? viewer) => tournament =>
-        tournament.Status != TournamentStatus.Cancelled;
+    // Aclaración del foro (10/09): solo el anónimo deja de ver los Cancelados; cualquier rol autenticado los ve.
+    private static Expression<Func<Tournament, bool>> MatchesFilter(TournamentFilter filter, User? viewer)
+    {
+        var isAnonymous = viewer is null;
+
+        return tournament => !isAnonymous || tournament.Status != TournamentStatus.Cancelled;
+    }
 
     private User GetOrganizer(int organizerId) =>
         users.GetById(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
