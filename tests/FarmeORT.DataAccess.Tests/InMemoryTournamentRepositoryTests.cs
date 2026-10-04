@@ -29,6 +29,17 @@ public sealed class InMemoryTournamentRepositoryTests
     }
 
     [TestMethod]
+    public void GetAllWithPredicateReturnsOnlyMatchingTournaments()
+    {
+        repository.Add(TournamentWithCode("AURA2026"));
+        var mewing = repository.Add(TournamentWithCode("MEWING2026"));
+
+        var result = repository.GetAll(tournament => tournament.Code.StartsWith("MEW"));
+
+        Assert.AreSame(mewing, result.Single());
+    }
+
+    [TestMethod]
     public void AddAssignsConsecutiveIds()
     {
         var firstTournament = repository.Add(TournamentWithCode("AURA2026"));
