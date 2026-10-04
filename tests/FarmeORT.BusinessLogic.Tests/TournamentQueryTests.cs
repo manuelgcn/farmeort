@@ -93,6 +93,18 @@ public sealed class TournamentQueryTests
         Assert.AreSame(withSkill, summaries.Single().Tournament);
     }
 
+    [TestMethod]
+    public void GetAllFromDateReturnsTournamentsEndingOnOrAfterIt()
+    {
+        var spring = SpringTournament();
+        var summer = SpringTournament("VERANO2026", "Copa de verano", startInDays: 20);
+        StubTournaments(spring, summer);
+
+        var summaries = service.GetAll(new TournamentFilter(From: spring.EndDate.AddDays(1)), viewer: null);
+
+        Assert.AreSame(summer, summaries.Single().Tournament);
+    }
+
     private static Tournament CancelledTournament()
     {
         var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
@@ -120,7 +132,10 @@ public sealed class TournamentQueryTests
         return user;
     }
 
-    private static Tournament SpringTournament(string code = "AURA2026", string name = "Torneo de primavera")
+    private static Tournament SpringTournament(
+        string code = "AURA2026",
+        string name = "Torneo de primavera",
+        int startInDays = 7)
     {
         var tournament = new Tournament
         {
@@ -130,7 +145,7 @@ public sealed class TournamentQueryTests
             Capacity = 8,
             OrganizerId = OrganizerId,
         };
-        var startDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
+        var startDate = DateOnly.FromDateTime(DateTime.Today).AddDays(startInDays);
         tournament.SetDates(startDate, startDate.AddDays(2));
 
         return tournament;
