@@ -90,7 +90,8 @@ public sealed class TournamentService(
 
         return tournament =>
             (!isAnonymous || tournament.Status != TournamentStatus.Cancelled) &&
-            (filter.Status == null || tournament.Status == filter.Status);
+            (filter.Status == null || tournament.Status == filter.Status) &&
+            (filter.Name == null || tournament.Name.ToUpper().Contains(filter.Name.ToUpper()));
     }
 
     private User GetOrganizer(int organizerId) =>
