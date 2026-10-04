@@ -33,4 +33,12 @@ public sealed class UsersController(IUserService userService) : ControllerBase
         var currentAdmin = (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
         return Ok(UserResponse.FromEntity(userService.Update(currentAdmin, id, request.ToUpdate())));
     }
+
+    [HttpDelete("{id:int}")]
+    public IActionResult Delete(int id)
+    {
+        var currentAdmin = (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
+        userService.Delete(currentAdmin, id);
+        return NoContent();
+    }
 }
