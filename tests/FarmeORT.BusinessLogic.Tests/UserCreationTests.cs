@@ -12,8 +12,8 @@ public sealed class UserCreationTests
 {
     [TestMethod]
     [DataRow(Role.Player, 1200)]
-    [DataRow(Role.Organizer, 0)]
-    [DataRow(Role.Administrator, 0)]
+    [DataRow(Role.Organizer, 1200)]
+    [DataRow(Role.Administrator, 1200)]
     public void Create_PersistsRoleAndInitialEloAndReturnsStoredUser(Role role, int elo)
     {
         var repository = new Mock<IUserRepository>(MockBehavior.Strict);

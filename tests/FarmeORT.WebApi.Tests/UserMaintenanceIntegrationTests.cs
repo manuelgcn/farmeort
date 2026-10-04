@@ -80,8 +80,8 @@ public sealed class UserMaintenanceIntegrationTests
 
     [TestMethod]
     [DataRow(Role.Player, 1200)]
-    [DataRow(Role.Organizer, 0)]
-    [DataRow(Role.Administrator, 0)]
+    [DataRow(Role.Organizer, 1200)]
+    [DataRow(Role.Administrator, 1200)]
     public async Task Post_CreatesEachRoleWithServerAssignedIdAndElo(Role role, int elo)
     {
         await LoginAdmin();
