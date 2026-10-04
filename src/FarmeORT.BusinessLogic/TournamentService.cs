@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
@@ -77,9 +79,12 @@ public sealed class TournamentService(
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
 
     public IEnumerable<TournamentSummary> GetAll(TournamentFilter filter, User? viewer) =>
-        tournaments.GetAll(tournament => true)
+        tournaments.GetAll(MatchesFilter(filter, viewer))
             .Select(tournament => new TournamentSummary(tournament, GetOrganizer(tournament.OrganizerId)))
             .ToList();
+
+    private static Expression<Func<Tournament, bool>> MatchesFilter(TournamentFilter filter, User? viewer) => tournament =>
+        tournament.Status != TournamentStatus.Cancelled;
 
     private User GetOrganizer(int organizerId) =>
         users.GetById(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
