@@ -23,20 +23,23 @@ builder.Services.AddDbContext<FarmeORTContext>(options =>
 
 builder.Services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
 builder.Services.AddScoped<ISkillService, SkillService>();
-builder.Services.AddSingleton<IPlayerSkillRepository, InMemoryPlayerSkillRepository>();
+builder.Services.AddScoped<IPlayerSkillRepository, PlayerSkillRepository>();
 builder.Services.AddScoped<IPlayerSkillService, PlayerSkillService>();
 builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
-builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddSingleton<IBattleRepository, InMemoryBattleRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddSingleton<ISessionRepository, InMemorySessionRepository>();
+builder.Services.AddScoped<ISessionRepository, SessionRepository>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddSingleton<ITournamentRepository, InMemoryTournamentRepository>();
 builder.Services.AddScoped<ITournamentService, TournamentService>();
 
 var app = builder.Build();
 
-InMemoryAdministratorBootstrap.Seed(app.Services.GetRequiredService<IUserRepository>());
+using (var scope = app.Services.CreateScope())
+{
+    InMemoryAdministratorBootstrap.Seed(scope.ServiceProvider.GetRequiredService<IUserRepository>());
+}
 
 // Configure the HTTP request pipeline.
 

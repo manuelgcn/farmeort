@@ -230,7 +230,7 @@ public sealed class SessionIntegrationTests
     [TestMethod]
     public async Task Skills_SeededAdministratorCanLoginWriteAndAnonymousUsersCanRead()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         using var login = await client.PostAsJsonAsync("/api/v1/sessions",
             Credentials("admin@farmeort.local", "AdminPassword#123"));
@@ -272,7 +272,7 @@ public sealed class SessionIntegrationTests
     };
 
     private static WebApplicationFactory<Program> CreateFactory() =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        new InMemoryApiFactory().WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             services.AddControllers().AddApplicationPart(typeof(SessionProbeController).Assembly)));
 
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory) =>

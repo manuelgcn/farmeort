@@ -12,7 +12,7 @@ public sealed class PlayerRegistrationIntegrationTests
     [TestMethod]
     public void UserServiceRegistration_UsesGeneralUserService()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(factory.Services);
         var service = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
             .GetRequiredService<FarmeORT.IBusinessLogic.IUserService>(scope.ServiceProvider);
@@ -24,7 +24,7 @@ public sealed class PlayerRegistrationIntegrationTests
     [DataRow("nickname", "chopa", "NicknameAlreadyInUse", "El nickname ya está en uso.")]
     public async Task Register_WithCaseVariantDuplicate_ReturnsSpecific409(string field, string value, string expectedError, string expectedMessage)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         using var first = await client.PostAsJsonAsync("/api/v1/players", ValidRequest());
         Assert.AreEqual(HttpStatusCode.Created, first.StatusCode);
@@ -58,7 +58,7 @@ public sealed class PlayerRegistrationIntegrationTests
     [DataRow("0001-01-01")]
     public async Task Register_WithoutValidBirthDate_Returns400(string birthDate)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         var request = ValidRequest();
         if (birthDate == "missing")
@@ -82,7 +82,7 @@ public sealed class PlayerRegistrationIntegrationTests
     [DataRow("email", "Juan <juan@example.com>")]
     public async Task Register_WithInvalidString_Returns400(string field, string value)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         var request = ValidRequest();
         request[field] = value;
@@ -95,7 +95,7 @@ public sealed class PlayerRegistrationIntegrationTests
     [TestMethod]
     public async Task Register_WithOneCharacterName_Returns201WithoutPassword()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         var request = ValidRequest();
         request["name"] = "J";
