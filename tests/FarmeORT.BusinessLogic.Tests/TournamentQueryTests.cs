@@ -105,6 +105,18 @@ public sealed class TournamentQueryTests
         Assert.AreSame(summer, summaries.Single().Tournament);
     }
 
+    [TestMethod]
+    public void GetAllToDateReturnsTournamentsStartingOnOrBeforeIt()
+    {
+        var spring = SpringTournament();
+        var summer = SpringTournament("VERANO2026", "Copa de verano", startInDays: 20);
+        StubTournaments(spring, summer);
+
+        var summaries = service.GetAll(new TournamentFilter(To: spring.StartDate), viewer: null);
+
+        Assert.AreSame(spring, summaries.Single().Tournament);
+    }
+
     private static Tournament CancelledTournament()
     {
         var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
