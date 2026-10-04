@@ -88,7 +88,9 @@ public sealed class TournamentService(
     {
         var isAnonymous = viewer is null;
 
-        return tournament => !isAnonymous || tournament.Status != TournamentStatus.Cancelled;
+        return tournament =>
+            (!isAnonymous || tournament.Status != TournamentStatus.Cancelled) &&
+            (filter.Status == null || tournament.Status == filter.Status);
     }
 
     private User GetOrganizer(int organizerId) =>
