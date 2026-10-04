@@ -122,6 +122,20 @@ public sealed class AuthenticationFilterTests
         Assert.IsLessThan(authorization.Order, authentication.Order);
     }
 
+    [TestMethod]
+    public void OptionalAttribute_ResolvesFilterThatLetsAnonymousThrough()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(Mock.Of<ISessionService>());
+        using var provider = services.BuildServiceProvider();
+        var context = CreateContext(null);
+
+        var filter = (AuthenticationFilter)new AuthenticationFilterAttribute(optional: true).CreateInstance(provider);
+        filter.OnAuthorization(context);
+
+        Assert.IsNull(context.Result);
+    }
+
     private static AuthorizationFilterContext CreateContext(string? header)
     {
         var httpContext = new DefaultHttpContext();
