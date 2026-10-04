@@ -81,6 +81,18 @@ public sealed class TournamentQueryTests
         Assert.AreSame(winter, summaries.Single().Tournament);
     }
 
+    [TestMethod]
+    public void GetAllFiltersByMandatorySkill()
+    {
+        var withSkill = SpringTournament("MEWING2026", "Copa de mewing");
+        withSkill.RequiredSkillIds = [3, 5];
+        StubTournaments(SpringTournament(), withSkill);
+
+        var summaries = service.GetAll(new TournamentFilter(MandatorySkillId: 5), viewer: null);
+
+        Assert.AreSame(withSkill, summaries.Single().Tournament);
+    }
+
     private static Tournament CancelledTournament()
     {
         var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
