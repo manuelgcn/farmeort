@@ -59,6 +59,17 @@ public sealed class TournamentQueryTests
         Assert.HasCount(2, summaries.ToList());
     }
 
+    [TestMethod]
+    public void GetAllFiltersByStatus()
+    {
+        var cancelled = CancelledTournament();
+        StubTournaments(SpringTournament(), cancelled);
+
+        var summaries = service.GetAll(new TournamentFilter(Status: TournamentStatus.Cancelled), organizer);
+
+        Assert.AreSame(cancelled, summaries.Single().Tournament);
+    }
+
     private static Tournament CancelledTournament()
     {
         var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
