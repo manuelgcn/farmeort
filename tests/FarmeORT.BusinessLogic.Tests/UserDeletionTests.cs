@@ -122,5 +122,6 @@ public sealed class UserDeletionTests
     }
 
     private static User CreateUser(int id, Role role) => new("Juan", "Perez", "juan@example.com", "Juan123",
-        "ValidPassword#123", new DateTime(2000, 1, 1), role) { Id = id };
+        "ValidPassword#123", new DateTime(2000, 1, 1), role)
+    { Id = id };
 }
