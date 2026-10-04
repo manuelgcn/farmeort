@@ -49,6 +49,16 @@ public sealed class TournamentQueryTests
         Assert.AreSame(spring, summaries.Single().Tournament);
     }
 
+    [TestMethod]
+    public void GetAllForAuthenticatedPlayerIncludesCancelledTournaments()
+    {
+        StubTournaments(SpringTournament(), CancelledTournament());
+
+        var summaries = service.GetAll(new TournamentFilter(), UserWithRole(20, "Juan123", Role.Player));
+
+        Assert.HasCount(2, summaries.ToList());
+    }
+
     private static Tournament CancelledTournament()
     {
         var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
