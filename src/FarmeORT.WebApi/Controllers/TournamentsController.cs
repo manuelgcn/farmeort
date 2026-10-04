@@ -37,8 +37,10 @@ public sealed class TournamentsController(ITournamentService tournamentService) 
     public IActionResult SetStatus(int id, SetTournamentStatusRequest request) =>
         Ok(TournamentResponse.FromEntity(tournamentService.SetStatus(id, request.ToStatus())));
 
+    // no-store: la respuesta depende de quién pregunta (el anónimo no ve Cancelados) y cambia con cada batalla.
     [HttpGet]
     [AuthenticationFilter(optional: true)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult GetAll(
         [FromQuery] TournamentStatus? status,
         [FromQuery] DateOnly? from,
@@ -53,6 +55,7 @@ public sealed class TournamentsController(ITournamentService tournamentService) 
 
     [HttpGet("{id:int}")]
     [AuthenticationFilter(optional: true)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult GetById(int id) => Ok(TournamentDetailResponse.FromEntity(tournamentService.GetDetail(id, Viewer)));
 
     [HttpPut("{id:int}/mandatory-skills")]
