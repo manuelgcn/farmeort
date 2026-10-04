@@ -49,14 +49,32 @@ public sealed class TournamentsControllerTests
     }
 
     [TestMethod]
-    public void GetByIdReturnsTournamentResponse()
+    public void GetByIdReturnsDetailSeenByAuthenticatedUser()
     {
-        service.Setup(s => s.GetById(1)).Returns(SpringTournament());
+        var viewer = Organizer();
+        controller.ControllerContext.HttpContext = new DefaultHttpContext();
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = viewer;
+        var player = new User("Juan", "Perez", "juan@farmeort.com", "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player)
+        {
+            Id = 20,
+            Elo = 1250,
+        };
+        var registration = new Registration(player);
+        var spring = SpringTournament();
+        spring.Registrations.Add(registration);
+        service.Setup(s => s.GetDetail(1, viewer))
+            .Returns(new TournamentDetail(spring, Organizer(), [new Skill { Id = 3 }], [registration]));
 
         var result = controller.GetById(1);
 
         Assert.IsInstanceOfType<OkObjectResult>(result);
-        Assert.AreEqual(SpringResponse(), ((OkObjectResult)result).Value);
+        var detail = (TournamentDetailResponse)((OkObjectResult)result).Value!;
+        Assert.AreEqual("AURA2026", detail.Code);
+        Assert.AreEqual(1, detail.AcceptedRegistrations);
+        Assert.AreEqual("Ana Organizadora", detail.OrganizerName);
+        Assert.AreEqual(3, detail.MandatorySkills.Single().Id);
+        Assert.AreEqual(new TournamentPlayerResponse(20, "Juan123", 1250, RegistrationStatus.Accepted), detail.Players.Single());
+        Assert.IsEmpty(detail.Rounds);
     }
 
     [TestMethod]
