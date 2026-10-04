@@ -159,6 +159,23 @@ public sealed class TournamentQueryTests
         CollectionAssert.AreEqual(new[] { 3, 5 }, detail.MandatorySkills.Select(skill => skill.Id).ToArray());
     }
 
+    [TestMethod]
+    public void GetDetailListsAcceptedAndEliminatedPlayersButNotCancelledOnes()
+    {
+        var spring = SpringTournament();
+        var accepted = new Registration(UserWithRole(20, "Aceptado", Role.Player));
+        var eliminated = new Registration(UserWithRole(21, "Eliminado", Role.Player));
+        eliminated.Eliminate();
+        var cancelled = new Registration(UserWithRole(22, "Cancelado", Role.Player));
+        cancelled.Cancel();
+        spring.Registrations.AddRange([accepted, eliminated, cancelled]);
+        tournaments.Setup(r => r.GetById(1)).Returns(spring);
+
+        var detail = service.GetDetail(1, viewer: null);
+
+        CollectionAssert.AreEqual(new[] { accepted, eliminated }, detail.Players.ToArray());
+    }
+
     private static Tournament CancelledTournament()
     {
         var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
