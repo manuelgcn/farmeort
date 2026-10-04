@@ -85,6 +85,26 @@ public sealed class UsersControllerTests
         service.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Delete_PassesExactAuthenticatedUserAndReturnsNoContent()
+    {
+        var admin = User();
+        admin.Role = Role.Administrator;
+        var service = new Mock<IUserService>(MockBehavior.Strict);
+        service.Setup(s => s.Delete(It.Is<User>(u => ReferenceEquals(u, admin)), 42));
+        var controller = new UsersController(service.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = admin;
+
+        var result = (NoContentResult)controller.Delete(42);
+
+        Assert.AreEqual(204, result.StatusCode);
+        service.Verify(s => s.Delete(It.Is<User>(u => ReferenceEquals(u, admin)), 42), Times.Once);
+        service.VerifyNoOtherCalls();
+    }
+
     private static User User() => new("Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123",
         new DateTime(2000, 1, 1), Role.Player)
     { Id = 7, Elo = 1510 };

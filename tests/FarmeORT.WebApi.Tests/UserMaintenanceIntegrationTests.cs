@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
+using FarmeORT.DataAccess;
 using FarmeORT.Domain;
 using FarmeORT.IDataAccess;
 
@@ -37,6 +38,10 @@ public sealed class UserMaintenanceIntegrationTests
     [DataRow("PUT", null, 401)]
     [DataRow("LIST", null, 401)]
     [DataRow("GET", null, 401)]
+    [DataRow("DELETE", null, 401)]
+    [DataRow("DELETE", Role.Player, 403)]
+    [DataRow("DELETE", Role.Organizer, 403)]
+    [DataRow("DELETE", Role.Administrator, 204)]
     [DataRow("POST", Role.Player, 403)]
     [DataRow("PUT", Role.Player, 403)]
     [DataRow("LIST", Role.Player, 403)]
@@ -67,7 +72,7 @@ public sealed class UserMaintenanceIntegrationTests
             Assert.AreEqual("Target", target.Name);
             Assert.HasCount(userCountBefore, repository.GetAll(u => true).ToArray());
         }
-        else
+        else if (expectedStatus != 204)
         {
             AssertNoPassword(await response.Content.ReadFromJsonAsync<JsonElement>());
         }
@@ -112,6 +117,7 @@ public sealed class UserMaintenanceIntegrationTests
     [TestMethod]
     [DataRow("GET")]
     [DataRow("PUT")]
+    [DataRow("DELETE")]
     public async Task MissingUser_ReturnsSpecialized404(string endpoint)
     {
         await LoginAdmin();
@@ -291,13 +297,85 @@ public sealed class UserMaintenanceIntegrationTests
     }
 
     [TestMethod]
-    public async Task Delete_IsNotExposed()
+    public async Task Delete_EligibleUserReturnsEmpty204AndCannotBeQueried()
     {
         await LoginAdmin();
         var target = Seed();
         using var response = await client.DeleteAsync($"/api/v1/users/{target.Id}");
-        Assert.AreEqual(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+        Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.AreEqual(string.Empty, await response.Content.ReadAsStringAsync());
+        Assert.IsNull(repository.GetById(target.Id));
+        using var detail = await client.GetAsync($"/api/v1/users/{target.Id}");
+        Assert.AreEqual(HttpStatusCode.NotFound, detail.StatusCode);
+        using var list = await client.GetAsync("/api/v1/users");
+        var body = await list.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.IsFalse(body.EnumerateArray().Any(u => u.GetProperty("id").GetInt32() == target.Id));
+    }
+
+    [TestMethod]
+    public async Task Delete_SelfReturnsConflictUsingSessionIdentity()
+    {
+        await LoginAdmin();
+        var admin = repository.GetByEmail("admin@farmeort.local")!;
+        using var response = await client.DeleteAsync($"/api/v1/users/{admin.Id}?actingAdminId=999");
+        await AssertConflict(response, "SelfDeletion", "No puede eliminarse a sí mismo.");
+        Assert.AreSame(admin, repository.GetById(admin.Id));
+    }
+
+    [TestMethod]
+    public async Task Delete_UnresolvedBattleReturnsSpecializedConflict()
+    {
+        await LoginAdmin();
+        var target = Seed();
+        var battles = (InMemoryBattleRepository)factory.Services.GetRequiredService<IBattleRepository>();
+        battles.MarkUserWithUnresolvedBattle(target.Id);
+
+        using var response = await client.DeleteAsync($"/api/v1/users/{target.Id}");
+
+        await AssertConflict(response, "UserHasUnresolvedBattles",
+            "No se puede eliminar el usuario porque tiene batallas sin resolver.");
         Assert.AreSame(target, repository.GetById(target.Id));
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.Open, false)]
+    [DataRow(TournamentStatus.InProgress, false)]
+    [DataRow(TournamentStatus.Finished, true)]
+    [DataRow(TournamentStatus.Cancelled, true)]
+    public async Task Delete_OrganizerDependsOnTournamentState(TournamentStatus status, bool allowed)
+    {
+        await LoginAdmin();
+        var target = Seed(role: Role.Organizer);
+        factory.Services.GetRequiredService<ITournamentRepository>().Add(new Tournament
+        {
+            OrganizerId = target.Id,
+            Status = status,
+        });
+
+        using var response = await client.DeleteAsync($"/api/v1/users/{target.Id}");
+
+        if (allowed)
+        {
+            Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.AreEqual(string.Empty, await response.Content.ReadAsStringAsync());
+            Assert.IsNull(repository.GetById(target.Id));
+        }
+        else
+        {
+            await AssertConflict(response, "UserOrganizesActiveTournament",
+                "No se puede eliminar el usuario porque organiza un torneo no finalizado ni cancelado.");
+            Assert.AreSame(target, repository.GetById(target.Id));
+        }
+    }
+
+    private static async Task AssertConflict(HttpResponseMessage response, string error, string message)
+    {
+        Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(409, body.GetProperty("status").GetInt32());
+        Assert.AreEqual(error, body.GetProperty("error").GetString());
+        Assert.AreEqual(message, body.GetProperty("message").GetString());
+        Assert.IsTrue(body.TryGetProperty("details", out _));
     }
 
     private User Seed(string email = "target@example.com", string nickname = "Target123", Role role = Role.Player)
@@ -322,6 +400,7 @@ public sealed class UserMaintenanceIntegrationTests
     {
         "POST" => client.PostAsJsonAsync("/api/v1/users", request),
         "PUT" => client.PutAsJsonAsync($"/api/v1/users/{id}", request),
+        "DELETE" => client.DeleteAsync($"/api/v1/users/{id}"),
         "GET" => client.GetAsync($"/api/v1/users/{id}"),
         "LIST" => client.GetAsync("/api/v1/users"),
         _ => throw new InvalidOperationException(),
