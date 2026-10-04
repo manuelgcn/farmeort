@@ -37,6 +37,26 @@ public sealed class TournamentQueryTests
         Assert.AreSame(organizer, summary.Organizer);
     }
 
+    [TestMethod]
+    public void GetAllForAnonymousExcludesCancelledTournaments()
+    {
+        var spring = SpringTournament();
+        var cancelled = CancelledTournament();
+        StubTournaments(spring, cancelled);
+
+        var summaries = service.GetAll(new TournamentFilter(), viewer: null);
+
+        Assert.AreSame(spring, summaries.Single().Tournament);
+    }
+
+    private static Tournament CancelledTournament()
+    {
+        var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
+        tournament.Cancel();
+
+        return tournament;
+    }
+
     private void StubTournaments(params Tournament[] stored) =>
         tournaments.Setup(r => r.GetAll(It.IsAny<Expression<Func<Tournament, bool>>>()))
             .Returns((Expression<Func<Tournament, bool>> predicate) => stored.Where(predicate.Compile()));
