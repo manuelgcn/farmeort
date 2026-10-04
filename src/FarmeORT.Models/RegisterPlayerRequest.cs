@@ -13,6 +13,6 @@ public sealed class RegisterPlayerRequest
 
     public User ToEntity() => new(Name, LastName, Email, Nickname, Password, BirthDate, Role.Player)
     {
-        Elo = User.InitialPlayerElo,
+        Elo = User.InitialElo,
     };
 }

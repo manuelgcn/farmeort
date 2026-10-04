@@ -26,17 +26,12 @@ public sealed class UserService : IUserService
     public User Create(User user)
     {
         EnsureUnique(user);
-        user.Elo = user.Role == Role.Player ? User.InitialPlayerElo : 0;
+        user.Elo = User.InitialElo;
         _repository.Add(user);
         return user;
     }
 
-    public User Register(User user)
-    {
-        EnsureUnique(user);
-        _repository.Add(user);
-        return user;
-    }
+    public User Register(User user) => Create(user);
 
     public User Update(User currentAdmin, int targetUserId, UserUpdate changes)
     {
@@ -110,9 +105,9 @@ public sealed class UserService : IUserService
     public IEnumerable<User> GetAll(UserFilter filter) => _repository.GetAll(MatchesFilter(filter));
 
     private static Expression<Func<User, bool>> MatchesFilter(UserFilter filter) => user =>
-        (filter.Name == null || user.Name.Contains(filter.Name, StringComparison.OrdinalIgnoreCase)) &&
-        (filter.LastName == null || user.LastName.Contains(filter.LastName, StringComparison.OrdinalIgnoreCase)) &&
-        (filter.Nickname == null || user.Nickname.Contains(filter.Nickname, StringComparison.OrdinalIgnoreCase));
+        (filter.Name == null || user.Name.ToUpper().Contains(filter.Name.ToUpper())) &&
+        (filter.LastName == null || user.LastName.ToUpper().Contains(filter.LastName.ToUpper())) &&
+        (filter.Nickname == null || user.Nickname.ToUpper().Contains(filter.Nickname.ToUpper()));
 
     private void EnsureUnique(User user, int? excludeUserId = null)
     {

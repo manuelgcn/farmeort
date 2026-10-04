@@ -49,6 +49,6 @@ public sealed class UserQueryTranslationTests
             .UseSqlServer("Server=unused;Database=translation;Trusted_Connection=True;TrustServerCertificate=True").Options);
         // Generate SQL without opening a connection; unsupported client expressions must fail here too.
         var sql = sqlServer.Users.Where(captured).ToQueryString();
-        Assert.IsTrue(sql.Contains("SELECT"));
+        StringAssert.Contains(sql, "SELECT");
     }
 }

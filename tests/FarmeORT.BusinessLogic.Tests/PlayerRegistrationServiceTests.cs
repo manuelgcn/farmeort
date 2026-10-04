@@ -175,6 +175,6 @@ public sealed class PlayerRegistrationServiceTests
     private static User ValidPlayer() => new(
         "Juan", "Ciapessoni", "juan@example.com", "Chopa123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player)
     {
-        Elo = User.InitialPlayerElo,
+        Elo = User.InitialElo,
     };
 }

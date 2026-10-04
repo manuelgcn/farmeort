@@ -6,7 +6,7 @@ namespace FarmeORT.Domain;
 
 public sealed class User
 {
-    public const int InitialPlayerElo = 1200;
+    public const int InitialElo = 1200;
 
     private string name = string.Empty;
     private string lastName = string.Empty;
@@ -143,7 +143,7 @@ public sealed class User
             role = value;
         }
     }
-    public int Elo { get; set; }
+    public int Elo { get; set; } = InitialElo;
 
     public User(
         string name,
