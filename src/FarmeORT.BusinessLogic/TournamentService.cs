@@ -76,6 +76,14 @@ public sealed class TournamentService(
     public Tournament GetById(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
 
+    public IEnumerable<TournamentSummary> GetAll(TournamentFilter filter, User? viewer) =>
+        tournaments.GetAll(tournament => true)
+            .Select(tournament => new TournamentSummary(tournament, GetOrganizer(tournament.OrganizerId)))
+            .ToList();
+
+    private User GetOrganizer(int organizerId) =>
+        users.GetById(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
+
     public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
     {
         var tournament = GetById(id);

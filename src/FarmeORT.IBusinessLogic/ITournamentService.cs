@@ -12,6 +12,8 @@ public interface ITournamentService
 
     Tournament GetById(int id);
 
+    IEnumerable<TournamentSummary> GetAll(TournamentFilter filter, User? viewer);
+
     IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer);
 
     IEnumerable<Skill> GetMandatorySkills(int id);
