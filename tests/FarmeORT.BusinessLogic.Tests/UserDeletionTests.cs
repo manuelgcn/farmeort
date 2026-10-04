@@ -83,7 +83,7 @@ public sealed class UserDeletionTests
         target.Role = role;
         AllowQueries([new Tournament { OrganizerId = 7, Status = status }]);
         var error = Assert.ThrowsExactly<UserOrganizesActiveTournamentException>(() => service.Delete(admin, 7));
-        Assert.AreEqual("No se puede eliminar el usuario porque organiza un torneo no finalizado ni cancelado.", error.Message);
+        Assert.AreEqual("El usuario organiza un torneo no finalizado ni cancelado.", error.Message);
         VerifyCalls(true, true, false);
     }
 

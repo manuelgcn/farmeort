@@ -50,6 +50,10 @@ public sealed class UserService : IUserService
         var candidate = new User(changes.Name, changes.LastName, changes.Email, changes.Nickname,
             changes.Password ?? target.Password, changes.BirthDate, changes.Role);
         EnsureUnique(candidate, target.Id);
+        if (candidate.Role != target.Role)
+        {
+            EnsureNoActiveTournamentCommitments(target.Id);
+        }
 
         target.Name = candidate.Name;
         target.LastName = candidate.LastName;
@@ -75,15 +79,29 @@ public sealed class UserService : IUserService
             throw new UserHasUnresolvedBattlesException("No se puede eliminar el usuario porque tiene batallas sin resolver.");
         }
 
-        if (tournaments.GetAll().Any(t => t.OrganizerId == target.Id &&
-            t.Status is not TournamentStatus.Finished and not TournamentStatus.Cancelled))
-        {
-            throw new UserOrganizesActiveTournamentException(
-                "No se puede eliminar el usuario porque organiza un torneo no finalizado ni cancelado.");
-        }
+        EnsureNoActiveTournamentCommitments(target.Id);
 
         _repository.Remove(target);
         sessions.RemoveByUserId(target.Id);
+    }
+
+    private void EnsureNoActiveTournamentCommitments(int userId)
+    {
+        var activeTournaments = tournaments.GetAll()
+            .Where(t => t.Status is not TournamentStatus.Finished and not TournamentStatus.Cancelled)
+            .ToList();
+        if (activeTournaments.Any(t => t.OrganizerId == userId))
+        {
+            throw new UserOrganizesActiveTournamentException(
+                "El usuario organiza un torneo no finalizado ni cancelado.");
+        }
+
+        if (activeTournaments.Any(t => t.Registrations.Any(r =>
+            r.Player.Id == userId && r.Status == RegistrationStatus.Accepted)))
+        {
+            throw new UserHasActiveRegistrationException(
+                "El usuario tiene una inscripción aceptada en un torneo no finalizado ni cancelado.");
+        }
     }
 
     public User GetById(int id) =>

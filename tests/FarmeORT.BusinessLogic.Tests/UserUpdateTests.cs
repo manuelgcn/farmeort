@@ -11,6 +11,7 @@ namespace FarmeORT.BusinessLogic.Tests;
 public sealed class UserUpdateTests
 {
     private Mock<IUserRepository> repository = null!;
+    private Mock<ITournamentRepository> tournaments = null!;
     private User target = null!;
     private User admin = null!;
     private IUserService service = null!;
@@ -28,8 +29,10 @@ public sealed class UserUpdateTests
             Id = 1,
         };
         repository = new Mock<IUserRepository>(MockBehavior.Strict);
+        tournaments = new Mock<ITournamentRepository>(MockBehavior.Strict);
+        tournaments.Setup(r => r.GetAll()).Returns([]);
         repository.Setup(r => r.GetById(target.Id)).Returns(target);
-        service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, tournaments.Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
     }
 
     [TestMethod]

@@ -363,7 +363,7 @@ public sealed class UserMaintenanceIntegrationTests
         else
         {
             await AssertConflict(response, "UserOrganizesActiveTournament",
-                "No se puede eliminar el usuario porque organiza un torneo no finalizado ni cancelado.");
+                "El usuario organiza un torneo no finalizado ni cancelado.");
             Assert.AreSame(target, repository.GetById(target.Id));
         }
     }
@@ -413,6 +413,7 @@ public sealed class UserMaintenanceIntegrationTests
     [DataRow("self")]
     [DataRow("battle")]
     [DataRow("tournament")]
+    [DataRow("registration")]
     public async Task FailedDeletePreservesSessions(string reason)
     {
         var target = Seed(role: Role.Administrator);
@@ -431,6 +432,12 @@ public sealed class UserMaintenanceIntegrationTests
         {
             factory.Services.GetRequiredService<ITournamentRepository>().Add(new Tournament { OrganizerId = target.Id });
         }
+        if (reason == "registration")
+        {
+            var tournament = new Tournament { OrganizerId = 999 };
+            tournament.Registrations.Add(new Registration(target));
+            factory.Services.GetRequiredService<ITournamentRepository>().Add(tournament);
+        }
 
         using var rejected = await client.DeleteAsync($"/api/v1/users/{target.Id}");
         Assert.AreEqual(HttpStatusCode.Conflict, rejected.StatusCode);
@@ -439,6 +446,47 @@ public sealed class UserMaintenanceIntegrationTests
         using var response = await client.SendAsync(query);
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         Assert.IsFalse(target.IsDeleted);
+    }
+
+    [TestMethod]
+    [DataRow("DELETE", TournamentStatus.Open, 409)]
+    [DataRow("DELETE", TournamentStatus.InProgress, 409)]
+    [DataRow("DELETE", TournamentStatus.Finished, 204)]
+    [DataRow("DELETE", TournamentStatus.Cancelled, 204)]
+    [DataRow("PUT", TournamentStatus.Open, 409)]
+    [DataRow("PUT", TournamentStatus.InProgress, 409)]
+    [DataRow("PUT", TournamentStatus.Finished, 200)]
+    [DataRow("PUT", TournamentStatus.Cancelled, 200)]
+    public async Task AcceptedRegistrationBlocksDeleteAndRoleChangeOnlyWhileTournamentActive(string method, TournamentStatus status, int expected)
+    {
+        await LoginAdmin();
+        var target = Seed();
+        var tournament = new Tournament { OrganizerId = 999, Status = status };
+        tournament.Registrations.Add(new Registration(target));
+        factory.Services.GetRequiredService<ITournamentRepository>().Add(tournament);
+        var before = Snapshot(target);
+
+        using var response = await Send(method, target.Id, Request(Role.Organizer));
+
+        Assert.AreEqual((HttpStatusCode)expected, response.StatusCode);
+        if (expected == 409)
+        {
+            await AssertConflict(response, "UserHasActiveRegistration",
+                "El usuario tiene una inscripción aceptada en un torneo no finalizado ni cancelado.");
+            Assert.AreEqual(before, Snapshot(target));
+        }
+    }
+
+    [TestMethod]
+    public async Task ActiveOrganizerCannotChangeRoleButCanEditOtherFields()
+    {
+        await LoginAdmin();
+        var target = Seed(role: Role.Organizer);
+        factory.Services.GetRequiredService<ITournamentRepository>().Add(new Tournament { OrganizerId = target.Id });
+        using var rejected = await client.PutAsJsonAsync($"/api/v1/users/{target.Id}", Request(Role.Player));
+        await AssertConflict(rejected, "UserOrganizesActiveTournament", "El usuario organiza un torneo no finalizado ni cancelado.");
+        using var allowed = await client.PutAsJsonAsync($"/api/v1/users/{target.Id}", Request(Role.Organizer));
+        Assert.AreEqual(HttpStatusCode.OK, allowed.StatusCode);
     }
 
     private User Seed(string email = "target@example.com", string nickname = "Target123", Role role = Role.Player)
