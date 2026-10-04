@@ -70,6 +70,17 @@ public sealed class TournamentQueryTests
         Assert.AreSame(cancelled, summaries.Single().Tournament);
     }
 
+    [TestMethod]
+    public void GetAllFiltersByNameContainingIgnoringCase()
+    {
+        var winter = SpringTournament("INVIERNO26", "Copa de invierno");
+        StubTournaments(SpringTournament(), winter);
+
+        var summaries = service.GetAll(new TournamentFilter(Name: "INVIER"), viewer: null);
+
+        Assert.AreSame(winter, summaries.Single().Tournament);
+    }
+
     private static Tournament CancelledTournament()
     {
         var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
