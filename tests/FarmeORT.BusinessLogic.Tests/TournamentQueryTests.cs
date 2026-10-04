@@ -176,6 +176,14 @@ public sealed class TournamentQueryTests
         CollectionAssert.AreEqual(new[] { accepted, eliminated }, detail.Players.ToArray());
     }
 
+    [TestMethod]
+    public void GetDetailOfCancelledTournamentForAnonymousThrowsNotFound()
+    {
+        tournaments.Setup(r => r.GetById(1)).Returns(CancelledTournament());
+
+        Assert.ThrowsExactly<TournamentNotFoundException>(() => service.GetDetail(1, viewer: null));
+    }
+
     private static Tournament CancelledTournament()
     {
         var tournament = SpringTournament("CANCEL2026", "Torneo cancelado");
