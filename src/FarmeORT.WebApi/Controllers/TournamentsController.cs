@@ -37,6 +37,20 @@ public sealed class TournamentsController(ITournamentService tournamentService) 
     public IActionResult SetStatus(int id, SetTournamentStatusRequest request) =>
         Ok(TournamentResponse.FromEntity(tournamentService.SetStatus(id, request.ToStatus())));
 
+    [HttpGet]
+    [AuthenticationFilter(optional: true)]
+    public IActionResult GetAll(
+        [FromQuery] TournamentStatus? status,
+        [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to,
+        [FromQuery] string? name,
+        [FromQuery] int? mandatorySkillId)
+    {
+        var tournaments = tournamentService.GetAll(new TournamentFilter(status, from, to, name, mandatorySkillId), Viewer);
+
+        return Ok(tournaments.Select(TournamentSummaryResponse.FromEntity));
+    }
+
     // Solo Administrador hasta 1.3 (OD2-25), que abre la consulta y oculta los Cancelados a los anónimos.
     [HttpGet("{id:int}")]
     [AuthenticationFilter]
@@ -55,4 +69,7 @@ public sealed class TournamentsController(ITournamentService tournamentService) 
         Ok(tournamentService.GetMandatorySkills(id).Select(SkillResponse.FromEntity));
 
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
+
+    // null para el anónimo en los GET con autenticación opcional.
+    private User? Viewer => HttpContext.Items[AuthenticatedUserContext.UserKey] as User;
 }
