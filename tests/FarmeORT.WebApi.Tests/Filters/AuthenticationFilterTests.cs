@@ -35,6 +35,19 @@ public sealed class AuthenticationFilterTests
     }
 
     [TestMethod]
+    public void OptionalWithoutHeader_ContinuesAsAnonymous()
+    {
+        var service = new Mock<ISessionService>(MockBehavior.Strict);
+        var context = CreateContext(null);
+
+        new AuthenticationFilter(service.Object, optional: true).OnAuthorization(context);
+
+        Assert.IsNull(context.Result);
+        Assert.IsFalse(context.HttpContext.Items.ContainsKey(AuthenticatedUserContext.UserKey));
+        service.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void MultipleHeaderValues_WithoutMatchingSessionReturn401()
     {
         var sessions = new InMemorySessionRepository();
