@@ -378,6 +378,69 @@ public sealed class UserMaintenanceIntegrationTests
         Assert.IsTrue(body.TryGetProperty("details", out _));
     }
 
+    [TestMethod]
+    public async Task DeleteRevokesEverySessionPreventsLoginAndKeepsUniqueFieldsReserved()
+    {
+        var target = Seed(role: Role.Administrator);
+        await Login(target.Email);
+        var firstToken = client.DefaultRequestHeaders.GetValues("Authorization").Single();
+        await Login(target.Email);
+        var secondToken = client.DefaultRequestHeaders.GetValues("Authorization").Single();
+        await LoginAdmin();
+
+        using var deleted = await client.DeleteAsync($"/api/v1/users/{target.Id}");
+        Assert.AreEqual(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.IsTrue(target.IsDeleted);
+        foreach (var token in new[] { firstToken, secondToken })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users");
+            request.Headers.Add("Authorization", token);
+            using var response = await client.SendAsync(request);
+            Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+        using var login = await client.PostAsJsonAsync("/api/v1/sessions", new { target.Email, target.Password });
+        Assert.AreEqual(HttpStatusCode.Unauthorized, login.StatusCode);
+        foreach (var field in new[] { "email", "nickname" })
+        {
+            var request = Request();
+            request[field] = field == "email" ? target.Email : target.Nickname;
+            using var duplicate = await client.PostAsJsonAsync("/api/v1/users", request);
+            Assert.AreEqual(HttpStatusCode.Conflict, duplicate.StatusCode);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("self")]
+    [DataRow("battle")]
+    [DataRow("tournament")]
+    public async Task FailedDeletePreservesSessions(string reason)
+    {
+        var target = Seed(role: Role.Administrator);
+        await Login(target.Email);
+        var token = client.DefaultRequestHeaders.GetValues("Authorization").Single();
+        if (reason != "self")
+        {
+            await LoginAdmin();
+        }
+        if (reason == "battle")
+        {
+            ((InMemoryBattleRepository)factory.Services.GetRequiredService<IBattleRepository>())
+                .MarkUserWithUnresolvedBattle(target.Id);
+        }
+        if (reason == "tournament")
+        {
+            factory.Services.GetRequiredService<ITournamentRepository>().Add(new Tournament { OrganizerId = target.Id });
+        }
+
+        using var rejected = await client.DeleteAsync($"/api/v1/users/{target.Id}");
+        Assert.AreEqual(HttpStatusCode.Conflict, rejected.StatusCode);
+        using var query = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users");
+        query.Headers.Add("Authorization", token);
+        using var response = await client.SendAsync(query);
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.IsFalse(target.IsDeleted);
+    }
+
     private User Seed(string email = "target@example.com", string nickname = "Target123", Role role = Role.Player)
     {
         var user = new User("Target", "Perez", email, nickname, "ValidPassword#123", new DateTime(2000, 1, 1), role);

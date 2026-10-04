@@ -194,6 +194,26 @@ public sealed class InMemoryUserRepositoryTests
         Assert.AreSame(user, repository.GetById(user.Id));
     }
 
+    [TestMethod]
+    public void RemoveHidesUserButPreservesIdentityAndUniqueness()
+    {
+        var repository = new InMemoryUserRepository();
+        var user = CreateValidUser();
+        repository.Add(user);
+        var registration = new Registration(user);
+        Assert.IsFalse(user.IsDeleted);
+
+        repository.Remove(user);
+
+        Assert.IsTrue(user.IsDeleted);
+        Assert.AreSame(user, registration.Player);
+        Assert.IsNull(repository.GetById(user.Id));
+        Assert.IsNull(repository.GetByEmail(user.Email));
+        Assert.HasCount(0, repository.GetAll(u => true).ToArray());
+        Assert.IsTrue(repository.ExistsByEmail(user.Email.ToUpperInvariant()));
+        Assert.IsTrue(repository.ExistsByNickname(user.Nickname.ToUpperInvariant()));
+    }
+
     private static User CreateValidUser(
         string email = "juan@example.com",
         string nickname = "Chopa123")
