@@ -119,6 +119,23 @@ public sealed class TournamentQueryTests
     }
 
     [TestMethod]
+    public void GetAllCombinesFilters()
+    {
+        var springWithSkill = SpringTournament();
+        springWithSkill.RequiredSkillIds = [5];
+        var summerWithSkill = SpringTournament("VERANO2026", "Torneo de verano", startInDays: 20);
+        summerWithSkill.RequiredSkillIds = [5];
+        var springWithoutSkill = SpringTournament("OTRO2026", "Torneo de primavera B");
+        StubTournaments(springWithSkill, summerWithSkill, springWithoutSkill);
+
+        var summaries = service.GetAll(
+            new TournamentFilter(TournamentStatus.Open, To: springWithSkill.EndDate, Name: "torneo", MandatorySkillId: 5),
+            viewer: null);
+
+        Assert.AreSame(springWithSkill, summaries.Single().Tournament);
+    }
+
+    [TestMethod]
     public void GetAllWithFromAfterToThrows()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
