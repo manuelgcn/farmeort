@@ -24,6 +24,12 @@ namespace FarmeORT.DataAccess.Migrations
 
             modelBuilder.Entity("FarmeORT.Domain.PlayerSkill", b =>
                 {
+                    b.Property<DateOnly>("DeclarationDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("int");
+
                     b.Property<int>("PlayerId")
                         .HasColumnType("int");
 

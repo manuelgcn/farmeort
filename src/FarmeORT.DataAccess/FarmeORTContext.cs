@@ -57,6 +57,8 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
 
         modelBuilder.Entity<PlayerSkill>(playerSkill =>
         {
+            playerSkill.Property(ps => ps.Level);
+            playerSkill.Property(ps => ps.DeclarationDate);
             playerSkill.HasOne(ps => ps.Player).WithMany().HasForeignKey(PlayerIdColumn).OnDelete(DeleteBehavior.Cascade);
             playerSkill.HasOne(ps => ps.Skill).WithMany().HasForeignKey(SkillIdColumn).OnDelete(DeleteBehavior.Restrict);
             playerSkill.HasKey(PlayerIdColumn, SkillIdColumn);
