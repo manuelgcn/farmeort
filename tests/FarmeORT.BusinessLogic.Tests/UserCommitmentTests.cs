@@ -122,5 +122,6 @@ public sealed class UserCommitmentTests
     private UserUpdate Changes() => new("Updated", target.LastName, target.Email, target.Nickname, null, target.BirthDate, Role.Organizer);
 
     private static User NewUser(int id) => new("Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123",
-        new DateTime(2000, 1, 1), Role.Player) { Id = id, Elo = 1537 };
+        new DateTime(2000, 1, 1), Role.Player)
+    { Id = id, Elo = 1537 };
 }
