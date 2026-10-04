@@ -36,8 +36,7 @@ public sealed class TournamentService(
 
     private void EnsureOrganizerIsValid(int organizerId)
     {
-        var organizer = users.GetById(organizerId)
-            ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
+        var organizer = GetOrganizer(organizerId);
 
         if (organizer.Role != Role.Organizer)
         {
