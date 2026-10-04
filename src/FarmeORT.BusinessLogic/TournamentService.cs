@@ -92,7 +92,8 @@ public sealed class TournamentService(
             (!isAnonymous || tournament.Status != TournamentStatus.Cancelled) &&
             (filter.Status == null || tournament.Status == filter.Status) &&
             (filter.Name == null || tournament.Name.ToUpper().Contains(filter.Name.ToUpper())) &&
-            (filter.MandatorySkillId == null || tournament.RequiredSkillIds.Contains(filter.MandatorySkillId.Value));
+            (filter.MandatorySkillId == null || tournament.RequiredSkillIds.Contains(filter.MandatorySkillId.Value)) &&
+            (filter.From == null || tournament.EndDate >= filter.From);
     }
 
     private User GetOrganizer(int organizerId) =>
