@@ -1,9 +1,12 @@
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
+using FarmeORT.Models.Skills;
 using FarmeORT.Models.Tournaments;
 using FarmeORT.WebApi.Controllers;
+using FarmeORT.WebApi.Filters;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 using Moq;
@@ -101,6 +104,45 @@ public sealed class TournamentsControllerTests
 
         Assert.ThrowsExactly<ValidationException>(() => controller.Create(request));
         service.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void PutMandatorySkillsReturnsSkillsSetByAuthenticatedOrganizer()
+    {
+        var organizer = new User("Ana", "Organizadora", "ana@farmeort.com", "AnaOrganiza", "ClaveSegura#2026", new DateTime(1995, 5, 10), Role.Organizer);
+        controller.ControllerContext.HttpContext = new DefaultHttpContext();
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = organizer;
+        List<Skill> mandatorySkills = [new Skill { Id = 3 }, new Skill { Id = 5 }];
+        service.Setup(s => s.SetMandatorySkills(1, It.Is<List<int>>(ids => ids.SequenceEqual(new[] { 3, 5 })), organizer))
+            .Returns(mandatorySkills);
+
+        var result = controller.SetMandatorySkills(1, new SetMandatorySkillsRequest([3, 5]));
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        CollectionAssert.AreEqual(
+            mandatorySkills.Select(SkillResponse.FromEntity).ToList(),
+            ((IEnumerable<SkillResponse>)((OkObjectResult)result).Value!).ToList());
+    }
+
+    [TestMethod]
+    public void PutMandatorySkillsWithoutSkillIdsThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => controller.SetMandatorySkills(1, new SetMandatorySkillsRequest(null)));
+        service.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void GetMandatorySkillsReturnsSkillResponses()
+    {
+        List<Skill> mandatorySkills = [new Skill { Id = 3 }];
+        service.Setup(s => s.GetMandatorySkills(1)).Returns(mandatorySkills);
+
+        var result = controller.GetMandatorySkills(1);
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        CollectionAssert.AreEqual(
+            mandatorySkills.Select(SkillResponse.FromEntity).ToList(),
+            ((IEnumerable<SkillResponse>)((OkObjectResult)result).Value!).ToList());
     }
 
     private static bool HasSpringAttributes(Tournament tournament) =>

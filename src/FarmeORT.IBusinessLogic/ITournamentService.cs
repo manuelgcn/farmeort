@@ -11,4 +11,8 @@ public interface ITournamentService
     Tournament SetStatus(int id, TournamentStatus status);
 
     Tournament GetById(int id);
+
+    IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer);
+
+    IEnumerable<Skill> GetMandatorySkills(int id);
 }

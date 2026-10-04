@@ -7,6 +7,8 @@ using FarmeORT.IDataAccess;
 using FarmeORT.WebApi.Bootstrap;
 using FarmeORT.WebApi.Filters;
 
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -16,8 +18,13 @@ builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>(
     .ConfigureApiBehaviorOptions(options =>
         options.InvalidModelStateResponseFactory = InvalidModelStateResponse.Create);
 
+builder.Services.AddDbContext<FarmeORTContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("FarmeORT")));
+
 builder.Services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
 builder.Services.AddScoped<ISkillService, SkillService>();
+builder.Services.AddSingleton<IPlayerSkillRepository, InMemoryPlayerSkillRepository>();
+builder.Services.AddScoped<IPlayerSkillService, PlayerSkillService>();
 builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
 builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();

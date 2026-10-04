@@ -1,0 +1,84 @@
+using FarmeORT.Domain;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace FarmeORT.DataAccess;
+
+public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) : DbContext(options)
+{
+    private const string IdColumn = "Id";
+    private const string PlayerIdColumn = "PlayerId";
+    private const string SkillIdColumn = "SkillId";
+    private const string TournamentIdColumn = "TournamentId";
+    private const string UserIdColumn = "UserId";
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<Skill> Skills => Set<Skill>();
+    public DbSet<PlayerSkill> PlayerSkills => Set<PlayerSkill>();
+    public DbSet<Tournament> Tournaments => Set<Tournament>();
+    public DbSet<Registration> Registrations => Set<Registration>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<Role>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<SkillCategory>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<TournamentStatus>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<RegistrationStatus>().HaveConversion<string>().HaveMaxLength(20);
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<User>(user =>
+        {
+            user.Property(u => u.Name).IsRequired();
+            user.Property(u => u.LastName).HasMaxLength(25);
+            user.Property(u => u.Email).HasMaxLength(254);
+            user.Property(u => u.Nickname).HasMaxLength(20);
+            user.Property(u => u.Password).HasMaxLength(25);
+            user.HasIndex(u => u.Email).IsUnique();
+            user.HasIndex(u => u.Nickname).IsUnique();
+        });
+
+        modelBuilder.Entity<Session>(session =>
+        {
+            session.HasKey(s => s.Token);
+            session.Property(s => s.Token).HasMaxLength(100);
+            session.HasOne(s => s.User).WithMany().HasForeignKey(UserIdColumn).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Skill>(skill =>
+        {
+            skill.Property(s => s.Code).HasMaxLength(20);
+            skill.Property(s => s.Name).HasMaxLength(40);
+            skill.Property(s => s.Description).HasMaxLength(300);
+            skill.HasIndex(s => s.Code).IsUnique();
+        });
+
+        modelBuilder.Entity<PlayerSkill>(playerSkill =>
+        {
+            playerSkill.HasOne(ps => ps.Player).WithMany().HasForeignKey(PlayerIdColumn).OnDelete(DeleteBehavior.Cascade);
+            playerSkill.HasOne(ps => ps.Skill).WithMany().HasForeignKey(SkillIdColumn).OnDelete(DeleteBehavior.Restrict);
+            playerSkill.HasKey(PlayerIdColumn, SkillIdColumn);
+        });
+
+        modelBuilder.Entity<Tournament>(tournament =>
+        {
+            tournament.Property(t => t.Code).HasMaxLength(20);
+            tournament.Property(t => t.Name).HasMaxLength(60);
+            tournament.Property(t => t.Description).HasMaxLength(500);
+            tournament.Property(t => t.RequiredSkillIds);
+            tournament.HasIndex(t => t.Code).IsUnique();
+            tournament.HasOne<User>().WithMany().HasForeignKey(t => t.OrganizerId).OnDelete(DeleteBehavior.Restrict);
+            tournament.HasOne<User>().WithMany().HasForeignKey(t => t.ChampionId).OnDelete(DeleteBehavior.Restrict);
+            tournament.HasMany(t => t.Registrations).WithOne().HasForeignKey(TournamentIdColumn).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Registration>(registration =>
+        {
+            registration.Property<int>(IdColumn);
+            registration.HasKey(IdColumn);
+            registration.HasOne(r => r.Player).WithMany().HasForeignKey(PlayerIdColumn).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+}

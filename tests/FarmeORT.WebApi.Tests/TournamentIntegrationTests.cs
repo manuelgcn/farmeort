@@ -88,6 +88,58 @@ public sealed class TournamentIntegrationTests
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
     }
 
+    [TestMethod]
+    public async Task OrganizerSetsMandatorySkillsOfOwnTournamentAndAnyoneReadsThem()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+        });
+        SeedOrganizer(factory);
+        var adminToken = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+        using var skill = await SendAsync(client, HttpMethod.Post, "/api/v1/skills", adminToken, new
+        {
+            code = "GESTO01",
+            name = "Gesto épico",
+            description = "Un gesto que deja a todos sin aura",
+            category = "Gestual",
+            difficulty = 3,
+        });
+        var skillId = (await skill.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        using var tournament = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", adminToken, TournamentRequest(2));
+        var url = $"{tournament.Headers.Location!.AbsolutePath}/mandatory-skills";
+
+        var organizerToken = await Login(client, "organizador@farmeort.local", "OrganizerPassword#123");
+        using var set = await SendAsync(client, HttpMethod.Put, url, organizerToken, new { skillIds = new[] { skillId } });
+        Assert.AreEqual(HttpStatusCode.OK, set.StatusCode);
+
+        using var found = await client.GetAsync(url);
+        var mandatorySkills = await found.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("GESTO01", mandatorySkills[0].GetProperty("code").GetString());
+
+        var anotherOrganizerToken = await Login(client, "ana@farmeort.com", "ClaveSegura#2026");
+        using var notOwner = await SendAsync(client, HttpMethod.Put, url, anotherOrganizerToken, new { skillIds = Array.Empty<int>() });
+        Assert.AreEqual(HttpStatusCode.Forbidden, notOwner.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> SendAsync(
+        HttpClient client, HttpMethod method, string url, string token, object body)
+    {
+        using var request = new HttpRequestMessage(method, url) { Content = JsonContent.Create(body) };
+        request.Headers.TryAddWithoutValidation("Authorization", token);
+
+        return await client.SendAsync(request);
+    }
+
+    private static async Task<string> Login(HttpClient client, string email, string password)
+    {
+        using var response = await client.PostAsJsonAsync("/api/v1/sessions", new { email, password });
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        return body.GetProperty("token").GetString()!;
+    }
+
     private static async Task<string> LoginAsNewPlayer(HttpClient client)
     {
         using var registered = await client.PostAsJsonAsync("/api/v1/players", new
