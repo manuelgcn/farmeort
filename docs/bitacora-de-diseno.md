@@ -1,0 +1,461 @@
+# Bitácora de diseño — FarmeORT (Obligatorio 1 DA2)
+
+Registro de decisiones de diseño e infraestructura con impacto: problema, alternativas consideradas, decisión y justificación, conceptos del curso involucrados, y evidencia. Se indica si la decisión la propuso una IA (Claude Code) y qué se aceptó o rechazó.
+
+---
+
+## 2026-09-09 — Estructura en capas (assemblies)
+
+**Problema:** la letra exige independencia de librerías: un assembly por paquete lógico, con las implementaciones ocultas detrás de interfaces.
+
+**Alternativas:**
+1. Un solo proyecto WebApi con carpetas por capa (Domain/, BusinessLogic/, DataAccess/ como namespaces, no assemblies separados).
+2. Un assembly por capa lógica (`Domain`, `IBusinessLogic`/`BusinessLogic`, `IDataAccess`/`DataAccess`, `Models`, `Exceptions`, `WebApi`), con dirección de dependencias fija.
+
+**Decisión y justificación:** opción 2. La WebApi solo referencia interfaces (`IBusinessLogic`, `Models`, `Exceptions`) y agrega `BusinessLogic`/`DataAccess` únicamente para registrarlos en `Program.cs` (DI); nadie referencia a la WebApi. Esto hace explícita la independencia de librerías y facilita testear con Moq sin levantar infraestructura real.
+
+**Conceptos del curso:** inversión de dependencias (DIP), inyección por interfaz, independencia de capas.
+
+**Evidencia:** PR #1 (`feature/solution-skeleton` → `develop`), 12 proyectos en `src/`/`tests/`.
+
+**Propuesto por IA:** sí (Claude Code armó el esqueleto completo).
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-09 — Formato de solución `.slnx` en vez de `.sln`
+
+**Problema:** la guía de la cátedra y los workflows de CI referencian `FarmeORT.sln`, pero el SDK .NET 10 instalado (`10.0.400`) genera por defecto el nuevo formato `.slnx` al correr `dotnet new sln`.
+
+**Alternativas:**
+1. Forzar el formato legado con `dotnet new sln -f sln` para no desviarse del texto de la guía.
+2. Adoptar `.slnx` (el formato actual que da el SDK) y actualizar toda referencia a `.sln` en workflows, README y comandos.
+
+**Decisión y justificación:** opción 2, por decisión explícita del equipo. La guía quedó desactualizada por una actualización del SDK ocurrida este año; no tiene sentido forzar un formato que el propio SDK considera legado. Se actualizaron `.github/workflows/build-test.yml`, `.github/workflows/code-analysis.yml` y `README.md` para usar `FarmeORT.slnx`.
+
+**Conceptos del curso:** no aplica (decisión de tooling), pero condiciona la reproducibilidad del build en CI para todo el equipo.
+
+**Evidencia:** PR #1, `FarmeORT.slnx`, `.github/workflows/*.yml` con `solution-name: 'FarmeORT.slnx'`.
+
+**Propuesto por IA:** Claude Code propuso inicialmente `-f sln` para alinearse con la guía; el equipo lo corrigió pidiendo mantener `.slnx`.
+**Aceptado/Rechazado:** se rechazó la propuesta inicial de la IA (`.sln`); se aceptó `.slnx`.
+
+---
+
+## 2026-09-09 — Actualización de versión del runner self-hosted
+
+**Problema:** el runner Docker de un integrante (`manuelgcn`) aparecía **offline** en GitHub y los checks del PR #1 quedaban en "pending" indefinidamente, pese a que el contenedor logueaba "Listening for Jobs" localmente. Los logs mostraban conflictos repetidos de sesión ("A session for this runner already exists").
+
+**Alternativas:**
+1. Reiniciar el contenedor repetidamente esperando que reconecte.
+2. Investigar la causa raíz revisando el log completo de registro del runner.
+
+**Decisión y justificación:** se detectó el error real al recrear el contenedor: `ERROR: Your runner version is out of date and can no longer register with GitHub` — GitHub exige desde febrero 2026 una versión mínima de runner (2.329.0) y la imagen tenía pineada la 2.323.0 en `RUNNER_VERSION` (Dockerfile del runner, fuera del repo git). Se actualizó a `2.337.0` (última release de `actions/runner` al momento), se reconstruyó la imagen sin caché (`docker compose build --no-cache`) y se recreó el contenedor. El runner volvió a quedar Idle/Online y tomó los tres jobs correctamente.
+
+**Conceptos del curso:** no aplica a diseño de software, pero es infraestructura de CI/CD compartida por el equipo (pool de runners) — se documenta para que no lo repitan los otros dos integrantes si sus imágenes tienen la misma versión pineada.
+
+**Evidencia:** `255503-302873-308985-self-hosted-runner/Dockerfile` (fuera del repo, nunca se commitea), logs del contenedor `da2-self-hosted-runner`, PR #1 con los tres checks en verde tras el fix.
+
+**Propuesto por IA:** sí, diagnóstico y fix completo por Claude Code.
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-09 — Exclusión de `Program.cs` de la cobertura de código
+
+**Problema:** el check `Test` del workflow reusable exige un mínimo de 90% de cobertura (línea y rama) por assembly. `FarmeORT.WebApi` medía 12.50% de línea porque el bootstrap de `Program.cs` (top-level statements: `WebApplication.CreateBuilder`, `AddControllers`, `MapControllers`, `Run`) no es alcanzable por tests unitarios y solo `HealthController.Get()` estaba cubierto.
+
+**Alternativas:**
+1. Escribir un test de integración con `WebApplicationFactory` que levante toda la app solo para subir el número de cobertura.
+2. Excluir explícitamente de la medición de cobertura la clase `Program` generada por los top-level statements — patrón estándar en proyectos ASP.NET Core con coverlet.
+
+**Decisión y justificación:** opción 2. Se agregó al final de `Program.cs`:
+```csharp
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+public partial class Program;
+```
+Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverageAttribute`. Un test de integración solo para inflar el número (opción 1) sería una prueba sin valor real de comportamiento, contrario a "no diseñar para métricas".
+
+**Conceptos del curso:** separación entre código de arranque/infraestructura (no testeable de forma significativa con unit tests) y lógica de negocio testeable.
+
+**Evidencia:** commit `fix: exclude Program.cs bootstrap from code coverage` en PR #1; reporte de cobertura del check `Test` (100% línea y rama en `FarmeORT.WebApi` tras el fix).
+
+**Propuesto por IA:** sí.
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-11 — Modelo de dominio: entidades y relaciones
+
+**Problema:** definir las clases del dominio (`FarmeORT.Domain`) y sus relaciones a partir de la letra, antes de escribir código, para que las reglas de 1.5, 1.8, 1.9 y 2.5 tengan un lugar claro y testeable.
+
+**Alternativas:**
+1. Modelo mínimo con `Battle.player1 / player2 / winner / startingPlayer` apuntando a `User`, ronda como `int` en `Battle`, y ELO calculado dentro del servicio que falla la batalla.
+2. `BattleParticipant` (2 por batalla) apuntando a `Registration` en vez de a `User`, con `playsFirst`, `isWinner`, `eloBefore`, `eloAfter`; `Round` como entidad; `IEloCalculator` e `IPairingStrategy` como Strategy inyectadas.
+
+**Decisión y justificación:** opción 2.
+- Quien participa en una batalla es siempre un inscripto del torneo, así que referenciar la `Registration` es más preciso que referenciar al `User`: eliminar al perdedor es `registration.eliminate()` y el ranking por torneo (2.6) sale de las inscripciones sin joins extra.
+- Guardar `eloBefore`/`eloAfter` por participante deja el "ELO ganado o perdido por cada jugador" del detalle 1.7 en su lugar natural, y `isWinner`/`playsFirst` evitan dos referencias más desde `Battle`.
+- `Round` como entidad: el detalle del torneo (1.3) devuelve rondas → batallas en una sola llamada y la regla "no generar ronda si la anterior tiene batallas sin resolver" se expresa en `Round.isResolved()`.
+- `PlayerSkill` y `Registration` como **clases de asociación** (UML): ambas son relaciones con atributos entre dos entidades, y la notación impone a lo sumo una instancia por par. En `PlayerSkill` eso es literalmente la regla "no declarar dos veces la misma skill". En `Registration` implica que si un jugador cancela y se reinscribe (torneo Open) se reutiliza la misma inscripción (vuelve a Accepted, se actualiza `registeredAt`) en lugar de crear otra; se pierde el historial de cancelaciones, que la letra no pide. En código no cambia nada (entidad con dos FKs e índice único compuesto).
+- ELO y emparejamiento como Strategy: 1.10 exige explícitamente que una regla nueva de ELO no modifique el código que finaliza la batalla; 2.5 pide un emparejamiento determinístico y documentado. Ambos quedan como interfaces inyectadas (regla nueva = clase nueva + registro en DI).
+
+**Pendiente (foro):** rol como enum en `User` vs. herencia `User` ← `Player` / `Organizer` / `Administrator`. La herencia es el modelo más honesto (solo `Player` tiene ELO y repertorio, y `Tournament.organizer : Organizer` hace la regla de rol un tipo), pero si 2.1 permite cambiar el rol de un usuario existente, cambiar de subtipo no lo soportan ni C# ni EF (TPH) sin borrar y recrear la fila. Se consulta si el rol es fijo desde el alta; con esa respuesta se cierra la decisión.
+
+**Conceptos del curso:** Strategy, OCP/DIP (puntos de extensión inyectados), LSP y herencia vs. composición, agregados y consistencia (Tournament como raíz de inscripciones y rondas).
+
+**Evidencia:** `Diseño/FarmeORT-Dominio.png` y `Diseño/farmeort-dominio.puml` (diagrama de clases del dominio, fuente PlantUML); doc `modelo-dominio-uml.md` en el proyecto de Claude.
+
+**Propuesto por IA:** sí (Claude generó el modelo inicial y el diagrama; la discusión enum vs. herencia la planteó el equipo).
+**Aceptado/Rechazado:** aceptadas las opciones de `BattleParticipant → Registration`, `Round` como entidad, clases de asociación para `PlayerSkill`/`Registration` (planteado por el equipo) y Strategy para ELO/emparejamiento; la decisión sobre roles queda abierta hasta la respuesta del foro.
+
+---
+
+## 2026-09-15 — Excepciones de dominio mapeadas a HTTP en un filtro global
+
+**Problema:** los controllers no pueden tener `try/catch` (lo pide la clase y la rúbrica), pero las reglas de negocio tienen que llegar al cliente como el código HTTP correcto y con "el motivo" del rechazo que exigen 1.5, 1.8, 1.9, 2.4 y 2.5. Hace falta un único lugar donde una excepción de dominio se convierta en respuesta HTTP, y ese lugar tiene que existir antes que cualquier otra historia porque todas dependen de él.
+
+**Alternativas:**
+1. Cada controller captura sus excepciones y arma la respuesta.
+2. Cinco excepciones base (una por código: 400/401/403/404/409) y un `IExceptionFilter` global que las traduce; cualquier otra excepción es 500 genérico.
+3. Sobre la 2, dos sub-decisiones: (a) cuerpo de error simplificado `{ "message": "..." }` vs. el contrato completo `{ status, error, message, details }`; (b) código de `error` pasado como parámetro al constructor de la excepción vs. derivado del nombre de la clase.
+
+**Decisión y justificación:** opción 2, con el cuerpo completo y el código derivado del nombre de la clase.
+
+- El filtro global es la única forma de cumplir "sin `try/catch` en controllers" sin duplicar el mapeo en cada uno.
+- **Cuerpo completo.** El plan interno del equipo arrancó con `{ "message": "..." }`, pero el capítulo de códigos de retorno del documento de especificación fija el cuerpo único `{ status, error, message, details }`, donde `error` es el código estable que el cliente interpreta por programa. Implementarlo recortado habría obligado a reabrir este PR y todos los tests de error del resto del equipo en cuanto la primera historia necesitara distinguir `TournamentNotOpen` de `AlreadyRegistered`.
+- **`error` derivado del nombre de la clase** (`GetType().Name` sin el sufijo `Exception`). Como el `switch` del filtro hace pattern matching por tipo, también matchea subclases: una regla nueva es una subclase de una de las cinco (`TournamentNotOpenException : BusinessRuleException`) y queda mapeada al 409 con `error = "TournamentNotOpen"` sin tocar el filtro. Es el mismo criterio de extensión que la letra exige para `IEloCalculator` en 1.10: regla nueva = clase nueva, código existente cerrado. La alternativa de pasar el código como string al constructor deja el código estable expuesto a typos y no aporta nada a cambio.
+- `details` queda en `[]`: el contrato lo marca opcional y hoy ninguna funcionalidad acumula varias validaciones en un mismo request (el patrón acordado es una regla, una excepción, un test). Se agrega la sobrecarga el día que una historia lo necesite, no antes.
+- El 500 nunca devuelve `exception.Message` ni stack trace, solo un mensaje genérico fijo.
+
+**Conceptos del curso:** OCP (el filtro queda cerrado a modificación y las excepciones abiertas a extensión), polimorfismo en el pattern matching por tipo, separación de responsabilidades (el controller no sabe de HTTP-de-error), contrato consistente para test-first.
+
+**Evidencia:** PR #2 (`feature/exceptions-http-filter` → `develop`); `src/FarmeORT.Exceptions/*.cs`, `src/FarmeORT.WebApi/Filters/ExceptionFilter.cs`, `src/FarmeORT.Models/ErrorResponse.cs`; 6 tests en `tests/FarmeORT.WebApi.Tests/Filters/ExceptionFilterTests.cs`, uno por código más el 500 (que además verifica que no se filtre el mensaje original).
+
+**Propuesto por IA:** sí (Claude detectó la contradicción entre el cuerpo simplificado del plan interno y el contrato del documento de especificación, y propuso derivar el código del nombre de la clase).
+**Aceptado/Rechazado:** aceptado; el equipo eligió explícitamente el contrato completo por sobre el cuerpo simplificado del plan interno.
+
+---
+
+## 2026-09-17 — Catálogo de skills: desactivación como baja lógica con `PATCH`, sin `DELETE`
+
+**Problema:** 2.2 pide alta, modificación y consulta de skills, y define que una skill puede estar activa o inactiva. Una skill inactiva no se puede declarar en un repertorio ni asociar como obligatoria, pero desactivarla no tiene efecto retroactivo: los repertorios, torneos y batallas que ya la usan siguen funcionando. Había que decidir cómo exponer el cambio de estado en la API y si existe una baja.
+
+**Alternativas:**
+1. `DELETE /skills/{id}` con borrado físico.
+2. `DELETE /skills/{id}` como borrado lógico (marca la skill inactiva).
+3. Endpoints de acción `POST /skills/{id}/activate` y `POST /skills/{id}/deactivate`.
+4. `PUT /skills/{id}` con los seis atributos, incluido `isActive`.
+5. `PATCH /skills/{id}` con `{ "isActive": bool }`, un `PUT` que reemplaza solo los cinco atributos descriptivos y ningún `DELETE`.
+
+**Decisión y justificación:** opción 5.
+- La letra no pide baja. Cuando la quiere la enumera: "eliminación" para usuarios (2.1) y "cancelación" para torneos (2.3). Para skills solo pide alta, modificación y consulta, y la desactivación cumple el rol de baja lógica.
+- El borrado físico (1) rompe la no retroactividad. `PlayerSkill`, las skills obligatorias de un torneo y los lanzamientos de las batallas referencian la skill: o la clave foránea impide borrarla, o el borrado en cascada destruye historia, como la secuencia de skills lanzadas que muestra el detalle de una batalla (1.7).
+- El `DELETE` lógico (2) contradice la semántica de HTTP. Después de un `DELETE` exitoso el recurso no debería existir, pero la skill inactiva se sigue consultando (`GET /skills/{id}` responde `isActive: false`) y se puede reactivar, algo que un `DELETE` no permite expresar.
+- Los endpoints de acción (3) son estilo RPC: ponen verbos en la URI en lugar de representar un cambio de estado del recurso.
+- `PATCH` es el verbo de la modificación parcial: cambia solo `isActive`, repetirlo deja el mismo estado y es reversible. Separarlo del `PUT` (4) evita que modificar el nombre de una skill la reactive o la desactive por accidente.
+- La no retroactividad queda en el código y en los tests: el servicio solo cambia el estado y persiste, y el test del servicio verifica con `VerifyNoOtherCalls()` que no se dispara ninguna otra escritura. Las historias que consumen el catálogo (OD2-19, OD2-24) consultan `IsActive` en el momento de declarar o asociar una skill.
+
+**Conceptos del curso:** REST (interfaz uniforme, semántica de los verbos HTTP, recursos en lugar de acciones), baja lógica, integridad referencial, TDD (el test del servicio como especificación de "sin efecto retroactivo").
+
+**Evidencia:** PR #4; `SkillsController.SetActive` (`[HttpPatch("{id:int}")]`), `SkillService.SetActive`, test `DeactivatingSkillOnlyChangesItsState`; un `DELETE /api/v1/skills/{id}` responde 405; subcarpeta `skills / Activacion (PATCH)` de la colección de Postman.
+
+**Propuesto por IA:** sí (Claude Code recomendó `PATCH` y no exponer `DELETE` al planificar OD2-22).
+**Aceptado/Rechazado:** aceptado por el equipo al cerrar las decisiones de contrato de OD2-22.
+
+---
+
+## 2026-09-17 — Catálogo de skills: lectura pública, escrituras de Administrador y autorización diferida a OD2-18
+
+**Problema:** 2.2 asigna la gestión del catálogo al Administrador, pero la consulta la necesitan también los jugadores (para elegir skills de su repertorio, 1.4) y los organizadores (para las obligatorias, 2.4). Además, el filtro de autenticación y autorización (OD2-18) todavía no existe.
+
+**Alternativas:**
+1. Todas las operaciones solo para Administrador.
+2. Consulta para cualquier usuario autenticado y escrituras para Administrador.
+3. Consulta anónima y escrituras para Administrador.
+4. Sobre la autorización: esperar a OD2-18 para cerrar OD2-22, o cerrar OD2-22 con el punto de integración marcado y que OD2-18 lo conecte.
+
+**Decisión y justificación:** opción 3, y cerrar OD2-22 sin esperar a OD2-18.
+- El catálogo no tiene datos privados, y el detalle de un torneo (1.3), que es anónimo, ya expone sus skills obligatorias. Pedir autenticación para leerlo no protege nada.
+- `POST`, `PUT` y `PATCH` llevan `// TODO auth: rol Administrador (OD2-18)`, como indica la definición de terminado de la guía del equipo para las historias que avanzan antes del filtro.
+- El 2026-09-23 el equipo decidió cerrar OD2-22 y que OD2-18 se haga cargo de conectar el filtro en esos tres endpoints, sumar los tests de 401 y 403 y agregar los casos de Postman correspondientes (sin token y con token de Jugador). La autorización es transversal: resolverla en un filtro común evita que cada historia implemente su propia versión.
+- Cerrado el 2026-09-30 en el PR #7: los tres endpoints llevan los filtros de autenticación y de rol Administrador (ver la entrada de ese día).
+
+**Conceptos del curso:** mínimo privilegio, separación de aspectos transversales (la autorización en un filtro y no dentro de cada acción), REST (recursos de solo lectura públicos).
+
+**Evidencia:** `SkillsController` (tres `// TODO auth`), carpeta `skills` de Postman sin token, comentario en OD2-18 con lo que queda pendiente.
+
+**Propuesto por IA:** Claude Code propuso la lectura pública; diferir la autorización a OD2-18 fue decisión del equipo.
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-17 — Validación de `Skill` en la entidad y DTOs con propiedades nullables
+
+**Problema:** decidir dónde viven las reglas de 2.2 (código alfanumérico de 5 a 20 caracteres, nombre de 3 a 40, descripción de 20 a 300, categoría requerida, dificultad de 1 a 5) y de dónde sale el mensaje de error que ve el cliente.
+
+**Alternativas:**
+1. Data annotations en los DTOs (`[Required]`, `[StringLength]`), validadas automáticamente por `[ApiController]`.
+2. Validación en el servicio.
+3. Entidad con un constructor que valida y un método `Update()`.
+4. Entidad con setters que validan, y DTOs con todas sus propiedades nullables que le pasan el valor tal cual al dominio.
+
+**Decisión y justificación:** opción 4.
+- Las reglas son del dominio. Con anotaciones (1) la regla queda en la capa de presentación y la entidad acepta estados inválidos por cualquier otro camino. Además `[ApiController]` respondería con su propio `ValidationProblemDetails` y rompería el cuerpo de error único `{ status, error, message, details }`.
+- Los setters que validan dan el ciclo de TDD más limpio (un test rojo, una guarda en un setter) y funcionan con el inicializador de objetos que usa `ToEntity()`. En OD2-33 EF Core se configura con `PropertyAccessMode.Field` para no revalidar al cargar desde la base.
+- Con los DTOs nullables, un campo faltante llega como `null` al setter, que lo rechaza con el mensaje del dominio: todo mensaje de validación sale de un único lugar, `Skill`.
+- `SkillCategory` arranca en 1, así que el valor 0 (categoría ausente en el JSON) queda fuera del enum y "categoría requerida" se valida con `Enum.IsDefined`.
+- El texto se recorta antes de validarlo, para que `"   "` no pase como un nombre de 3 caracteres.
+
+**Conceptos del curso:** Information Expert (GRASP), encapsulamiento e invariantes de la entidad, TDD con triangulación, DRY (la guarda `TrimmedWithLengthBetween` surgió de un refactor al aparecer la duplicación entre código, nombre y descripción).
+
+**Evidencia:** `src/FarmeORT.Domain/Skill.cs` y `SkillCategory.cs`; 30 tests en `tests/FarmeORT.Domain.Tests/SkillTests.cs` con su historial rojo/verde/refactor en el PR #4; 100 % de líneas y ramas de `Domain`; los tests de valores límite aceptados se validaron con una mutación de las guardas (`<` por `<=`), que ninguno de los tests anteriores detectaba.
+
+**Propuesto por IA:** sí (Claude Code propuso los setters que validan y los DTOs nullables al planificar OD2-22).
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-17 — Mapeo DTO ↔ entidad en `Models` y un único `SkillRequest`
+
+**Problema:** decidir dónde se convierte el JSON en entidad y la entidad en JSON sin poner lógica en el controller ni hacer que el servicio conozca los DTOs.
+
+**Alternativas:**
+1. Mapeo dentro del controller.
+2. Servicio que recibe y devuelve DTOs.
+3. Una clase mapper aparte, o AutoMapper.
+4. Métodos `ToEntity()` / `FromEntity()` en los records de `FarmeORT.Models`, que pasa a referenciar `Domain`.
+5. Sobre la 4: un request por operación (`CreateSkillRequest` y `UpdateSkillRequest`) o uno compartido.
+
+**Decisión y justificación:** opción 4 con un único `SkillRequest`.
+- El servicio trabaja con entidades: si cambia el JSON no se tocan ni `SkillService` ni sus tests, y otras historias pueden reutilizarlo sin pasar por HTTP.
+- El controller queda en una línea por endpoint, sin lógica.
+- AutoMapper sería una dependencia nueva para tres conversiones triviales, y una clase mapper por DTO no aporta nada sobre un método en el propio record.
+- El `PUT` reemplaza exactamente los mismos cinco atributos que el alta, así que dos records idénticos con el mismo `ToEntity()` eran duplicación. Si algún día divergen, se separan.
+
+**Conceptos del curso:** separación de responsabilidades por capa, dirección de dependencias (`Models` depende de `Domain`, nunca al revés), DRY, YAGNI.
+
+**Evidencia:** `src/FarmeORT.Models/Skills/*.cs`; commit `refactor: renombrar CreateSkillRequest a SkillRequest [refactor]` en el PR #4.
+
+**Propuesto por IA:** sí. Claude Code propuso el mapeo en `Models` al planificar; el plan original tenía dos requests, y durante la implementación Claude propuso unificarlos con un refactor preparatorio y lo informó al equipo.
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-17 — `ISkillRepository` específico, predicado como `Expression` y repositorio in-memory temporal
+
+**Problema:** definir el contrato de acceso a datos del catálogo antes de tener EF Core (OD2-33 y OD2-36), con dos reglas que tocan datos: la unicidad del código (también al modificar una skill) y los filtros del listado.
+
+**Alternativas:**
+1. Un `IRepository<T>` genérico.
+2. Una interfaz específica con `ExistsByCode(code, excludeSkillId)` y `GetAll(Expression<Func<Skill, bool>>)`.
+3. `GetAll(Func<Skill, bool>)`, o un método por combinación de filtros.
+
+**Decisión y justificación:** opción 2.
+- El genérico escondería la regla de unicidad del `PUT` detrás de un predicado suelto; con `excludeSkillId` la regla queda escrita en el contrato.
+- `Expression` y no `Func`, por dos motivos. En OD2-36 EF Core la traduce a SQL sin cambiar la firma. Y en los tests con Moq el predicado capturado se compila y se aplica a una lista, así que los filtros se prueban de verdad. Ojo: el filtro por nombre usa `Contains(..., OrdinalIgnoreCase)`, que EF Core no traduce; en OD2-36 alcanza con `Contains`, porque la collation por defecto de SQL Server no distingue mayúsculas.
+- La unicidad del código no distingue mayúsculas (`AURA01` y `aura01` son el mismo código), igual que con esa collation, para que el comportamiento no cambie al pasar a EF Core.
+- `InMemorySkillRepository` se registra como Singleton y es temporal hasta OD2-36; permite ejercitar la API con Postman. Se escribió con TDD para que `DataAccess` no quede sin cobertura.
+
+**Conceptos del curso:** ISP (una interfaz a medida de su cliente), DIP, patrón Repository, test doubles con Moq.
+
+**Evidencia:** `src/FarmeORT.IDataAccess/ISkillRepository.cs`, `src/FarmeORT.DataAccess/InMemorySkillRepository.cs` y sus 7 tests, `SkillServiceTests.StubCatalog`, commit `refactor: ExistsByCode admite excluir una skill del chequeo [refactor]` en el PR #4.
+
+**Propuesto por IA:** sí. La interfaz específica y el `Expression` se propusieron al planificar; la unicidad sin distinguir mayúsculas la propuso Claude Code durante la implementación y la informó al equipo.
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-23 — Errores de binding y de JSON con el cuerpo de error único, y enums como texto
+
+**Problema:** ante un JSON malformado, un body vacío o un tipo erróneo (`"difficulty": "cinco"`), `[ApiController]` responde por su cuenta con un `ValidationProblemDetails` y rompe el cuerpo único `{ status, error, message, details }`. Son tres de los casos que la letra exige en las pruebas elaboradas de Postman. Además, `SkillCategory` es el primer enum que cruza la API y por defecto viaja como número.
+
+**Alternativas:**
+1. Dejar el comportamiento por defecto.
+2. Desactivar el filtro automático (`SuppressModelStateInvalidFilter`) y revisar `ModelState` en cada acción.
+3. Una `InvalidModelStateResponseFactory` global que arme el `ErrorResponse`.
+4. Sobre los enums: número o `JsonStringEnumConverter`.
+
+**Decisión y justificación:** opción 3 y enums como texto.
+- Un único lugar, análogo al `ExceptionFilter`, sin lógica en los controllers y testeable por separado (`InvalidModelStateResponse`). El mensaje es genérico, en español, y las fallas concretas del binding van en `details`: es el primer uso de `details`, como se había previsto en la entrada del 2026-09-15.
+- La categoría viaja como `"Gestual"` y no como `1`: se lee en Postman y en la documentación, y el contrato no depende del orden de los valores del enum.
+- Limitación conocida: una ruta que no cumple la restricción de tipo (`GET /api/v1/skills/abc`) o un verbo no soportado responden 404 o 405 con el body vacío, no con `ErrorResponse`.
+
+**Conceptos del curso:** contrato de API consistente (REST), separación de responsabilidades, OCP (aplica a todos los controllers futuros sin tocarlos).
+
+**Evidencia:** `src/FarmeORT.WebApi/Filters/InvalidModelStateResponse.cs` y su test, `src/FarmeORT.WebApi/Program.cs`, casos "Tipo erroneo", "Vacio - body {}" y "Formato invalido" de la colección de Postman (60 de 60 en verde el 2026-09-23).
+
+**Propuesto por IA:** sí (Claude Code detectó que esos tres casos de Postman romperían el contrato del cuerpo de error).
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-30 — Sesiones con token opaco, filtros de autenticación y de rol, y administrador inicial temporal
+
+**Problema:** 1.1 pide login y logout, y casi todas las funcionalidades dependen del rol del usuario autenticado. Había que decidir el formato del token, cómo viaja en el request, cuánto dura una sesión, dónde se resuelven la autenticación y la autorización, y cómo se consigue un Administrador cuando el registro solo crea jugadores.
+
+**Alternativas:**
+1. JWT firmado, autocontenido, que el servidor valida sin guardar estado.
+2. Token opaco aleatorio que el servidor guarda asociado al usuario.
+3. Sobre el header: `Authorization: Bearer <token>` o `Authorization: <token>`.
+4. Sobre la duración: sesiones con expiración, o válidas hasta el logout.
+5. Sobre la autorización: chequear el rol dentro de cada acción, o filtros reutilizables por atributo.
+6. Sobre el Administrador: esperar al seed de datos de prueba (OD2-45), o precargar uno en memoria al arrancar.
+
+**Decisión y justificación:** token opaco, `Authorization: <token>` sin esquema, sesiones sin expiración, dos filtros por atributo y un administrador precargado en memoria.
+- **Token opaco (2).** Un JWT no se puede invalidar antes de que venza sin guardar una lista de tokens revocados, y 1.1 pide un logout que invalide la sesión. Con el token opaco, `DELETE /api/v1/sessions` borra la sesión del repositorio y el token deja de servir en el request siguiente. Son 32 bytes de `RandomNumberGenerator` en hexadecimal, sin información del usuario adentro.
+- **Header sin `Bearer`.** El plan del equipo ya había fijado `Authorization: <token>`. No hay rechazo especial para `Bearer <token>`: como el valor completo no coincide con ninguna sesión, responde 401 igual que un token desconocido.
+- **Sin expiración y con varias sesiones por usuario.** La letra no pide expiración, y cada login crea una sesión nueva sin cerrar las anteriores (por ejemplo, Postman y otro cliente a la vez). El logout revoca solo el token con el que se hace. Si hiciera falta expiración, se agrega una fecha en `Session` y un chequeo en `SessionService.GetUserByToken`, sin tocar los filtros.
+- **Credenciales.** El email no distingue mayúsculas y la contraseña se compara exacta. Email inexistente y contraseña incorrecta devuelven el mismo 401 con el mismo mensaje, para no revelar qué emails están registrados. Si falta el email o la contraseña es un request mal formado y responde 400, consistente con la frontera 400/409.
+- **Dos filtros (5).** `[AuthenticationFilter]` resuelve el token, guarda el `User` en `HttpContext.Items` y responde 401 si no hay sesión. `[AuthorizationFilter(Role.X)]` lee ese usuario y responde 403 si el rol no coincide. El `Order` de los atributos garantiza que la autenticación corra antes que el rol sin importar en qué orden se escriban, y el filtro de rol responde 401 si no encuentra usuario (falla cerrado). El filtro de autenticación captura `UnauthorizedException` porque el `ExceptionFilter` global no atrapa lo que se lanza en un filtro de autorización; la regla de no usar `try/catch` sigue valiendo para los controllers. Con los filtros se protegieron las escrituras de skills, que habían quedado pendientes en la entrada del 2026-09-17.
+- **Administrador inicial (6).** Sin un Administrador, las escrituras de skills quedaban inaccesibles hasta el seed. `InMemoryAdministratorBootstrap` carga un administrador fijo (`admin@farmeort.local`) al arrancar la API, y la colección de Postman hace login con él en "Login admin" y guarda `{{adminToken}}`. Es temporal: se reemplaza por el seed persistente de EF Core.
+- `InMemorySessionRepository` es Singleton y temporal hasta EF Core, igual que los demás repositorios en memoria. Hereda la misma limitación: no soporta requests concurrentes.
+
+**Conceptos del curso:** separación de aspectos transversales (autenticación y autorización en filtros y no en cada acción), mínimo privilegio y fallar cerrado, sesiones con estado en el servidor frente a tokens autocontenidos, inyección por interfaz (`ISessionService`, `ISessionRepository`), YAGNI (sin expiración mientras la letra no la pida).
+
+**Evidencia:** PR #7 (`feature/login-auth` → `develop`, mergeado el 2026-09-30); `src/FarmeORT.BusinessLogic/SessionService.cs`, `src/FarmeORT.WebApi/Filters/AuthenticationFilter.cs`, `AuthorizationFilter.cs`, `InvalidSessionResponse.cs`, `src/FarmeORT.WebApi/Bootstrap/InMemoryAdministratorBootstrap.cs`, `SkillsController` con los dos filtros en `POST`, `PUT` y `PATCH`; tests en `SessionServiceTests`, `AuthenticationFilterTests`, `AuthorizationFilterTests` y `SessionIntegrationTests`; carpeta `sessions` y request "Login admin" de la colección de Postman.
+
+**Propuesto por IA:** sí. La implementación se hizo con apoyo de ChatGPT/Codex (según la descripción del PR #7). En la revisión, Claude Code señaló que faltaba proteger las escrituras de skills, pidió 400 en lugar de 401 para campos faltantes y quitar el rechazo explícito de `Bearer`, y detectó que sin un Administrador inicial esas escrituras quedaban inaccesibles y la carpeta `skills` de Postman se rompía.
+**Aceptado/Rechazado:** aceptado; todos los cambios de la revisión se incorporaron antes del merge.
+
+---
+
+## 2026-10-03 — Torneos: cancelar con `PATCH` de estado, fechas `DateOnly` validadas juntas y transiciones en la entidad
+
+**Problema:** 2.3 pide alta, modificación y cancelación de torneos. El ticket OD2-23 dejaba abierto cómo exponer la cancelación ("`DELETE` o `PATCH` de estado, decidir junto con *finalizar* de 2.5"). Además había que decidir el tipo de las fechas, dónde validar "fin posterior a inicio" (una regla que relaciona dos atributos), dónde viven las reglas de estado (solo se modifica Abierto, solo se cancela Abierto o En curso, cascada a inscripciones) y cómo responder los rechazos del organizador.
+
+**Alternativas:**
+1. Cancelar con `DELETE /tournaments/{id}` y finalizar (2.5) con `POST /tournaments/{id}/finalization`.
+2. Endpoints de acción `POST /tournaments/{id}/cancel` y `POST /tournaments/{id}/finish`.
+3. `PATCH /tournaments/{id}` con `{ "status": "Cancelled" }`, y en 2.5 el mismo `PATCH` con `Finished`.
+4. Sobre las fechas: `DateTime` con setters independientes, o `DateOnly` con un método `SetDates(inicio, fin)` que valida las dos juntas.
+5. Sobre las reglas de estado: en `TournamentService`, o en métodos de `Tournament` (`EnsureIsOpen()`, `Cancel()`).
+
+**Decisión y justificación:** opciones 3, `DateOnly` con `SetDates` y transiciones en la entidad.
+- **`PATCH` de estado (3).** Es el mismo criterio que la entrada del 2026-09-17 para skills: un torneo cancelado sigue existiendo y se consulta (la letra en 1.3 solo lo oculta a los anónimos), así que un `DELETE` exitoso que deja el recurso consultable contradice la semántica de HTTP. Los endpoints de acción (2) son estilo RPC. Por ahora el `PATCH` solo acepta `Cancelled` (otro valor es 400); 2.5 agrega `Finished`, y pasar a En curso lo hace la generación de la primera ronda, no este endpoint.
+- **`DateOnly` y `SetDates`.** El modelo de dominio ya definía las fechas como `DateOnly`: un torneo dura días y "inicio ≥ hoy" se compara por día, sin horas ni zonas horarias. Con dos setters independientes, "fin > inicio" depende del orden de asignación (y una modificación que corre ambas fechas hacia adelante falla a la mitad), así que las dos fechas se asignan juntas en un método que valida ambas reglas.
+- **Transiciones en la entidad (5).** `Tournament.EnsureIsOpen()` y `Tournament.Cancel()` conocen el estado y la cascada (las inscripciones Aceptadas pasan a Canceladas; las Eliminadas quedan como historia), y se prueban en `Domain.Tests` sin mocks. El servicio orquesta: busca, valida contra los repositorios y persiste. La cascada a batallas se agrega en 2.5, cuando existan.
+- **Cupo al modificar.** Por la aclaración del foro (10/09), el cupo no puede bajar de las inscripciones Aceptadas (409). Lo valida el setter de `Capacity`, y el servicio lo asigna antes que el resto de los atributos para que un rechazo no deje el torneo modificado a medias (con el repositorio en memoria el torneo guardado es la misma instancia).
+- **Organizador.** Inexistente es 404 (`UserNotFound`); existente sin rol Organizador es 409 (`OrganizerRoleRequired`), porque el request está bien formado y choca con el estado del sistema (frontera 400/409). Si falta `organizerId` es 400. Para poder crear torneos desde Postman antes de 2.1, el bootstrap en memoria siembra también un organizador (`organizador@farmeort.local`, usuario 2), con la misma temporalidad que el administrador.
+
+**Conceptos del curso:** REST (semántica de los verbos, recursos en lugar de acciones), modelo de dominio rico frente a anémico (las transiciones de estado en la entidad), invariantes que involucran varios atributos, frontera 400/409, TDD (un test por commit rojo en cada capa).
+
+**Evidencia:** PR #9 (`feature-Torneo-JuanManuel` → `develop`); `Tournament.SetDates`, `EnsureIsOpen`, `Cancel` y el setter de `Capacity`; `TournamentService`, `TournamentsController` (`[HttpPatch("{id:int}")]`), `SetTournamentStatusRequest`; tests `TournamentTests`, `RegistrationTests`, `TournamentServiceTests` (`RejectedUpdateLeavesTournamentUnchanged`), `TournamentsControllerTests` y `TournamentIntegrationTests`; carpeta `tournaments` de la colección de Postman (38 requests, ejecutada con newman sin fallas).
+
+**Propuesto por IA:** sí. Claude Code propuso el `PATCH` de estado, `DateOnly` con `SetDates`, las transiciones en la entidad y el organizador sembrado, y detectó en TDD el caso de la modificación rechazada que dejaba el torneo a medias.
+**Aceptado/Rechazado:** aceptado por Manuel al planificar OD2-23 (el `PATCH` se eligió entre las dos opciones del ticket).
+
+---
+
+## 2026-10-03 — Skills obligatorias: sub-recurso con `PUT` del conjunto, propiedad del torneo en el servicio y chequeo del repertorio de los inscriptos
+
+**Problema:** 2.4 pide que el organizador defina hasta 2 skills obligatorias activas para su torneo Abierto, y que se rechace indicando qué jugadores no cumplen si algún inscripto no las tiene declaradas. Había que decidir el contrato del endpoint, si la consulta es pública, dónde se valida que el organizador sea el dueño del torneo (el filtro de rol solo sabe el rol), y cómo chequear el repertorio de los inscriptos cuando `Registration` no conocía a su jugador y el repertorio (1.4) estaba en una rama sin mergear.
+
+**Alternativas:**
+1. Endpoints por skill: `POST /tournaments/{id}/mandatory-skills/{skillId}` y `DELETE` para quitarla.
+2. `PUT /tournaments/{id}/mandatory-skills` con el conjunto completo (`{ "skillIds": [...] }`), que reemplaza al anterior.
+3. Incluir `mandatorySkillIds` en el `PUT /tournaments/{id}` de 2.3.
+4. Sobre la propiedad del torneo: un filtro nuevo que cargue el torneo, o una regla en el servicio que recibe al usuario autenticado.
+5. Sobre el repertorio: esperar a que se mergee 1.4, o traer a esta rama copias idénticas de `PlayerSkill`, `IPlayerSkillRepository` y su repositorio en memoria.
+
+**Decisión y justificación:** opciones 2, 4 en el servicio y 5 con copias idénticas.
+- **`PUT` del conjunto (2).** El límite de 2 y "sin repetidas" son reglas sobre el conjunto, no sobre cada skill: con `POST`/`DELETE` por skill (1) habría que validar contra el estado guardado en cada llamada y no se puede pasar de `{A, B}` a `{C, D}` sin un estado intermedio. Con `PUT` el request es idempotente y `[]` deja el torneo sin obligatorias. No va en el `PUT` del torneo (3) porque son de distinto actor: el torneo lo modifica el Administrador y las obligatorias el Organizador. La respuesta devuelve las skills completas, no solo los ids.
+- **Consulta pública.** `GET /tournaments/{id}/mandatory-skills` no pide token, con el mismo criterio que el catálogo (entrada del 2026-09-17): el detalle de torneo de 1.3 es anónimo y ya las expone.
+- **Propiedad en el servicio (4).** `[AuthorizationFilter(Role.Organizer)]` corta a los demás roles con 403; que sea el organizador de *ese* torneo depende del torneo guardado, así que lo valida `TournamentService` con `NotTournamentOrganizerException` (hereda de `ForbiddenException`, 403). Un filtro que cargue el torneo (4) duplicaría la búsqueda y movería una regla de negocio a la WebApi.
+- **Orden de las validaciones.** Torneo inexistente (404), organizador ajeno (403), torneo no Abierto (409, reusa `EnsureIsOpen()`), skill inexistente (404), inactiva (409, reusa `InactiveSkillException` de 1.4), inscriptos sin la skill (409) y recién al final la asignación, donde `Tournament.RequiredSkillIds` rechaza más de 2 o repetidas (400). Lo que choca con el estado guardado va antes de asignar, para no dejar el torneo modificado a medias.
+- **Inscriptos (5).** `Registration` ahora recibe su `User` en el constructor (es la clase de asociación jugador–torneo del modelo de dominio; 1.5 la completa). Solo se controlan las inscripciones Aceptadas, y el 409 `PlayersMissingMandatorySkill` lista los nicknames de todos los que no tienen alguna de las skills. Para no bloquearse con 1.4, los archivos del repertorio se copiaron idénticos de `feature/repertorio`, así el merge no genera conflicto. La descripción del PR se lo señala a Ciapessoni (repertorio) y a Rodríguez (`Registration`).
+
+**Conceptos del curso:** REST (sub-recursos, idempotencia de `PUT`), autorización por rol frente a autorización sobre el recurso, frontera 400/403/409, inyección por interfaz (`ISkillRepository`, `IPlayerSkillRepository` en `TournamentService`), TDD (un test por commit rojo).
+
+**Evidencia:** rama `feature/skills-obligatorias` (OD2-24); `TournamentService.SetMandatorySkills` y `GetMandatorySkills`, `TournamentsController` (`[HttpPut("{id:int}/mandatory-skills")]`, `[HttpGet("{id:int}/mandatory-skills")]`), `SetMandatorySkillsRequest`, `NotTournamentOrganizerException`, `PlayersMissingMandatorySkillException`, `Registration(User player)`; tests en `TournamentServiceTests`, `TournamentTests`, `RegistrationTests`, `TournamentsControllerTests` y `TournamentIntegrationTests`; subcarpeta "Skills obligatorias" de la carpeta `tournaments` de Postman (newman sin fallas).
+
+**Propuesto por IA:** sí. Claude Code propuso el `PUT` del conjunto con `skillIds`, la consulta pública, la validación de propiedad en el servicio, rechazar repetidas y el orden de validaciones; también detectó que `Registration` no conocía a su jugador y que el repertorio estaba sin mergear.
+**Aceptado/Rechazado:** aceptado por Manuel, que eligió traer las copias del repertorio y agregar el jugador a `Registration` en lugar de esperar a 1.4 y 1.5.
+
+---
+
+## 2026-10-03 — Persistencia con EF Core Code First: enums como texto, token como clave e ids identity
+
+**Problema:** OD2-33 pide pasar de repositorios en memoria a SQL Server con EF Core. Había que decidir cómo se genera el esquema, cómo se guardan los enums y la sesión, qué estrategia de ids usar, cómo mapear entidades que reciben sus navegaciones por constructor (`Session`, `Registration`, `PlayerSkill`) y las que no tienen id ni clave foránea propia, y qué hacer con `Round`, `Battle`, `BattleParticipant` y `BattleTurn`, que el ticket lista pero todavía no existen en el dominio.
+
+**Alternativas:**
+1. Esquema: Database First (crear tablas a mano y mapear) o Code First con migraciones.
+2. Enums: como `int` (default de EF) o como texto.
+3. Sesión: id numérico propio más token con índice único, o el token como clave primaria.
+4. Ids: `int` identity de SQL Server o `Guid` generados en la aplicación.
+5. Entidades con navegaciones por constructor: agregarles `Id`/FK públicos y setters, o un constructor privado sin parámetros y propiedades sombra (shadow) para lo que es de persistencia.
+6. Entidades de batallas: crearlas vacías para tener los `DbSet` o mapearlas cuando existan.
+
+**Decisión y justificación:**
+- **Code First (1).** El modelo nace del dominio y las migraciones versionan el esquema junto con el código; `dotnet ef database update` reproduce la base en cada máquina cambiando solo la connection string (variable de entorno `ConnectionStrings__FarmeORT` si la instancia no es `.\SQLEXPRESS`).
+- **Enums como texto (2)**, con `ConfigureConventions` (`nvarchar(20)`). La base se lee sin tabla de códigos, es coherente con la API que ya los expone como texto (entrada del 2026-09-23) y reordenar un enum no corrompe los datos guardados.
+- **Token como clave (3).** El token opaco ya es único y es lo único por lo que se busca una sesión; un id aparte no aporta nada. La sesión tiene borrado en cascada con su usuario.
+- **`int` identity (4)**, porque el dominio, los DTOs y las rutas (`/{id:int}`) ya usan `int` y los repositorios en memoria asignan ids consecutivos: el cambio a EF no altera el contrato.
+- **Constructor privado y propiedades sombra (5).** `Session`, `Registration` y `PlayerSkill` reciben un constructor privado sin parámetros (EF no puede pasar navegaciones por constructor); el dominio público sigue igual. La FK de `Registration` a su torneo, su id y la clave compuesta `(PlayerId, SkillId)` de `PlayerSkill` son sombra: son detalles de la base, no del dominio. `User` se materializa por su constructor y `Skill`/`Tournament` escriben en sus campos privados, así EF no repite las validaciones de los setters. `Tournament.RequiredSkillIds` se guarda como colección primitiva (JSON) porque el dominio guarda ids.
+- **Índices únicos** en email y nickname de usuario y en código de skill y de torneo, como red de seguridad de las reglas que ya validan los servicios (409).
+- **Borrado:** cascada de usuario a sesiones y repertorio y de torneo a inscripciones; `Restrict` en organizador, campeón, jugador inscripto y skill del repertorio, porque SQL Server rechaza múltiples caminos de cascada y borrar una skill o un jugador no debe llevarse historia de torneos.
+- **Batallas (6):** se mapean en OD2-36 al crear `Round`, `Battle`, `BattleParticipant` y `BattleTurn`, con su propia migración; crear clases vacías ahora sería diseñar el dominio desde la persistencia.
+
+**Conceptos del curso:** ORM y Code First, migraciones, Fluent API, propiedades sombra, independencia del dominio respecto de la persistencia, inyección del contexto con `AddDbContext`, tests de persistencia con Sqlite en memoria.
+
+**Evidencia:** rama `feature/ef-context` (OD2-33); `FarmeORTContext`, migración `Initial` en `src/FarmeORT.DataAccess/Migrations/`, `AddDbContext` en `Program.cs`, connection string `FarmeORT` en `appsettings.json`, constructores privados en `Session`, `Registration` y `PlayerSkill`; test `FarmeORTContextTests`; `database update` aplicado contra LocalDB.
+
+**Propuesto por IA:** sí. Claude Code propuso enums como texto, el token como clave, ids identity, los constructores privados con propiedades sombra, las reglas de borrado y diferir las entidades de batallas a OD2-36.
+**Aceptado/Rechazado:** pendiente de revisión de Manuel.
+
+---
+
+## 2026-10-04 — Consulta pública de torneos: autenticación opcional, filtros, detalle y caché
+
+**Problema:** 1.3 (OD2-25) pide listar torneos con filtros (estado, rango de fechas, nombre, skill obligatoria) y ver el detalle de uno en una sola llamada, para todos los roles incluido el anónimo. El anónimo no ve Cancelados y, según el foro (10/09), cualquier usuario autenticado sí. Había que decidir cómo distingue el endpoint a un anónimo de un autenticado, qué pasa con un token inválido, qué significa "rango de fechas", qué jugadores muestra el detalle (el foro todavía no respondió si "jugadores aceptados" incluye a los Eliminados, pregunta del 02/10), dónde se arma la respuesta y qué cabecera de caché lleva.
+
+**Alternativas:**
+1. Anónimo vs autenticado: dos endpoints (uno público y otro autenticado), leer el header a mano en el controller, o un modo opcional del `AuthenticationFilter` existente.
+2. Token inválido en un GET público: 401 o degradarlo en silencio a anónimo.
+3. Rango de fechas: torneos contenidos en `[from, to]` o torneos que se superponen con el rango.
+4. Jugadores del detalle: solo Aceptados (lectura literal) o Aceptados y Eliminados con su estado.
+5. Armado del detalle: el controller junta torneo, organizador y skills, o el servicio devuelve un objeto ya compuesto.
+6. Caché: sin cabecera, `max-age` corto con `Vary: Authorization`, o `no-store`.
+
+**Decisión y justificación:**
+- **Modo opcional del filtro (1):** `[AuthenticationFilter(optional: true)]`. Sin header, el request sigue como anónimo; con header, valida igual que siempre. Un solo endpoint por recurso, sin lógica de auth en el controller (que solo lee el usuario de `HttpContext.Items`, `null` si es anónimo) y sin duplicar el filtro.
+- **401 (2):** un token que no sirve es un error del cliente; tratarlo como anónimo le ocultaría los Cancelados sin avisar que su sesión está rota. Es consistente con el resto de la API.
+- **Superposición (3):** entra todo torneo con `fin >= from` e `inicio <= to` ("qué torneos hay en octubre"); `from > to` es un request mal formado y da 400.
+- **Aceptados y Eliminados con su estado (4):** sin los Eliminados no se puede dibujar quién jugó las rondas ya resueltas, que es el objetivo del detalle. Los Cancelados quedan afuera. Si el docente responde "solo Aceptados", es un filtro en `TournamentService.PlayersInBracket`.
+- **El servicio compone (5):** `GetAll` devuelve `TournamentSummary` (torneo + organizador, porque la salida pide el nombre del Organizador) y `GetDetail` devuelve `TournamentDetail` (además skills obligatorias y jugadores). Los records viven en `IBusinessLogic` y los DTOs de `Models` solo los traducen; el controller no junta nada (criterio del ticket). `rounds` va vacío hasta 2.5.
+- **Visibilidad en el servicio:** el anónimo no ve Cancelados en el listado (parte del predicado) y su detalle da 404 `TournamentNotFound` con el mismo mensaje que un id inexistente, para no revelar que existe.
+- **Filtros como `Expression`** que el repositorio aplica (`ITournamentRepository.GetAll(predicate)`), igual que skills y usuarios: con EF Core se traducen a SQL. Nombre con `ToUpper().Contains` (contiene, sin distinguir mayúsculas). Un test arma el predicado contra Sqlite y genera el SQL de SQL Server.
+- **`Cache-Control: no-store` (6):** la respuesta depende de quién pregunta (un caché compartido podría servirle a un anónimo lo que vio un administrador) y cambia con cada batalla; `max-age` daría cuadros viejos.
+
+**Conceptos del curso:** REST (un recurso, filtros como query string, 400 vs 404), autenticación por filtros de ASP.NET (`TypeFilterAttribute` con argumentos), separación servicio/DTO, LINQ to Entities con expresiones traducibles, caché HTTP, TDD (un test por commit rojo).
+
+**Evidencia:** rama `feature/consulta-torneos` (OD2-25); `TournamentService.GetAll`/`GetDetail`, `TournamentFilter`, `TournamentSummary`, `TournamentDetail`, `TournamentSummaryResponse`, `TournamentDetailResponse`, `TournamentPlayerResponse`, `AuthenticationFilter(optional)`, `ITournamentRepository.GetAll(predicate)`; tests `TournamentQueryTests`, `TournamentQueryTranslationTests`, `AuthenticationFilterTests`, `TournamentsControllerTests`, `TournamentIntegrationTests`; subcarpeta "Consulta publica (GET con filtros y detalle)" de la carpeta `tournaments` de Postman (newman sin fallas, dos corridas seguidas).
+
+**Propuesto por IA:** sí. Claude Code propuso el modo opcional del filtro, el 401 ante token inválido, la superposición de fechas, incluir Eliminados, los records compuestos en el servicio y `no-store`.
+**Aceptado/Rechazado:** Manuel eligió las cuatro opciones recomendadas (inscriptos, token inválido, rango de fechas y caché) antes de implementar.
+
+---
+
+## 2026-10-04 — Inscripción a torneos: reglas en el agregado `Tournament`, cancelación con `PATCH` y reinscripción como inscripción nueva
+
+**Problema:** 1.5 (OD2-26) pide que un Jugador se inscriba a un torneo (queda Aceptada) y pueda cancelar su inscripción, rechazando con motivo si el torneo no está Abierto, si ya tiene una Aceptada, si le falta alguna skill obligatoria en el repertorio o si el cupo está lleno; cancelar solo la propia y solo con el torneo Abierto. Había que decidir dónde viven esas reglas, si las inscripciones necesitan un repositorio propio, cómo se cancela por la API (el ticket decía `DELETE`), qué pasa al reinscribirse después de cancelar y en qué orden se valida. Un primer intento en `feature/1.5/InscripcionATorneo` no compilaba (constructor de `Registration` comentado), agregaba un `IRegistrationRepository` paralelo y tenía todos los tests en un solo commit, sin evidencia TDD.
+
+**Alternativas:**
+1. Reglas en un servicio con un `IRegistrationRepository` propio, o como métodos del agregado `Tournament` (`Register`, `CancelRegistration`) guardados con `ITournamentRepository`.
+2. Cancelación: `DELETE /tournaments/{id}/registrations/{registrationId}` (borra o marca), o `PATCH` del recurso con `{ "status": "Cancelled" }`.
+3. Reinscribirse después de cancelar: reactivar la inscripción Cancelada (200) o crear una nueva (201).
+4. Chequeo del repertorio: el dominio recibe los ids de skills declaradas del jugador, o el servicio consulta skill por skill.
+
+**Decisión y justificación:**
+- **Agregado `Tournament` (1).** Las inscripciones ya son parte del torneo (`Tournament.Registrations`, en cascada en EF), y el cupo, "ya inscripto" y "torneo Abierto" son reglas que relacionan al torneo con todas sus inscripciones: van en la entidad, testeables sin mocks. Un repositorio aparte guardaría lo mismo por dos caminos y podría dejarlos desincronizados. `RegistrationService` solo busca el torneo, le pasa el repertorio y lo guarda. `Registration.Id` pasa de propiedad sombra a pública porque ahora la API lo expone; el modelo de EF no cambia (verificado con `has-pending-model-changes`), y el repositorio en memoria numera las inscripciones nuevas al guardar, como la identity.
+- **`PATCH` (2).** Misma convención que skills y torneos (entradas del 2026-09-17 y 2026-10-03): cancelar es un cambio de estado, la inscripción se conserva como historia (cuenta para el ranking por torneo y para 1.6). Pasar a otro estado da 400; `Eliminated` lo pone el fallo de una batalla (1.9).
+- **Inscripción nueva (3).** Cada inscripción es un hecho con su estado; reactivar la vieja borraría que existió una cancelación. Solo una Aceptada bloquea reinscribirse.
+- **Ids declarados (4).** `Tournament.Register(player, declaredSkillIds)` calcula las faltantes y el 409 `MandatorySkillsNotDeclared` lista sus ids; así todas las reglas quedan en un único método del dominio, con un orden fijo.
+- **Orden y códigos.** Inscribirse: torneo inexistente (404), no Abierto (409 `TournamentNotOpen`), ya inscripto (409 `PlayerAlreadyRegistered`), faltan obligatorias (409 `MandatorySkillsNotDeclared`), cupo lleno (409 `TournamentCapacityReached`; las Canceladas no ocupan cupo). Cancelar: estado distinto de `Cancelled` o ausente (400), torneo o inscripción inexistentes (404), inscripción ajena (403 `NotRegistrationOwner`), torneo no Abierto (409), inscripción no Aceptada (409 `RegistrationCannotBeCancelled`, regla en `Registration.Cancel()`). Solo el rol Jugador llega al controller (`[AuthorizationFilter(Role.Player)]`, foro 07/09).
+
+**Conceptos del curso:** agregados y reglas en el dominio, REST (sub-recursos, `PATCH` para cambios de estado), frontera 400/403/404/409, inyección por interfaz (`IRegistrationService`, `ITournamentRepository`, `IPlayerSkillRepository`), TDD (un test por commit rojo, 44 commits rojo/verde/refactor).
+
+**Evidencia:** rama `feature/inscripcion` (OD2-26); `Tournament.Register`/`CancelRegistration`, `Registration.Cancel`, `RegistrationService`, `RegistrationsController`, `RegistrationResponse`, `SetRegistrationStatusRequest`, seis excepciones nuevas; tests `TournamentRegistrationTests`, `RegistrationServiceTests`, `InMemoryTournamentRepositoryTests`, `RegistrationsControllerTests`, `RegistrationIntegrationTests`; carpeta `registrations` de Postman (30 requests, 48 aserciones, newman sin fallas en dos corridas seguidas). Cobertura: `Tournament`, `RegistrationService`, controller y DTOs al 100 %.
+
+**Propuesto por IA:** sí. Claude Code propuso descartar el repositorio paralelo y llevar las reglas al agregado, `PATCH` en lugar del `DELETE` del ticket, la inscripción nueva al reinscribirse y el orden de validaciones; de la rama anterior se conservaron los nombres de excepciones y los escenarios de test.
+**Aceptado/Rechazado:** pendiente de revisión de Manuel y Rodríguez.
