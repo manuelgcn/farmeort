@@ -88,6 +88,19 @@ public sealed class TournamentRegistrationTests
         Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
     }
 
+    [TestMethod]
+    public void CancelRegistrationCancelsThePlayersOwnRegistration()
+    {
+        var tournament = OpenTournament();
+        var player = Player(1);
+        tournament.Register(player, []).Id = 7;
+
+        var registration = tournament.CancelRegistration(7, player);
+
+        Assert.AreEqual(RegistrationStatus.Cancelled, registration.Status);
+        Assert.AreSame(tournament.Registrations[0], registration);
+    }
+
     private static void RegisterPlayers(Tournament tournament, params int[] playerIds)
     {
         foreach (var playerId in playerIds)
