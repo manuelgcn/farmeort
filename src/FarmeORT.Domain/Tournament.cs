@@ -162,9 +162,15 @@ public sealed class Tournament
             throw new TournamentHasUnresolvedBattlesException("No se puede finalizar un torneo con batallas sin resolver.");
         }
 
-        if (Registrations.Count(registration => registration.Status == RegistrationStatus.Accepted) > 1)
+        var survivors = Registrations.Where(registration => registration.Status == RegistrationStatus.Accepted).ToList();
+        if (survivors.Count > 1)
         {
             throw new TournamentRoundsMissingException("Faltan rondas: debe quedar una única inscripción Aceptada para finalizar.");
+        }
+
+        if (survivors.Count == 0)
+        {
+            throw new TournamentHasNoSurvivorException("No se puede finalizar un torneo sin una inscripción Aceptada sobreviviente.");
         }
     }
 
