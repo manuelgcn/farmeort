@@ -142,6 +142,11 @@ public sealed class Tournament
 
     public Registration Register(User player, IEnumerable<int> declaredSkillIds)
     {
+        if (Status != TournamentStatus.Open)
+        {
+            throw new TournamentNotOpenException("Solo se puede inscribir a un torneo Abierto.");
+        }
+
         var registration = new Registration(player);
         Registrations.Add(registration);
 
