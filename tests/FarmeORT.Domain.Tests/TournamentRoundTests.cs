@@ -1,0 +1,24 @@
+namespace FarmeORT.Domain.Tests;
+
+[TestClass]
+public sealed class TournamentRoundTests
+{
+    [TestMethod]
+    public void TournamentOwnsRoundsWithSequentialNumbers()
+    {
+        var tournament = new Tournament();
+        var first = BattleTests.RegistrationFor(1);
+        var second = BattleTests.RegistrationFor(2);
+        tournament.Registrations.AddRange([first, second]);
+        Assert.IsEmpty(tournament.GetRounds());
+
+        var firstRound = tournament.AddRound([new Battle(first, second, true)]);
+        var secondRound = tournament.AddRound([new Battle(first, second, false)]);
+
+        Assert.AreEqual(1, firstRound.Number);
+        Assert.AreEqual(2, secondRound.Number);
+        CollectionAssert.AreEqual(new[] { firstRound, secondRound }, tournament.GetRounds().ToArray());
+        Assert.ThrowsExactly<NotSupportedException>(() => ((IList<Round>)tournament.GetRounds()).Clear());
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+    }
+}
