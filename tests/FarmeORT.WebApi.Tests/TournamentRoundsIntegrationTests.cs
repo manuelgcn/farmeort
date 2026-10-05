@@ -239,7 +239,8 @@ public sealed class TournamentRoundsIntegrationTests
 
     private static User UserFor(int id, Role role) =>
         new("Pedro", "Perez", $"user{id}@farmeort.uy", $"user{id}", "PepePassword#12345",
-            new DateTime(2000, 1, 1), role) { Id = id, Elo = 1000 };
+            new DateTime(2000, 1, 1), role)
+        { Id = id, Elo = 1000 };
 
     private static Tournament SeedTournament(InMemoryApiFactory factory)
     {

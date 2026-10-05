@@ -246,7 +246,8 @@ public sealed class RoundServiceTests
 
     private static Registration RegistrationFor(int playerId) =>
         new(new User("Pedro", "Perez", $"player{playerId}@farmeort.uy", $"player{playerId}",
-            "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player) { Id = playerId });
+            "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player)
+        { Id = playerId });
 
 
     [TestMethod]

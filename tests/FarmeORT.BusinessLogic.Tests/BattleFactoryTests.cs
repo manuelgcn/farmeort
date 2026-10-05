@@ -70,5 +70,6 @@ public sealed class BattleFactoryTests
 
     private static Registration RegistrationFor(int playerId, int elo) =>
         new(new User("Pedro", "Perez", $"player{playerId}@farmeort.uy", $"player{playerId}",
-            "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player) { Id = playerId, Elo = elo });
+            "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player)
+        { Id = playerId, Elo = elo });
 }
