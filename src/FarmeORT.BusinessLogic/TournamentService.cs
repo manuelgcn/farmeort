@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
@@ -34,8 +36,7 @@ public sealed class TournamentService(
 
     private void EnsureOrganizerIsValid(int organizerId)
     {
-        var organizer = users.GetById(organizerId)
-            ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
+        var organizer = GetOrganizer(organizerId);
 
         if (organizer.Role != Role.Organizer)
         {
@@ -75,6 +76,66 @@ public sealed class TournamentService(
 
     public Tournament GetById(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
+
+    public IEnumerable<TournamentSummary> GetAll(TournamentFilter filter, User? viewer)
+    {
+        EnsureDateRangeIsValid(filter);
+
+        return tournaments.GetAll(MatchesFilter(filter, viewer))
+            .Select(tournament => new TournamentSummary(tournament, GetOrganizer(tournament.OrganizerId)))
+            .ToList();
+    }
+
+    public TournamentDetail GetDetail(int id, User? viewer)
+    {
+        var tournament = GetById(id);
+        EnsureIsVisibleTo(tournament, viewer);
+
+        return new TournamentDetail(
+            tournament,
+            GetOrganizer(tournament.OrganizerId),
+            tournament.RequiredSkillIds.Select(GetSkill).ToList(),
+            PlayersInBracket(tournament));
+    }
+
+    // Para el anónimo un Cancelado no existe: mismo 404 y mismo mensaje que un id inexistente.
+    private static void EnsureIsVisibleTo(Tournament tournament, User? viewer)
+    {
+        if (viewer is null && tournament.Status == TournamentStatus.Cancelled)
+        {
+            throw new TournamentNotFoundException($"No existe un torneo con id {tournament.Id}.");
+        }
+    }
+
+    // Los Eliminados siguen en el cuadro: sin ellos no se puede dibujar quién jugó las rondas ya resueltas.
+    // Decisión de bitácora mientras el foro no responde si "jugadores aceptados" los incluye (02/10).
+    private static List<Registration> PlayersInBracket(Tournament tournament) =>
+        tournament.Registrations.Where(registration => registration.Status != RegistrationStatus.Cancelled).ToList();
+
+    private static void EnsureDateRangeIsValid(TournamentFilter filter)
+    {
+        if (filter.From > filter.To)
+        {
+            throw new ValidationException("La fecha 'from' del filtro no puede ser posterior a la fecha 'to'.");
+        }
+    }
+
+    // Aclaración del foro (10/09): solo el anónimo deja de ver los Cancelados; cualquier rol autenticado los ve.
+    private static Expression<Func<Tournament, bool>> MatchesFilter(TournamentFilter filter, User? viewer)
+    {
+        var isAnonymous = viewer is null;
+
+        return tournament =>
+            (!isAnonymous || tournament.Status != TournamentStatus.Cancelled) &&
+            (filter.Status == null || tournament.Status == filter.Status) &&
+            (filter.Name == null || tournament.Name.ToUpper().Contains(filter.Name.ToUpper())) &&
+            (filter.MandatorySkillId == null || tournament.RequiredSkillIds.Contains(filter.MandatorySkillId.Value)) &&
+            (filter.From == null || tournament.EndDate >= filter.From) &&
+            (filter.To == null || tournament.StartDate <= filter.To);
+    }
+
+    private User GetOrganizer(int organizerId) =>
+        users.GetById(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
 
     public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
     {
