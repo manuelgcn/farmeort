@@ -17,6 +17,11 @@ public sealed class Round
             throw new ValidationException("El número de ronda debe ser mayor que cero.");
         }
 
+        if (battles is null)
+        {
+            throw new ValidationException("La colección de batallas de la ronda es requerida.");
+        }
+
         Number = number;
         Battles = battles.ToList().AsReadOnly();
         if (Battles.Count == 0)
