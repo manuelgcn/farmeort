@@ -19,5 +19,9 @@ public sealed class Round
 
         Number = number;
         Battles = battles.ToList().AsReadOnly();
+        if (Battles.Count == 0)
+        {
+            throw new ValidationException("La ronda debe contener al menos una batalla.");
+        }
     }
 }
