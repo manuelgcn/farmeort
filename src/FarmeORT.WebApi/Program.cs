@@ -21,10 +21,9 @@ builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>(
 builder.Services.AddDbContext<FarmeORTContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("FarmeORT")));
 
-builder.Services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
+builder.Services.AddScoped<ISkillRepository, SkillRepository>();
 builder.Services.AddScoped<ISkillService, SkillService>();
-// En memoria hasta que ISkillRepository use EF: PlayerSkills tiene FK a Skills y esa tabla todavía está vacía.
-builder.Services.AddSingleton<IPlayerSkillRepository, InMemoryPlayerSkillRepository>();
+builder.Services.AddScoped<IPlayerSkillRepository, PlayerSkillRepository>();
 builder.Services.AddScoped<IPlayerSkillService, PlayerSkillService>();
 builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();

@@ -16,9 +16,11 @@ internal sealed class InMemoryApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IUserRepository>();
             services.RemoveAll<ISessionRepository>();
+            services.RemoveAll<ISkillRepository>();
             services.RemoveAll<IPlayerSkillRepository>();
             services.AddSingleton<IUserRepository, InMemoryUserRepository>();
             services.AddSingleton<ISessionRepository, InMemorySessionRepository>();
+            services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
             services.AddSingleton<IPlayerSkillRepository, InMemoryPlayerSkillRepository>();
         });
     }
