@@ -23,6 +23,31 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void ForeignOrganizerThrowsWithoutChangingTournament()
+    {
+        var tournament = GivenTournament();
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(() => service.Generate(TournamentId, 99));
+
+        AssertUnchanged(tournament, TournamentStatus.Open);
+    }
+
+    private Tournament GivenTournament()
+    {
+        var tournament = new Tournament { Id = TournamentId, OrganizerId = OrganizerId, Capacity = 4 };
+        tournaments.Setup(r => r.GetById(TournamentId)).Returns(tournament);
+        return tournament;
+    }
+
+    private void AssertUnchanged(Tournament tournament, TournamentStatus status, params Round[] rounds)
+    {
+        Assert.AreEqual(status, tournament.Status);
+        CollectionAssert.AreEqual(rounds, tournament.GetRounds().ToArray());
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+
+    [TestMethod]
     public void UnknownTournamentThrowsWithoutUpdating()
     {
         Assert.ThrowsExactly<TournamentNotFoundException>(() => service.Generate(TournamentId, OrganizerId));
