@@ -21,6 +21,35 @@ public sealed class TournamentFinalizationTests
     }
 
     [TestMethod]
+    public void PendingBattleInEarlierRoundPreventsFinalization()
+    {
+        var tournament = GivenTournament();
+        var first = RegistrationFor(1);
+        var second = RegistrationFor(2);
+        second.Eliminate();
+        tournament.Registrations.AddRange([first, second]);
+        tournament.AddRound([new Battle(first, second, true)]);
+        tournament.AddRound([BattleWithStatus(first, second, BattleStatus.Finished)]);
+
+        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Finish(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.InProgress);
+    }
+
+    private static Registration RegistrationFor(int playerId) =>
+        new(new User("Pedro", "Perez", $"player{playerId}@farmeort.uy", $"player{playerId}",
+            "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player) { Id = playerId });
+
+    private static Battle BattleWithStatus(Registration first, Registration second, BattleStatus status)
+    {
+        var battle = new Battle(first, second, true);
+        // Solo prepara estados existentes; su transición pertenece a las historias de batallas.
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, status);
+        return battle;
+    }
+
+
+    [TestMethod]
     public void OpenTournamentCannotBeFinished()
     {
         var tournament = GivenTournament();
