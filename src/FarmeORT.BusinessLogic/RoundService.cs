@@ -17,14 +17,22 @@ public sealed class RoundService(
 
         EnsureOrganizer(tournament, organizerId);
         EnsureSubsequentRoundState(tournament);
-        tournament.EnsureIsOpen();
-        EnsureCapacityFilled(tournament);
+        var isFirstRound = tournament.GetRounds().Count == 0;
+        if (isFirstRound)
+        {
+            tournament.EnsureIsOpen();
+            EnsureCapacityFilled(tournament);
+        }
 
         var accepted = tournament.Registrations.Where(r => r.Status == RegistrationStatus.Accepted).ToList();
         var battles = pairing.Pair(accepted)
             .Select(pair => factory.Create(pair.First, pair.Second)).ToList();
         var round = tournament.AddRound(battles);
-        tournament.Start();
+        if (isFirstRound)
+        {
+            tournament.Start();
+        }
+
         tournaments.Update(tournament);
 
         return round;
