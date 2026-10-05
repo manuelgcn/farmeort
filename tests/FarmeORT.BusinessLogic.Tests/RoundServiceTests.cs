@@ -23,6 +23,25 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void FactoryFailureAfterCreatingOneBattleLeavesTournamentUnchanged()
+    {
+        var tournament = GivenFullTournament();
+        var registrations = tournament.Registrations;
+        pairing.Setup(p => p.Pair(It.IsAny<IEnumerable<Registration>>()))
+            .Returns([(registrations[0], registrations[1]), (registrations[2], registrations[3])]);
+        factory.Setup(f => f.Create(registrations[0], registrations[1]))
+            .Returns(new Battle(registrations[0], registrations[1], true));
+        factory.Setup(f => f.Create(registrations[2], registrations[3]))
+            .Throws(new ValidationException("No se pudo crear la batalla."));
+
+        Assert.ThrowsExactly<ValidationException>(() => service.Generate(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.Open);
+        factory.Verify(f => f.Create(registrations[0], registrations[1]), Times.Once);
+    }
+
+
+    [TestMethod]
     public void RepeatedPlayerInGeneratedBattlesRejectsBeforeStartingTournament()
     {
         var tournament = GivenFullTournament();
