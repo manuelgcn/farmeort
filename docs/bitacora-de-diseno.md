@@ -472,7 +472,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Decisión y justificación:**
 - **`ToUpper()` de los dos lados (1).** EF lo traduce a `UPPER(...) LIKE`, y el resultado no depende de la collation: da lo mismo en SQL Server, en Sqlite (case-sensitive, el de los tests) y en el repositorio en memoria. Es el mismo criterio que ya usan `UserRepository` y `SkillRepository.ExistsByCode`.
-- **Batallas en sus historias (2)**, siguiendo la entrada del 2026-10-03: el dominio de batallas se diseña con TDD en 2.5 y 1.8, y cada historia agrega su mapeo, su migración y su repositorio EF. `IBattleRepository` sigue en memoria hasta entonces.
+- **Batallas en sus historias (2)**, siguiendo la entrada del 2026-10-03: el dominio de batallas se diseña con TDD en 2.5 y 1.8, y después OD2-73 agrega su mapeo, su migración y el repositorio EF. `IBattleRepository` sigue en memoria hasta entonces.
 - `SkillRepository` y `PlayerSkillRepository` se registran como Scoped (un contexto por request). Los tests de integración los reemplazan por los en memoria, igual que a usuarios y sesiones.
 
 **Conceptos del curso:** ORM y traducción de expresiones LINQ a SQL, inyección por interfaz (cambiar la implementación solo en `Program.cs`), tests de persistencia con Sqlite en memoria, TDD.
