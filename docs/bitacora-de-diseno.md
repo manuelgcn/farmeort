@@ -104,7 +104,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Conceptos del curso:** Strategy, OCP/DIP (puntos de extensión inyectados), LSP y herencia vs. composición, agregados y consistencia (Tournament como raíz de inscripciones y rondas).
 
-**Evidencia:** `Diseño/FarmeORT-Dominio.png` y `Diseño/farmeort-dominio.puml` (diagrama de clases del dominio, fuente PlantUML); doc `modelo-dominio-uml.md` en el proyecto de Claude.
+**Evidencia:** `docs/diagramas/FarmeORT-Dominio.png` y `docs/diagramas/farmeort-dominio.puml` (diagrama de clases del dominio, fuente PlantUML); doc `modelo-dominio-uml.md` en el proyecto de Claude.
 
 **Propuesto por IA:** sí (Claude generó el modelo inicial y el diagrama; la discusión enum vs. herencia la planteó el equipo).
 **Aceptado/Rechazado:** aceptadas las opciones de `BattleParticipant → Registration`, `Round` como entidad, clases de asociación para `PlayerSkill`/`Registration` (planteado por el equipo) y Strategy para ELO/emparejamiento; la decisión sobre roles queda abierta hasta la respuesta del foro.
@@ -209,7 +209,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Conceptos del curso:** Information Expert (GRASP), encapsulamiento e invariantes de la entidad, TDD con triangulación, DRY (la guarda `TrimmedWithLengthBetween` surgió de un refactor al aparecer la duplicación entre código, nombre y descripción).
 
-**Evidencia:** `src/FarmeORT.Domain/Skill.cs` y `SkillCategory.cs`; 30 tests en `tests/FarmeORT.Domain.Tests/SkillTests.cs` con su historial rojo/verde/refactor en el PR #4; 100 % de líneas y ramas de `Domain`; los tests de valores límite aceptados se validaron con una mutación de las guardas (`<` por `<=`), que ninguno de los tests anteriores detectaba.
+**Evidencia:** `src/FarmeORT.Domain/Skill.cs` y `SkillCategory.cs`; 30 tests en `tests/FarmeORT.Domain.Tests/SkillTests.cs` con su historial rojo/verde/refactor en el PR #4; 100 % de líneas y ramas de `Domain`; los tests de valores límite aceptados se validaron con una mutación de las guardas (`<` por `<=`), que ninguno de los tests anteriores detectaba. Diagramas de secuencia de alta, modificación y activación en `docs/diagramas/secuencia-catalogo-skills.asta` (exportados a `secuencia-catalogo-skills-alta.png`, `-modificacion.png` y `-activacion.png`): cada setter de `Skill` valida su atributo en un fragmento `break` con su 400, y el servicio controla código duplicado (409) y skill inexistente (404) antes de modificar.
 
 **Propuesto por IA:** sí (Claude Code propuso los setters que validan y los DTOs nullables al planificar OD2-22).
 **Aceptado/Rechazado:** aceptado.
