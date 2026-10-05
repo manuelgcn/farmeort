@@ -22,6 +22,12 @@ public sealed class RegistrationService(
 
     public Registration SetStatus(int tournamentId, int registrationId, RegistrationStatus status, User player)
     {
+        // Eliminada la pone el fallo de una batalla (1.9); el jugador solo puede cancelar.
+        if (status != RegistrationStatus.Cancelled)
+        {
+            throw new ValidationException("Una inscripción solo se puede pasar a estado Cancelled.");
+        }
+
         var tournament = GetTournament(tournamentId);
 
         var registration = tournament.CancelRegistration(registrationId, player);
