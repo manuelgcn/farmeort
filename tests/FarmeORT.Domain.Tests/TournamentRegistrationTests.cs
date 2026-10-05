@@ -101,6 +101,14 @@ public sealed class TournamentRegistrationTests
         Assert.AreSame(tournament.Registrations[0], registration);
     }
 
+    [TestMethod]
+    public void CancelUnknownRegistrationThrows()
+    {
+        var tournament = OpenTournament();
+
+        Assert.ThrowsExactly<RegistrationNotFoundException>(() => tournament.CancelRegistration(99, Player(1)));
+    }
+
     private static void RegisterPlayers(Tournament tournament, params int[] playerIds)
     {
         foreach (var playerId in playerIds)
