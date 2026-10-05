@@ -124,6 +124,12 @@ public sealed class Tournament
     public Round AddRound(IEnumerable<Battle> battles)
     {
         var round = new Round(rounds.Count + 1, battles);
+        if (round.Battles.SelectMany(battle => battle.Participants)
+            .Any(participant => !Registrations.Contains(participant.Registration)))
+        {
+            throw new ValidationException("Todas las inscripciones de la ronda deben pertenecer al torneo.");
+        }
+
         rounds.Add(round);
 
         return round;
