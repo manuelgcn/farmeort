@@ -9,6 +9,22 @@ namespace FarmeORT.BusinessLogic.Tests;
 public sealed class BattleFactoryTests
 {
     [TestMethod]
+    public void HigherEloSecondPlayerStartsWithoutRandomness()
+    {
+        var random = new Mock<IRandomChoice>(MockBehavior.Strict);
+        IBattleFactory factory = new BattleFactory(random.Object);
+        var first = RegistrationFor(1, 1200);
+        var second = RegistrationFor(2, 1500);
+
+        var battle = factory.Create(first, second);
+
+        Assert.AreSame(second, battle.CurrentParticipant.Registration);
+        Assert.IsFalse(battle.Participants[0].PlaysFirst);
+        Assert.IsTrue(battle.Participants[1].PlaysFirst);
+        random.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void EqualEloUsesOneRandomChoicePerBattleAndPreservesEachStarter()
     {
         var random = new Mock<IRandomChoice>(MockBehavior.Strict);
