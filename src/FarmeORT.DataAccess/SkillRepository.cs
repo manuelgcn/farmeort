@@ -16,7 +16,8 @@ public sealed class SkillRepository(FarmeORTContext context) : ISkillRepository
 
     public Skill? GetById(int id) => context.Skills.FirstOrDefault(skill => skill.Id == id);
 
-    public IEnumerable<Skill> GetAll(Expression<Func<Skill, bool>> predicate) => throw new NotImplementedException();
+    public IEnumerable<Skill> GetAll(Expression<Func<Skill, bool>> predicate) =>
+        context.Skills.Where(predicate).ToList();
 
     public void Update(Skill skill) => throw new NotImplementedException();
 
