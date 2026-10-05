@@ -76,6 +76,18 @@ public sealed class TournamentRegistrationTests
         Assert.HasCount(4, tournament.Registrations);
     }
 
+    [TestMethod]
+    public void CancelledRegistrationsDoNotTakeUpCapacity()
+    {
+        var tournament = OpenTournament(capacity: 4);
+        RegisterPlayers(tournament, 1, 2, 3, 4);
+        tournament.Registrations[0].Cancel();
+
+        var registration = tournament.Register(Player(5), []);
+
+        Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
+    }
+
     private static void RegisterPlayers(Tournament tournament, params int[] playerIds)
     {
         foreach (var playerId in playerIds)
