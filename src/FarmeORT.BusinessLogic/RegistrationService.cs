@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
@@ -10,7 +11,7 @@ public sealed class RegistrationService(
 {
     public Registration Register(int tournamentId, User player)
     {
-        var tournament = tournaments.GetById(tournamentId)!;
+        var tournament = GetTournament(tournamentId);
         var declaredSkillIds = repertoire.GetAllByPlayerId(player.Id).Select(declaration => declaration.Skill.Id);
 
         var registration = tournament.Register(player, declaredSkillIds);
@@ -18,4 +19,7 @@ public sealed class RegistrationService(
 
         return registration;
     }
+
+    private Tournament GetTournament(int id) =>
+        tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
 }
