@@ -41,6 +41,18 @@ public sealed class TournamentRegistrationTests
         Assert.HasCount(1, tournament.Registrations);
     }
 
+    [TestMethod]
+    public void RegisterAfterCancellingOwnRegistrationAddsNewOne()
+    {
+        var tournament = OpenTournament();
+        tournament.Register(Player(1), []).Cancel();
+
+        var registration = tournament.Register(Player(1), []);
+
+        Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
+        Assert.HasCount(2, tournament.Registrations);
+    }
+
     private static Tournament OpenTournament(int capacity = 4) =>
         new() { Capacity = capacity, Status = TournamentStatus.Open };
 
