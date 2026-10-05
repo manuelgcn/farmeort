@@ -14,6 +14,24 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentRoundsIntegrationTests
 {
     [TestMethod]
+    public async Task AnyoneCanReadTypedRounds()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournament(factory);
+        tournament.AddRound([new Battle(tournament.Registrations[0], tournament.Registrations[1], true)]);
+
+        using var response = await client.GetAsync(RoundsUrl(tournament));
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var rounds = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(1, rounds.GetArrayLength());
+        Assert.AreEqual(1, rounds[0].GetProperty("number").GetInt32());
+        Assert.AreEqual(10, rounds[0].GetProperty("battles")[0].GetProperty("participants")[0].GetProperty("playerId").GetInt32());
+    }
+
+
+    [TestMethod]
     public async Task OwnerCreatesRoundWithBattlesAndParticipants()
     {
         using var factory = new InMemoryApiFactory();
