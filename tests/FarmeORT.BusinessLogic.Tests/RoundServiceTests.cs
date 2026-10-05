@@ -23,6 +23,41 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void SubsequentRoundExcludesInactiveRegistrationsAndGetsNextNumber()
+    {
+        var tournament = GivenFullTournament();
+        var registrations = tournament.Registrations;
+        var finished = BattleWithStatus(registrations[0], registrations[1], BattleStatus.Finished);
+        var cancelled = BattleWithStatus(registrations[2], registrations[3], BattleStatus.Cancelled);
+        var previous = tournament.AddRound([finished, cancelled]);
+        tournament.Start();
+        registrations[1].Eliminate();
+        registrations[3].Cancel();
+        UseBlockTwoComponents();
+
+        var round = service.Generate(TournamentId, OrganizerId);
+
+        Assert.AreEqual(2, round.Number);
+        CollectionAssert.AreEqual(new[] { previous, round }, tournament.GetRounds().ToArray());
+        CollectionAssert.AreEquivalent(new[] { registrations[0], registrations[2] },
+            round.Battles.Single().Participants.Select(p => p.Registration).ToArray());
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        pairing.Verify(p => p.Pair(It.Is<IEnumerable<Registration>>(r =>
+            r.SequenceEqual(new[] { registrations[0], registrations[2] }))), Times.Once);
+        factory.Verify(f => f.Create(It.IsAny<Registration>(), It.IsAny<Registration>()), Times.Once);
+        tournaments.Verify(r => r.Update(tournament), Times.Once);
+    }
+
+    private static Battle BattleWithStatus(Registration first, Registration second, BattleStatus status)
+    {
+        var battle = new Battle(first, second, true);
+        // Los cambios de estado de Battle se implementan en otro bloque; solo se prepara el estado persistido.
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, status);
+        return battle;
+    }
+
+
+    [TestMethod]
     public void SubsequentRoundRequiresInProgressTournament()
     {
         var tournament = GivenFullTournament();
