@@ -173,7 +173,9 @@ public sealed class Tournament
 
     public Registration CancelRegistration(int registrationId, User player)
     {
-        var registration = Registrations.First(r => r.Id == registrationId);
+        var registration = Registrations.FirstOrDefault(r => r.Id == registrationId)
+            ?? throw new RegistrationNotFoundException(
+                $"No existe una inscripción con id {registrationId} en el torneo {Id}.");
         registration.Cancel();
 
         return registration;
