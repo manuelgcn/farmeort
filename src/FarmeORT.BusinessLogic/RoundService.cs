@@ -19,7 +19,8 @@ public sealed class RoundService(
         tournament.EnsureIsOpen();
         EnsureCapacityFilled(tournament);
 
-        var battles = pairing.Pair(tournament.Registrations)
+        var accepted = tournament.Registrations.Where(r => r.Status == RegistrationStatus.Accepted).ToList();
+        var battles = pairing.Pair(accepted)
             .Select(pair => factory.Create(pair.First, pair.Second)).ToList();
         var round = tournament.AddRound(battles);
         tournament.Start();
