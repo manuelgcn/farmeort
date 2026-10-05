@@ -1,8 +1,26 @@
+using FarmeORT.Exceptions;
+
 namespace FarmeORT.Domain.Tests;
 
 [TestClass]
 public sealed class TournamentRoundTests
 {
+    [TestMethod]
+    public void RoundWithForeignRegistrationLeavesTournamentUnchanged()
+    {
+        var tournament = new Tournament();
+        var first = BattleTests.RegistrationFor(1);
+        var second = BattleTests.RegistrationFor(2);
+        tournament.Registrations.Add(first);
+        var battle = new Battle(first, second, true);
+
+        Assert.ThrowsExactly<ValidationException>(() => tournament.AddRound([battle]));
+        Assert.IsEmpty(tournament.GetRounds());
+
+        tournament.Registrations.Add(second);
+        Assert.AreEqual(1, tournament.AddRound([battle]).Number);
+    }
+
     [TestMethod]
     public void TournamentOwnsRoundsWithSequentialNumbers()
     {
