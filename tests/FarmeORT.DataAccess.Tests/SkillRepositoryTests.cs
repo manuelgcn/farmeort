@@ -38,4 +38,24 @@ public sealed class SkillRepositoryTests
         var skills = new SkillRepository(read).GetAll(skill => skill.IsActive).ToArray();
         CollectionAssert.AreEqual(new[] { active.Code }, skills.Select(skill => skill.Code).ToArray());
     }
+
+    [TestMethod]
+    public void UpdatePersistsChangesOfDetachedSkill()
+    {
+        using var database = new RepositoryDatabase();
+        var skill = RepositoryDatabase.Skill();
+        using (var context = database.NewContext())
+        {
+            new SkillRepository(context).Add(skill);
+        }
+
+        skill.Deactivate();
+        using (var context = database.NewContext())
+        {
+            new SkillRepository(context).Update(skill);
+        }
+
+        using var read = database.NewContext();
+        Assert.IsFalse(new SkillRepository(read).GetById(skill.Id)!.IsActive);
+    }
 }
