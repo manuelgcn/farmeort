@@ -11114,6 +11114,2655 @@
       ]
     },
     {
+      "name": "rounds",
+      "description": "Historia 2.5: generación de rondas y finalización. Ejecutar ESTA carpeta completa en orden con baseUrl del environment. Usa solo endpoints públicos existentes: prepara dos organizadores y cuatro jugadores nuevos, torneo principal sin skills obligatorias y torneo separado para cancelación. Requiere la API local configurada y el administrador inicial; no depende de carpetas anteriores. Variables de preparación con prefijo rounds se regeneran al iniciar. Los casos de la última subcarpeta se omiten siempre con pm.execution.skipRequest antes del envío: no representan ejecuciones aprobadas. Requieren futuras historias de batallas o fixtures externas. No se agregan endpoints de prueba ni resolución. Alcance auditado: unicidad de participantes y ausencia de batallas abiertas dentro del torneo; el código actual no consulta otros torneos para impedir batallas simultáneas de un mismo jugador.",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "01 Preparación y cupo incompleto",
+          "item": [
+            {
+              "name": "Preparación - login Administrador e inicialización",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "Object.keys(pm.collectionVariables.toObject()).filter(k => k.startsWith('rounds')).forEach(k => pm.collectionVariables.unset(k));",
+                      "pm.collectionVariables.set('roundsSuffix', pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 12));",
+                      "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+                      "pm.collectionVariables.set('roundsStartDate', date(7));",
+                      "pm.collectionVariables.set('roundsEndDate', date(9));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('roundsAdminToken', pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/sessions",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@farmeort.local\",\n  \"password\": \"AdminPassword#123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - crear Organizador Owner",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('roundsOwnerId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/users",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Rondas\",\n  \"lastName\": \"Organizador\",\n  \"email\": \"own{{roundsSuffix}}@example.com\",\n  \"nickname\": \"own{{roundsSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Organizer\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - login Organizador Owner",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('roundsOwnerToken', pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/sessions",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"own{{roundsSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - crear Organizador Foreign",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('roundsForeignId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/users",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Rondas\",\n  \"lastName\": \"Organizador\",\n  \"email\": \"ext{{roundsSuffix}}@example.com\",\n  \"nickname\": \"ext{{roundsSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Organizer\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - login Organizador Foreign",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('roundsForeignToken', pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/sessions",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"ext{{roundsSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - crear torneo de rondas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('roundsTournamentId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"R{{roundsSuffix}}\",\n  \"name\": \"Torneo de rondas R\",\n  \"description\": \"Torneo de prueba de generación y finalización de rondas\",\n  \"startDate\": \"{{roundsStartDate}}\",\n  \"endDate\": \"{{roundsEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{roundsOwnerId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - crear torneo para regresión de cancelación",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('roundsCancelTournamentId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"C{{roundsSuffix}}\",\n  \"name\": \"Torneo de rondas C\",\n  \"description\": \"Torneo de prueba de generación y finalización de rondas\",\n  \"startDate\": \"{{roundsStartDate}}\",\n  \"endDate\": \"{{roundsEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{roundsOwnerId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - registrar jugador 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('roundsPlayer1Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/players",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Rondas\",\n  \"email\": \"p1{{roundsSuffix}}@example.com\",\n  \"nickname\": \"p1{{roundsSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - login jugador 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('roundsPlayer1Token', pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/sessions",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"p1{{roundsSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - inscripción Accepted del jugador 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Inscripción Accepted', () => pm.expect(pm.response.json().status).to.eql('Accepted'));",
+                      "pm.collectionVariables.set('roundsRegistration1Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/registrations",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsPlayer1Token}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cupo incompleto - una Accepted de cuatro -> 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentCapacityNotFilled');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - registrar jugador 2",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('roundsPlayer2Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/players",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Rondas\",\n  \"email\": \"p2{{roundsSuffix}}@example.com\",\n  \"nickname\": \"p2{{roundsSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - login jugador 2",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('roundsPlayer2Token', pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/sessions",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"p2{{roundsSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - inscripción Accepted del jugador 2",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Inscripción Accepted', () => pm.expect(pm.response.json().status).to.eql('Accepted'));",
+                      "pm.collectionVariables.set('roundsRegistration2Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/registrations",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsPlayer2Token}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - registrar jugador 3",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('roundsPlayer3Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/players",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Rondas\",\n  \"email\": \"p3{{roundsSuffix}}@example.com\",\n  \"nickname\": \"p3{{roundsSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - login jugador 3",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('roundsPlayer3Token', pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/sessions",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"p3{{roundsSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - inscripción Accepted del jugador 3",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Inscripción Accepted', () => pm.expect(pm.response.json().status).to.eql('Accepted'));",
+                      "pm.collectionVariables.set('roundsRegistration3Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/registrations",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsPlayer3Token}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - registrar jugador 4",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('roundsPlayer4Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/players",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Rondas\",\n  \"email\": \"p4{{roundsSuffix}}@example.com\",\n  \"nickname\": \"p4{{roundsSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - login jugador 4",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('roundsPlayer4Token', pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/sessions",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"p4{{roundsSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación - inscripción Accepted del jugador 4",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Inscripción Accepted', () => pm.expect(pm.response.json().status).to.eql('Accepted'));",
+                      "pm.collectionVariables.set('roundsRegistration4Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/registrations",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsPlayer4Token}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "02 Casos ejecutables de rondas y estados",
+          "item": [
+            {
+              "name": "GET rondas antes de generar -> 200 vacío",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Sin rondas', () => pm.expect(pm.response.json()).to.eql([]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST rondas anónimo -> 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(401);",
+                      " pm.expect(b.error).to.eql('Unauthorized');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST rondas como Player -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('Forbidden');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsPlayer1Token}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST rondas como Administrator -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('Forbidden');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST rondas Organizador ajeno -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('NotTournamentOrganizer');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsForeignToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST rondas torneo inexistente -> 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(404);",
+                      " pm.expect(b.error).to.eql('TournamentNotFound');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/0/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET rondas torneo inexistente -> 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(404);",
+                      " pm.expect(b.error).to.eql('TournamentNotFound');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/0/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH Finished desde Open -> 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentNotInProgress');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH Finished Organizador ajeno -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('NotTournamentOrganizer');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsForeignToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH Finished anónimo -> 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(401);",
+                      " pm.expect(b.error).to.eql('Unauthorized');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH Finished como Administrator -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('Forbidden');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH Finished torneo inexistente -> 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(404);",
+                      " pm.expect(b.error).to.eql('TournamentNotFound');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/0",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH directo InProgress como Organizador -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(400);",
+                      " pm.expect(b.error).to.eql('Validation');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"InProgress\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH directo InProgress como Administrador -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(400);",
+                      " pm.expect(b.error).to.eql('Validation');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"InProgress\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Organizador no puede cancelar -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('Forbidden');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Player no puede cambiar estado a Finished -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('Forbidden');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsPlayer1Token}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Player no puede cambiar estado a Cancelled -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('Forbidden');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsPlayer1Token}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Rechazos conservan Open y ninguna ronda",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Sin mutaciones tras rechazos', () => { const t = pm.response.json(); pm.expect(t.status).to.eql('Open'); pm.expect(t.rounds).to.eql([]); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Primera ronda válida -> 201 con dos batallas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const round = pm.response.json();",
+                      "pm.test('Ronda 1, cuatro jugadores únicos y dos batallas Pending', () => {",
+                      " pm.expect(round.number).to.eql(1); pm.expect(round.battles).to.have.lengthOf(2);",
+                      " const expected = [1,2,3,4].map(i => Number(pm.collectionVariables.get('roundsPlayer'+i+'Id'))).sort((a,b) => a-b);",
+                      " const players = round.battles.flatMap(b => b.participants.map(p => p.playerId));",
+                      " pm.expect(new Set(players).size).to.eql(4); pm.expect([...players].sort((a,b) => a-b)).to.eql(expected);",
+                      " round.battles.forEach(b => { pm.expect(b.status).to.eql('Pending'); pm.expect(b.participants).to.have.lengthOf(2); pm.expect(b.participants.filter(p => p.playsFirst)).to.have.lengthOf(1); });",
+                      " pm.expect(round.battles.map(b => b.participants.map(p => p.playerId))).to.eql([[expected[0],expected[3]],[expected[1],expected[2]]]);",
+                      "});",
+                      "pm.collectionVariables.set('roundsCreatedRound', JSON.stringify(round));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Los jugadores nuevos tienen ELO inicial igual: se verifica emparejamiento determinista por id y un único iniciador por batalla, sin fijar el resultado aleatorio. No se exige un id persistido de ronda/batalla en este bloque."
+              },
+              "response": []
+            },
+            {
+              "name": "GET rondas público -> 200 con la ronda creada",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Misma ronda y DTOs que POST', () => pm.expect(pm.response.json()).to.eql([JSON.parse(pm.collectionVariables.get('roundsCreatedRound'))]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle confirma Open -> InProgress y rondas tipadas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Estado En curso y misma ronda', () => { const t=pm.response.json(); pm.expect(t.status).to.eql('InProgress'); pm.expect(t.rounds).to.eql([JSON.parse(pm.collectionVariables.get('roundsCreatedRound'))]); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Segunda ronda con batallas Pending -> 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentHasUnresolvedBattles');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH Finished con batallas Pending -> 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentHasUnresolvedBattles');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Rechazos conservan InProgress y una única ronda",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Sin ronda adicional ni finalización', () => { const t=pm.response.json(); pm.expect(t.status).to.eql('InProgress'); pm.expect(t.rounds).to.eql([JSON.parse(pm.collectionVariables.get('roundsCreatedRound'))]); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regresión - Administrator cancela -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Respuesta de cancelación conservada', () => { const t=pm.response.json(); pm.expect(t.status).to.eql('Cancelled'); pm.expect(t.id).to.eql(Number(pm.collectionVariables.get('roundsCancelTournamentId'))); pm.expect(t).not.to.have.property('champion'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsCancelTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regresión - cancelar nuevamente -> 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentCannotBeCancelled');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsCancelTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "03 OMITIDOS - dependen de fixtures de batallas",
+          "description": "No ejecutar como evidencia de éxito: cada petición contiene un skipRequest incondicional. Las descripciones indican precondiciones y variables para habilitación manual cuando exista resolución de batallas.",
+          "item": [
+            {
+              "name": "OMITIDO - ronda posterior tras resolver batallas -> 201",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "console.warn('OMITIDO: ronda posterior tras resolver batallas -> 201; requiere fixture de batallas resueltas. Ver descripción.');",
+                      "pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('Ronda consecutiva y una batalla', () => { const r=pm.response.json(); pm.expect(r.number).to.eql(Number(pm.variables.get('roundsFixtureNextNumber'))); pm.expect(r.battles).to.have.lengthOf(1); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsFixtureTournamentId}}/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsFixtureOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "OMITIDO SIEMPRE: requiere fixture externa o las futuras historias de resolución/fallo de batallas (1.8/1.9). Torneo InProgress con rondas anteriores, todas las batallas Finished/Cancelled, exactamente dos Accepted y las demás Eliminated/Cancelled. Definir roundsFixtureNextNumber con el número esperado. La API actual no permite preparar este estado. No existe endpoint de resolución agregado por esta colección. Para habilitar manualmente: preparar el agregado, definir roundsFixtureTournamentId y roundsFixtureOrganizerToken (token de su dueño), completar las variables adicionales indicadas y quitar el prerequest skipRequest de ESTA petición. No compartir fixtures mutables entre casos."
+              },
+              "response": []
+            },
+            {
+              "name": "OMITIDO - finalización exitosa -> 200 con campeón",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "console.warn('OMITIDO: finalización exitosa -> 200 con campeón; requiere fixture de batallas resueltas. Ver descripción.');",
+                      "pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Finished y campeón esperado', () => { const t=pm.response.json(); pm.expect(t.status).to.eql('Finished'); pm.expect(t.champion.id).to.eql(Number(pm.variables.get('roundsFixtureChampionId'))); pm.expect(t.champion.nickname).to.be.a('string').and.not.empty; });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsFixtureTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsFixtureOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "OMITIDO SIEMPRE: requiere fixture externa o las futuras historias de resolución/fallo de batallas (1.8/1.9). Torneo InProgress, sin Pending/InArbitration y exactamente una Accepted. Definir roundsFixtureChampionId con el id del jugador sobreviviente. La API actual no permite preparar este estado. No existe endpoint de resolución agregado por esta colección. Para habilitar manualmente: preparar el agregado, definir roundsFixtureTournamentId y roundsFixtureOrganizerToken (token de su dueño), completar las variables adicionales indicadas y quitar el prerequest skipRequest de ESTA petición. No compartir fixtures mutables entre casos."
+              },
+              "response": []
+            },
+            {
+              "name": "OMITIDO - varios sobrevivientes sin batallas abiertas -> 409",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "console.warn('OMITIDO: varios sobrevivientes sin batallas abiertas -> 409; requiere fixture de batallas resueltas. Ver descripción.');",
+                      "pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentRoundsMissing');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsFixtureTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsFixtureOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "OMITIDO SIEMPRE: requiere fixture externa o las futuras historias de resolución/fallo de batallas (1.8/1.9). Torneo InProgress, ninguna batalla Pending/InArbitration y más de una inscripción Accepted. La API actual no permite preparar este estado. No existe endpoint de resolución agregado por esta colección. Para habilitar manualmente: preparar el agregado, definir roundsFixtureTournamentId y roundsFixtureOrganizerToken (token de su dueño), completar las variables adicionales indicadas y quitar el prerequest skipRequest de ESTA petición. No compartir fixtures mutables entre casos."
+              },
+              "response": []
+            },
+            {
+              "name": "OMITIDO - torneo ya Finished -> 409",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "console.warn('OMITIDO: torneo ya Finished -> 409; requiere fixture de batallas resueltas. Ver descripción.');",
+                      "pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentNotInProgress');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsFixtureTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsFixtureOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "OMITIDO SIEMPRE: requiere fixture externa o las futuras historias de resolución/fallo de batallas (1.8/1.9). Torneo Finished con ChampionId asignado previamente. La API actual no permite preparar este estado. No existe endpoint de resolución agregado por esta colección. Para habilitar manualmente: preparar el agregado, definir roundsFixtureTournamentId y roundsFixtureOrganizerToken (token de su dueño), completar las variables adicionales indicadas y quitar el prerequest skipRequest de ESTA petición. No compartir fixtures mutables entre casos."
+              },
+              "response": []
+            },
+            {
+              "name": "OMITIDO - ronda bloqueada por InArbitration -> 409",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "console.warn('OMITIDO: ronda bloqueada por InArbitration -> 409; requiere fixture de batallas resueltas. Ver descripción.');",
+                      "pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentHasUnresolvedBattles');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsFixtureTournamentId}}/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsFixtureOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "OMITIDO SIEMPRE: requiere fixture externa o las futuras historias de resolución/fallo de batallas (1.8/1.9). Torneo InProgress con al menos una batalla InArbitration y ninguna Pending para aislar la causa. La API actual no permite preparar este estado. No existe endpoint de resolución agregado por esta colección. Para habilitar manualmente: preparar el agregado, definir roundsFixtureTournamentId y roundsFixtureOrganizerToken (token de su dueño), completar las variables adicionales indicadas y quitar el prerequest skipRequest de ESTA petición. No compartir fixtures mutables entre casos."
+              },
+              "response": []
+            },
+            {
+              "name": "OMITIDO - finalización bloqueada por InArbitration -> 409",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "console.warn('OMITIDO: finalización bloqueada por InArbitration -> 409; requiere fixture de batallas resueltas. Ver descripción.');",
+                      "pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentHasUnresolvedBattles');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsFixtureTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsFixtureOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "OMITIDO SIEMPRE: requiere fixture externa o las futuras historias de resolución/fallo de batallas (1.8/1.9). Torneo InProgress con al menos una batalla InArbitration y ninguna Pending. La API actual no permite preparar este estado. No existe endpoint de resolución agregado por esta colección. Para habilitar manualmente: preparar el agregado, definir roundsFixtureTournamentId y roundsFixtureOrganizerToken (token de su dueño), completar las variables adicionales indicadas y quitar el prerequest skipRequest de ESTA petición. No compartir fixtures mutables entre casos."
+              },
+              "response": []
+            },
+            {
+              "name": "OMITIDO - sin sobrevivientes -> 409",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "console.warn('OMITIDO: sin sobrevivientes -> 409; requiere fixture de batallas resueltas. Ver descripción.');",
+                      "pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentHasNoSurvivor');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsFixtureTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsFixtureOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "OMITIDO SIEMPRE: requiere fixture externa o las futuras historias de resolución/fallo de batallas (1.8/1.9). Torneo InProgress sin batallas sin resolver y sin inscripciones Accepted; solo históricas Eliminated/Cancelled. La API actual no permite preparar este estado. No existe endpoint de resolución agregado por esta colección. Para habilitar manualmente: preparar el agregado, definir roundsFixtureTournamentId y roundsFixtureOrganizerToken (token de su dueño), completar las variables adicionales indicadas y quitar el prerequest skipRequest de ESTA petición. No compartir fixtures mutables entre casos."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "battles",
       "item": []
     },
