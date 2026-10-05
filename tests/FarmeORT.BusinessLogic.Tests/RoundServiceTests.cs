@@ -23,6 +23,20 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void InactiveRegistrationsDoNotFillFirstRoundCapacity()
+    {
+        var tournament = GivenFullTournament();
+        tournament.Registrations[2].Eliminate();
+        tournament.Registrations[3].Cancel();
+
+        Assert.ThrowsExactly<TournamentCapacityNotFilledException>(() => service.Generate(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.Open);
+        pairing.Verify(p => p.Pair(It.IsAny<IEnumerable<Registration>>()), Times.Never);
+    }
+
+
+    [TestMethod]
     public void ForeignBattleParticipantLeavesTournamentUnchanged()
     {
         var tournament = GivenFullTournament();
