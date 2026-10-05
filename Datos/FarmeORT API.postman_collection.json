@@ -9789,7 +9789,1329 @@
     },
     {
       "name": "registrations",
-      "item": []
+      "description": "Inscripción a torneos y cancelación (1.5). Ejecutar la carpeta completa en orden: prepara dos jugadores, un torneo de cupo 4 y otro con una skill obligatoria, y recorre el camino feliz y cada rechazo. 'Cupo lleno' inscribe en su pre-request tres jugadores más para llegar al cupo exacto. Al final cancela el torneo para probar los rechazos por torneo no Abierto.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Códigos y fechas calculados en cada request para poder correr la carpeta varias veces sin reiniciar la API.",
+              "const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';",
+              "pm.variables.set('uniqueCode', Array.from({ length: 10 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join(''));",
+              "const isoDate = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+              "pm.variables.set('startDate', isoDate(7));",
+              "pm.variables.set('endDate', isoDate(9));",
+              "pm.variables.set('organizerId', 2);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "{{playerToken}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "Authorization",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Preparacion - login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('adminToken', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"admin@farmeort.local\",\n  \"password\": \"AdminPassword#123\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - login organizador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('organizerToken', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"organizador@farmeort.local\",\n  \"password\": \"OrganizerPassword#123\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - registrar jugador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const suffix = Math.random().toString(36).slice(2, 12);",
+                  "pm.collectionVariables.set('regPlayerEmail', `inscripcion.${suffix}@example.com`);",
+                  "pm.collectionVariables.set('regPlayerNickname', `I${suffix}`);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('regPlayerId', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Inscripcion\",\n  \"lastName\": \"Tester\",\n  \"email\": \"{{regPlayerEmail}}\",\n  \"nickname\": \"{{regPlayerNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - login jugador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('playerToken', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{regPlayerEmail}}\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - registrar otro jugador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const suffix = Math.random().toString(36).slice(2, 12);",
+                  "pm.collectionVariables.set('regOtherPlayerEmail', `otro.${suffix}@example.com`);",
+                  "pm.collectionVariables.set('regOtherPlayerNickname', `O${suffix}`);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Otro\",\n  \"lastName\": \"Tester\",\n  \"email\": \"{{regOtherPlayerEmail}}\",\n  \"nickname\": \"{{regOtherPlayerNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - login otro jugador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('regOtherPlayerToken', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{regOtherPlayerEmail}}\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - torneo de cupo 4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('regTournamentId', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de inscripciones\",\n  \"description\": \"Torneo para probar inscripciones y cupo\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{organizerId}}\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - skill obligatoria",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('regSkillId', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/skills",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Skill obligatoria\",\n  \"description\": \"Skill que el torneo exige en el repertorio\",\n  \"category\": \"Gestual\",\n  \"difficulty\": 3\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - torneo con skill obligatoria",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('regMandatoryTournamentId', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo con obligatoria\",\n  \"description\": \"Torneo que exige una skill en el repertorio\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - asignar skill obligatoria",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regMandatoryTournamentId}}/mandatory-skills",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"skillIds\": [{{regSkillId}}]\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{organizerToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Autenticacion - inscribirse sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Autorizacion - un Organizador no puede inscribirse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{organizerToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Id inexistente - torneo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                  "pm.test('cuerpo de error uniforme con error TournamentNotFound', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('TournamentNotFound');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/2147483647/registrations"
+          },
+          "response": []
+        },
+        {
+          "name": "Tipo erroneo - id de torneo no numerico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 404 porque la ruta exige un id entero', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/abc/registrations"
+          },
+          "response": []
+        },
+        {
+          "name": "Inscripcion valida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('devuelve la inscripcion Aceptada del jugador autenticado', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.be.a('number');",
+                  "    pm.expect(body.status).to.eql('Accepted');",
+                  "    pm.expect(body.playerId).to.eql(pm.collectionVariables.get('regPlayerId'));",
+                  "    pm.expect(body.nickname).to.eql(pm.collectionVariables.get('regPlayerNickname'));",
+                  "});",
+                  "pm.collectionVariables.set('registrationId', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations"
+          },
+          "response": []
+        },
+        {
+          "name": "Regla de negocio - ya inscripto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('cuerpo de error uniforme con error PlayerAlreadyRegistered', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('PlayerAlreadyRegistered');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations"
+          },
+          "response": []
+        },
+        {
+          "name": "Regla de negocio - faltan skills obligatorias",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('error MandatorySkillsNotDeclared indicando la skill que falta', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('MandatorySkillsNotDeclared');",
+                  "    pm.expect(body.message).to.include(String(pm.collectionVariables.get('regSkillId')));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/{{regMandatoryTournamentId}}/registrations"
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar - body vacio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('Validation');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations/{{registrationId}}",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{}",
+              "mode": "raw"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar - estado distinto de Cancelled",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('Validation');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations/{{registrationId}}",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"status\": \"Eliminated\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tipo erroneo - estado inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('Validation');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations/{{registrationId}}",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"status\": \"Borrada\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar - inscripcion de otro jugador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));",
+                  "pm.test('cuerpo de error uniforme con error NotRegistrationOwner', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('NotRegistrationOwner');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations/{{registrationId}}",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"status\": \"Cancelled\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{regOtherPlayerToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Id inexistente - cancelar inscripcion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                  "pm.test('cuerpo de error uniforme con error RegistrationNotFound', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('RegistrationNotFound');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations/2147483647",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"status\": \"Cancelled\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar inscripcion propia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('la inscripcion queda Cancelada', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.eql(pm.collectionVariables.get('registrationId'));",
+                  "    pm.expect(body.status).to.eql('Cancelled');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations/{{registrationId}}",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"status\": \"Cancelled\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regla de negocio - cancelar una inscripcion ya Cancelada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('cuerpo de error uniforme con error RegistrationCannotBeCancelled', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('RegistrationCannotBeCancelled');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations/{{registrationId}}",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"status\": \"Cancelled\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reinscribirse despues de cancelar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('crea una inscripcion nueva Aceptada', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql('Accepted');",
+                  "    pm.expect(body.id).to.not.eql(pm.collectionVariables.get('registrationId'));",
+                  "});",
+                  "pm.collectionVariables.set('registrationId', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations"
+          },
+          "response": []
+        },
+        {
+          "name": "Limite - cupo lleno",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Inscribe tres jugadores nuevos para completar el cupo de 4 junto con el jugador principal.",
+                  "const baseUrl = pm.variables.get('baseUrl');",
+                  "const tournamentId = pm.collectionVariables.get('regTournamentId');",
+                  "const jsonHeader = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "const post = (url, header, body, callback) => pm.sendRequest({",
+                  "    url: `${baseUrl}${url}`,",
+                  "    method: 'POST',",
+                  "    header,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body ?? {}) },",
+                  "}, callback);",
+                  "const fill = remaining => {",
+                  "    if (remaining === 0) return;",
+                  "    const suffix = Math.random().toString(36).slice(2, 12);",
+                  "    const email = `cupo.${suffix}@example.com`;",
+                  "    const player = { name: 'Cupo', lastName: 'Tester', email, nickname: `C${suffix}`, password: 'ValidPassword#123', birthDate: '2000-01-01' };",
+                  "    post('/players', jsonHeader, player, () =>",
+                  "        post('/sessions', jsonHeader, { email, password: 'ValidPassword#123' }, (error, login) =>",
+                  "            post(`/tournaments/${tournamentId}/registrations`, [{ key: 'Authorization', value: login.json().token }], null,",
+                  "                () => fill(remaining - 1))));",
+                  "};",
+                  "fill(3);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('cuerpo de error uniforme con error TournamentCapacityReached', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('TournamentCapacityReached');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{regOtherPlayerToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Limite - cancelar libera un lugar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('la inscripcion queda Cancelada', () => pm.expect(pm.response.json().status).to.eql('Cancelled'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations/{{registrationId}}",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"status\": \"Cancelled\"\n}",
+              "mode": "raw"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Limite - inscribirse en el lugar liberado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('la inscripcion queda Aceptada', () => pm.expect(pm.response.json().status).to.eql('Accepted'));",
+                  "pm.collectionVariables.set('regOtherRegistrationId', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{regOtherPlayerToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preparacion - cancelar el torneo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('preparacion responde 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"status\": \"Cancelled\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regla de negocio - inscribirse a un torneo no Abierto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('cuerpo de error uniforme con error TournamentNotOpen', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('TournamentNotOpen');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations"
+          },
+          "response": []
+        },
+        {
+          "name": "Regla de negocio - cancelar en un torneo no Abierto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('cuerpo de error uniforme con error TournamentNotOpen', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                  "    pm.expect(body.error).to.eql('TournamentNotOpen');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{regTournamentId}}/registrations/{{regOtherRegistrationId}}",
+            "body": {
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"status\": \"Cancelled\"\n}",
+              "mode": "raw"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{regOtherPlayerToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     },
     {
       "name": "battles",

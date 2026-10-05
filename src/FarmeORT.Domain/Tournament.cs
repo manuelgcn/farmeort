@@ -77,11 +77,10 @@ public sealed class Tournament
                 throw new ValidationException("El cupo del torneo debe ser una potencia de 2 (4, 8, 16, 32 o 64).");
             }
 
-            var acceptedRegistrations = Registrations.Count(r => r.Status == RegistrationStatus.Accepted);
-            if (value < acceptedRegistrations)
+            if (value < AcceptedRegistrationsCount)
             {
                 throw new TournamentCapacityBelowRegistrationsException(
-                    $"El cupo no puede ser menor que las {acceptedRegistrations} inscripciones Aceptadas del torneo.");
+                    $"El cupo no puede ser menor que las {AcceptedRegistrationsCount} inscripciones Aceptadas del torneo.");
             }
 
             capacity = value;
@@ -116,6 +115,8 @@ public sealed class Tournament
     public List<Registration> Registrations { get; } = [];
     public int? ChampionId { get; set; }
 
+    private int AcceptedRegistrationsCount => Registrations.Count(r => r.Status == RegistrationStatus.Accepted);
+
     public void EnsureIsOpen()
     {
         if (Status != TournamentStatus.Open)
@@ -138,6 +139,56 @@ public sealed class Tournament
         {
             registration.Cancel();
         }
+    }
+
+    public Registration Register(User player, IEnumerable<int> declaredSkillIds)
+    {
+        if (Status != TournamentStatus.Open)
+        {
+            throw new TournamentNotOpenException("Solo se puede inscribir a un torneo Abierto.");
+        }
+
+        if (Registrations.Any(r => r.Status == RegistrationStatus.Accepted && r.Player.Id == player.Id))
+        {
+            throw new PlayerAlreadyRegisteredException($"El jugador {player.Nickname} ya está inscripto en el torneo.");
+        }
+
+        var missingSkillIds = RequiredSkillIds.Except(declaredSkillIds).ToList();
+        if (missingSkillIds.Count > 0)
+        {
+            throw new MandatorySkillsNotDeclaredException(
+                $"Faltan en el repertorio del jugador las skills obligatorias del torneo con id: {string.Join(", ", missingSkillIds)}.");
+        }
+
+        if (AcceptedRegistrationsCount >= Capacity)
+        {
+            throw new TournamentCapacityReachedException($"El torneo ya tiene cubierto su cupo de {Capacity} jugadores.");
+        }
+
+        var registration = new Registration(player);
+        Registrations.Add(registration);
+
+        return registration;
+    }
+
+    public Registration CancelRegistration(int registrationId, User player)
+    {
+        var registration = Registrations.FirstOrDefault(r => r.Id == registrationId)
+            ?? throw new RegistrationNotFoundException(
+                $"No existe una inscripción con id {registrationId} en el torneo {Id}.");
+
+        if (registration.Player.Id != player.Id)
+        {
+            throw new NotRegistrationOwnerException($"La inscripción {registrationId} pertenece a otro jugador.");
+        }
+
+        if (Status != TournamentStatus.Open)
+        {
+            throw new TournamentNotOpenException("Solo se puede cancelar una inscripción mientras el torneo está Abierto.");
+        }
+        registration.Cancel();
+
+        return registration;
     }
 
     public void SetDates(DateOnly startDate, DateOnly endDate)
