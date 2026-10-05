@@ -25,5 +25,9 @@ public sealed class SkillRepository(FarmeORTContext context) : ISkillRepository
         context.SaveChanges();
     }
 
-    public bool ExistsByCode(string code, int? excludeSkillId = null) => throw new NotImplementedException();
+    public bool ExistsByCode(string code, int? excludeSkillId = null)
+    {
+        var normalizedCode = code.ToUpperInvariant();
+        return context.Skills.Any(skill => skill.Id != excludeSkillId && skill.Code.ToUpper() == normalizedCode);
+    }
 }
