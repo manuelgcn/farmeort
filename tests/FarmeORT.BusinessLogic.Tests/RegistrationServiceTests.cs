@@ -56,6 +56,20 @@ public sealed class RegistrationServiceTests
         tournaments.Verify(r => r.Update(tournament), Times.Once);
     }
 
+    [TestMethod]
+    [DataRow(RegistrationStatus.Accepted)]
+    [DataRow(RegistrationStatus.Eliminated)]
+    public void SetStatusOtherThanCancelledThrows(RegistrationStatus status)
+    {
+        var player = Player(10);
+        var tournament = GivenOpenTournament();
+        var registration = tournament.Register(player, []);
+        registration.Id = 7;
+
+        Assert.ThrowsExactly<ValidationException>(() => service.SetStatus(TournamentId, 7, status, player));
+        Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
+    }
+
     private Tournament GivenOpenTournament()
     {
         var tournament = new Tournament { Id = TournamentId, Capacity = 4, Status = TournamentStatus.Open };
