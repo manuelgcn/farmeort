@@ -58,4 +58,21 @@ public sealed class SkillRepositoryTests
         using var read = database.NewContext();
         Assert.IsFalse(new SkillRepository(read).GetById(skill.Id)!.IsActive);
     }
+
+    [TestMethod]
+    public void ExistsByCodeIgnoresCaseAndExcludedSkill()
+    {
+        using var database = new RepositoryDatabase();
+        var skill = RepositoryDatabase.Skill();
+        using (var context = database.NewContext())
+        {
+            new SkillRepository(context).Add(skill);
+        }
+
+        using var read = database.NewContext();
+        var repository = new SkillRepository(read);
+        Assert.IsTrue(repository.ExistsByCode("aura01"));
+        Assert.IsFalse(repository.ExistsByCode("AURA01", excludeSkillId: skill.Id));
+        Assert.IsFalse(repository.ExistsByCode("AURA02"));
+    }
 }
