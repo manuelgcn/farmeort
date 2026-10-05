@@ -42,7 +42,7 @@ public sealed class RoundService(
     private static void EnsureNoUnresolvedBattles(Tournament tournament)
     {
         if (tournament.GetRounds().SelectMany(round => round.Battles)
-            .Any(battle => battle.Status == BattleStatus.Pending))
+            .Any(battle => battle.Status is BattleStatus.Pending or BattleStatus.InArbitration))
         {
             throw new TournamentHasUnresolvedBattlesException("No se puede generar una ronda mientras existan batallas sin resolver.");
         }
