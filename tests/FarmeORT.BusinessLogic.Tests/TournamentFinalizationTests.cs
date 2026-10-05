@@ -21,6 +21,18 @@ public sealed class TournamentFinalizationTests
     }
 
     [TestMethod]
+    public void OpenTournamentCannotBeFinished()
+    {
+        var tournament = GivenTournament();
+        tournament.Status = TournamentStatus.Open;
+
+        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.Finish(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.Open);
+    }
+
+
+    [TestMethod]
     public void ForeignOrganizerCannotFinishTournament()
     {
         var tournament = GivenTournament();
