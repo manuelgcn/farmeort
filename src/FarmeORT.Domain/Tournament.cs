@@ -21,6 +21,7 @@ public sealed class Tournament
     private string description = string.Empty;
     private int capacity;
     private List<int> requiredSkillIds = [];
+    private readonly List<Round> rounds = [];
 
     public int Id { get; set; }
 
@@ -116,6 +117,17 @@ public sealed class Tournament
     public int? ChampionId { get; set; }
 
     private int AcceptedRegistrationsCount => Registrations.Count(r => r.Status == RegistrationStatus.Accepted);
+
+    // Se expone por método hasta mapear las rondas, para evitar que EF las descubra por convención.
+    public IReadOnlyList<Round> GetRounds() => rounds.AsReadOnly();
+
+    public Round AddRound(IEnumerable<Battle> battles)
+    {
+        var round = new Round(rounds.Count + 1, battles);
+        rounds.Add(round);
+
+        return round;
+    }
 
     public void EnsureIsOpen()
     {
