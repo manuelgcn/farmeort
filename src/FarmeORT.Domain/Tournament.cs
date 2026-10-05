@@ -140,6 +140,14 @@ public sealed class Tournament
         }
     }
 
+    public Registration Register(User player, IEnumerable<int> declaredSkillIds)
+    {
+        var registration = new Registration(player);
+        Registrations.Add(registration);
+
+        return registration;
+    }
+
     public void SetDates(DateOnly startDate, DateOnly endDate)
     {
         if (startDate < DateOnly.FromDateTime(DateTime.Today))
