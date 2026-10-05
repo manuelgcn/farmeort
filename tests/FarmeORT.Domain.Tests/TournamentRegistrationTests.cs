@@ -135,6 +135,18 @@ public sealed class TournamentRegistrationTests
         Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
     }
 
+    [TestMethod]
+    public void CancelRegistrationThatIsAlreadyCancelledThrows()
+    {
+        var tournament = OpenTournament();
+        var player = Player(1);
+        var registration = tournament.Register(player, []);
+        registration.Id = 7;
+        registration.Cancel();
+
+        Assert.ThrowsExactly<RegistrationCannotBeCancelledException>(() => tournament.CancelRegistration(7, player));
+    }
+
     private static void RegisterPlayers(Tournament tournament, params int[] playerIds)
     {
         foreach (var playerId in playerIds)
