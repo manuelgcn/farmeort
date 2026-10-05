@@ -21,6 +21,19 @@ public sealed class TournamentFinalizationTests
     }
 
     [TestMethod]
+    public void CancelledTournamentCannotBeFinished()
+    {
+        var tournament = GivenTournament();
+        tournament.Status = TournamentStatus.Cancelled;
+        tournament.Registrations.Add(RegistrationFor(42));
+
+        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.Finish(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.Cancelled);
+    }
+
+
+    [TestMethod]
     public void FinishedTournamentCannotBeFinishedAgain()
     {
         var tournament = GivenTournament();
