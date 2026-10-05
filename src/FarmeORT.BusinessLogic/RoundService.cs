@@ -46,6 +46,7 @@ public sealed class RoundService(
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.");
 
         EnsureOrganizer(tournament, organizerId);
+        tournament.Finish();
     }
 
     private static void EnsureUniqueParticipants(IEnumerable<Battle> battles)

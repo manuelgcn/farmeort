@@ -149,6 +149,14 @@ public sealed class Tournament
         Status = TournamentStatus.InProgress;
     }
 
+    public void Finish()
+    {
+        if (Status != TournamentStatus.InProgress)
+        {
+            throw new TournamentNotInProgressException("Solo se puede finalizar un torneo En curso.");
+        }
+    }
+
     public void Cancel()
     {
         if (Status is TournamentStatus.Finished or TournamentStatus.Cancelled)
