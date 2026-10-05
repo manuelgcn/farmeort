@@ -14,6 +14,41 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentRoundsIntegrationTests
 {
     [TestMethod]
+    [DataRow(null, 2, 1, true, HttpStatusCode.Unauthorized, "Unauthorized")]
+    [DataRow(Role.Player, 2, 1, true, HttpStatusCode.Forbidden, "Forbidden")]
+    [DataRow(Role.Administrator, 2, 1, true, HttpStatusCode.Forbidden, "Forbidden")]
+    [DataRow(Role.Organizer, 99, 1, true, HttpStatusCode.Forbidden, "NotTournamentOrganizer")]
+    [DataRow(Role.Organizer, 2, 99, true, HttpStatusCode.NotFound, "TournamentNotFound")]
+    [DataRow(Role.Organizer, 2, 1, false, HttpStatusCode.Conflict, "TournamentCapacityNotFilled")]
+    public async Task PostRoundsPreservesHttpErrors(Role? role, int actorId, int requestedId, bool full,
+        HttpStatusCode expectedStatus, string expectedError)
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournament(factory);
+        if (!full)
+        {
+            tournament.Registrations.RemoveAt(0);
+        }
+        if (role.HasValue)
+        {
+            Authenticate(factory, client, role.Value, actorId);
+        }
+
+        using var response = await client.PostAsync($"/api/v1/tournaments/{requestedId}/rounds", null);
+
+        Assert.AreEqual(expectedStatus, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual((int)expectedStatus, error.GetProperty("status").GetInt32());
+        Assert.AreEqual(expectedError, error.GetProperty("error").GetString());
+        Assert.IsFalse(string.IsNullOrWhiteSpace(error.GetProperty("message").GetString()));
+        Assert.AreEqual(JsonValueKind.Array, error.GetProperty("details").ValueKind);
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+        Assert.IsEmpty(tournament.GetRounds());
+    }
+
+
+    [TestMethod]
     public async Task AdministratorCannotFinishEvenWithMatchingOrganizerId()
     {
         using var factory = new InMemoryApiFactory();
