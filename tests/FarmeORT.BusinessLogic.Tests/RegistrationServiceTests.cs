@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IDataAccess;
 
 using Moq;
@@ -33,6 +34,13 @@ public sealed class RegistrationServiceTests
         Assert.AreSame(player, registration.Player);
         Assert.AreSame(registration, tournament.Registrations.Single());
         tournaments.Verify(r => r.Update(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void RegisterInUnknownTournamentThrows()
+    {
+        Assert.ThrowsExactly<TournamentNotFoundException>(() => service.Register(99, Player(10)));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     private Tournament GivenOpenTournament()
