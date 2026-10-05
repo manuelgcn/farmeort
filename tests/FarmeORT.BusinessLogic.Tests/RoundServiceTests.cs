@@ -23,6 +23,21 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void RepeatedPlayerInGeneratedBattlesRejectsBeforeStartingTournament()
+    {
+        var tournament = GivenFullTournament();
+        var registrations = tournament.Registrations;
+        UseBlockTwoComponents();
+        pairing.Setup(p => p.Pair(It.IsAny<IEnumerable<Registration>>()))
+            .Returns([(registrations[0], registrations[1]), (registrations[0], registrations[2])]);
+
+        Assert.ThrowsExactly<RoundParticipantRepeatedException>(() => service.Generate(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.Open);
+    }
+
+
+    [TestMethod]
     public void InArbitrationBattleBlocksGenerationWithoutChanges()
     {
         var tournament = GivenFullTournament();
