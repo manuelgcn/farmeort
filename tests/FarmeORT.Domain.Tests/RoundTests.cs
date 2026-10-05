@@ -1,8 +1,18 @@
+using FarmeORT.Exceptions;
+
 namespace FarmeORT.Domain.Tests;
 
 [TestClass]
 public sealed class RoundTests
 {
+    [TestMethod]
+    public void RoundNumberBelowOneThrows()
+    {
+        var battle = new Battle(BattleTests.RegistrationFor(1), BattleTests.RegistrationFor(2), true);
+
+        Assert.ThrowsExactly<ValidationException>(() => new Round(0, [battle]));
+    }
+
     [TestMethod]
     public void RoundPreservesNumberAndCopiesBattles()
     {
