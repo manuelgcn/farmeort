@@ -21,6 +21,38 @@ public sealed class TournamentFinalizationTests
     }
 
     [TestMethod]
+    public void SoleAcceptedPlayerBecomesChampionAndTournamentIsSavedOnce()
+    {
+        var tournament = GivenTournament();
+        tournament.ChampionId = null;
+        var champion = RegistrationFor(42);
+        champion.Id = 123;
+        var eliminated = RegistrationFor(1);
+        eliminated.Eliminate();
+        var cancelled = RegistrationFor(2);
+        cancelled.Cancel();
+        tournament.Registrations.AddRange([cancelled, eliminated, champion]);
+        var firstRound = tournament.AddRound([BattleWithStatus(champion, cancelled, BattleStatus.Cancelled)]);
+        var lastRound = tournament.AddRound([BattleWithStatus(champion, eliminated, BattleStatus.Finished)]);
+        tournaments.Setup(r => r.Update(tournament)).Callback<Tournament>(saved =>
+        {
+            Assert.AreEqual(TournamentStatus.Finished, saved.Status);
+            Assert.AreEqual(champion.Player.Id, saved.ChampionId);
+        });
+
+        service.Finish(TournamentId, OrganizerId);
+
+        Assert.AreEqual(TournamentStatus.Finished, tournament.Status);
+        Assert.AreEqual(42, tournament.ChampionId);
+        CollectionAssert.AreEqual(new[] { firstRound, lastRound }, tournament.GetRounds().ToArray());
+        Assert.AreEqual(RegistrationStatus.Accepted, champion.Status);
+        Assert.AreEqual(RegistrationStatus.Eliminated, eliminated.Status);
+        Assert.AreEqual(RegistrationStatus.Cancelled, cancelled.Status);
+        tournaments.Verify(r => r.Update(tournament), Times.Once);
+    }
+
+
+    [TestMethod]
     public void NoAcceptedRegistrationPreventsFinalization()
     {
         var tournament = GivenTournament();
