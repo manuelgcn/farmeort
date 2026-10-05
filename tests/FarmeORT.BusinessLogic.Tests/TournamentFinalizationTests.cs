@@ -21,6 +21,37 @@ public sealed class TournamentFinalizationTests
     }
 
     [TestMethod]
+    public void ForeignOrganizerCannotFinishTournament()
+    {
+        var tournament = GivenTournament();
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(() => service.Finish(TournamentId, 99));
+
+        AssertUnchanged(tournament, TournamentStatus.InProgress);
+    }
+
+    private Tournament GivenTournament()
+    {
+        var tournament = new Tournament
+        {
+            Id = TournamentId,
+            OrganizerId = OrganizerId,
+            Status = TournamentStatus.InProgress,
+            ChampionId = 77,
+        };
+        tournaments.Setup(r => r.GetById(TournamentId)).Returns(tournament);
+        return tournament;
+    }
+
+    private void AssertUnchanged(Tournament tournament, TournamentStatus status)
+    {
+        Assert.AreEqual(status, tournament.Status);
+        Assert.AreEqual(77, tournament.ChampionId);
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+
+    [TestMethod]
     public void UnknownTournamentCannotBeFinished()
     {
         Assert.ThrowsExactly<TournamentNotFoundException>(() => service.Finish(TournamentId, OrganizerId));
