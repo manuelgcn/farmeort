@@ -16,6 +16,7 @@ public sealed class RoundService(
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.");
 
         EnsureOrganizer(tournament, organizerId);
+        tournament.EnsureIsOpen();
 
         return null!;
     }
