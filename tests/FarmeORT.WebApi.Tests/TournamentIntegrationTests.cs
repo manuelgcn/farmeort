@@ -16,7 +16,7 @@ public sealed class TournamentIntegrationTests
     [TestMethod]
     public async Task AdministratorCreatesUpdatesAndCancelsTournament()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
@@ -53,7 +53,7 @@ public sealed class TournamentIntegrationTests
     [DataRow("PATCH", true)]
     public async Task TournamentWritesRequireAdministrator(string method, bool asPlayer)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
@@ -76,7 +76,7 @@ public sealed class TournamentIntegrationTests
     [TestMethod]
     public async Task SeededOrganizerCanLogIn()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
@@ -91,7 +91,7 @@ public sealed class TournamentIntegrationTests
     [TestMethod]
     public async Task OrganizerSetsMandatorySkillsOfOwnTournamentAndAnyoneReadsThem()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),

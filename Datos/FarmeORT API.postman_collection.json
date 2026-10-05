@@ -2904,7 +2904,7 @@
                   "var usersResponse = pm.response.json();",
                   "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
                   "pm.collectionVariables.set(\"usersAdminId\",usersResponse.id);",
-                  "pm.test(\"Rol y ELO\",()=>{pm.expect(usersResponse.role).to.eql(\"Administrator\");pm.expect(usersResponse.elo).to.eql(0);});"
+                  "pm.test(\"Rol y ELO\",()=>{pm.expect(usersResponse.role).to.eql(\"Administrator\");pm.expect(usersResponse.elo).to.eql(1200);});"
                 ]
               }
             }
@@ -2950,7 +2950,7 @@
                   "var usersResponse = pm.response.json();",
                   "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
                   "pm.collectionVariables.set(\"usersOrganizerId\",usersResponse.id);",
-                  "pm.test(\"Rol y ELO\",()=>{pm.expect(usersResponse.role).to.eql(\"Organizer\");pm.expect(usersResponse.elo).to.eql(0);});"
+                  "pm.test(\"Rol y ELO\",()=>{pm.expect(usersResponse.role).to.eql(\"Organizer\");pm.expect(usersResponse.elo).to.eql(1200);});"
                 ]
               }
             }
@@ -3792,7 +3792,7 @@
           ]
         },
         {
-          "name": "Cambiar rol preserva vínculo",
+          "name": "Rechazar cambio de rol de organizador activo",
           "request": {
             "method": "PUT",
             "auth": {
@@ -3820,36 +3820,6 @@
                 }
               }
             }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "var usersResponse = pm.response.json();",
-                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Rechazar organizador con rol cambiado",
-          "request": {
-            "method": "DELETE",
-            "auth": {
-              "type": "noauth"
-            },
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{adminToken}}",
-                "type": "text"
-              }
-            ],
-            "url": "{{baseUrl}}/users/{{usersOrganizerId}}"
           },
           "event": [
             {
