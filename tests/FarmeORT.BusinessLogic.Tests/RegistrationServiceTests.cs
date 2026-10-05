@@ -70,6 +70,14 @@ public sealed class RegistrationServiceTests
         Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
     }
 
+    [TestMethod]
+    public void SetStatusInUnknownTournamentThrows()
+    {
+        Assert.ThrowsExactly<TournamentNotFoundException>(
+            () => service.SetStatus(99, 7, RegistrationStatus.Cancelled, Player(10)));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private Tournament GivenOpenTournament()
     {
         var tournament = new Tournament { Id = TournamentId, Capacity = 4, Status = TournamentStatus.Open };
