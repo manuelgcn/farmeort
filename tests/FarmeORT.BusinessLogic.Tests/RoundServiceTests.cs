@@ -23,6 +23,35 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void FirstRoundPairsOnlyAcceptedRegistrations()
+    {
+        var tournament = GivenFullTournament();
+        var accepted = tournament.Registrations.ToArray();
+        var cancelled = RegistrationFor(5);
+        cancelled.Cancel();
+        var eliminated = RegistrationFor(6);
+        eliminated.Eliminate();
+        tournament.Registrations.AddRange([cancelled, eliminated]);
+        UseBlockTwoComponents();
+
+        var round = service.Generate(TournamentId, OrganizerId);
+
+        pairing.Verify(p => p.Pair(It.Is<IEnumerable<Registration>>(r => r.SequenceEqual(accepted))), Times.Once);
+        CollectionAssert.AreEquivalent(accepted,
+            round.Battles.SelectMany(b => b.Participants).Select(p => p.Registration).ToArray());
+    }
+
+    private void UseBlockTwoComponents()
+    {
+        pairing.Setup(p => p.Pair(It.IsAny<IEnumerable<Registration>>()))
+            .Returns((IEnumerable<Registration> registrations) => new EloPairingStrategy().Pair(registrations));
+        var battleFactory = new BattleFactory(Mock.Of<IRandomChoice>());
+        factory.Setup(f => f.Create(It.IsAny<Registration>(), It.IsAny<Registration>()))
+            .Returns((Registration first, Registration second) => battleFactory.Create(first, second));
+    }
+
+
+    [TestMethod]
     public void FirstRoundCreatesFactoryBattlesStartsTournamentAndUpdatesOnce()
     {
         var tournament = GivenFullTournament();
