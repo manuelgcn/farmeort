@@ -23,6 +23,24 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void PendingBattleInEarlierRoundBlocksGenerationWithoutChanges()
+    {
+        var tournament = GivenFullTournament();
+        var registrations = tournament.Registrations;
+        var earlier = tournament.AddRound([new Battle(registrations[0], registrations[1], true)]);
+        var latest = tournament.AddRound([BattleWithStatus(registrations[2], registrations[3], BattleStatus.Finished)]);
+        tournament.Start();
+        UseBlockTwoComponents();
+
+        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Generate(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.InProgress, earlier, latest);
+        pairing.Verify(p => p.Pair(It.IsAny<IEnumerable<Registration>>()), Times.Never);
+        factory.Verify(f => f.Create(It.IsAny<Registration>(), It.IsAny<Registration>()), Times.Never);
+    }
+
+
+    [TestMethod]
     public void SubsequentRoundExcludesInactiveRegistrationsAndGetsNextNumber()
     {
         var tournament = GivenFullTournament();
