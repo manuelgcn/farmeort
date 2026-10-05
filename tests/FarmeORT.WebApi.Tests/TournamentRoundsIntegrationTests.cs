@@ -14,6 +14,22 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentRoundsIntegrationTests
 {
     [TestMethod]
+    public async Task OrganizerCannotCancelTournament()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournament(factory);
+        Authenticate(factory, client, Role.Organizer);
+
+        using var response = await client.PatchAsJsonAsync($"/api/v1/tournaments/{tournament.Id}", new { status = "Cancelled" });
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+        Assert.IsTrue(tournament.Registrations.All(r => r.Status == RegistrationStatus.Accepted));
+    }
+
+
+    [TestMethod]
     public async Task OwnerFinishesTournamentThroughPatchAndReceivesChampion()
     {
         using var factory = new InMemoryApiFactory();
