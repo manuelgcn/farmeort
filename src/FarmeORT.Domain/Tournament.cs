@@ -161,6 +161,11 @@ public sealed class Tournament
         {
             throw new TournamentHasUnresolvedBattlesException("No se puede finalizar un torneo con batallas sin resolver.");
         }
+
+        if (Registrations.Count(registration => registration.Status == RegistrationStatus.Accepted) > 1)
+        {
+            throw new TournamentRoundsMissingException("Faltan rondas: debe quedar una única inscripción Aceptada para finalizar.");
+        }
     }
 
     public void Cancel()
