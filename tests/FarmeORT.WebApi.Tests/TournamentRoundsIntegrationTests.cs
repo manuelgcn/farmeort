@@ -14,6 +14,24 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentRoundsIntegrationTests
 {
     [TestMethod]
+    public async Task TournamentDetailIncludesSameRoundRepresentation()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournament(factory);
+        tournament.AddRound([new Battle(tournament.Registrations[0], tournament.Registrations[1], true)]);
+
+        using var detailResponse = await client.GetAsync($"/api/v1/tournaments/{tournament.Id}");
+        using var roundsResponse = await client.GetAsync(RoundsUrl(tournament));
+
+        Assert.AreEqual(HttpStatusCode.OK, detailResponse.StatusCode);
+        var detail = await detailResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var rounds = await roundsResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(rounds.GetRawText(), detail.GetProperty("rounds").GetRawText());
+    }
+
+
+    [TestMethod]
     public async Task AnyoneCanReadTypedRounds()
     {
         using var factory = new InMemoryApiFactory();
