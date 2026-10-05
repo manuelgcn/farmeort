@@ -40,6 +40,12 @@ public sealed class RoundService(
         return round;
     }
 
+    public void Finish(int tournamentId, int organizerId)
+    {
+        var tournament = tournaments.GetById(tournamentId)
+            ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.");
+    }
+
     private static void EnsureUniqueParticipants(IEnumerable<Battle> battles)
     {
         var playerIds = battles.SelectMany(battle => battle.Participants)
