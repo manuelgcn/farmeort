@@ -62,7 +62,7 @@ REST es un estilo arquitectónico definido por un conjunto de restricciones [1].
 |---|---|
 | Cliente-servidor | La API no conoce la interfaz de usuario: la colección Postman de esta entrega y el frontend de la segunda consumen el mismo contrato. |
 | Sin estado | Cada request lleva el token en Authorization y el servidor lo resuelve contra la tabla de sesiones en cada llamada; no hay sesión de ASP.NET ni cookies (cap. 2). |
-| Cacheable | [PENDIENTE: en esta entrega no se implementa caching y todas las respuestas llevan `Cache-Control: no-store`, porque los listados cambian con cada inscripción o batalla; alternativa: `max-age` corto en `GET /tournaments` y `GET /ranking`.] |
+| Cacheable | En esta entrega no se implementa caching. Los GET públicos de torneos (GET /tournaments y GET /tournaments/{id}) se marcan explícitamente como no cacheables con `Cache-Control: no-store`: la respuesta depende de quién pregunta (el anónimo no ve torneos Cancelled), así que un caché compartido podría servirle a un anónimo lo que vio un usuario autenticado, y además cambia con cada inscripción o batalla (3.6; bitácora, 1.3). Se descartó un `max-age` corto con `Vary: Authorization`. |
 | Interfaz uniforme | Recursos identificados por URI (/tournaments/12), manipulados mediante representaciones JSON, con mensajes autodescriptivos (método HTTP + código de estado + Content-Type) y Location en las respuestas 201. |
 | Sistema en capas | Kestrel/IIS → filtros (autenticación, excepciones) → controllers → lógica → datos; el cliente no distingue si hay un intermediario. |
 | Código bajo demanda | No aplica: la API no envía código ejecutable al cliente (restricción opcional). |
