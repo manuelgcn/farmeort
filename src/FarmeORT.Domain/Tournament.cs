@@ -77,11 +77,10 @@ public sealed class Tournament
                 throw new ValidationException("El cupo del torneo debe ser una potencia de 2 (4, 8, 16, 32 o 64).");
             }
 
-            var acceptedRegistrations = Registrations.Count(r => r.Status == RegistrationStatus.Accepted);
-            if (value < acceptedRegistrations)
+            if (value < AcceptedRegistrationsCount)
             {
                 throw new TournamentCapacityBelowRegistrationsException(
-                    $"El cupo no puede ser menor que las {acceptedRegistrations} inscripciones Aceptadas del torneo.");
+                    $"El cupo no puede ser menor que las {AcceptedRegistrationsCount} inscripciones Aceptadas del torneo.");
             }
 
             capacity = value;
@@ -115,6 +114,8 @@ public sealed class Tournament
 
     public List<Registration> Registrations { get; } = [];
     public int? ChampionId { get; set; }
+
+    private int AcceptedRegistrationsCount => Registrations.Count(r => r.Status == RegistrationStatus.Accepted);
 
     public void EnsureIsOpen()
     {
@@ -159,7 +160,7 @@ public sealed class Tournament
                 $"Faltan en el repertorio del jugador las skills obligatorias del torneo con id: {string.Join(", ", missingSkillIds)}.");
         }
 
-        if (Registrations.Count(r => r.Status == RegistrationStatus.Accepted) >= Capacity)
+        if (AcceptedRegistrationsCount >= Capacity)
         {
             throw new TournamentCapacityReachedException($"El torneo ya tiene cubierto su cupo de {Capacity} jugadores.");
         }
