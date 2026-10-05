@@ -91,6 +91,11 @@ public sealed class TournamentService(
             throw new ValidationException("Solo se puede pasar un torneo a estado Cancelled o Finished.");
         }
 
+        if (actor.Role != Role.Organizer)
+        {
+            throw new ForbiddenException("Solo un Organizador puede finalizar un torneo.");
+        }
+
         var tournament = GetById(id);
         EnsureIsOrganizerOf(tournament, actor);
         tournament.Finish();
