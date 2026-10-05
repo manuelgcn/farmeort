@@ -14,6 +14,22 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentRoundsIntegrationTests
 {
     [TestMethod]
+    public async Task RoundsQueryIsPublicEvenWithInvalidAuthorizationHeader()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournament(factory);
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "invalid");
+
+        using var response = await client.GetAsync(RoundsUrl(tournament));
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var rounds = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(0, rounds.GetArrayLength());
+    }
+
+
+    [TestMethod]
     [DataRow(Role.Player, 2, 1, "Cancelled", HttpStatusCode.Forbidden, "Forbidden")]
     [DataRow(Role.Player, 2, 1, "Finished", HttpStatusCode.Forbidden, "Forbidden")]
     [DataRow(null, 2, 1, "Finished", HttpStatusCode.Unauthorized, "Unauthorized")]
