@@ -14,6 +14,27 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentRoundsIntegrationTests
 {
     [TestMethod]
+    public async Task AdministratorCannotFinishEvenWithMatchingOrganizerId()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournament(factory);
+        tournament.Start();
+        foreach (var registration in tournament.Registrations.Skip(1))
+        {
+            registration.Eliminate();
+        }
+        Authenticate(factory, client, Role.Administrator);
+
+        using var response = await client.PatchAsJsonAsync($"/api/v1/tournaments/{tournament.Id}", new { status = "Finished" });
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.ChampionId);
+    }
+
+
+    [TestMethod]
     public async Task OrganizerCannotCancelTournament()
     {
         using var factory = new InMemoryApiFactory();
