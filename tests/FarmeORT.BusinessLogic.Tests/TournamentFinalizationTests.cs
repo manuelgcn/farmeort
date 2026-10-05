@@ -21,6 +21,19 @@ public sealed class TournamentFinalizationTests
     }
 
     [TestMethod]
+    public void MultipleAcceptedRegistrationsRequireMoreRounds()
+    {
+        var tournament = GivenTournament();
+        tournament.Registrations.AddRange([RegistrationFor(1), RegistrationFor(2)]);
+
+        var exception = Assert.Throws<BusinessRuleException>(() => service.Finish(TournamentId, OrganizerId));
+
+        StringAssert.Contains(exception.Message, "rondas");
+        AssertUnchanged(tournament, TournamentStatus.InProgress);
+    }
+
+
+    [TestMethod]
     public void InArbitrationBattlePreventsFinalization()
     {
         var tournament = GivenTournament();
