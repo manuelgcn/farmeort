@@ -120,6 +120,21 @@ public sealed class TournamentRegistrationTests
         Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
     }
 
+    [TestMethod]
+    [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Finished)]
+    public void CancelRegistrationWhenTournamentIsNotOpenThrows(TournamentStatus status)
+    {
+        var tournament = OpenTournament();
+        var player = Player(1);
+        var registration = tournament.Register(player, []);
+        registration.Id = 7;
+        tournament.Status = status;
+
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => tournament.CancelRegistration(7, player));
+        Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
+    }
+
     private static void RegisterPlayers(Tournament tournament, params int[] playerIds)
     {
         foreach (var playerId in playerIds)
