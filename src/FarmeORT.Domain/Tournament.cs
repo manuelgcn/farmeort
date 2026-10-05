@@ -143,6 +143,12 @@ public sealed class Tournament
         }
     }
 
+    public void Start()
+    {
+        EnsureIsOpen();
+        Status = TournamentStatus.InProgress;
+    }
+
     public void Cancel()
     {
         if (Status is TournamentStatus.Finished or TournamentStatus.Cancelled)

@@ -19,7 +19,13 @@ public sealed class RoundService(
         tournament.EnsureIsOpen();
         EnsureCapacityFilled(tournament);
 
-        return null!;
+        var battles = pairing.Pair(tournament.Registrations)
+            .Select(pair => factory.Create(pair.First, pair.Second)).ToList();
+        var round = tournament.AddRound(battles);
+        tournament.Start();
+        tournaments.Update(tournament);
+
+        return round;
     }
 
     private static void EnsureCapacityFilled(Tournament tournament)
