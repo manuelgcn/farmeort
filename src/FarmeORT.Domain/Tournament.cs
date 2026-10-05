@@ -159,6 +159,11 @@ public sealed class Tournament
                 $"Faltan en el repertorio del jugador las skills obligatorias del torneo con id: {string.Join(", ", missingSkillIds)}.");
         }
 
+        if (Registrations.Count >= Capacity)
+        {
+            throw new TournamentCapacityReachedException($"El torneo ya tiene cubierto su cupo de {Capacity} jugadores.");
+        }
+
         var registration = new Registration(player);
         Registrations.Add(registration);
 
