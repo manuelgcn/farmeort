@@ -6,6 +6,12 @@ namespace FarmeORT.Domain.Tests;
 public sealed class BattleTests
 {
     [TestMethod]
+    public void TwoRegistrationsOfTheSamePlayerThrow()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Battle(RegistrationFor(1), RegistrationFor(1), true));
+    }
+
+    [TestMethod]
     public void MissingFirstRegistrationThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Battle(null!, RegistrationFor(2), true));
