@@ -14,6 +14,20 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentRoundsIntegrationTests
 {
     [TestMethod]
+    public async Task GetRoundsOfMissingTournamentReturnsNotFound()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+
+        using var response = await client.GetAsync("/api/v1/tournaments/99/rounds");
+
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("TournamentNotFound", error.GetProperty("error").GetString());
+    }
+
+
+    [TestMethod]
     [DataRow(null, 2, 1, true, HttpStatusCode.Unauthorized, "Unauthorized")]
     [DataRow(Role.Player, 2, 1, true, HttpStatusCode.Forbidden, "Forbidden")]
     [DataRow(Role.Administrator, 2, 1, true, HttpStatusCode.Forbidden, "Forbidden")]
