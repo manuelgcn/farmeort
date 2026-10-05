@@ -125,7 +125,7 @@ Reglas de diseño que la rúbrica mira explícitamente:
 
 - Base `/api/v1`. Recursos en plural y minúscula, JSON `camelCase`, enums como texto, fechas ISO 8601 (`DateOnly` para fechas sin hora, p. ej. torneos).
 - Acciones no-CRUD como sub-recursos: `POST /battles/{id}/turns`, `POST /battles/{id}/verdict`, `POST /tournaments/{id}/rounds`.
-- **Cambios de estado con `PATCH`** sobre el recurso, nunca `DELETE` ni endpoints de acción: skills `{ "isActive": bool }`, torneos `{ "status": "Cancelled" }` (2.5 agrega `Finished`). Decisiones en la bitácora (2026-09-17 y 2026-10-03).
+- **Cambios de estado con `PATCH`** sobre el recurso, nunca `DELETE` ni endpoints de acción: skills `{ "isActive": bool }`, torneos `{ "status": "Cancelled" }` (2.5 agrega `Finished`), inscripciones `{ "status": "Cancelled" }` (1.5: `POST /tournaments/{id}/registrations` y `PATCH /tournaments/{id}/registrations/{registrationId}`, solo rol Jugador y solo la propia). Decisiones en la bitácora (2026-09-17, 2026-10-03 y 2026-10-04).
 - Auth: token opaco emitido en `POST /sessions`, enviado como `Authorization: <token>` (sin `Bearer`); 401 sin token / token inválido, 403 por rol insuficiente o recurso ajeno.
 - **Frontera 400 vs 409** (decisión ya tomada, mantenerla consistente): 400 = request mal formado o violación de una regla del atributo en sí; 409 = request bien formado que choca con el estado del sistema (cupo lleno, ya inscripto, torneo no Abierto, no es tu turno, skill inactiva, duplicados, organizador sin rol).
 - Cuerpo de error único en toda la API: `{ "status", "error", "message", "details" }`. La letra exige "rechazada, indicando el motivo" en 1.5, 1.8, 1.9, 2.4 y 2.5.
