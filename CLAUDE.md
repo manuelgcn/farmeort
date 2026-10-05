@@ -69,7 +69,7 @@ dotnet run --project src/FarmeORT.WebApi --launch-profile http        # http://l
 npx --yes newman run "Datos/FarmeORT API.postman_collection.json" -e Datos/FarmeORT.postman_environment.json --folder tournaments
 ```
 
-Al arrancar, `InMemoryAdministratorBootstrap` siembra dos usuarios temporales: `admin@farmeort.local` / `AdminPassword#123` (Administrador, id 1) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador, id 2). Se reemplazan por el seed de EF Core. Cada carpeta de la colección se corre completa y en orden (prepara sus datos y guarda ids en variables); se puede repetir sin reiniciar la API porque genera códigos y emails aleatorios.
+Usuarios y sesiones ya se guardan con EF Core, así que la API necesita la base migrada (`dotnet ef database update`, ver abajo) antes de arrancar. Al arrancar, `AdministratorBootstrap` siembra, si no existen, `admin@farmeort.local` / `AdminPassword#123` (Administrador) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador). Cada carpeta de la colección se corre completa y en orden (prepara sus datos y guarda ids en variables); se puede repetir sin reiniciar la API porque genera códigos y emails aleatorios.
 
 ### Base de datos (EF Core Code First)
 
