@@ -34,7 +34,7 @@ Obligatorio DA2/
 └── token github.txt                           PAT (usuario GitHub: manuelgcn) — no commitear
 ```
 
-La documentación de la entrega vive en el repo, en `docs/`, como Markdown: `bitacora-de-diseno.md`, `especificacion-api.md` (documento 2, evidencia del diseño y especificación de la API) y `diagramas/` (modelo de dominio en `.puml`, `.svg`, `.png` y `.asta`). Fuera del repo quedan la letra, las notas internas del equipo y los planes. `AGENTS.md` (en el repo) tiene las mismas reglas que este archivo para otros agentes: si se cambia una regla acá, se actualiza allá.
+La documentación de la entrega vive en el repo, en `docs/`, como Markdown: `bitacora-de-diseno.md`, `especificacion-api.md` (documento 2, evidencia del diseño y especificación de la API) y `diagramas/` (modelo de dominio y diagramas de secuencia en Astah, `.asta`, cada uno con su exportación `.png`; se editan solo en Astah). Fuera del repo quedan la letra, las notas internas del equipo y los planes. `AGENTS.md` (en el repo) tiene las mismas reglas que este archivo para otros agentes: si se cambia una regla acá, se actualiza allá.
 
 ## Comandos
 
