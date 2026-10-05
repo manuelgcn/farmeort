@@ -19,7 +19,11 @@ public sealed class SkillRepository(FarmeORTContext context) : ISkillRepository
     public IEnumerable<Skill> GetAll(Expression<Func<Skill, bool>> predicate) =>
         context.Skills.Where(predicate).ToList();
 
-    public void Update(Skill skill) => throw new NotImplementedException();
+    public void Update(Skill skill)
+    {
+        context.Skills.Update(skill);
+        context.SaveChanges();
+    }
 
     public bool ExistsByCode(string code, int? excludeSkillId = null) => throw new NotImplementedException();
 }
