@@ -1,8 +1,16 @@
+using FarmeORT.Exceptions;
+
 namespace FarmeORT.Domain.Tests;
 
 [TestClass]
 public sealed class BattleTests
 {
+    [TestMethod]
+    public void MissingFirstRegistrationThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Battle(null!, RegistrationFor(2), true));
+    }
+
     [TestMethod]
     public void NewBattleCapturesParticipantsAndInitialState()
     {
