@@ -17,8 +17,17 @@ public sealed class RoundService(
 
         EnsureOrganizer(tournament, organizerId);
         tournament.EnsureIsOpen();
+        EnsureCapacityFilled(tournament);
 
         return null!;
+    }
+
+    private static void EnsureCapacityFilled(Tournament tournament)
+    {
+        if (tournament.Registrations.Count(r => r.Status == RegistrationStatus.Accepted) != tournament.Capacity)
+        {
+            throw new TournamentCapacityNotFilledException("Las inscripciones Aceptadas deben completar el cupo del torneo.");
+        }
     }
 
     private static void EnsureOrganizer(Tournament tournament, int organizerId)
