@@ -50,6 +50,10 @@ public sealed class RoundService(
         tournaments.Update(tournament);
     }
 
+    public IReadOnlyList<Round> GetAll(int tournamentId) =>
+        (tournaments.GetById(tournamentId)
+            ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.")).GetRounds();
+
     private static void EnsureUniqueParticipants(IEnumerable<Battle> battles)
     {
         var playerIds = battles.SelectMany(battle => battle.Participants)

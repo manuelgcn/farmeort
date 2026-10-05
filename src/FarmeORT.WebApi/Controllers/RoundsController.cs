@@ -17,5 +17,8 @@ public sealed class RoundsController(IRoundService rounds) : ControllerBase
     public IActionResult Generate(int id) =>
         StatusCode(StatusCodes.Status201Created, RoundResponse.FromEntity(rounds.Generate(id, CurrentUser.Id)));
 
+    [HttpGet]
+    public IActionResult GetAll(int id) => Ok(rounds.GetAll(id).Select(RoundResponse.FromEntity).ToList());
+
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }
