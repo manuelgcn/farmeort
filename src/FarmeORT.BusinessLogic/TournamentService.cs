@@ -78,6 +78,11 @@ public sealed class TournamentService(
     {
         if (status == TournamentStatus.Cancelled)
         {
+            if (actor.Role != Role.Administrator)
+            {
+                throw new ForbiddenException("Solo un Administrador puede cancelar un torneo.");
+            }
+
             return SetStatus(id, status);
         }
 
