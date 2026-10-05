@@ -25,6 +25,7 @@ public sealed class RoundService(
         }
 
         var accepted = tournament.Registrations.Where(r => r.Status == RegistrationStatus.Accepted).ToList();
+        EnsureNoUnresolvedBattles(tournament);
         var battles = pairing.Pair(accepted)
             .Select(pair => factory.Create(pair.First, pair.Second)).ToList();
         var round = tournament.AddRound(battles);
@@ -36,6 +37,15 @@ public sealed class RoundService(
         tournaments.Update(tournament);
 
         return round;
+    }
+
+    private static void EnsureNoUnresolvedBattles(Tournament tournament)
+    {
+        if (tournament.GetRounds().SelectMany(round => round.Battles)
+            .Any(battle => battle.Status == BattleStatus.Pending))
+        {
+            throw new TournamentHasUnresolvedBattlesException("No se puede generar una ronda mientras existan batallas sin resolver.");
+        }
     }
 
     private static void EnsureSubsequentRoundState(Tournament tournament)
