@@ -109,6 +109,17 @@ public sealed class TournamentRegistrationTests
         Assert.ThrowsExactly<RegistrationNotFoundException>(() => tournament.CancelRegistration(99, Player(1)));
     }
 
+    [TestMethod]
+    public void CancelRegistrationOfAnotherPlayerThrows()
+    {
+        var tournament = OpenTournament();
+        var registration = tournament.Register(Player(1), []);
+        registration.Id = 7;
+
+        Assert.ThrowsExactly<NotRegistrationOwnerException>(() => tournament.CancelRegistration(7, Player(2)));
+        Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
+    }
+
     private static void RegisterPlayers(Tournament tournament, params int[] playerIds)
     {
         foreach (var playerId in playerIds)
