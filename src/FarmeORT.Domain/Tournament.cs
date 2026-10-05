@@ -172,6 +172,9 @@ public sealed class Tournament
         {
             throw new TournamentHasNoSurvivorException("No se puede finalizar un torneo sin una inscripción Aceptada sobreviviente.");
         }
+
+        ChampionId = survivors[0].Player.Id;
+        Status = TournamentStatus.Finished;
     }
 
     public void Cancel()

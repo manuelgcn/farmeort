@@ -47,6 +47,7 @@ public sealed class RoundService(
 
         EnsureOrganizer(tournament, organizerId);
         tournament.Finish();
+        tournaments.Update(tournament);
     }
 
     private static void EnsureUniqueParticipants(IEnumerable<Battle> battles)
