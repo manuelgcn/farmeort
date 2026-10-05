@@ -224,7 +224,7 @@ public sealed class TournamentRoundsIntegrationTests
         Assert.AreEqual("Pending", battle.GetProperty("status").GetString());
         Assert.AreEqual(2, battle.GetProperty("participants").GetArrayLength());
         var participant = battle.GetProperty("participants")[0];
-        Assert.IsTrue(participant.GetProperty("playerId").GetInt32() > 0);
+        Assert.IsGreaterThan(0, participant.GetProperty("playerId").GetInt32());
         Assert.IsNotNull(participant.GetProperty("nickname").GetString());
         Assert.AreEqual(1000, participant.GetProperty("eloBefore").GetInt32());
         Assert.AreEqual(1, battle.GetProperty("participants").EnumerateArray()
