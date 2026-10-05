@@ -23,6 +23,19 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void SubsequentRoundRequiresInProgressTournament()
+    {
+        var tournament = GivenFullTournament();
+        var previous = tournament.AddRound([new Battle(tournament.Registrations[0], tournament.Registrations[1], true)]);
+        UseBlockTwoComponents();
+
+        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.Generate(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.Open, previous);
+    }
+
+
+    [TestMethod]
     public void FirstRoundPairsOnlyAcceptedRegistrations()
     {
         var tournament = GivenFullTournament();
