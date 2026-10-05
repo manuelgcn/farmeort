@@ -176,6 +176,11 @@ public sealed class Tournament
         var registration = Registrations.FirstOrDefault(r => r.Id == registrationId)
             ?? throw new RegistrationNotFoundException(
                 $"No existe una inscripción con id {registrationId} en el torneo {Id}.");
+
+        if (registration.Player.Id != player.Id)
+        {
+            throw new NotRegistrationOwnerException($"La inscripción {registrationId} pertenece a otro jugador.");
+        }
         registration.Cancel();
 
         return registration;
