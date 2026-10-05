@@ -1,0 +1,94 @@
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IDataAccess;
+
+using Moq;
+
+namespace FarmeORT.BusinessLogic.Tests;
+
+[TestClass]
+public sealed class RegistrationServiceTests
+{
+    private const int TournamentId = 1;
+
+    private readonly Mock<ITournamentRepository> tournaments = new();
+    private readonly Mock<IPlayerSkillRepository> repertoire = new();
+    private readonly RegistrationService service;
+
+    public RegistrationServiceTests()
+    {
+        service = new RegistrationService(tournaments.Object, repertoire.Object);
+    }
+
+    [TestMethod]
+    public void RegisterWithMandatorySkillsDeclaredSavesTheTournament()
+    {
+        var player = Player(10);
+        var tournament = GivenOpenTournament();
+        tournament.RequiredSkillIds = [3];
+        repertoire.Setup(r => r.GetAllByPlayerId(player.Id))
+            .Returns([new PlayerSkill(player, new Skill { Id = 3 }, 2, DateOnly.FromDateTime(DateTime.Today))]);
+
+        var registration = service.Register(TournamentId, player);
+
+        Assert.AreSame(player, registration.Player);
+        Assert.AreSame(registration, tournament.Registrations.Single());
+        tournaments.Verify(r => r.Update(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void RegisterInUnknownTournamentThrows()
+    {
+        Assert.ThrowsExactly<TournamentNotFoundException>(() => service.Register(99, Player(10)));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void SetStatusCancelledCancelsOwnRegistrationAndSavesTheTournament()
+    {
+        var player = Player(10);
+        var tournament = GivenOpenTournament();
+        tournament.Register(player, []).Id = 7;
+
+        var registration = service.SetStatus(TournamentId, 7, RegistrationStatus.Cancelled, player);
+
+        Assert.AreEqual(RegistrationStatus.Cancelled, registration.Status);
+        tournaments.Verify(r => r.Update(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    [DataRow(RegistrationStatus.Accepted)]
+    [DataRow(RegistrationStatus.Eliminated)]
+    public void SetStatusOtherThanCancelledThrows(RegistrationStatus status)
+    {
+        var player = Player(10);
+        var tournament = GivenOpenTournament();
+        var registration = tournament.Register(player, []);
+        registration.Id = 7;
+
+        Assert.ThrowsExactly<ValidationException>(() => service.SetStatus(TournamentId, 7, status, player));
+        Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
+    }
+
+    [TestMethod]
+    public void SetStatusInUnknownTournamentThrows()
+    {
+        Assert.ThrowsExactly<TournamentNotFoundException>(
+            () => service.SetStatus(99, 7, RegistrationStatus.Cancelled, Player(10)));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    private Tournament GivenOpenTournament()
+    {
+        var tournament = new Tournament { Id = TournamentId, Capacity = 4, Status = TournamentStatus.Open };
+        tournaments.Setup(r => r.GetById(TournamentId)).Returns(tournament);
+
+        return tournament;
+    }
+
+    private static User Player(int id) =>
+        new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player)
+        {
+            Id = id,
+        };
+}

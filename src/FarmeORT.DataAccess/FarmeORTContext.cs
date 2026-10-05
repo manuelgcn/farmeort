@@ -6,7 +6,6 @@ namespace FarmeORT.DataAccess;
 
 public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) : DbContext(options)
 {
-    private const string IdColumn = "Id";
     private const string PlayerIdColumn = "PlayerId";
     private const string SkillIdColumn = "SkillId";
     private const string TournamentIdColumn = "TournamentId";
@@ -78,8 +77,6 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
 
         modelBuilder.Entity<Registration>(registration =>
         {
-            registration.Property<int>(IdColumn);
-            registration.HasKey(IdColumn);
             registration.HasOne(r => r.Player).WithMany().HasForeignKey(PlayerIdColumn).OnDelete(DeleteBehavior.Restrict);
         });
     }

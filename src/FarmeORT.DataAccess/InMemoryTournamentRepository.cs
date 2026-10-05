@@ -11,6 +11,7 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
 {
     private readonly List<Tournament> tournaments = [];
     private int lastAssignedId;
+    private int lastAssignedRegistrationId;
 
     public Tournament Add(Tournament tournament)
     {
@@ -29,7 +30,12 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
 
     public void Update(Tournament tournament)
     {
-        // La lista guarda la misma referencia que se modificó: no hay nada que persistir hasta EF Core.
+        // La lista guarda la misma referencia que se modificó: solo falta numerar las inscripciones nuevas,
+        // como hará la identity de EF Core.
+        foreach (var registration in tournament.Registrations.Where(registration => registration.Id == 0))
+        {
+            registration.Id = ++lastAssignedRegistrationId;
+        }
     }
 
     public bool ExistsByCode(string code, int? excludeTournamentId = null) =>

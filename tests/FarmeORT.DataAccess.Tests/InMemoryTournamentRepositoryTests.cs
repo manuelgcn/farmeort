@@ -84,5 +84,26 @@ public sealed class InMemoryTournamentRepositoryTests
         Assert.AreEqual("MEWING2026", repository.GetById(tournament.Id)!.Code);
     }
 
+    [TestMethod]
+    public void UpdateAssignsConsecutiveIdsToNewRegistrationsAcrossTournaments()
+    {
+        var aura = repository.Add(new Tournament { Code = "AURA2026", Capacity = 4 });
+        var mewing = repository.Add(new Tournament { Code = "MEWING2026", Capacity = 4 });
+        var first = aura.Register(Player(1), []);
+        repository.Update(aura);
+        var second = mewing.Register(Player(2), []);
+        repository.Update(mewing);
+        repository.Update(aura);
+
+        Assert.AreEqual(1, first.Id);
+        Assert.AreEqual(2, second.Id);
+    }
+
+    private static User Player(int id) =>
+        new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player)
+        {
+            Id = id,
+        };
+
     private static Tournament TournamentWithCode(string code) => new() { Code = code };
 }

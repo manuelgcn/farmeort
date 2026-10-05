@@ -1,0 +1,41 @@
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.IDataAccess;
+
+namespace FarmeORT.BusinessLogic;
+
+public sealed class RegistrationService(
+    ITournamentRepository tournaments,
+    IPlayerSkillRepository repertoire) : IRegistrationService
+{
+    public Registration Register(int tournamentId, User player)
+    {
+        var tournament = GetTournament(tournamentId);
+        var declaredSkillIds = repertoire.GetAllByPlayerId(player.Id).Select(declaration => declaration.Skill.Id);
+
+        var registration = tournament.Register(player, declaredSkillIds);
+        tournaments.Update(tournament);
+
+        return registration;
+    }
+
+    public Registration SetStatus(int tournamentId, int registrationId, RegistrationStatus status, User player)
+    {
+        // Eliminada la pone el fallo de una batalla (1.9); el jugador solo puede cancelar.
+        if (status != RegistrationStatus.Cancelled)
+        {
+            throw new ValidationException("Una inscripción solo se puede pasar a estado Cancelled.");
+        }
+
+        var tournament = GetTournament(tournamentId);
+
+        var registration = tournament.CancelRegistration(registrationId, player);
+        tournaments.Update(tournament);
+
+        return registration;
+    }
+
+    private Tournament GetTournament(int id) =>
+        tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
+}
