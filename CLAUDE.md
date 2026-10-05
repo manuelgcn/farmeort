@@ -28,17 +28,13 @@ Obligatorio DA2/
 ├── aclaraciones-foro-letra.md                 respuestas del foro docente por funcionalidad (modifican la letra)
 ├── Plan obligatorio DA2.md                    cronograma, reglas de la letra resumidas, rúbrica
 ├── guia-equipo-farmeort.md                    reparto, flujo por historia y DoD del equipo
-├── Bitacora de diseno.md                      bitácora de diseño (entregable; también en Drive)
-├── Diseño/                                    modelo de dominio (.puml, .svg, .png, .asta)
-├── documentacion-fuera-del-repo/
-│   ├── plans/                                 planes por historia (01 setup, 02 OD2-23 torneos, …)
-│   └── para-drive/                            versiones nuevas de documentos para subir a Drive
+├── documentacion-fuera-del-repo/plans/        planes por historia (01 setup, 02 OD2-23 torneos, …)
 ├── github-self-hosted-runner-docker.md        Dockerfile/compose/entrypoint de la cátedra (ya con .NET 10)
 ├── Deploy Ob1.pdf                             instrucciones de deploy de la cátedra
 └── token github.txt                           PAT (usuario GitHub: manuelgcn) — no commitear
 ```
 
-Bitácora, planes y documentos van fuera del repo; dentro del repo solo código, `Datos/` (Postman), `CLAUDE.md`/`AGENTS.md`. `AGENTS.md` (en el repo) tiene las mismas reglas que este archivo para otros agentes: si se cambia una regla acá, se actualiza allá.
+La documentación de la entrega vive en el repo, en `docs/`, como Markdown: `bitacora-de-diseno.md`, `especificacion-api.md` (documento 2, evidencia del diseño y especificación de la API) y `diagramas/` (modelo de dominio en `.puml`, `.svg`, `.png` y `.asta`). Fuera del repo quedan la letra, las notas internas del equipo y los planes. `AGENTS.md` (en el repo) tiene las mismas reglas que este archivo para otros agentes: si se cambia una regla acá, se actualiza allá.
 
 ## Comandos
 
@@ -130,7 +126,7 @@ Reglas de diseño que la rúbrica mira explícitamente:
 - **Frontera 400 vs 409** (decisión ya tomada, mantenerla consistente): 400 = request mal formado o violación de una regla del atributo en sí; 409 = request bien formado que choca con el estado del sistema (cupo lleno, ya inscripto, torneo no Abierto, no es tu turno, skill inactiva, duplicados, organizador sin rol).
 - Cuerpo de error único en toda la API: `{ "status", "error", "message", "details" }`. La letra exige "rechazada, indicando el motivo" en 1.5, 1.8, 1.9, 2.4 y 2.5.
 
-Implementado en `develop` o en PR: `sessions`, `players` (registro), `skills` (2.2) y `tournaments` (2.3, PR #9: `POST`, `PUT`, `PATCH`, y `GET /{id}` solo para Administrador hasta 1.3) y `tournaments/{id}/mandatory-skills` (2.4: `PUT` del Organizador dueño del torneo con `{ "skillIds": [...] }`, `GET` público). El contrato completo está en el documento de especificación de la API (Drive, ver abajo), sección 3.
+Implementado en `develop` o en PR: `sessions`, `players` (registro), `skills` (2.2) y `tournaments` (2.3, PR #9: `POST`, `PUT`, `PATCH`, y `GET /{id}` solo para Administrador hasta 1.3) y `tournaments/{id}/mandatory-skills` (2.4: `PUT` del Organizador dueño del torneo con `{ "skillIds": [...] }`, `GET` público). El contrato completo está en `docs/especificacion-api.md`, sección 3.
 
 ## CI y flujo de trabajo
 
@@ -150,17 +146,10 @@ GitFlow: las ramas de historia salen de `develop` y vuelven por PR; `release/1.0
 
 ### Bitácora, Postman y documentos
 
-Cada decisión de diseño con impacto se registra el mismo día en `Bitacora de diseno.md` (problema / alternativas / decisión y justificación / conceptos del curso / evidencia), marcando si la propuso una IA y qué se aceptó o rechazó. Este archivo `CLAUDE.md` cuenta como evidencia de uso de IA en la entrega.
+Cada decisión de diseño con impacto se registra el mismo día en `docs/bitacora-de-diseno.md` (problema / alternativas / decisión y justificación / conceptos del curso / evidencia), marcando si la propuso una IA y qué se aceptó o rechazó. Este archivo `CLAUDE.md` cuenta como evidencia de uso de IA en la entrega.
 
 La colección Postman (`FarmeORT API` + environment con `baseUrl`, `token`, `adminToken`, `organizerToken`, `playerToken`) se actualiza en el mismo PR que agrega endpoints, con el camino feliz y cada rechazo, se exporta a `Datos/` y se verifica con newman antes de commitear.
 
-**Documentos en Google Drive** (cuenta `manu10.garciaconde@gmail.com`, conector de Drive):
-
-| Documento | Carpeta de Drive |
-|---|---|
-| `2. Evidencia del diseño y especificación de la API.docx` | `2. Documentos de entrega` |
-| `Bitacora de diseno.md` | `4. Bitácora de diseño` |
-
-El conector puede leer, bajar, crear carpetas y mover archivos, pero **no reemplazar el contenido** de un archivo existente. Flujo para actualizar un documento: bajarlo, editarlo en local (los .docx editando `word/document.xml` sin reformatear), dejar la versión nueva en `documentacion-fuera-del-repo/para-drive/`, mover la versión vieja a la carpeta `to_delete` que está junto a ella (se borra a mano después) y que Manuel suba la nueva en la carpeta original. En los .docx, los marcadores `[COMPLETAR …]` y `[PENDIENTE …]` señalan lo que falta y no pueden quedar en la entrega.
+**Documentos de `docs/`:** se actualizan en el mismo PR que el cambio que documentan (una historia nueva suma su entrada de bitácora y su sección de la especificación), igual que Postman. Los marcadores `[COMPLETAR …]` y `[PENDIENTE …]` señalan lo que falta y no pueden quedar en la entrega. Los documentos finales (PDF con portada, índice y formato de la cátedra) se arman a partir de estos Markdown recién al cierre; las versiones que hay en Google Drive (cuenta `manu10.garciaconde@gmail.com`) quedaron congeladas al 2026-10-04 y no se actualizan más.
 
 Nota de entorno: el `python` del PATH es el de Microsoft Store y no puede leer `AppData\Roaming`; para usar scripts de skills, copiarlos antes al scratchpad.
