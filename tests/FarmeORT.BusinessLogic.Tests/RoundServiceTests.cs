@@ -23,6 +23,19 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void FirstRoundRequiresOpenTournament()
+    {
+        var status = TournamentStatus.InProgress;
+        var tournament = GivenTournament();
+        tournament.Status = status;
+
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => service.Generate(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, status);
+    }
+
+
+    [TestMethod]
     public void ForeignOrganizerThrowsWithoutChangingTournament()
     {
         var tournament = GivenTournament();
