@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 using FarmeORT.Domain;
 
 namespace FarmeORT.IDataAccess;
@@ -9,6 +11,8 @@ public interface ITournamentRepository
     Tournament? GetById(int id);
 
     IEnumerable<Tournament> GetAll();
+
+    IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate);
 
     void Update(Tournament tournament);
 
