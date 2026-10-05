@@ -1,3 +1,5 @@
+using FarmeORT.Exceptions;
+
 namespace FarmeORT.Domain;
 
 public sealed class Battle
@@ -16,6 +18,11 @@ public sealed class Battle
             new(first, firstPlaysFirst),
             new(second, !firstPlaysFirst),
         }.AsReadOnly();
+        if (first.Player.Id == second.Player.Id)
+        {
+            throw new ValidationException("Una batalla requiere dos jugadores distintos.");
+        }
+
         CurrentParticipant = Participants[firstPlaysFirst ? 0 : 1];
     }
 }
