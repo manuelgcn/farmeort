@@ -21,6 +21,22 @@ public sealed class TournamentFinalizationTests
     }
 
     [TestMethod]
+    public void NoAcceptedRegistrationPreventsFinalization()
+    {
+        var tournament = GivenTournament();
+        var eliminated = RegistrationFor(1);
+        eliminated.Eliminate();
+        var cancelled = RegistrationFor(2);
+        cancelled.Cancel();
+        tournament.Registrations.AddRange([eliminated, cancelled]);
+
+        Assert.Throws<BusinessRuleException>(() => service.Finish(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.InProgress);
+    }
+
+
+    [TestMethod]
     public void MultipleAcceptedRegistrationsRequireMoreRounds()
     {
         var tournament = GivenTournament();
