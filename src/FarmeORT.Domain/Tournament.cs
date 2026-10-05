@@ -155,6 +155,11 @@ public sealed class Tournament
         {
             throw new TournamentNotInProgressException("Solo se puede finalizar un torneo En curso.");
         }
+
+        if (rounds.SelectMany(round => round.Battles).Any(battle => battle.Status == BattleStatus.Pending))
+        {
+            throw new TournamentHasUnresolvedBattlesException("No se puede finalizar un torneo con batallas sin resolver.");
+        }
     }
 
     public void Cancel()
