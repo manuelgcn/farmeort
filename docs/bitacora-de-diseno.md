@@ -459,3 +459,25 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Claude Code propuso descartar el repositorio paralelo y llevar las reglas al agregado, `PATCH` en lugar del `DELETE` del ticket, la inscripción nueva al reinscribirse y el orden de validaciones; de la rama anterior se conservaron los nombres de excepciones y los escenarios de test.
 **Aceptado/Rechazado:** pendiente de revisión de Manuel y Rodríguez.
+
+---
+
+## 2026-10-05 — Skills con EF Core: filtro por nombre traducible y repositorios de batallas diferidos
+
+**Problema:** OD2-36 pide reemplazar los repositorios en memoria de la rebanada C por repositorios EF. Al correr la carpeta `skills` de Postman contra SQL Server, los filtros por nombre daban 500 porque EF Core no traduce `string.Contains(valor, StringComparison.OrdinalIgnoreCase)`. Además, `Round`, `Battle`, `BattleParticipant` y `BattleTurn` todavía no existen en el dominio.
+
+**Alternativas:**
+1. Filtro por nombre: `Contains(valor)` y depender de la collation case-insensitive de SQL Server, o `ToUpper()` de los dos lados.
+2. Batallas: crear las entidades y su mapeo ahora o hacerlo en las historias que las crean (2.5 rondas, 1.8 lanzar skill).
+
+**Decisión y justificación:**
+- **`ToUpper()` de los dos lados (1).** EF lo traduce a `UPPER(...) LIKE`, y el resultado no depende de la collation: da lo mismo en SQL Server, en Sqlite (case-sensitive, el de los tests) y en el repositorio en memoria. Es el mismo criterio que ya usan `UserRepository` y `SkillRepository.ExistsByCode`.
+- **Batallas en sus historias (2)**, siguiendo la entrada del 2026-10-03: el dominio de batallas se diseña con TDD en 2.5 y 1.8, y cada historia agrega su mapeo, su migración y su repositorio EF. `IBattleRepository` sigue en memoria hasta entonces.
+- `SkillRepository` y `PlayerSkillRepository` se registran como Scoped (un contexto por request). Los tests de integración los reemplazan por los en memoria, igual que a usuarios y sesiones.
+
+**Conceptos del curso:** ORM y traducción de expresiones LINQ a SQL, inyección por interfaz (cambiar la implementación solo en `Program.cs`), tests de persistencia con Sqlite en memoria, TDD.
+
+**Evidencia:** rama `feature/ef-repos-batallas` (OD2-36); `SkillRepository` y `SkillRepositoryTests` (4 ciclos rojo/verde), `SkillService.MatchesFilter`, registros en `Program.cs` e `InMemoryApiFactory`; carpetas `skills`, `players`, `tournaments` y `registrations` de Postman sin fallas contra SQL Server LocalDB.
+
+**Propuesto por IA:** sí. Claude Code propuso `ToUpper()` en el filtro y diferir los repositorios de batallas a las historias que crean esas entidades.
+**Aceptado/Rechazado:** pendiente de revisión de Manuel.
