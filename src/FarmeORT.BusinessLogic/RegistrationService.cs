@@ -20,6 +20,16 @@ public sealed class RegistrationService(
         return registration;
     }
 
+    public Registration SetStatus(int tournamentId, int registrationId, RegistrationStatus status, User player)
+    {
+        var tournament = GetTournament(tournamentId);
+
+        var registration = tournament.CancelRegistration(registrationId, player);
+        tournaments.Update(tournament);
+
+        return registration;
+    }
+
     private Tournament GetTournament(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
 }
