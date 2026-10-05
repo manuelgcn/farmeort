@@ -16,6 +16,7 @@ public sealed class RoundService(
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.");
 
         EnsureOrganizer(tournament, organizerId);
+        EnsureSubsequentRoundState(tournament);
         tournament.EnsureIsOpen();
         EnsureCapacityFilled(tournament);
 
@@ -27,6 +28,14 @@ public sealed class RoundService(
         tournaments.Update(tournament);
 
         return round;
+    }
+
+    private static void EnsureSubsequentRoundState(Tournament tournament)
+    {
+        if (tournament.GetRounds().Count > 0 && tournament.Status != TournamentStatus.InProgress)
+        {
+            throw new TournamentNotInProgressException("Solo se puede generar otra ronda de un torneo En curso.");
+        }
     }
 
     private static void EnsureCapacityFilled(Tournament tournament)
