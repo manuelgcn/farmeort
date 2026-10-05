@@ -43,6 +43,19 @@ public sealed class RegistrationServiceTests
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void SetStatusCancelledCancelsOwnRegistrationAndSavesTheTournament()
+    {
+        var player = Player(10);
+        var tournament = GivenOpenTournament();
+        tournament.Register(player, []).Id = 7;
+
+        var registration = service.SetStatus(TournamentId, 7, RegistrationStatus.Cancelled, player);
+
+        Assert.AreEqual(RegistrationStatus.Cancelled, registration.Status);
+        tournaments.Verify(r => r.Update(tournament), Times.Once);
+    }
+
     private Tournament GivenOpenTournament()
     {
         var tournament = new Tournament { Id = TournamentId, Capacity = 4, Status = TournamentStatus.Open };
