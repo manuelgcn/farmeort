@@ -171,6 +171,14 @@ public sealed class Tournament
         return registration;
     }
 
+    public Registration CancelRegistration(int registrationId, User player)
+    {
+        var registration = Registrations.First(r => r.Id == registrationId);
+        registration.Cancel();
+
+        return registration;
+    }
+
     public void SetDates(DateOnly startDate, DateOnly endDate)
     {
         if (startDate < DateOnly.FromDateTime(DateTime.Today))

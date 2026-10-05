@@ -8,6 +8,8 @@ public sealed class Registration(User player)
     {
     }
 
+    public int Id { get; set; }
+
     public User Player { get; } = player;
 
     public RegistrationStatus Status { get; private set; } = RegistrationStatus.Accepted;
