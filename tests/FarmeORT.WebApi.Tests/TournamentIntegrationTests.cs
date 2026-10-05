@@ -126,7 +126,7 @@ public sealed class TournamentIntegrationTests
     [TestMethod]
     public async Task AnonymousDoesNotSeeCancelledTournamentsButAuthenticatedUsersDo()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
@@ -157,7 +157,7 @@ public sealed class TournamentIntegrationTests
     [DataRow("/api/v1/tournaments/1")]
     public async Task TournamentQueriesAreNotCached(string url)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
