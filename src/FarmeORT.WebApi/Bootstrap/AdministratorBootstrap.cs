@@ -3,7 +3,7 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.WebApi.Bootstrap;
 
-public static class InMemoryAdministratorBootstrap
+public static class AdministratorBootstrap
 {
     // Seed idempotente: conserva también las identidades dadas de baja.
     // El organizador existe para poder crear torneos hasta que 2.1 permita asignar roles por la API.
