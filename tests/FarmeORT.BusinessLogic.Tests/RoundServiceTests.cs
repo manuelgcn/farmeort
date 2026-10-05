@@ -156,15 +156,19 @@ public sealed class RoundServiceTests
 
 
     [TestMethod]
-    public void SubsequentRoundRequiresInProgressTournament()
+    [DataRow(TournamentStatus.Open)]
+    [DataRow(TournamentStatus.Cancelled)]
+    [DataRow(TournamentStatus.Finished)]
+    public void SubsequentRoundRequiresInProgressTournament(TournamentStatus status)
     {
         var tournament = GivenFullTournament();
         var previous = tournament.AddRound([new Battle(tournament.Registrations[0], tournament.Registrations[1], true)]);
+        tournament.Status = status;
         UseBlockTwoComponents();
 
         Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.Generate(TournamentId, OrganizerId));
 
-        AssertUnchanged(tournament, TournamentStatus.Open, previous);
+        AssertUnchanged(tournament, status, previous);
     }
 
 
@@ -246,9 +250,11 @@ public sealed class RoundServiceTests
 
 
     [TestMethod]
-    public void FirstRoundRequiresOpenTournament()
+    [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Cancelled)]
+    [DataRow(TournamentStatus.Finished)]
+    public void FirstRoundRequiresOpenTournament(TournamentStatus status)
     {
-        var status = TournamentStatus.InProgress;
         var tournament = GivenTournament();
         tournament.Status = status;
 
