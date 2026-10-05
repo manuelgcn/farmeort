@@ -20,4 +20,22 @@ public sealed class SkillRepositoryTests
         Assert.AreEqual(skill.Category, saved.Category);
         Assert.IsNull(new SkillRepository(read).GetById(int.MaxValue));
     }
+
+    [TestMethod]
+    public void GetAllReturnsOnlySkillsMatchingPredicate()
+    {
+        using var database = new RepositoryDatabase();
+        var active = RepositoryDatabase.Skill();
+        var inactive = RepositoryDatabase.Skill("AURA02");
+        inactive.Deactivate();
+        using (var context = database.NewContext())
+        {
+            context.AddRange(active, inactive);
+            context.SaveChanges();
+        }
+
+        using var read = database.NewContext();
+        var skills = new SkillRepository(read).GetAll(skill => skill.IsActive).ToArray();
+        CollectionAssert.AreEqual(new[] { active.Code }, skills.Select(skill => skill.Code).ToArray());
+    }
 }
