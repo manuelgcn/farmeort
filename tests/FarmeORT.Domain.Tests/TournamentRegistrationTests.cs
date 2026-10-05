@@ -53,6 +53,19 @@ public sealed class TournamentRegistrationTests
         Assert.HasCount(2, tournament.Registrations);
     }
 
+    [TestMethod]
+    public void RegisterWithoutMandatorySkillsThrowsNamingTheMissingOnes()
+    {
+        var tournament = OpenTournament();
+        tournament.RequiredSkillIds = [3, 5];
+
+        var exception = Assert.ThrowsExactly<MandatorySkillsNotDeclaredException>(
+            () => tournament.Register(Player(1), [3, 7]));
+
+        StringAssert.EndsWith(exception.Message, ": 5.");
+        Assert.IsEmpty(tournament.Registrations);
+    }
+
     private static Tournament OpenTournament(int capacity = 4) =>
         new() { Capacity = capacity, Status = TournamentStatus.Open };
 
