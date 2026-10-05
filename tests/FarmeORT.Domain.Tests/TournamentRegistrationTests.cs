@@ -1,3 +1,5 @@
+using FarmeORT.Exceptions;
+
 namespace FarmeORT.Domain.Tests;
 
 [TestClass]
@@ -14,6 +16,19 @@ public sealed class TournamentRegistrationTests
         Assert.AreSame(player, registration.Player);
         Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
         CollectionAssert.AreEqual(new List<Registration> { registration }, tournament.Registrations);
+    }
+
+    [TestMethod]
+    [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Cancelled)]
+    [DataRow(TournamentStatus.Finished)]
+    public void RegisterInTournamentThatIsNotOpenThrows(TournamentStatus status)
+    {
+        var tournament = OpenTournament();
+        tournament.Status = status;
+
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => tournament.Register(Player(1), []));
+        Assert.IsEmpty(tournament.Registrations);
     }
 
     private static Tournament OpenTournament(int capacity = 4) =>
