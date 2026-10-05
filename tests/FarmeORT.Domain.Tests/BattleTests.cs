@@ -6,6 +6,32 @@ namespace FarmeORT.Domain.Tests;
 public sealed class BattleTests
 {
     [TestMethod]
+    public void MissingSecondRegistrationThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new Battle(RegistrationFor(1), null!, true));
+    }
+
+    [TestMethod]
+    public void FirstStarterAndParticipantsCannotBeReplacedThroughCollection()
+    {
+        var battle = new Battle(RegistrationFor(1), RegistrationFor(2), true);
+
+        Assert.IsTrue(battle.Participants[0].PlaysFirst);
+        Assert.IsFalse(battle.Participants[1].PlaysFirst);
+        Assert.AreSame(battle.Participants[0], battle.CurrentParticipant);
+        Assert.ThrowsExactly<NotSupportedException>(() => ((IList<BattleParticipant>)battle.Participants).Clear());
+        Assert.HasCount(2, battle.Participants);
+    }
+
+    [TestMethod]
+    public void SameRegistrationCannotParticipateTwice()
+    {
+        var registration = RegistrationFor(1);
+
+        Assert.ThrowsExactly<ValidationException>(() => new Battle(registration, registration, true));
+    }
+
+    [TestMethod]
     public void TwoRegistrationsOfTheSamePlayerThrow()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Battle(RegistrationFor(1), RegistrationFor(1), true));

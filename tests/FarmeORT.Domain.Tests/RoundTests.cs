@@ -6,6 +6,14 @@ namespace FarmeORT.Domain.Tests;
 public sealed class RoundTests
 {
     [TestMethod]
+    public void NegativeRoundNumberThrows()
+    {
+        var battle = new Battle(BattleTests.RegistrationFor(1), BattleTests.RegistrationFor(2), true);
+
+        Assert.ThrowsExactly<ValidationException>(() => new Round(-1, [battle]));
+    }
+
+    [TestMethod]
     public void NullBattleInRoundThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => new Round(1, [null!]));
