@@ -50,13 +50,12 @@ public sealed class SkillService(ISkillRepository repository) : ISkillService
 
     public IEnumerable<Skill> GetAll(SkillFilter filter) => repository.GetAll(MatchesFilter(filter));
 
-    // Un filtro nulo no restringe. Ojo en OD2-36: EF Core no traduce Contains con StringComparison;
-    // con la collation case-insensitive por defecto de SQL Server alcanza con Contains(filter.Name).
+    // Un filtro nulo no restringe. ToUpper en vez de StringComparison porque EF Core no traduce este último.
     private static Expression<Func<Skill, bool>> MatchesFilter(SkillFilter filter) => skill =>
         (filter.IsActive == null || skill.IsActive == filter.IsActive) &&
         (filter.Category == null || skill.Category == filter.Category) &&
         (filter.Difficulty == null || skill.Difficulty == filter.Difficulty) &&
-        (filter.Name == null || skill.Name.Contains(filter.Name, StringComparison.OrdinalIgnoreCase));
+        (filter.Name == null || skill.Name.ToUpper().Contains(filter.Name.ToUpper()));
 
     private void EnsureCodeIsAvailable(string code, int? excludeSkillId = null)
     {

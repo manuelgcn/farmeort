@@ -5,8 +5,7 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.DataAccess;
 
-// Temporal hasta OD2-36 (repositorios con EF Core): se registra como Singleton para que los datos
-// sobrevivan entre requests de Postman. No es thread-safe; alcanza para el uso secuencial del runner.
+// Lo usan los tests de integración en lugar de SkillRepository. No es thread-safe; alcanza para su uso secuencial.
 public sealed class InMemorySkillRepository : ISkillRepository
 {
     private readonly List<Skill> skills = [];
@@ -27,7 +26,7 @@ public sealed class InMemorySkillRepository : ISkillRepository
 
     public void Update(Skill skill)
     {
-        // La lista guarda la misma referencia que se modificó: no hay nada que persistir hasta OD2-36.
+        // La lista guarda la misma referencia que se modificó: no hay nada que persistir.
     }
 
     public bool ExistsByCode(string code, int? excludeSkillId = null) =>
