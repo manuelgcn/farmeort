@@ -44,6 +44,8 @@ public sealed class RoundService(
     {
         var tournament = tournaments.GetById(tournamentId)
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.");
+
+        EnsureOrganizer(tournament, organizerId);
     }
 
     private static void EnsureUniqueParticipants(IEnumerable<Battle> battles)
@@ -85,7 +87,7 @@ public sealed class RoundService(
     {
         if (tournament.OrganizerId != organizerId)
         {
-            throw new NotTournamentOrganizerException("Solo el organizador del torneo puede generar una ronda.");
+            throw new NotTournamentOrganizerException("Solo el organizador del torneo puede realizar esta operación.");
         }
     }
 }
