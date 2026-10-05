@@ -23,6 +23,22 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void ForeignBattleParticipantLeavesTournamentUnchanged()
+    {
+        var tournament = GivenFullTournament();
+        UseBlockTwoComponents();
+        factory.Setup(f => f.Create(It.IsAny<Registration>(), It.IsAny<Registration>()))
+            .Returns(new Battle(tournament.Registrations[0], RegistrationFor(99), true));
+        pairing.Setup(p => p.Pair(It.IsAny<IEnumerable<Registration>>()))
+            .Returns([(tournament.Registrations[0], tournament.Registrations[1])]);
+
+        Assert.ThrowsExactly<ValidationException>(() => service.Generate(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.Open);
+    }
+
+
+    [TestMethod]
     public void FactoryFailureAfterCreatingOneBattleLeavesTournamentUnchanged()
     {
         var tournament = GivenFullTournament();
