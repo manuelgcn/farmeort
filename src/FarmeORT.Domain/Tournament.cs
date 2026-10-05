@@ -147,7 +147,7 @@ public sealed class Tournament
             throw new TournamentNotOpenException("Solo se puede inscribir a un torneo Abierto.");
         }
 
-        if (Registrations.Any(r => r.Player.Id == player.Id))
+        if (Registrations.Any(r => r.Status == RegistrationStatus.Accepted && r.Player.Id == player.Id))
         {
             throw new PlayerAlreadyRegisteredException($"El jugador {player.Nickname} ya está inscripto en el torneo.");
         }
