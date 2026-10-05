@@ -152,6 +152,13 @@ public sealed class Tournament
             throw new PlayerAlreadyRegisteredException($"El jugador {player.Nickname} ya está inscripto en el torneo.");
         }
 
+        var missingSkillIds = RequiredSkillIds.Except(declaredSkillIds).ToList();
+        if (missingSkillIds.Count > 0)
+        {
+            throw new MandatorySkillsNotDeclaredException(
+                $"Faltan en el repertorio del jugador las skills obligatorias del torneo con id: {string.Join(", ", missingSkillIds)}.");
+        }
+
         var registration = new Registration(player);
         Registrations.Add(registration);
 
