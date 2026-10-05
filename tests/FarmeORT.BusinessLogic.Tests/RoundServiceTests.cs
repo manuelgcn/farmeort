@@ -23,6 +23,22 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void IncompleteCapacityRejectsWithoutChangingTournament()
+    {
+        var tournament = GivenTournament();
+        tournament.Registrations.Add(RegistrationFor(1));
+
+        Assert.ThrowsExactly<TournamentCapacityNotFilledException>(() => service.Generate(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.Open);
+    }
+
+    private static Registration RegistrationFor(int playerId) =>
+        new(new User("Pedro", "Perez", $"player{playerId}@farmeort.uy", $"player{playerId}",
+            "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player) { Id = playerId });
+
+
+    [TestMethod]
     public void FirstRoundRequiresOpenTournament()
     {
         var status = TournamentStatus.InProgress;
