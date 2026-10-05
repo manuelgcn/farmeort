@@ -21,6 +21,22 @@ public sealed class TournamentFinalizationTests
     }
 
     [TestMethod]
+    public void InArbitrationBattlePreventsFinalization()
+    {
+        var tournament = GivenTournament();
+        var first = RegistrationFor(1);
+        var second = RegistrationFor(2);
+        second.Eliminate();
+        tournament.Registrations.AddRange([first, second]);
+        tournament.AddRound([BattleWithStatus(first, second, BattleStatus.InArbitration)]);
+
+        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Finish(TournamentId, OrganizerId));
+
+        AssertUnchanged(tournament, TournamentStatus.InProgress);
+    }
+
+
+    [TestMethod]
     public void PendingBattleInEarlierRoundPreventsFinalization()
     {
         var tournament = GivenTournament();
