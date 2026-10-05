@@ -66,6 +66,24 @@ public sealed class TournamentRegistrationTests
         Assert.IsEmpty(tournament.Registrations);
     }
 
+    [TestMethod]
+    public void RegisterWhenAcceptedRegistrationsReachCapacityThrows()
+    {
+        var tournament = OpenTournament(capacity: 4);
+        RegisterPlayers(tournament, 1, 2, 3, 4);
+
+        Assert.ThrowsExactly<TournamentCapacityReachedException>(() => tournament.Register(Player(5), []));
+        Assert.HasCount(4, tournament.Registrations);
+    }
+
+    private static void RegisterPlayers(Tournament tournament, params int[] playerIds)
+    {
+        foreach (var playerId in playerIds)
+        {
+            tournament.Register(Player(playerId), []);
+        }
+    }
+
     private static Tournament OpenTournament(int capacity = 4) =>
         new() { Capacity = capacity, Status = TournamentStatus.Open };
 
