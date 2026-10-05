@@ -41,4 +41,19 @@ public sealed class RegistrationsControllerTests
         Assert.AreEqual(StatusCodes.Status201Created, createdResult.StatusCode);
         Assert.AreEqual(new RegistrationResponse(7, 10, "pepe", RegistrationStatus.Accepted), createdResult.Value);
     }
+
+    [TestMethod]
+    public void PatchReturnsRegistrationWithItsNewStatus()
+    {
+        var cancelledRegistration = new Registration(player) { Id = 7 };
+        cancelledRegistration.Cancel();
+        service.Setup(s => s.SetStatus(1, 7, RegistrationStatus.Cancelled, player)).Returns(cancelledRegistration);
+
+        var result = controller.SetStatus(1, 7, new SetRegistrationStatusRequest(RegistrationStatus.Cancelled));
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        Assert.AreEqual(
+            new RegistrationResponse(7, 10, "pepe", RegistrationStatus.Cancelled),
+            ((OkObjectResult)result).Value);
+    }
 }
