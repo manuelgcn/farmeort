@@ -28,5 +28,10 @@ public sealed class Round
         {
             throw new ValidationException("La ronda debe contener al menos una batalla.");
         }
+
+        if (Battles.Any(battle => battle is null))
+        {
+            throw new ValidationException("Las batallas de la ronda no pueden ser nulas.");
+        }
     }
 }
