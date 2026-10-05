@@ -22,7 +22,7 @@ public sealed class PlayerSkillIntegrationTests
     [DataRow(1)]
     public async Task DeclarationDateUsesCalendarDateAndRejectsFuture(int days)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var player = await Authenticate(factory, client);
         var payload = Request(AddSkill(factory).Id);
@@ -60,7 +60,7 @@ public sealed class PlayerSkillIntegrationTests
     [DataRow("null", "declarationDate", "La fecha de declaración es requerida: declarationDate.")]
     public async Task RequiredFieldsReturnSpanishValidationWithoutInternalDetails(string kind, string field, string message)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var player = await Authenticate(factory, client);
         var payload = Request(AddSkill(factory).Id);
@@ -98,7 +98,7 @@ public sealed class PlayerSkillIntegrationTests
     [DataRow("GET", (int)Role.Player, HttpStatusCode.OK)]
     public async Task EndpointsRequireAuthenticatedPlayer(string method, int role, HttpStatusCode expected)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var skill = AddSkill(factory);
         if (role >= 0)
@@ -121,7 +121,7 @@ public sealed class PlayerSkillIntegrationTests
     [TestMethod]
     public async Task PostAndGetPreserveOwnDeclarationWithoutUserInternals()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var first = CreateClient(factory);
         using var second = CreateClient(factory);
         await Authenticate(factory, first, Role.Player, "First123");
@@ -160,7 +160,7 @@ public sealed class PlayerSkillIntegrationTests
     [DataRow(6)]
     public async Task InvalidLevelReturns400WithoutPersisting(int level)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var player = await Authenticate(factory, client);
         var payload = Request(AddSkill(factory).Id);
@@ -178,7 +178,7 @@ public sealed class PlayerSkillIntegrationTests
     [DataRow("null")]
     public async Task MissingOrDefaultDateReturns400WithoutPersisting(string kind)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var player = await Authenticate(factory, client);
         var payload = Request(AddSkill(factory).Id);
@@ -200,7 +200,7 @@ public sealed class PlayerSkillIntegrationTests
     [TestMethod]
     public async Task MissingSkillReturns404WithoutPersisting()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var player = await Authenticate(factory, client);
 
@@ -213,7 +213,7 @@ public sealed class PlayerSkillIntegrationTests
     [TestMethod]
     public async Task InactiveSkillReturnsExplicit409WithoutPersisting()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var player = await Authenticate(factory, client);
         var skill = AddSkill(factory);
@@ -228,7 +228,7 @@ public sealed class PlayerSkillIntegrationTests
     [TestMethod]
     public async Task DuplicateReturns409AndKeepsOriginalDeclaration()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         await Authenticate(factory, client);
         var skill = AddSkill(factory);
@@ -247,7 +247,7 @@ public sealed class PlayerSkillIntegrationTests
     [TestMethod]
     public async Task DeleteOwnDeclarationReturnsEmpty204AndRemovesIt()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var player = await Authenticate(factory, client);
         var skill = AddSkill(factory);
@@ -266,7 +266,7 @@ public sealed class PlayerSkillIntegrationTests
     [TestMethod]
     public async Task DeleteMissingDeclarationReturnsExplicit404()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         await Authenticate(factory, client);
 
@@ -281,7 +281,7 @@ public sealed class PlayerSkillIntegrationTests
     [DataRow(TournamentStatus.InProgress)]
     public async Task DeleteRequiredSkillReturns409AndPreservesDeclaration(TournamentStatus status)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var player = await Authenticate(factory, client);
         var skill = AddSkill(factory);
@@ -304,7 +304,7 @@ public sealed class PlayerSkillIntegrationTests
     [DataRow((int)Role.Administrator, HttpStatusCode.Forbidden)]
     public async Task DeleteRequiresAuthenticatedPlayer(int role, HttpStatusCode expected)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         using var ownerClient = CreateClient(factory);
         var owner = await Authenticate(factory, ownerClient, Role.Player, "Owner123");
@@ -327,7 +327,7 @@ public sealed class PlayerSkillIntegrationTests
     [DataRow(false)]
     public async Task DeleteOnlyAffectsAuthenticatedPlayersRepertoire(bool hasOwnDeclaration)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new InMemoryApiFactory();
         using var firstClient = CreateClient(factory);
         using var secondClient = CreateClient(factory);
         var first = await Authenticate(factory, firstClient, Role.Player, "First123");

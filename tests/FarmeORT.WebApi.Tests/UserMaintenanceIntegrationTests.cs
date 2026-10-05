@@ -21,7 +21,7 @@ public sealed class UserMaintenanceIntegrationTests
     [TestInitialize]
     public void Initialize()
     {
-        factory = new WebApplicationFactory<Program>();
+        factory = new InMemoryApiFactory();
         client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         repository = factory.Services.GetRequiredService<IUserRepository>();
     }
