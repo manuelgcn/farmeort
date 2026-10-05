@@ -1,3 +1,5 @@
+using FarmeORT.Exceptions;
+
 namespace FarmeORT.Domain;
 
 public sealed class Registration(User player)
@@ -14,7 +16,15 @@ public sealed class Registration(User player)
 
     public RegistrationStatus Status { get; private set; } = RegistrationStatus.Accepted;
 
-    public void Cancel() => Status = RegistrationStatus.Cancelled;
+    public void Cancel()
+    {
+        if (Status != RegistrationStatus.Accepted)
+        {
+            throw new RegistrationCannotBeCancelledException("Solo se puede cancelar una inscripción Aceptada.");
+        }
+
+        Status = RegistrationStatus.Cancelled;
+    }
 
     public void Eliminate() => Status = RegistrationStatus.Eliminated;
 }
