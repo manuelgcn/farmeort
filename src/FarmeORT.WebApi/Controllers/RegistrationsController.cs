@@ -19,5 +19,10 @@ public sealed class RegistrationsController(IRegistrationService registrations) 
             StatusCodes.Status201Created,
             RegistrationResponse.FromEntity(registrations.Register(tournamentId, CurrentPlayer)));
 
+    [HttpPatch("{registrationId:int}")]
+    public IActionResult SetStatus(int tournamentId, int registrationId, SetRegistrationStatusRequest request) =>
+        Ok(RegistrationResponse.FromEntity(
+            registrations.SetStatus(tournamentId, registrationId, request.ToStatus(), CurrentPlayer)));
+
     private User CurrentPlayer => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }
