@@ -60,7 +60,7 @@ public sealed class TournamentService(
 
     public Tournament SetStatus(int id, TournamentStatus status)
     {
-        // Finalizar se agrega en 2.5; pasar a En curso lo hace la generación de la primera ronda.
+        // Operación de cancelación; la sobrecarga con actor autoriza la transición solicitada por HTTP.
         if (status != TournamentStatus.Cancelled)
         {
             throw new ValidationException("Por ahora un torneo solo se puede pasar a estado Cancelled.");
@@ -217,7 +217,7 @@ public sealed class TournamentService(
         if (tournament.OrganizerId != organizer.Id)
         {
             throw new NotTournamentOrganizerException(
-                $"Solo el organizador del torneo {tournament.Id} puede definir sus skills obligatorias.");
+                $"Solo el organizador del torneo {tournament.Id} puede realizar esta operación.");
         }
     }
 
