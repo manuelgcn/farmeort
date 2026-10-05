@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models.Registrations;
 using FarmeORT.WebApi.Controllers;
@@ -55,5 +56,15 @@ public sealed class RegistrationsControllerTests
         Assert.AreEqual(
             new RegistrationResponse(7, 10, "pepe", RegistrationStatus.Cancelled),
             ((OkObjectResult)result).Value);
+    }
+
+    [TestMethod]
+    public void PatchWithoutStatusThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(
+            () => controller.SetStatus(1, 7, new SetRegistrationStatusRequest(null)));
+        service.Verify(
+            s => s.SetStatus(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<RegistrationStatus>(), It.IsAny<User>()),
+            Times.Never);
     }
 }
