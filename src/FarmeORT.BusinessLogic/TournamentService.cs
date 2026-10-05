@@ -74,6 +74,25 @@ public sealed class TournamentService(
         return tournament;
     }
 
+    public Tournament SetStatus(int id, TournamentStatus status, User actor)
+    {
+        if (status == TournamentStatus.Cancelled)
+        {
+            return SetStatus(id, status);
+        }
+
+        if (status != TournamentStatus.Finished)
+        {
+            throw new ValidationException("Solo se puede pasar un torneo a estado Cancelled o Finished.");
+        }
+
+        var tournament = GetById(id);
+        EnsureIsOrganizerOf(tournament, actor);
+        tournament.Finish();
+        tournaments.Update(tournament);
+        return tournament;
+    }
+
     public Tournament GetById(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
 

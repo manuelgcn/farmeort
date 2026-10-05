@@ -10,6 +10,8 @@ public interface ITournamentService
 
     Tournament SetStatus(int id, TournamentStatus status);
 
+    Tournament SetStatus(int id, TournamentStatus status, User actor);
+
     Tournament GetById(int id);
 
     IEnumerable<TournamentSummary> GetAll(TournamentFilter filter, User? viewer);
