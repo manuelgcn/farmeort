@@ -181,6 +181,11 @@ public sealed class Tournament
         {
             throw new NotRegistrationOwnerException($"La inscripción {registrationId} pertenece a otro jugador.");
         }
+
+        if (Status != TournamentStatus.Open)
+        {
+            throw new TournamentNotOpenException("Solo se puede cancelar una inscripción mientras el torneo está Abierto.");
+        }
         registration.Cancel();
 
         return registration;
