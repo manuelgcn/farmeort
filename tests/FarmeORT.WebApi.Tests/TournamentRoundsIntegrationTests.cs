@@ -1,0 +1,65 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using FarmeORT.Domain;
+using FarmeORT.IDataAccess;
+
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FarmeORT.WebApi.Tests;
+
+[TestClass]
+public sealed class TournamentRoundsIntegrationTests
+{
+    [TestMethod]
+    public async Task OwnerCreatesRoundWithBattlesAndParticipants()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournament(factory);
+        Authenticate(factory, client, Role.Organizer);
+
+        using var response = await client.PostAsync(RoundsUrl(tournament), null);
+
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+        var round = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(1, round.GetProperty("number").GetInt32());
+        Assert.AreEqual(2, round.GetProperty("battles").GetArrayLength());
+        var battle = round.GetProperty("battles")[0];
+        Assert.AreEqual("Pending", battle.GetProperty("status").GetString());
+        Assert.AreEqual(2, battle.GetProperty("participants").GetArrayLength());
+        var participant = battle.GetProperty("participants")[0];
+        Assert.IsTrue(participant.GetProperty("playerId").GetInt32() > 0);
+        Assert.IsNotNull(participant.GetProperty("nickname").GetString());
+        Assert.AreEqual(1000, participant.GetProperty("eloBefore").GetInt32());
+        Assert.AreEqual(1, battle.GetProperty("participants").EnumerateArray()
+            .Count(p => p.GetProperty("playsFirst").GetBoolean()));
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+    }
+
+    private static HttpClient CreateClient(InMemoryApiFactory factory) =>
+        factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+    private static string RoundsUrl(Tournament tournament) => $"/api/v1/tournaments/{tournament.Id}/rounds";
+
+    private static User UserFor(int id, Role role) =>
+        new("Pedro", "Perez", $"user{id}@farmeort.uy", $"user{id}", "PepePassword#12345",
+            new DateTime(2000, 1, 1), role) { Id = id, Elo = 1000 };
+
+    private static Tournament SeedTournament(InMemoryApiFactory factory)
+    {
+        var tournament = new Tournament { OrganizerId = 2, Capacity = 4 };
+        tournament.Registrations.AddRange(Enumerable.Range(10, 4).Select(id => new Registration(UserFor(id, Role.Player))));
+        factory.Services.GetRequiredService<ITournamentRepository>().Add(tournament);
+        return tournament;
+    }
+
+    private static void Authenticate(InMemoryApiFactory factory, HttpClient client, Role role, int id = 2)
+    {
+        var token = Guid.NewGuid().ToString();
+        factory.Services.GetRequiredService<ISessionRepository>().Add(new Session(token, UserFor(id, role)));
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", token);
+    }
+}
