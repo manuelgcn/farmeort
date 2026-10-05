@@ -14,6 +14,37 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentRoundsIntegrationTests
 {
     [TestMethod]
+    [DataRow(Role.Player, 2, 1, "Cancelled", HttpStatusCode.Forbidden, "Forbidden")]
+    [DataRow(Role.Player, 2, 1, "Finished", HttpStatusCode.Forbidden, "Forbidden")]
+    [DataRow(null, 2, 1, "Finished", HttpStatusCode.Unauthorized, "Unauthorized")]
+    [DataRow(Role.Organizer, 99, 1, "Finished", HttpStatusCode.Forbidden, "NotTournamentOrganizer")]
+    [DataRow(Role.Organizer, 2, 99, "Finished", HttpStatusCode.NotFound, "TournamentNotFound")]
+    [DataRow(Role.Organizer, 2, 1, "Finished", HttpStatusCode.Conflict, "TournamentRoundsMissing")]
+    [DataRow(Role.Organizer, 2, 1, "InProgress", HttpStatusCode.BadRequest, "Validation")]
+    [DataRow(Role.Administrator, 2, 1, "InProgress", HttpStatusCode.BadRequest, "Validation")]
+    public async Task PatchPreservesTransitionAuthorizationAndErrors(Role? role, int actorId, int requestedId,
+        string status, HttpStatusCode expectedStatus, string expectedError)
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournament(factory);
+        tournament.Start();
+        if (role.HasValue)
+        {
+            Authenticate(factory, client, role.Value, actorId);
+        }
+
+        using var response = await client.PatchAsJsonAsync($"/api/v1/tournaments/{requestedId}", new { status });
+
+        Assert.AreEqual(expectedStatus, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(expectedError, error.GetProperty("error").GetString());
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.ChampionId);
+    }
+
+
+    [TestMethod]
     public async Task GetRoundsOfMissingTournamentReturnsNotFound()
     {
         using var factory = new InMemoryApiFactory();
