@@ -23,6 +23,38 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void FirstRoundCreatesFactoryBattlesStartsTournamentAndUpdatesOnce()
+    {
+        var tournament = GivenFullTournament();
+        var registrations = tournament.Registrations.ToArray();
+        var first = new Battle(registrations[0], registrations[3], true);
+        var second = new Battle(registrations[1], registrations[2], false);
+        pairing.Setup(p => p.Pair(It.IsAny<IEnumerable<Registration>>()))
+            .Returns([(registrations[0], registrations[3]), (registrations[1], registrations[2])]);
+        factory.Setup(f => f.Create(registrations[0], registrations[3])).Returns(first);
+        factory.Setup(f => f.Create(registrations[1], registrations[2])).Returns(second);
+
+        var round = service.Generate(TournamentId, OrganizerId);
+
+        Assert.AreEqual(1, round.Number);
+        CollectionAssert.AreEqual(new[] { first, second }, round.Battles.ToArray());
+        Assert.AreSame(round, tournament.GetRounds().Single());
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        pairing.Verify(p => p.Pair(It.Is<IEnumerable<Registration>>(r => r.SequenceEqual(registrations))), Times.Once);
+        factory.Verify(f => f.Create(registrations[0], registrations[3]), Times.Once);
+        factory.Verify(f => f.Create(registrations[1], registrations[2]), Times.Once);
+        tournaments.Verify(r => r.Update(tournament), Times.Once);
+    }
+
+    private Tournament GivenFullTournament()
+    {
+        var tournament = GivenTournament();
+        tournament.Registrations.AddRange(Enumerable.Range(1, 4).Select(RegistrationFor));
+        return tournament;
+    }
+
+
+    [TestMethod]
     public void IncompleteCapacityRejectsWithoutChangingTournament()
     {
         var tournament = GivenTournament();
