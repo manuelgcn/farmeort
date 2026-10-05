@@ -126,7 +126,7 @@ Reglas de diseño que la rúbrica mira explícitamente:
 - **Frontera 400 vs 409** (decisión ya tomada, mantenerla consistente): 400 = request mal formado o violación de una regla del atributo en sí; 409 = request bien formado que choca con el estado del sistema (cupo lleno, ya inscripto, torneo no Abierto, no es tu turno, skill inactiva, duplicados, organizador sin rol).
 - Cuerpo de error único en toda la API: `{ "status", "error", "message", "details" }`. La letra exige "rechazada, indicando el motivo" en 1.5, 1.8, 1.9, 2.4 y 2.5.
 
-Implementado en `develop` o en PR: `sessions`, `players` (registro), `skills` (2.2) y `tournaments` (2.3, PR #9: `POST`, `PUT`, `PATCH`, y `GET /{id}` solo para Administrador hasta 1.3) y `tournaments/{id}/mandatory-skills` (2.4: `PUT` del Organizador dueño del torneo con `{ "skillIds": [...] }`, `GET` público). El contrato completo está en `docs/especificacion-api.md`, sección 3.
+Implementado en `develop` o en PR: `sessions`, `players` (registro), `skills` (2.2) y `tournaments` (2.3, PR #9: `POST`, `PUT`, `PATCH`; 1.3: `GET` con filtros `status`, `from`, `to`, `name`, `mandatorySkillId` y `GET /{id}` con el detalle completo, ambos públicos con `[AuthenticationFilter(optional: true)]`: el anónimo no ve Cancelados, un token inválido da 401, `Cache-Control: no-store`) y `tournaments/{id}/mandatory-skills` (2.4: `PUT` del Organizador dueño del torneo con `{ "skillIds": [...] }`, `GET` público). El contrato completo está en `docs/especificacion-api.md`, sección 3.
 
 ## CI y flujo de trabajo
 

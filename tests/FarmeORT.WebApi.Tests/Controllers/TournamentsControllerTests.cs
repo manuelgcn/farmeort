@@ -30,14 +30,51 @@ public sealed class TournamentsControllerTests
     }
 
     [TestMethod]
-    public void GetByIdReturnsTournamentResponse()
+    public void GetAllPassesFiltersForAnonymousAndReturnsSummaries()
     {
-        service.Setup(s => s.GetById(1)).Returns(SpringTournament());
+        controller.ControllerContext.HttpContext = new DefaultHttpContext();
+        var spring = SpringTournament();
+        spring.Registrations.Add(new Registration(Organizer()));
+        var expectedFilter = new TournamentFilter(TournamentStatus.Open, StartDate, EndDate, "prima", 3);
+        service.Setup(s => s.GetAll(expectedFilter, null)).Returns([new TournamentSummary(spring, Organizer())]);
+
+        var result = controller.GetAll(TournamentStatus.Open, StartDate, EndDate, "prima", 3);
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        var summary = ((IEnumerable<TournamentSummaryResponse>)((OkObjectResult)result).Value!).Single();
+        Assert.AreEqual(
+            new TournamentSummaryResponse(1, "AURA2026", "Torneo de primavera", SpringDescription, TournamentStatus.Open,
+                StartDate, EndDate, 8, 1, 7, "Ana Organizadora"),
+            summary);
+    }
+
+    [TestMethod]
+    public void GetByIdReturnsDetailSeenByAuthenticatedUser()
+    {
+        var viewer = Organizer();
+        controller.ControllerContext.HttpContext = new DefaultHttpContext();
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = viewer;
+        var player = new User("Juan", "Perez", "juan@farmeort.com", "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player)
+        {
+            Id = 20,
+            Elo = 1250,
+        };
+        var registration = new Registration(player);
+        var spring = SpringTournament();
+        spring.Registrations.Add(registration);
+        service.Setup(s => s.GetDetail(1, viewer))
+            .Returns(new TournamentDetail(spring, Organizer(), [new Skill { Id = 3 }], [registration]));
 
         var result = controller.GetById(1);
 
         Assert.IsInstanceOfType<OkObjectResult>(result);
-        Assert.AreEqual(SpringResponse(), ((OkObjectResult)result).Value);
+        var detail = (TournamentDetailResponse)((OkObjectResult)result).Value!;
+        Assert.AreEqual("AURA2026", detail.Code);
+        Assert.AreEqual(1, detail.AcceptedRegistrations);
+        Assert.AreEqual("Ana Organizadora", detail.OrganizerName);
+        Assert.AreEqual(3, detail.MandatorySkills.Single().Id);
+        Assert.AreEqual(new TournamentPlayerResponse(20, "Juan123", 1250, RegistrationStatus.Accepted), detail.Players.Single());
+        Assert.IsEmpty(detail.Rounds);
     }
 
     [TestMethod]
@@ -143,6 +180,14 @@ public sealed class TournamentsControllerTests
         CollectionAssert.AreEqual(
             mandatorySkills.Select(SkillResponse.FromEntity).ToList(),
             ((IEnumerable<SkillResponse>)((OkObjectResult)result).Value!).ToList());
+    }
+
+    private static User Organizer()
+    {
+        var organizer = new User("Ana", "Organizadora", "ana@farmeort.com", "AnaOrganiza", "ClaveSegura#2026", new DateTime(1995, 5, 10), Role.Organizer);
+        organizer.Id = 7;
+
+        return organizer;
     }
 
     private static bool HasSpringAttributes(Tournament tournament) =>

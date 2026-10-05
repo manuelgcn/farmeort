@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 using FarmeORT.Domain;
 using FarmeORT.IDataAccess;
 
@@ -21,6 +23,9 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
     public Tournament? GetById(int id) => tournaments.FirstOrDefault(tournament => tournament.Id == id);
 
     public IEnumerable<Tournament> GetAll() => tournaments.ToList();
+
+    public IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate) =>
+        tournaments.AsQueryable().Where(predicate).ToList();
 
     public void Update(Tournament tournament)
     {

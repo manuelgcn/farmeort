@@ -35,6 +35,30 @@ public sealed class AuthenticationFilterTests
     }
 
     [TestMethod]
+    public void OptionalWithoutHeader_ContinuesAsAnonymous()
+    {
+        var service = new Mock<ISessionService>(MockBehavior.Strict);
+        var context = CreateContext(null);
+
+        new AuthenticationFilter(service.Object, optional: true).OnAuthorization(context);
+
+        Assert.IsNull(context.Result);
+        Assert.IsFalse(context.HttpContext.Items.ContainsKey(AuthenticatedUserContext.UserKey));
+        service.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void OptionalWithInvalidToken_Returns401()
+    {
+        var service = new SessionService(new InMemoryUserRepository(), new InMemorySessionRepository());
+        var context = CreateContext("unknown");
+
+        new AuthenticationFilter(service, optional: true).OnAuthorization(context);
+
+        AssertUnauthorized(context);
+    }
+
+    [TestMethod]
     public void MultipleHeaderValues_WithoutMatchingSessionReturn401()
     {
         var sessions = new InMemorySessionRepository();
@@ -107,6 +131,20 @@ public sealed class AuthenticationFilterTests
 
         Assert.IsInstanceOfType<AuthenticationFilter>(authentication.CreateInstance(provider));
         Assert.IsLessThan(authorization.Order, authentication.Order);
+    }
+
+    [TestMethod]
+    public void OptionalAttribute_ResolvesFilterThatLetsAnonymousThrough()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(Mock.Of<ISessionService>());
+        using var provider = services.BuildServiceProvider();
+        var context = CreateContext(null);
+
+        var filter = (AuthenticationFilter)new AuthenticationFilterAttribute(optional: true).CreateInstance(provider);
+        filter.OnAuthorization(context);
+
+        Assert.IsNull(context.Result);
     }
 
     private static AuthorizationFilterContext CreateContext(string? header)

@@ -9107,6 +9107,683 @@
               "response": []
             }
           ]
+        },
+        {
+          "name": "Consulta publica (GET con filtros y detalle)",
+          "item": [
+            {
+              "name": "Preparacion - torneo a consultar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('queryTournamentId', pm.response.json().id);",
+                      "// El nombre contiene el código aleatorio: filtrar por él en minúscula prueba 'contiene' sin distinguir mayúsculas.",
+                      "pm.collectionVariables.set('queryNameFragment', pm.response.json().code.toLowerCase());"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Consulta {{uniqueCode}}\",\n  \"description\": \"Torneo para probar la consulta publica\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparacion - skill obligatoria del torneo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('querySkillId', pm.response.json().id);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Mirada filtrada\",\n  \"description\": \"Skill para probar el filtro por skill obligatoria\",\n  \"category\": \"Gestual\",\n  \"difficulty\": 2\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparacion - asociar la skill obligatoria",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('preparacion responde 200', () => pm.response.to.have.status(200));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{queryTournamentId}}/mandatory-skills",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"skillIds\": [{{querySkillId}}]\n}",
+                  "mode": "raw"
+                },
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{organizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparacion - torneo a cancelar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('cancelledTournamentId', pm.response.json().id);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Cancelado {{uniqueCode}}\",\n  \"description\": \"Torneo que se cancela para probar su visibilidad\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparacion - cancelar el torneo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('preparacion responde 200', () => pm.response.to.have.status(200));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{cancelledTournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Sin filtros - anonimo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('no se guarda en cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                      "const ids = pm.response.json().map(t => t.id);",
+                      "pm.test('incluye el torneo Abierto', () => pm.expect(ids).to.include(Number(pm.collectionVariables.get('queryTournamentId'))));",
+                      "pm.test('no incluye el torneo Cancelado', () => pm.expect(ids).to.not.include(Number(pm.collectionVariables.get('cancelledTournamentId'))));",
+                      "pm.test('cada torneo trae la salida de la letra', () => {",
+                      "    const tournament = pm.response.json().find(t => t.id === Number(pm.collectionVariables.get('queryTournamentId')));",
+                      "    pm.expect(tournament).to.have.all.keys('id', 'code', 'name', 'description', 'status', 'startDate', 'endDate', 'capacity', 'acceptedRegistrations', 'organizerId', 'organizerName');",
+                      "    pm.expect(tournament.acceptedRegistrations).to.eql(0);",
+                      "    pm.expect(tournament.organizerName).to.eql('Organizador FarmeORT');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro por nombre (contiene, sin distinguir mayusculas)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve solo el torneo cuyo nombre contiene el texto', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.lengthOf(1);",
+                      "    pm.expect(body[0].id).to.eql(Number(pm.collectionVariables.get('queryTournamentId')));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?name={{queryNameFragment}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro por estado Open",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('todos los torneos estan Abiertos', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.map(t => t.id)).to.include(Number(pm.collectionVariables.get('queryTournamentId')));",
+                      "    body.forEach(t => pm.expect(t.status).to.eql('Open'));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?status=Open",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro por estado Cancelled - anonimo no ve ninguno",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve una lista vacia', () => pm.expect(pm.response.json()).to.eql([]));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?status=Cancelled",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro por estado Cancelled - Jugador autenticado los ve",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('incluye el torneo Cancelado', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.map(t => t.id)).to.include(Number(pm.collectionVariables.get('cancelledTournamentId')));",
+                      "    body.forEach(t => pm.expect(t.status).to.eql('Cancelled'));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?status=Cancelled",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{playerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro por skill obligatoria",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve solo el torneo que exige la skill', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.lengthOf(1);",
+                      "    pm.expect(body[0].id).to.eql(Number(pm.collectionVariables.get('queryTournamentId')));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?mandatorySkillId={{querySkillId}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro por rango de fechas que toca al torneo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('incluye el torneo que se superpone con el rango', () => {",
+                      "    pm.expect(pm.response.json().map(t => t.id)).to.include(Number(pm.collectionVariables.get('queryTournamentId')));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?from={{endDate}}&to={{endDate}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro por rango de fechas posterior al torneo",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "const later = new Date();",
+                      "later.setDate(later.getDate() + 30);",
+                      "pm.variables.set('laterDate', later.toISOString().slice(0, 10));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('no incluye un torneo que termino antes del rango', () => {",
+                      "    pm.expect(pm.response.json().map(t => t.id)).to.not.include(Number(pm.collectionVariables.get('queryTournamentId')));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?from={{laterDate}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Combinacion de filtros",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve solo el torneo que cumple todos los filtros', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.lengthOf(1);",
+                      "    pm.expect(body[0].id).to.eql(Number(pm.collectionVariables.get('queryTournamentId')));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?status=Open&name={{queryNameFragment}}&mandatorySkillId={{querySkillId}}&from={{startDate}}&to={{endDate}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - from posterior a to",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?from={{endDate}}&to={{startDate}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Invalido - estado inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme', () => {",
+                      "    pm.expect(pm.response.json()).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?status=Terminado",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Token invalido - 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 401: un token invalido no se trata como anonimo', () => pm.response.to.have.status(401));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "token-invalido",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle - anonimo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('no se guarda en cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                      "pm.test('trae todo el detalle en una sola respuesta', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('queryTournamentId')));",
+                      "    pm.expect(body.organizerName).to.eql('Organizador FarmeORT');",
+                      "    pm.expect(body.mandatorySkills.map(s => s.id)).to.eql([Number(pm.collectionVariables.get('querySkillId'))]);",
+                      "    pm.expect(body.players).to.be.an('array');",
+                      "    pm.expect(body.rounds).to.eql([]);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{queryTournamentId}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle de un Cancelado - anonimo 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme con error TournamentNotFound', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.error).to.eql('TournamentNotFound');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{cancelledTournamentId}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle de un Cancelado - Jugador autenticado lo ve",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve el torneo Cancelado', () => pm.expect(pm.response.json().status).to.eql('Cancelled'));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{cancelledTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{playerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
         }
       ]
     },

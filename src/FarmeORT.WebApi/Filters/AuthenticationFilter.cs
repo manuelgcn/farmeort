@@ -5,14 +5,19 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace FarmeORT.WebApi.Filters;
 
-public sealed class AuthenticationFilter(ISessionService sessions) : IAuthorizationFilter
+// Con optional, un request sin token sigue como anónimo; un token inválido igual da 401.
+public sealed class AuthenticationFilter(ISessionService sessions, bool optional = false) : IAuthorizationFilter
 {
     public void OnAuthorization(AuthorizationFilterContext context)
     {
         var token = context.HttpContext.Request.Headers.Authorization.ToString();
         if (string.IsNullOrWhiteSpace(token))
         {
-            context.Result = InvalidSessionResponse.Create();
+            if (!optional)
+            {
+                context.Result = InvalidSessionResponse.Create();
+            }
+
             return;
         }
 
