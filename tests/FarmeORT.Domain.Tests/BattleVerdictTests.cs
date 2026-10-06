@@ -72,6 +72,26 @@ public sealed class BattleVerdictTests
         Assert.AreEqual(RegistrationStatus.Accepted, battle.Participants[1].Registration.Status);
     }
 
+    [TestMethod]
+    public void BothPlayersTakeTheEloComputedFromTheirPreviousElo()
+    {
+        var battle = new Battle(BattleTests.RegistrationFor(FirstPlayerId, 1500),
+            BattleTests.RegistrationFor(SecondPlayerId, 1300), firstPlaysFirst: true);
+        (int, int)? receivedElos = null;
+
+        battle.Resolve(SecondPlayerId, Comment, (winnerElo, loserElo) =>
+        {
+            receivedElos = (winnerElo, loserElo);
+            return (1324, 1476);
+        });
+
+        Assert.AreEqual((1300, 1500), receivedElos);
+        Assert.AreEqual(1476, battle.Participants[0].EloAfter);
+        Assert.AreEqual(1324, battle.Participants[1].EloAfter);
+        Assert.AreEqual(1476, battle.Participants[0].Registration.Player.Elo);
+        Assert.AreEqual(1324, battle.Participants[1].Registration.Player.Elo);
+    }
+
     private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo) => (winnerElo, loserElo);
 
     private static Battle BattleInArbitration()
