@@ -20,6 +20,20 @@ public sealed class BattleCastTests
         Assert.HasCount(1, battle.Turns);
     }
 
+    [TestMethod]
+    public void TurnPassesToTheRivalAfterCasting()
+    {
+        var battle = NewBattle();
+        var skill = new Skill { Id = 10 };
+
+        battle.Cast(FirstPlayerId, skill.Id, [skill], []);
+        var turn = battle.Cast(SecondPlayerId, skill.Id, [skill], []);
+
+        Assert.AreEqual(2, turn.Number);
+        Assert.AreEqual(SecondPlayerId, turn.Player.Id);
+        Assert.AreEqual(FirstPlayerId, battle.CurrentParticipant.Registration.Player.Id);
+    }
+
     private static Battle NewBattle() =>
         new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
 }
