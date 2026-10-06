@@ -177,6 +177,15 @@ public sealed class BattleServiceTests
         CollectionAssert.AreEqual(new[] { (2, 1), (3, 2) }, IdsAndRounds(battles));
     }
 
+    [TestMethod]
+    public void OrganizerOfAnotherTournamentCannotListItsBattles()
+    {
+        GivenTournamentWithTwoRounds();
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(
+            () => service.GetAll(new BattleFilter(TournamentId), UserFor(OrganizerId + 1, Role.Organizer)));
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
