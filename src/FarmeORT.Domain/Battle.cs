@@ -29,6 +29,11 @@ public sealed class Battle
 
     public BattleTurn Cast(int playerId, int skillId, IEnumerable<Skill> repertoire, IEnumerable<int> mandatorySkillIds)
     {
+        if (CurrentParticipant.Registration.Player.Id != playerId)
+        {
+            throw new NotYourTurnException($"No es el turno del jugador {playerId} en la batalla {Id}.");
+        }
+
         var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player,
             repertoire.Single(skill => skill.Id == skillId));
         turns.Add(turn);
