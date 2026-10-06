@@ -502,7 +502,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Conceptos del curso:** modelo de dominio rico vs. anémico, agregados y consistencia (`Tournament` como raíz de rondas y batallas), Information Expert (GRASP), inyección por interfaz, TDD.
 
-**Evidencia:** rama `feature/lanzar-skill` (OD2-30): `Battle.Cast`, `BattleTurn`, `BattleService`, `BattlesController`, `CastSkillRequest`, `TurnResponse`; `BattleCastTests` (8 ciclos rojo/verde), `BattleServiceTests` (3 ciclos), `BattlesControllerTests` (2 ciclos), cobertura 100 % de líneas y ramas en esas clases; carpeta `battles` de Postman (batalla completa de 8 turnos y cada rechazo, 90 aserciones con newman).
+**Evidencia:** rama `feature/lanzar-skill` (OD2-30): `Battle.Cast`, `BattleTurn`, `BattleService`, `BattlesController`, `CastSkillRequest`, `TurnResponse`; `BattleCastTests` (8 ciclos rojo/verde), `BattleServiceTests` (3 ciclos), `BattlesControllerTests` (2 ciclos), cobertura 100 % de líneas y ramas en esas clases; carpeta `battles` de Postman (batalla completa de 8 turnos y cada rechazo, 90 aserciones con newman). Diagrama de secuencia en `docs/diagramas/secuencia-lanzar-skill.asta` (exportado a `secuencia-lanzar-skill.png`): cada regla de `Battle.Cast` es un fragmento `break` con su código HTTP, y el paso a InArbitration es un `opt` después de registrar el turno.
 
 **Propuesto por IA:** sí. Claude Code propuso la firma de `Battle.Cast`, `GetByBattleId` en el repositorio de torneos y el 403 para el no participante.
 **Aceptado/Rechazado:** pendiente de revisión de Manuel.
