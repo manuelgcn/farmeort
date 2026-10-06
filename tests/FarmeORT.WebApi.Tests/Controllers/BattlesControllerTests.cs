@@ -105,6 +105,29 @@ public sealed class BattlesControllerTests
             Times.Never);
     }
 
+    [TestMethod]
+    public void GetAllReturnsTheFilteredBattlesWithTheirRoundAndPlayers()
+    {
+        var rival = Player(11);
+        var battle = new Battle(new Registration(player), new Registration(rival), firstPlaysFirst: true) { Id = BattleId };
+        var filter = new BattleFilter(TournamentId: 1, BattleStatus.Pending, Round: 2, PlayerId: player.Id);
+        service.Setup(s => s.GetAll(filter, player)).Returns([new BattleDetail(1, 2, battle)]);
+
+        var result = controller.GetAll(1, BattleStatus.Pending, 2, player.Id);
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        var summary = ((IEnumerable<BattleSummaryResponse>)((OkObjectResult)result).Value!).Single();
+        Assert.AreEqual((BattleId, 1, 2, BattleStatus.Pending),
+            (summary.Id, summary.TournamentId, summary.Round, summary.Status));
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                new BattlePlayerResponse(player.Id, player.Nickname, true, false, User.InitialElo, null, null),
+                new BattlePlayerResponse(rival.Id, rival.Nickname, false, false, User.InitialElo, null, null),
+            },
+            summary.Participants.ToArray());
+    }
+
     private static User Player(int id) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345",
             new DateTime(2000, 1, 1), Role.Player)
