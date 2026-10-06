@@ -55,6 +55,16 @@ public sealed class BattleCastTests
         Assert.ThrowsExactly<NotBattleParticipantException>(() => battle.Cast(3, skill.Id, [skill], []));
     }
 
+    [TestMethod]
+    public void SkillOutsideTheRepertoireCannotBeCast()
+    {
+        var battle = NewBattle();
+
+        Assert.ThrowsExactly<SkillNotInRepertoireException>(
+            () => battle.Cast(FirstPlayerId, 99, [new Skill { Id = 10 }], []));
+        Assert.IsEmpty(battle.Turns);
+    }
+
     private static Battle NewBattle() =>
         new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
 }
