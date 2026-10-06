@@ -12,8 +12,7 @@ public sealed class RoundService(
 {
     public Round Generate(int tournamentId, int organizerId)
     {
-        var tournament = tournaments.GetById(tournamentId)
-            ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.");
+        Tournament tournament = GetTournament(tournamentId);
 
         tournament.EnsureOrganizedBy(organizerId);
         EnsureSubsequentRoundState(tournament);
@@ -26,9 +25,15 @@ public sealed class RoundService(
         return round;
     }
 
+    private Tournament GetTournament(int tournamentId)
+    {
+        var tournament = tournaments.GetById(tournamentId)
+                         ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.");
+        return tournament;
+    }
+
     public IReadOnlyList<Round> GetAll(int tournamentId) =>
-        (tournaments.GetById(tournamentId)
-            ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.")).GetRounds();
+        GetTournament(tournamentId).GetRounds();
 
     private IEnumerable<Battle> CreateBattles(Tournament tournament)
     {
