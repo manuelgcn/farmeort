@@ -13,10 +13,7 @@ public sealed class BattleService(
 {
     public Battle CastSkill(int battleId, int playerId, int skillId)
     {
-        var tournament = tournaments.GetByBattleId(battleId)
-                         ?? throw new BattleNotFoundException($"No existe una batalla con id {battleId}.");
-
-        var battle = tournament.GetRounds().SelectMany(round => round.Battles).Single(battle => battle.Id == battleId);
+        var (tournament, battle) = FindBattle(battleId);
         battle.Cast(playerId, skillId, playerSkills.GetAllByPlayerId(playerId).Select(playerSkill => playerSkill.Skill),
             tournament.RequiredSkillIds);
         tournaments.Update(tournament);
@@ -26,9 +23,17 @@ public sealed class BattleService(
 
     public Battle Resolve(int battleId, int organizerId, int winnerId, string? comment)
     {
+        var (_, battle) = FindBattle(battleId);
+
+        return battle;
+    }
+
+    private (Tournament Tournament, Battle Battle) FindBattle(int battleId)
+    {
         var tournament = tournaments.GetByBattleId(battleId)
                          ?? throw new BattleNotFoundException($"No existe una batalla con id {battleId}.");
 
-        return tournament.GetRounds().SelectMany(round => round.Battles).Single(battle => battle.Id == battleId);
+        return (tournament,
+            tournament.GetRounds().SelectMany(round => round.Battles).Single(battle => battle.Id == battleId));
     }
 }
