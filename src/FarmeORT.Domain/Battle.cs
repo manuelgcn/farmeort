@@ -6,6 +6,7 @@ public sealed class Battle
 {
     private const int TotalTurns = 8;
     private const int TurnsPerPlayer = TotalTurns / 2;
+    private const int MinimumCommentLength = 10;
 
     private readonly List<BattleTurn> turns = [];
 
@@ -54,8 +55,15 @@ public sealed class Battle
 
     public void Resolve(int winnerId, string? comment, Func<int, int, (int WinnerElo, int LoserElo)> calculateElo)
     {
+        var trimmedComment = comment?.Trim();
+        if (trimmedComment is null || trimmedComment.Length < MinimumCommentLength)
+        {
+            throw new ValidationException(
+                $"El comentario del fallo debe tener al menos {MinimumCommentLength} caracteres.");
+        }
+
         Winner = Participants.Single(participant => participant.Registration.Player.Id == winnerId);
-        VerdictComment = comment;
+        VerdictComment = trimmedComment;
         FinishedAt = DateTime.UtcNow;
         Status = BattleStatus.Finished;
     }
