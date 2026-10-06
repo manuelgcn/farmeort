@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
@@ -57,6 +58,16 @@ public sealed class RankingServiceTests
 
         CollectionAssert.AreEqual(new[] { new RankingEntry(1, "player2", 1600, 2, 3) }, ranking.ToList());
         statistics.Verify(provider => provider.GetByPlayerId(2), Times.Once);
+        statistics.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void ZeroTopThrowsBeforeAccessingRepositoriesOrStatistics()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => service.GetRanking(top: 0, tournamentId: 99));
+
+        users.VerifyNoOtherCalls();
+        tournaments.VerifyNoOtherCalls();
         statistics.VerifyNoOtherCalls();
     }
 
