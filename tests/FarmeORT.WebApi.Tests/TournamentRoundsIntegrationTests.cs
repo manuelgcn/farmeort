@@ -14,6 +14,34 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentRoundsIntegrationTests
 {
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    public async Task FewerThanTwoSurvivorsReturnsExplicitConflict(int survivorCount)
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournament(factory);
+        var battle = new Battle(tournament.Registrations[0], tournament.Registrations[1], true);
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, BattleStatus.Finished);
+        var previous = tournament.AddRound([battle]);
+        tournament.Start();
+        foreach (var registration in tournament.Registrations.Skip(survivorCount))
+        {
+            registration.Eliminate();
+        }
+        Authenticate(factory, client, Role.Organizer);
+
+        using var response = await client.PostAsync(RoundsUrl(tournament), null);
+
+        Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("NotEnoughRoundParticipants", error.GetProperty("error").GetString());
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.AreSame(previous, tournament.GetRounds().Single());
+        Assert.IsNull(tournament.ChampionId);
+    }
+
+    [TestMethod]
     public async Task RoundsQueryIsPublicEvenWithInvalidAuthorizationHeader()
     {
         using var factory = new InMemoryApiFactory();
