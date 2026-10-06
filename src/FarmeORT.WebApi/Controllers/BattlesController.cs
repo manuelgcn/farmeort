@@ -35,5 +35,9 @@ public sealed class BattlesController(IBattleService battles) : ControllerBase
         Ok(battles.GetAll(new BattleFilter(tournamentId, status, round, playerId), CurrentUser)
             .Select(BattleSummaryResponse.FromEntity));
 
+    [HttpGet("{id:int}")]
+    [AuthenticationFilter]
+    public IActionResult GetById(int id) => Ok(BattleDetailResponse.FromEntity(battles.GetDetail(id, CurrentUser)));
+
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }
