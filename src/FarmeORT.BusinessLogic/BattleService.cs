@@ -46,6 +46,10 @@ public sealed class BattleService(
 
         var tournament = tournaments.GetById(filter.TournamentId.Value)
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {filter.TournamentId}.");
+        if (viewer.Role == Role.Organizer)
+        {
+            tournament.EnsureOrganizedBy(viewer.Id);
+        }
 
         return tournament.GetRounds()
             .SelectMany(round => round.Battles.Select(battle => new BattleDetail(tournament.Id, round.Number, battle)))
