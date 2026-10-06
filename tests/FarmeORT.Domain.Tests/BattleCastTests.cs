@@ -46,6 +46,15 @@ public sealed class BattleCastTests
         Assert.IsEmpty(battle.Turns);
     }
 
+    [TestMethod]
+    public void PlayerOutsideTheBattleCannotCast()
+    {
+        var battle = NewBattle();
+        var skill = new Skill { Id = 10 };
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(() => battle.Cast(3, skill.Id, [skill], []));
+    }
+
     private static Battle NewBattle() =>
         new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
 }
