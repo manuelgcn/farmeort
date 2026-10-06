@@ -32,6 +32,7 @@ public sealed class Battle
         var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player,
             repertoire.Single(skill => skill.Id == skillId));
         turns.Add(turn);
+        CurrentParticipant = Participants.Single(participant => participant != CurrentParticipant);
 
         return turn;
     }
