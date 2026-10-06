@@ -218,6 +218,12 @@ public sealed class TournamentRoundsIntegrationTests
 
         Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
         var round = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreNotEqual(0, round.GetProperty("id").GetInt32());
+        Assert.IsTrue(round.GetProperty("battles").EnumerateArray().All(b => b.GetProperty("id").GetInt32() != 0));
+        using var getResponse = await client.GetAsync(RoundsUrl(tournament));
+        Assert.AreEqual(HttpStatusCode.OK, getResponse.StatusCode);
+        var savedRounds = await getResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(round.GetRawText(), savedRounds[0].GetRawText());
         Assert.AreEqual(1, round.GetProperty("number").GetInt32());
         Assert.AreEqual(2, round.GetProperty("battles").GetArrayLength());
         var battle = round.GetProperty("battles")[0];
