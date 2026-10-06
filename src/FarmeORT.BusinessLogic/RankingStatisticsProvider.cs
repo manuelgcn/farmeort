@@ -16,6 +16,7 @@ public sealed class RankingStatisticsProvider(ITournamentRepository tournaments)
             .ToList();
 
         return new RankingStatistics(
-            battles.Count(battle => battle.Winner!.Registration.Player.Id == playerId), 0);
+            battles.Count(battle => battle.Winner!.Registration.Player.Id == playerId),
+            battles.Count(battle => battle.Winner!.Registration.Player.Id != playerId));
     }
 }
