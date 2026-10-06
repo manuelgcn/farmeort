@@ -10,6 +10,7 @@ namespace FarmeORT.BusinessLogic.Tests;
 [TestClass]
 public sealed class BattleServiceTests
 {
+    private const int TournamentId = 1;
     private const int BattleId = 5;
     private const int FirstPlayerId = 1;
     private const int SecondPlayerId = 2;
@@ -122,7 +123,18 @@ public sealed class BattleServiceTests
     public void ListingBattlesOfUnknownTournamentThrowsNotFound()
     {
         Assert.ThrowsExactly<TournamentNotFoundException>(
-            () => service.GetAll(new BattleFilter(TournamentId: 1), Administrator));
+            () => service.GetAll(new BattleFilter(TournamentId), Administrator));
+    }
+
+    [TestMethod]
+    public void AdministratorListsEveryBattleOfTheTournamentWithItsRound()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId), Administrator);
+
+        CollectionAssert.AreEqual(new[] { (1, 1), (2, 1), (3, 2) }, IdsAndRounds(battles));
+        Assert.IsTrue(battles.All(battle => battle.TournamentId == TournamentId));
     }
 
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
@@ -136,6 +148,24 @@ public sealed class BattleServiceTests
 
         return tournament;
     }
+
+    // Ronda 1: 1 vs 2 (Finished, ganó 1) y 3 vs 4 (Pending). Ronda 2: 1 vs 3 (Pending).
+    private Tournament GivenTournamentWithTwoRounds()
+    {
+        var registrations = Enumerable.Range(FirstPlayerId, 4).Select(id => new Registration(Player(id))).ToList();
+        var tournament = new Tournament { Id = TournamentId, OrganizerId = OrganizerId };
+        tournament.Registrations.AddRange(registrations);
+        var finished = new Battle(registrations[0], registrations[1], firstPlaysFirst: true) { Id = 1 };
+        finished.Resolve(FirstPlayerId, Comment, (winnerElo, loserElo) => (winnerElo, loserElo));
+        tournament.AddRound([finished, new Battle(registrations[2], registrations[3], firstPlaysFirst: true) { Id = 2 }]);
+        tournament.AddRound([new Battle(registrations[0], registrations[2], firstPlaysFirst: true) { Id = 3 }]);
+        tournaments.Setup(t => t.GetById(TournamentId)).Returns(tournament);
+
+        return tournament;
+    }
+
+    private static (int Id, int Round)[] IdsAndRounds(IEnumerable<BattleDetail> battles) =>
+        battles.Select(battle => (battle.Battle.Id, battle.Round)).ToArray();
 
     private void GivenRepertoire(int playerId, params int[] skillIds) =>
         playerSkills.Setup(p => p.GetAllByPlayerId(playerId)).Returns(skillIds.Select(skillId =>
