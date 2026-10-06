@@ -12,6 +12,8 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
     private readonly List<Tournament> tournaments = [];
     private int lastAssignedId;
     private int lastAssignedRegistrationId;
+    private int lastAssignedRoundId;
+    private int lastAssignedBattleId;
 
     public Tournament Add(Tournament tournament)
     {
@@ -35,6 +37,19 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
         foreach (var registration in tournament.Registrations.Where(registration => registration.Id == 0))
         {
             registration.Id = ++lastAssignedRegistrationId;
+        }
+
+        foreach (var round in tournament.GetRounds())
+        {
+            if (round.Id == 0)
+            {
+                round.Id = ++lastAssignedRoundId;
+            }
+
+            foreach (var battle in round.Battles.Where(battle => battle.Id == 0))
+            {
+                battle.Id = ++lastAssignedBattleId;
+            }
         }
     }
 
