@@ -11,6 +11,7 @@ public sealed class RankingService(
     public IReadOnlyList<RankingEntry> GetRanking(int top = 10, int? tournamentId = null) =>
         users.GetAll(user => true)
             .OrderByDescending(user => user.Elo)
+            .ThenBy(user => user.Id)
             .Select((player, index) =>
             {
                 var playerStatistics = statistics.GetByPlayerId(player.Id);
