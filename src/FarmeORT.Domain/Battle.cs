@@ -74,6 +74,9 @@ public sealed class Battle
             ?? throw new WinnerNotAParticipantException($"El jugador {winnerId} no participa de la batalla {Id}.");
         VerdictComment = trimmedComment;
         var loser = Participants.Single(participant => participant != Winner);
+        var (winnerElo, loserElo) = calculateElo(Winner.Registration.Player.Elo, loser.Registration.Player.Elo);
+        Winner.UpdateElo(winnerElo);
+        loser.UpdateElo(loserElo);
         loser.Registration.Eliminate();
         FinishedAt = DateTime.UtcNow;
         Status = BattleStatus.Finished;
