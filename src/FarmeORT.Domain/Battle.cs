@@ -39,8 +39,11 @@ public sealed class Battle
             throw new NotYourTurnException($"No es el turno del jugador {playerId} en la batalla {Id}.");
         }
 
-        var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player,
-            repertoire.Single(skill => skill.Id == skillId));
+        var skill = repertoire.SingleOrDefault(skill => skill.Id == skillId)
+            ?? throw new SkillNotInRepertoireException(
+                $"La skill {skillId} no está declarada en el repertorio del jugador {playerId}.");
+
+        var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player, skill);
         turns.Add(turn);
         CurrentParticipant = Participants.Single(participant => participant != CurrentParticipant);
 
