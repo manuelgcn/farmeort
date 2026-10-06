@@ -51,8 +51,12 @@ public sealed class BattleService(
             .SelectMany(round => round.Battles.Select(battle => new BattleDetail(tournament.Id, round.Number, battle)))
             .Where(detail => filter.Status == null || detail.Battle.Status == filter.Status)
             .Where(detail => filter.Round == null || detail.Round == filter.Round)
+            .Where(detail => filter.PlayerId == null || Plays(detail.Battle, filter.PlayerId.Value))
             .ToList();
     }
+
+    private static bool Plays(Battle battle, int playerId) =>
+        battle.Participants.Any(participant => participant.Registration.Player.Id == playerId);
 
     private (Tournament Tournament, Battle Battle) FindBattle(int battleId)
     {
