@@ -124,6 +124,13 @@ public sealed class Tournament
     public Round AddRound(IEnumerable<Battle> battles)
     {
         var round = new Round(rounds.Count + 1, battles);
+        var playerIds = round.Battles.SelectMany(battle => battle.Participants)
+            .Select(participant => participant.Registration.Player.Id).ToList();
+        if (playerIds.Distinct().Count() != playerIds.Count)
+        {
+            throw new RoundParticipantRepeatedException("Un jugador no puede participar en más de una batalla de la ronda.");
+        }
+
         if (round.Battles.SelectMany(battle => battle.Participants)
             .Any(participant => !Registrations.Contains(participant.Registration)))
         {

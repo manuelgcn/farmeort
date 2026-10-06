@@ -33,7 +33,6 @@ public sealed class RoundService(
 
         var battles = pairing.Pair(accepted)
             .Select(pair => factory.Create(pair.First, pair.Second)).ToList();
-        EnsureUniqueParticipants(battles);
         var round = tournament.AddRound(battles);
         if (isFirstRound)
         {
@@ -48,16 +47,6 @@ public sealed class RoundService(
     public IReadOnlyList<Round> GetAll(int tournamentId) =>
         (tournaments.GetById(tournamentId)
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.")).GetRounds();
-
-    private static void EnsureUniqueParticipants(IEnumerable<Battle> battles)
-    {
-        var playerIds = battles.SelectMany(battle => battle.Participants)
-            .Select(participant => participant.Registration.Player.Id).ToList();
-        if (playerIds.Distinct().Count() != playerIds.Count)
-        {
-            throw new RoundParticipantRepeatedException("Un jugador no puede participar en más de una batalla de la ronda.");
-        }
-    }
 
     private static void EnsureNoUnresolvedBattles(Tournament tournament)
     {
