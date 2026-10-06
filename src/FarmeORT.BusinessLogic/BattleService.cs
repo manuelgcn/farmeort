@@ -44,6 +44,9 @@ public sealed class BattleService(
             throw new ValidationException("El filtro tournamentId es obligatorio.");
         }
 
+        _ = tournaments.GetById(filter.TournamentId.Value)
+            ?? throw new TournamentNotFoundException($"No existe un torneo con id {filter.TournamentId}.");
+
         return [];
     }
 
