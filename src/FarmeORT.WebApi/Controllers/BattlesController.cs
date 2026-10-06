@@ -16,7 +16,7 @@ public sealed class BattlesController(IBattleService battles) : ControllerBase
     [AuthorizationFilter(Role.Player)]
     public IActionResult CastSkill(int id, CastSkillRequest request) =>
         StatusCode(StatusCodes.Status201Created,
-            TurnResponse.FromEntity(battles.CastSkill(id, CurrentUser.Id, request.SkillId!.Value)));
+            TurnResponse.FromEntity(battles.CastSkill(id, CurrentUser.Id, request.ToSkillId())));
 
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }
