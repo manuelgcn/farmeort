@@ -1,3 +1,4 @@
+using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
@@ -13,6 +14,11 @@ public sealed class RankingService(
     {
         EnsureValidTop(top);
 
+        if (tournamentId.HasValue)
+        {
+            GetTournament(tournamentId.Value);
+        }
+
         return users.GetAll(user => true)
             .OrderByDescending(user => user.Elo)
             .ThenBy(user => user.Id)
@@ -24,6 +30,9 @@ public sealed class RankingService(
                     playerStatistics.BattlesWon, playerStatistics.BattlesLost);
             }).ToList();
     }
+
+    private Tournament GetTournament(int id) =>
+        tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
 
     private static void EnsureValidTop(int top)
     {
