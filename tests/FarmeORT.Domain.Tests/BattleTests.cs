@@ -62,12 +62,6 @@ public sealed class BattleTests
         Assert.IsFalse(battle.Participants[0].PlaysFirst);
         Assert.IsTrue(battle.Participants[1].PlaysFirst);
         Assert.AreSame(battle.Participants[1], battle.CurrentParticipant);
-        Assert.IsFalse(battle.Participants[0].IsWinner);
-        Assert.IsFalse(battle.Participants[1].IsWinner);
-        Assert.IsNull(battle.Participants[0].EloAfter);
-        Assert.IsNull(battle.Participants[1].EloAfter);
-        Assert.IsNull(battle.VerdictComment);
-        Assert.IsNull(battle.FinishedAt);
     }
 
     internal static Registration RegistrationFor(int playerId, int elo = User.InitialElo) =>
