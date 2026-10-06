@@ -214,6 +214,15 @@ public sealed class BattleServiceTests
         Assert.ThrowsExactly<NotBattleParticipantException>(() => service.GetDetail(1, Player(3)));
     }
 
+    [TestMethod]
+    public void OrganizerOfAnotherTournamentCannotSeeTheDetailOfItsBattles()
+    {
+        GivenTournamentWithTwoRounds();
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(
+            () => service.GetDetail(1, UserFor(OrganizerId + 1, Role.Organizer)));
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
