@@ -16879,7 +16879,619 @@
     },
     {
       "name": "ranking",
-      "item": []
+      "item": [
+        {
+          "name": "01 Preparación",
+          "item": [
+            {
+              "name": "Preparación ranking - login Administrador e inicialización",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "Object.keys(pm.collectionVariables.toObject()).filter(k => k.startsWith('ranking')).forEach(k => pm.collectionVariables.unset(k));",
+                      "pm.collectionVariables.set('rankingAdminToken', pm.response.json().token);",
+                      "pm.collectionVariables.set('rankingSuffix', pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 12));",
+                      "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+                      "pm.collectionVariables.set('rankingStartDate', date(7));",
+                      "pm.collectionVariables.set('rankingEndDate', date(9));",
+                      "pm.collectionVariables.set('rankingLoop', 1);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@farmeort.local\",\n  \"password\": \"AdminPassword#123\"\n}"
+                },
+                "url": "{{baseUrl}}/sessions"
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación ranking - crear Organizador",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('rankingOrganizerId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{rankingAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Ranking\",\n  \"lastName\": \"Organizador\",\n  \"email\": \"ro{{rankingSuffix}}@example.com\",\n  \"nickname\": \"ro{{rankingSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Organizer\"\n}"
+                },
+                "url": "{{baseUrl}}/users"
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación ranking - login Organizador",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('rankingOrganizerToken', pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"ro{{rankingSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}"
+                },
+                "url": "{{baseUrl}}/sessions"
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación ranking - crear torneo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('rankingTournamentId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{rankingAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"R{{rankingSuffix}}\",\n  \"name\": \"Torneo de ranking\",\n  \"description\": \"Torneo de prueba para el ranking por ELO\",\n  \"startDate\": \"{{rankingStartDate}}\",\n  \"endDate\": \"{{rankingEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{rankingOrganizerId}}\n}"
+                },
+                "url": "{{baseUrl}}/tournaments"
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación ranking - registrar jugadores (4, se repite)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const i = Number(pm.collectionVariables.get('rankingLoop'));",
+                      "if (i < 4) { pm.collectionVariables.set('rankingLoop', i + 1); pm.execution.setNextRequest(pm.info.requestName); }",
+                      "else { pm.collectionVariables.set('rankingLoop', 1); }"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Ranking\",\n  \"email\": \"rp{{rankingLoop}}{{rankingSuffix}}@example.com\",\n  \"nickname\": \"rp{{rankingLoop}}{{rankingSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}"
+                },
+                "url": "{{baseUrl}}/players"
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación ranking - login jugadores (4, se repite)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('rankingPlayerTokens', JSON.stringify(JSON.parse(pm.collectionVariables.get('rankingPlayerTokens') || '[]').concat([pm.response.json().token])));",
+                      "const i = Number(pm.collectionVariables.get('rankingLoop'));",
+                      "if (i < 4) { pm.collectionVariables.set('rankingLoop', i + 1); pm.execution.setNextRequest(pm.info.requestName); }",
+                      "else { pm.collectionVariables.set('rankingLoop', 1); }"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"rp{{rankingLoop}}{{rankingSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}"
+                },
+                "url": "{{baseUrl}}/sessions"
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación ranking - inscribir jugadores (4, se repite)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('rankingLoopToken', JSON.parse(pm.collectionVariables.get('rankingPlayerTokens'))[Number(pm.collectionVariables.get('rankingLoop')) - 1]);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const i = Number(pm.collectionVariables.get('rankingLoop'));",
+                      "if (i < 4) { pm.collectionVariables.set('rankingLoop', i + 1); pm.execution.setNextRequest(pm.info.requestName); }",
+                      "else { pm.collectionVariables.set('rankingLoop', 1); }"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{rankingLoopToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{rankingTournamentId}}/registrations"
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación ranking - generar primera ronda",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const battle = pm.response.json().battles[0];",
+                      "pm.collectionVariables.set('rankingBattleId', battle.id);",
+                      "pm.collectionVariables.set('rankingWinnerId', battle.participants[0].playerId);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{rankingOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{rankingTournamentId}}/rounds"
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación ranking - fallar una batalla",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const participants = pm.response.json().participants;",
+                      "const winner = participants.find(p => p.playerId === Number(pm.collectionVariables.get('rankingWinnerId')));",
+                      "const loser = participants.find(p => p !== winner);",
+                      "pm.collectionVariables.set('rankingWinnerNickname', winner.nickname);",
+                      "pm.collectionVariables.set('rankingWinnerElo', winner.eloAfter);",
+                      "pm.collectionVariables.set('rankingLoserNickname', loser.nickname);",
+                      "pm.collectionVariables.set('rankingLoserElo', loser.eloAfter);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{rankingOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{rankingWinnerId}},\n  \"comment\": \"El rival abandonó antes de lanzar su primera skill.\"\n}"
+                },
+                "url": "{{baseUrl}}/battles/{{rankingBattleId}}/verdict"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "02 Consultas del ranking (2.6)",
+          "item": [
+            {
+              "name": "Ranking global por defecto (anónimo) -> 200 top 10",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ranking = pm.response.json();",
+                      "pm.test('Cada posición tiene solo position, nickname, elo, battlesWon y battlesLost', () => ranking.forEach(entry =>",
+                      " pm.expect(entry).to.have.all.keys('position', 'nickname', 'elo', 'battlesWon', 'battlesLost')));",
+                      "pm.test('Posiciones consecutivas desde 1', () => pm.expect(ranking.map(entry => entry.position)).to.eql(ranking.map((_, i) => i + 1)));",
+                      "pm.test('Ordenado por ELO descendente', () => ranking.slice(1).forEach((entry, i) => pm.expect(entry.elo).to.be.at.most(ranking[i].elo)));",
+                      "pm.test('Por defecto muestra a lo sumo 10 jugadores', () => pm.expect(ranking.length).to.be.within(1, 10));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/ranking"
+              },
+              "response": []
+            },
+            {
+              "name": "Ranking global top=3 -> 200 a lo sumo 3",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ranking = pm.response.json();",
+                      "pm.test('Cada posición tiene solo position, nickname, elo, battlesWon y battlesLost', () => ranking.forEach(entry =>",
+                      " pm.expect(entry).to.have.all.keys('position', 'nickname', 'elo', 'battlesWon', 'battlesLost')));",
+                      "pm.test('Posiciones consecutivas desde 1', () => pm.expect(ranking.map(entry => entry.position)).to.eql(ranking.map((_, i) => i + 1)));",
+                      "pm.test('Ordenado por ELO descendente', () => ranking.slice(1).forEach((entry, i) => pm.expect(entry.elo).to.be.at.most(ranking[i].elo)));",
+                      "pm.test('Muestra a lo sumo 3 jugadores', () => pm.expect(ranking.length).to.be.within(1, 3));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/ranking?top=3"
+              },
+              "response": []
+            },
+            {
+              "name": "Ranking por torneo con estadísticas del fallo -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ranking = pm.response.json();",
+                      "pm.test('Cada posición tiene solo position, nickname, elo, battlesWon y battlesLost', () => ranking.forEach(entry =>",
+                      " pm.expect(entry).to.have.all.keys('position', 'nickname', 'elo', 'battlesWon', 'battlesLost')));",
+                      "pm.test('Posiciones consecutivas desde 1', () => pm.expect(ranking.map(entry => entry.position)).to.eql(ranking.map((_, i) => i + 1)));",
+                      "pm.test('Ordenado por ELO descendente', () => ranking.slice(1).forEach((entry, i) => pm.expect(entry.elo).to.be.at.most(ranking[i].elo)));",
+                      "pm.test('Solo los 4 inscriptos del torneo', () => pm.expect(ranking).to.have.lengthOf(4));",
+                      "const entryOf = nickname => ranking.find(entry => entry.nickname === nickname);",
+                      "pm.test('El ganador suma una victoria con su ELO actual', () => pm.expect(entryOf(pm.collectionVariables.get('rankingWinnerNickname')))",
+                      " .to.include({ position: 1, elo: Number(pm.collectionVariables.get('rankingWinnerElo')), battlesWon: 1, battlesLost: 0 }));",
+                      "pm.test('El perdedor suma una derrota con su ELO actual', () => pm.expect(entryOf(pm.collectionVariables.get('rankingLoserNickname')))",
+                      " .to.include({ position: 4, elo: Number(pm.collectionVariables.get('rankingLoserElo')), battlesWon: 0, battlesLost: 1 }));",
+                      "pm.test('Los que no jugaron siguen en 0 y 0', () => ranking.slice(1, 3).forEach(entry => pm.expect(entry).to.include({ battlesWon: 0, battlesLost: 0 })));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/ranking?tournamentId={{rankingTournamentId}}"
+              },
+              "response": []
+            },
+            {
+              "name": "Torneo inexistente -> 404 TournamentNotFound",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error TournamentNotFound con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(404); pm.expect(body.error).to.eql('TournamentNotFound'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/ranking?tournamentId=2147483647"
+              },
+              "response": []
+            },
+            {
+              "name": "top=0 -> 400 Validation",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(400); pm.expect(body.error).to.eql('Validation'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/ranking?top=0"
+              },
+              "response": []
+            },
+            {
+              "name": "top negativo -> 400 Validation",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(400); pm.expect(body.error).to.eql('Validation'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/ranking?top=-1"
+              },
+              "response": []
+            },
+            {
+              "name": "top no numérico -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/ranking?top=diez"
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
     }
   ],
   "auth": {
