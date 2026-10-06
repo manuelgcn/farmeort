@@ -41,6 +41,23 @@ public sealed class BattleServiceTests
         tournaments.Verify(t => t.Update(tournament), Times.Once);
     }
 
+    [TestMethod]
+    public void TournamentMandatorySkillsAreForcedWithoutSavingTheRejectedCast()
+    {
+        var tournament = GivenTournamentWithBattle(1, 2);
+        var battle = tournament.GetRounds().Single().Battles.Single();
+        List<Skill> earlierSkills = [new() { Id = 3 }, new() { Id = 4 }];
+        foreach (var skill in earlierSkills)
+        {
+            battle.Cast(FirstPlayerId, skill.Id, earlierSkills, []);
+            battle.Cast(SecondPlayerId, skill.Id, earlierSkills, []);
+        }
+        GivenRepertoire(FirstPlayerId, 1, 2, 5);
+
+        Assert.ThrowsExactly<MandatorySkillRequiredException>(() => service.CastSkill(BattleId, FirstPlayerId, 5));
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
