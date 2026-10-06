@@ -43,6 +43,11 @@ public sealed class Battle
             ?? throw new SkillNotInRepertoireException(
                 $"La skill {skillId} no está declarada en el repertorio del jugador {playerId}.");
 
+        if (turns.Any(turn => turn.Player.Id == playerId && turn.Skill.Id == skillId))
+        {
+            throw new SkillAlreadyUsedInBattleException($"El jugador {playerId} ya lanzó la skill {skillId} en esta batalla.");
+        }
+
         var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player, skill);
         turns.Add(turn);
         CurrentParticipant = Participants.Single(participant => participant != CurrentParticipant);
