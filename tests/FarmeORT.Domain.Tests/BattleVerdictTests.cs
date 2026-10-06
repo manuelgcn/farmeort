@@ -40,6 +40,15 @@ public sealed class BattleVerdictTests
         Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
     }
 
+    [TestMethod]
+    public void WinnerOutsideTheBattleThrows()
+    {
+        var battle = BattleInArbitration();
+
+        Assert.ThrowsExactly<WinnerNotAParticipantException>(() => battle.Resolve(3, Comment, NoEloChange));
+        Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
+    }
+
     private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo) => (winnerElo, loserElo);
 
     private static Battle BattleInArbitration()
