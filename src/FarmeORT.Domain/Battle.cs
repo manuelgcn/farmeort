@@ -4,10 +4,13 @@ namespace FarmeORT.Domain;
 
 public sealed class Battle
 {
+    private readonly List<BattleTurn> turns = [];
+
     public int Id { get; set; }
     public BattleStatus Status { get; private set; } = BattleStatus.Pending;
     public IReadOnlyList<BattleParticipant> Participants { get; }
     public BattleParticipant CurrentParticipant { get; private set; }
+    public IReadOnlyList<BattleTurn> Turns => turns.AsReadOnly();
 
     public Battle(Registration first, Registration second, bool firstPlaysFirst)
     {
@@ -22,5 +25,14 @@ public sealed class Battle
         }
 
         CurrentParticipant = Participants[firstPlaysFirst ? 0 : 1];
+    }
+
+    public BattleTurn Cast(int playerId, int skillId, IEnumerable<Skill> repertoire, IEnumerable<int> mandatorySkillIds)
+    {
+        var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player,
+            repertoire.Single(skill => skill.Id == skillId));
+        turns.Add(turn);
+
+        return turn;
     }
 }
