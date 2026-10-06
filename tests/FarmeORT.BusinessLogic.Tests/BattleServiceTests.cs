@@ -69,11 +69,23 @@ public sealed class BattleServiceTests
             () => service.Resolve(BattleId, OrganizerId, SecondPlayerId, Comment));
     }
 
+    [TestMethod]
+    public void OrganizerOfAnotherTournamentCannotResolve()
+    {
+        var tournament = GivenTournamentWithBattle();
+        var battle = tournament.GetRounds().Single().Battles.Single();
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(
+            () => service.Resolve(BattleId, OrganizerId + 1, SecondPlayerId, Comment));
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
         var second = new Registration(Player(SecondPlayerId));
-        var tournament = new Tournament { Id = 1, RequiredSkillIds = [.. mandatorySkillIds] };
+        var tournament = new Tournament { Id = 1, OrganizerId = OrganizerId, RequiredSkillIds = [.. mandatorySkillIds] };
         tournament.Registrations.AddRange([first, second]);
         tournament.AddRound([new Battle(first, second, firstPlaysFirst: true) { Id = BattleId }]);
         tournaments.Setup(t => t.GetByBattleId(BattleId)).Returns(tournament);
