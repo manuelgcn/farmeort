@@ -68,6 +68,43 @@ public sealed class BattlesControllerTests
         service.Verify(s => s.CastSkill(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
     }
 
+    [TestMethod]
+    public void PostVerdictReturnsOkWithTheFinishedBattleAndEloOfEachPlayer()
+    {
+        const string comment = "El rival abandonó la batalla.";
+        var rival = Player(11);
+        var battle = new Battle(new Registration(player), new Registration(rival), firstPlaysFirst: true) { Id = BattleId };
+        battle.Resolve(rival.Id, comment, (_, _) => (1216, 1184));
+        var organizer = Player(20);
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = organizer;
+        service.Setup(s => s.Resolve(BattleId, organizer.Id, rival.Id, comment)).Returns(battle);
+
+        var result = controller.Resolve(BattleId, new ResolveBattleRequest(rival.Id, comment));
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        var verdict = (VerdictResponse)((OkObjectResult)result).Value!;
+        Assert.AreEqual(BattleId, verdict.Id);
+        Assert.AreEqual(BattleStatus.Finished, verdict.Status);
+        Assert.AreEqual(battle.FinishedAt, verdict.FinishedAt);
+        Assert.AreEqual(comment, verdict.VerdictComment);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                new VerdictParticipantResponse(player.Id, player.Nickname, false, User.InitialElo, 1184),
+                new VerdictParticipantResponse(rival.Id, rival.Nickname, true, User.InitialElo, 1216),
+            },
+            verdict.Participants.ToArray());
+    }
+
+    [TestMethod]
+    public void PostVerdictWithoutWinnerIdThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(
+            () => controller.Resolve(BattleId, new ResolveBattleRequest(null, "El rival abandonó la batalla.")));
+        service.Verify(s => s.Resolve(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string?>()),
+            Times.Never);
+    }
+
     private static User Player(int id) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345",
             new DateTime(2000, 1, 1), Role.Player)
