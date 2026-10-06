@@ -6,6 +6,23 @@ namespace FarmeORT.Domain.Tests;
 public sealed class TournamentRoundTests
 {
     [TestMethod]
+    public void RepeatedParticipantRejectsRoundWithoutMutatingTournament()
+    {
+        var tournament = new Tournament();
+        var first = BattleTests.RegistrationFor(1);
+        var second = BattleTests.RegistrationFor(2);
+        var third = BattleTests.RegistrationFor(3);
+        tournament.Registrations.AddRange([first, second, third]);
+
+        Assert.ThrowsExactly<RoundParticipantRepeatedException>(() => tournament.AddRound(
+            [new Battle(first, second, true), new Battle(first, third, false)]));
+
+        Assert.IsEmpty(tournament.GetRounds());
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
+        Assert.AreEqual(1, tournament.AddRound([new Battle(first, second, true)]).Number);
+    }
+
+    [TestMethod]
     public void InvalidRoundDoesNotConsumeItsSequentialNumber()
     {
         var tournament = new Tournament();
