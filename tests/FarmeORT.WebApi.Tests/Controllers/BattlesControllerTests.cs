@@ -44,6 +44,24 @@ public sealed class BattlesControllerTests
     }
 
     [TestMethod]
+    public void EighthTurnReturnsBattleInArbitrationWithoutNextPlayer()
+    {
+        var rival = Player(11);
+        var battle = new Battle(new Registration(player), new Registration(rival), firstPlaysFirst: true);
+        List<Skill> repertoire = [new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 }, new() { Id = 4 }];
+        foreach (var skill in repertoire)
+        {
+            battle.Cast(player.Id, skill.Id, repertoire, []);
+            battle.Cast(rival.Id, skill.Id, repertoire, []);
+        }
+        service.Setup(s => s.CastSkill(BattleId, player.Id, 4)).Returns(battle);
+
+        var result = (ObjectResult)controller.CastSkill(BattleId, new CastSkillRequest(4));
+
+        Assert.AreEqual(new TurnResponse(8, rival.Id, 4, BattleStatus.InArbitration, null), result.Value);
+    }
+
+    [TestMethod]
     public void PostTurnWithoutSkillIdThrows()
     {
         Assert.ThrowsExactly<ValidationException>(() => controller.CastSkill(BattleId, new CastSkillRequest(null)));
