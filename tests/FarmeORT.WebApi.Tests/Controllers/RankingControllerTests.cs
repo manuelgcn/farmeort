@@ -1,7 +1,9 @@
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models.Ranking;
 using FarmeORT.WebApi.Controllers;
+using FarmeORT.WebApi.Filters;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using Moq;
@@ -63,5 +65,22 @@ public sealed class RankingControllerTests
             new RankingResponse(1, "Champion", 1800, 12, 3),
             new RankingResponse(2, "Challenger", 1500, 7, 9),
         }, ((IEnumerable<RankingResponse>)ok.Value).ToList());
+    }
+
+    [TestMethod]
+    public void RankingRouteIsPublicAndUsesHttpGet()
+    {
+        var controllerType = typeof(RankingController);
+        var method = controllerType.GetMethod(nameof(RankingController.GetRanking));
+        Assert.IsNotNull(method);
+        var controllerMetadata = controllerType.GetCustomAttributes(inherit: true);
+        var methodMetadata = method.GetCustomAttributes(inherit: true);
+        var metadata = controllerMetadata.Concat(methodMetadata).ToList();
+
+        Assert.AreEqual("api/v1/ranking", controllerMetadata.OfType<RouteAttribute>().Single().Template);
+        Assert.AreEqual(1, methodMetadata.OfType<HttpGetAttribute>().Count());
+        Assert.IsEmpty(metadata.OfType<AuthenticationFilter>());
+        Assert.IsEmpty(metadata.OfType<AuthorizationFilter>());
+        Assert.IsEmpty(metadata.OfType<IAuthorizeData>());
     }
 }
