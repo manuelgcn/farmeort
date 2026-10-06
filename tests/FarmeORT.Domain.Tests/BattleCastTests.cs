@@ -65,6 +65,19 @@ public sealed class BattleCastTests
         Assert.IsEmpty(battle.Turns);
     }
 
+    [TestMethod]
+    public void PlayerCannotRepeatTheirOwnSkill()
+    {
+        var battle = NewBattle();
+        var skill = new Skill { Id = 10 };
+        battle.Cast(FirstPlayerId, skill.Id, [skill], []);
+        battle.Cast(SecondPlayerId, skill.Id, [skill], []);
+
+        Assert.ThrowsExactly<SkillAlreadyUsedInBattleException>(
+            () => battle.Cast(FirstPlayerId, skill.Id, [skill], []));
+        Assert.HasCount(2, battle.Turns);
+    }
+
     private static Battle NewBattle() =>
         new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
 }
