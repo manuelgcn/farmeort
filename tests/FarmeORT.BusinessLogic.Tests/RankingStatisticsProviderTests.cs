@@ -51,6 +51,18 @@ public sealed class RankingStatisticsProviderTests
         Assert.AreEqual(new RankingStatistics(0, 1), statistics);
     }
 
+    [TestMethod]
+    public void SameBattleExposedInMultipleRoundsIsCountedOnce()
+    {
+        var battle = NewBattle(1, 1, 2);
+        battle.Resolve(1, "El rival abandono la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle, battle)]);
+
+        var statistics = provider.GetByPlayerId(1);
+
+        Assert.AreEqual(new RankingStatistics(1, 0), statistics);
+    }
+
     private static Tournament TournamentWith(params Battle[] battles)
     {
         var tournament = new Tournament();
