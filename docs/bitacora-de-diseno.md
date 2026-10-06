@@ -556,3 +556,27 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Ciapessoni lo desarrolló con apoyo de ChatGPT/Codex (análisis, diseño, TDD y revisión). En la revisión del PR, Claude Code propuso calcular las estadísticas en una sola pasada y agregar el test de traducción de la consulta.
 **Aceptado/Rechazado:** [COMPLETAR: Ciapessoni confirma las decisiones aceptadas.]
+
+## 2026-10-06 — Consulta de batallas: alcance por rol en el servicio y detalle armado desde el agregado `Tournament`
+
+**Problema:** 1.7 pide consultar las batallas de un torneo (filtros por estado, ronda y jugador) y el detalle de una batalla con los jugadores, el estado, la secuencia de turnos (orden, jugador, skill y fecha), el fallo y el ELO ganado o perdido por cada jugador. El alcance depende del rol: el Jugador ve las propias, el Organizador las de sus torneos y el Administrador todas. `Battle` no sabe a qué torneo ni a qué ronda pertenece, y `BattleTurn` no guardaba la fecha del lanzamiento.
+
+**Alternativas:**
+1. Torneo y ronda en el detalle: agregar referencias inversas `Battle.Round`/`Round.Tournament`, o que el servicio los agregue al recorrer el agregado (`BattleDetail(TournamentId, Round, Battle)`).
+2. Lo que no le corresponde al rol: en el listado, 403 o filtrar en silencio; en el detalle, 403 o 404.
+3. ELO ganado o perdido: guardarlo en `BattleParticipant` o derivarlo de `EloAfter − EloBefore` en el DTO.
+4. Fecha del turno: tomarla en el servicio y pasarla a `Battle.Cast`, o que `BattleTurn` la registre al crearse.
+
+**Decisión y justificación:**
+- **Detalle armado en el servicio (1).** `Tournament` es la raíz de rondas y batallas, y el servicio ya llega a la batalla a través de él (`GetByBattleId`). Las referencias inversas agregarían ciclos al modelo y a la futura configuración de EF Core (OD2-73) solo para leer dos números. `BattleDetail` vive en `IBusinessLogic`, igual que `TournamentDetail`, y sirve al listado y al detalle.
+- **Jugador: el listado filtra, el detalle da 403 (2).** El listado de un jugador son "sus batallas del torneo": filtrar es la respuesta correcta y coincide con `/registrations` (1.6). Pedir por id una batalla ajena es un recurso ajeno, que en toda la API es 403 (`NotBattleParticipant`, la misma excepción de 1.8). No se usa 404 porque los ids son globales y no hay nada que ocultar. El Organizador de otro torneo recibe 403 `NotTournamentOrganizer` en los dos, con el `EnsureOrganizedBy` de `Tournament`, como en 1.9 y 2.5.
+- **ELO derivado (3).** `BattleParticipant` ya guarda `EloBefore` y `EloAfter` (entrada de 1.9); `eloDelta` es una resta en `BattlePlayerResponse`, sin datos redundantes. Es null hasta el fallo.
+- **`BattleTurn.CastAt` (4).** El turno es un hecho que nace en `Battle.Cast`; que registre su propia fecha (UTC) no cambia la firma de `Cast` ni de los servicios de 1.8. No hay migración: las batallas siguen en memoria hasta OD2-73.
+- `tournamentId` faltante es 400 `Validation` en el servicio (lo exige la regla de 1.7, no el formato del request); un `status` desconocido lo rechaza el model binding con 400. Los endpoints solo piden autenticación: el alcance lo aplica el servicio para los tres roles.
+
+**Conceptos del curso:** agregados (`Tournament` como raíz), DTO de detalle armado en la capa de negocio, datos derivados frente a datos redundantes, autorización por recurso (403) frente a filtrado del alcance, TDD con mocks.
+
+**Evidencia:** rama `feature/consulta-batallas` (OD2-32): `BattleTurn.CastAt`, `BattleFilter`, `BattleDetail`, `BattleService.GetAll`/`GetDetail`, `BattlesController.GetAll`/`GetById`, `BattleSummaryResponse`, `BattleDetailResponse`, `BattlePlayerResponse`, `BattleTurnResponse`. Tests: `BattleCastTests` (1 ciclo), `BattleServiceTests` (10 ciclos rojo/verde, un refactor y 3 tests de cobertura: cada filtro y cada rol), `BattlesControllerTests` (2 ciclos) y `BattleQueryIntegrationTests` (listado y detalle por HTTP, rechazos 400/401/403/404). Cobertura del 100 % de líneas y ramas en las clases nuevas. Carpeta `battles/05 Consulta de batallas` de Postman: 18 requests con cada filtro, el alcance de cada rol y cada rechazo; la carpeta `battles` completa pasa con newman (164 aserciones).
+
+**Propuesto por IA:** sí. Claude Code propuso armar `BattleDetail` en el servicio en lugar de referencias inversas, filtrar el listado del jugador y responder 403 en el detalle ajeno, derivar `eloDelta` y que `BattleTurn` registre su fecha.
+**Aceptado/Rechazado:** [COMPLETAR: Manuel confirma las decisiones aceptadas.]
