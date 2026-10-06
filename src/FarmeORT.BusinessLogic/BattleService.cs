@@ -51,14 +51,24 @@ public sealed class BattleService(
             tournament.EnsureOrganizedBy(viewer.Id);
         }
 
-        return tournament.GetRounds()
-            .SelectMany(round => round.Battles.Select(battle => new BattleDetail(tournament.Id, round.Number, battle)))
+        return DetailsOf(tournament)
             .Where(detail => filter.Status == null || detail.Battle.Status == filter.Status)
             .Where(detail => filter.Round == null || detail.Round == filter.Round)
             .Where(detail => filter.PlayerId == null || Plays(detail.Battle, filter.PlayerId.Value))
             .Where(detail => viewer.Role != Role.Player || Plays(detail.Battle, viewer.Id))
             .ToList();
     }
+
+    public BattleDetail GetDetail(int battleId, User viewer)
+    {
+        var tournament = tournaments.GetByBattleId(battleId)
+                         ?? throw new BattleNotFoundException($"No existe una batalla con id {battleId}.");
+
+        return DetailsOf(tournament).Single(detail => detail.Battle.Id == battleId);
+    }
+
+    private static IEnumerable<BattleDetail> DetailsOf(Tournament tournament) => tournament.GetRounds()
+        .SelectMany(round => round.Battles.Select(battle => new BattleDetail(tournament.Id, round.Number, battle)));
 
     private static bool Plays(Battle battle, int playerId) =>
         battle.Participants.Any(participant => participant.Registration.Player.Id == playerId);

@@ -9,4 +9,6 @@ public interface IBattleService
     Battle Resolve(int battleId, int organizerId, int winnerId, string? comment);
 
     IEnumerable<BattleDetail> GetAll(BattleFilter filter, User viewer);
+
+    BattleDetail GetDetail(int battleId, User viewer);
 }
