@@ -18,7 +18,8 @@ public sealed class RankingService(
             ? GetTournament(tournamentId.Value).Registrations.Select(registration => registration.Player.Id).ToHashSet()
             : null;
 
-        return users.GetAll(user => registeredPlayerIds == null || registeredPlayerIds.Contains(user.Id))
+        return users.GetAll(user => user.Role == Role.Player &&
+                (registeredPlayerIds == null || registeredPlayerIds.Contains(user.Id)))
             .OrderByDescending(user => user.Elo)
             .ThenBy(user => user.Id)
             .Take(top)
