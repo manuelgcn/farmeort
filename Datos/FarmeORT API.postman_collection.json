@@ -15741,6 +15741,1139 @@
               "response": []
             }
           ]
+        },
+        {
+          "name": "04 Fallo de la batalla",
+          "description": "Corre después de 03: falla la batalla En arbitraje, prueba cada rechazo y falla por abandono la otra batalla de la ronda, que sigue Pendiente.",
+          "item": [
+            {
+              "name": "Preparación fallo - GET rondas guarda la batalla Pendiente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const battles = pm.response.json()[0].battles;",
+                      "const pending = battles.find(b => b.id !== Number(pm.collectionVariables.get('battlesBattleId')));",
+                      "pm.test('La otra batalla sigue Pending', () => pm.expect(pending.status).to.eql('Pending'));",
+                      "pm.collectionVariables.set('battlesPendingBattleId', pending.id);",
+                      "pm.collectionVariables.set('battlesPendingWinnerId', pending.participants[0].playerId);",
+                      "pm.collectionVariables.set('battlesPendingLoserId', pending.participants[1].playerId);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{battlesTournamentId}}/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación fallo - login Organizador ajeno",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('battlesForeignOrganizerToken', pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/sessions",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"organizador@farmeort.local\",\n  \"password\": \"OrganizerPassword#123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Organizador sembrado al arrancar la API: no organiza el torneo de las batallas."
+              },
+              "response": []
+            },
+            {
+              "name": "Fallar anónimo -> 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Fallar como Jugador -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error Forbidden con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(403); pm.expect(body.error).to.eql('Forbidden'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesFirstToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Organizador de otro torneo -> 403 NotTournamentOrganizer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error NotTournamentOrganizer con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(403); pm.expect(body.error).to.eql('NotTournamentOrganizer'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesForeignOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Batalla inexistente -> 404 BattleNotFound",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error BattleNotFound con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(404); pm.expect(body.error).to.eql('BattleNotFound'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/999999/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Id de batalla no numérico -> 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/abc/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Body vacío {} -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(400); pm.expect(body.error).to.eql('Validation'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "winnerId nulo -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(400); pm.expect(body.error).to.eql('Validation'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": null,\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "winnerId como texto -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(400); pm.expect(body.error).to.eql('Validation'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": \"dos\",\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Comentario numérico -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(400); pm.expect(body.error).to.eql('Validation'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": 1234567890\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Comentario faltante -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(400); pm.expect(body.error).to.eql('Validation'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Comentario de 9 caracteres -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(400); pm.expect(body.error).to.eql('Validation'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": \"123456789\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Comentario de 501 caracteres -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(400); pm.expect(body.error).to.eql('Validation'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "JSON malformado -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(400); pm.expect(body.error).to.eql('Validation'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": ",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Ganador que no participa -> 409 WinnerNotAParticipant",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error WinnerNotAParticipant con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(409); pm.expect(body.error).to.eql('WinnerNotAParticipant'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesPendingWinnerId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "El ganador juega la otra batalla de la ronda, no esta."
+              },
+              "response": []
+            },
+            {
+              "name": "Fallar la batalla En arbitraje con campo redundante -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('La batalla queda Finished con el fallo y el ELO de ambos', () => {",
+                      " const verdict = pm.response.json();",
+                      " pm.expect(verdict.status).to.eql('Finished');",
+                      " pm.expect(verdict.finishedAt).to.be.a('string');",
+                      " pm.expect(verdict.verdictComment).to.eql(\"El jugador ganó por mejor ejecución del aura.\");",
+                      " const winner = verdict.participants.find(p => p.playerId === Number(pm.collectionVariables.get('battlesSecondId')));",
+                      " const loser = verdict.participants.find(p => p.playerId === Number(pm.collectionVariables.get('battlesFirstId')));",
+                      " pm.expect(winner.isWinner).to.eql(true); pm.expect(loser.isWinner).to.eql(false);",
+                      " pm.expect(winner.eloAfter).to.be.above(winner.eloBefore);",
+                      " pm.expect(loser.eloAfter).to.be.below(loser.eloBefore);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\",\n  \"foo\": \"bar\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "El campo redundante se ignora."
+              },
+              "response": []
+            },
+            {
+              "name": "Batalla ya fallada -> 409 BattleNotResolvable",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error BattleNotResolvable con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(409); pm.expect(body.error).to.eql('BattleNotResolvable'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesFirstId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Abandono: fallar la batalla Pendiente -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('La batalla queda Finished con el fallo y el ELO de ambos', () => {",
+                      " const verdict = pm.response.json();",
+                      " pm.expect(verdict.status).to.eql('Finished');",
+                      " pm.expect(verdict.finishedAt).to.be.a('string');",
+                      " pm.expect(verdict.verdictComment).to.eql(\"El jugador ganó por mejor ejecución del aura.\");",
+                      " const winner = verdict.participants.find(p => p.playerId === Number(pm.collectionVariables.get('battlesPendingWinnerId')));",
+                      " const loser = verdict.participants.find(p => p.playerId === Number(pm.collectionVariables.get('battlesPendingLoserId')));",
+                      " pm.expect(winner.isWinner).to.eql(true); pm.expect(loser.isWinner).to.eql(false);",
+                      " pm.expect(winner.eloAfter).to.be.above(winner.eloBefore);",
+                      " pm.expect(loser.eloAfter).to.be.below(loser.eloBefore);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesPendingBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesPendingWinnerId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "El Organizador registra el abandono fallando la batalla Pendiente a favor del rival (foro, 18/09)."
+              },
+              "response": []
+            },
+            {
+              "name": "GET torneo confirma perdedores Eliminated y ganadores Accepted",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const players = pm.response.json().players;",
+                      "const statusOf = variable => players.find(p => p.id === Number(pm.collectionVariables.get(variable))).status;",
+                      "pm.test('Los perdedores quedan Eliminated', () => {",
+                      " pm.expect(statusOf('battlesFirstId')).to.eql('Eliminated');",
+                      " pm.expect(statusOf('battlesPendingLoserId')).to.eql('Eliminated');",
+                      "});",
+                      "pm.test('Los ganadores siguen Accepted', () => {",
+                      " pm.expect(statusOf('battlesSecondId')).to.eql('Accepted');",
+                      " pm.expect(statusOf('battlesPendingWinnerId')).to.eql('Accepted');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
         }
       ]
     },
