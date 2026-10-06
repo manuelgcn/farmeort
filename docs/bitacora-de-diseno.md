@@ -506,3 +506,28 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Claude Code propuso la firma de `Battle.Cast`, `GetByBattleId` en el repositorio de torneos y el 403 para el no participante.
 **Aceptado/Rechazado:** pendiente de revisión de Manuel.
+
+## 2026-10-06 — Fallar una batalla: `Battle.Resolve` recibe el cálculo de ELO y las ganadas/perdidas se derivan de las batallas
+
+**Problema:** 1.9 exige que el organizador del torneo falle una batalla Pendiente (abandono) o En arbitraje, con un comentario de 10 a 500 caracteres, y que eso actualice el ELO de ambos jugadores, finalice la batalla y elimine la inscripción del perdedor. 1.10 exige que el servicio que finaliza la batalla reciba el cálculo de ELO inyectado (`IEloCalculator`), para agregar reglas sin tocar ese código. Hay que decidir dónde viven las reglas del fallo, cómo llega el cálculo de ELO si las reglas están en el dominio, y dónde viven los contadores de batallas ganadas y perdidas que muestra el ranking (2.6).
+
+**Alternativas:**
+1. Reglas del fallo en `BattleService` o en la entidad, con un método `Battle.Resolve(...)` como `Battle.Cast` en 1.8.
+2. Cálculo de ELO con las reglas en la entidad: que `Domain` dependa de `IEloCalculator`, que el servicio calcule y le pase a la batalla los ELO nuevos ya calculados, o que la batalla reciba la función de cálculo (`Func<int, int, (int, int)>`) y el servicio le pase `IEloCalculator.Calculate`.
+3. Ganadas y perdidas: contadores `Wins`/`Losses` en `User`, persistidos con una migración, o derivados de las batallas Finished (el ganador está en `Battle.Winner`, el perdedor es el otro participante).
+4. Ganador que no participa de la batalla: 400 o 409.
+
+**Decisión y justificación:**
+- **Reglas en la entidad (1)**, con el mismo criterio que 1.8: `Battle.Resolve(winnerId, comment, calculateElo)` valida primero el estado, después el comentario y después el ganador, y recién entonces aplica los efectos. Un rechazo no deja la batalla a medias, y cada regla tiene su test de dominio sin mocks.
+- **Función de cálculo (2).** `IEloCalculator` vive en `IBusinessLogic`, y que `Domain` lo referencie rompería la dirección de dependencias. Calcular en el servicio y pasar los resultados obligaría al servicio a averiguar quién perdió antes de que la batalla valide al ganador, duplicando esa regla. Con la función, la batalla decide ganador y perdedor y pide el cálculo con los ELO previos de ambos; `BattleService` recibe `IEloCalculator` inyectado y le pasa `elo.Calculate`. El punto de extensión de 1.10 se mantiene: una regla nueva es una clase nueva registrada en `Program.cs`, sin tocar `Resolve`. `BattleParticipant` guarda `EloAfter` junto al `EloBefore` que ya tenía, para el detalle de la batalla (1.7).
+- **Ganadas y perdidas derivadas (3).** Guardarlas en `User` duplica lo que ya dicen las batallas, puede desincronizarse y no alcanza para el ranking por torneo, que necesita contar por torneo de todos modos. La especificación del ranking (3.14) ya lo plantea como una vista calculada a partir de usuarios y batallas. Además evita tocar `User` (clase de Ciapessoni) y agregar una migración a dos días de la entrega. Lo que 1.9 persiste es lo que el ranking necesita: el ganador y el estado Finished de la batalla.
+- **409 `WinnerNotAParticipant` (4).** El request está bien formado (winnerId es un entero válido), pero choca con el estado del sistema: ese jugador no juega esta batalla. Es la frontera 400/409 de toda la API. Un `winnerId` faltante, nulo o de otro tipo sí es 400, lo rechaza el DTO porque el dominio no puede distinguir un id ausente.
+- **Persistencia.** El servicio valida que quien falla organice el torneo (403 `NotTournamentOrganizer`, con el `EnsureOrganizedBy` de `Tournament`), llama a `Resolve`, persiste los dos jugadores con `IUserRepository.Update` (el ELO vive en `User`, que está en EF Core) y guarda el torneo. Si `Resolve` rechaza el fallo, no se persiste nada.
+- **Abandono:** se falla una batalla Pending igual que una InArbitration (foro, 18/09). Fallar una Finished o Cancelled da 409 `BattleNotResolvable`.
+
+**Conceptos del curso:** modelo de dominio rico, agregados (`Tournament` como raíz de rondas y batallas), inversión de dependencias, Strategy (`IEloCalculator`) y principio abierto/cerrado, datos derivados frente a datos redundantes, TDD con mocks (Moq) en la capa de servicio.
+
+**Evidencia:** rama `feature/fallar-batalla` (OD2-31): `Battle.Resolve`, `BattleParticipant.EloAfter`, `BattleService.Resolve`, `BattlesController.Resolve`, `ResolveBattleRequest`, `VerdictResponse`, `VerdictParticipantResponse`, `BattleNotResolvableException`, `WinnerNotAParticipantException`. Tests: `BattleVerdictTests` (7 ciclos rojo/verde y un refactor), `BattleServiceTests` (3 ciclos con `IEloCalculator` mockeado, verificando que se llama con los ELO previos y que se persisten ambos jugadores), `BattlesControllerTests` (2 ciclos) y `BattleVerdictIntegrationTests` (fallo exitoso, rechazos 401/403/404/409/400 y segundo fallo). Cobertura del 100 % de líneas y ramas en esas clases. Carpeta `battles/04 Fallo de la batalla` de Postman: 20 requests con el fallo, el abandono y cada rechazo; la carpeta `battles` completa pasa con newman (128 aserciones). **[PENDIENTE: diagrama de secuencia `docs/diagramas/secuencia-fallar-batalla.asta` y su exportación `.png`.]**
+
+**Propuesto por IA:** sí. Claude Code propuso pasar el cálculo como función a `Battle.Resolve`, derivar las ganadas y perdidas de las batallas y el 409 para el ganador que no participa.
+**Aceptado/Rechazado:** Manuel aceptó derivar las ganadas y perdidas de las batallas en lugar de guardarlas en `User`. El resto, pendiente de revisión.
