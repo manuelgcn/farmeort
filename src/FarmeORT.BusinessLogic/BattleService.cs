@@ -52,6 +52,7 @@ public sealed class BattleService(
             .Where(detail => filter.Status == null || detail.Battle.Status == filter.Status)
             .Where(detail => filter.Round == null || detail.Round == filter.Round)
             .Where(detail => filter.PlayerId == null || Plays(detail.Battle, filter.PlayerId.Value))
+            .Where(detail => viewer.Role != Role.Player || Plays(detail.Battle, viewer.Id))
             .ToList();
     }
 
