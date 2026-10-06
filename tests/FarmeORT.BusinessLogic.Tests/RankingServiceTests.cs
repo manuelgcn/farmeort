@@ -48,6 +48,18 @@ public sealed class RankingServiceTests
             ranking.Select(entry => entry.Nickname).ToList());
     }
 
+    [TestMethod]
+    public void TopLimitsOrderedResultsAndStatisticsCalls()
+    {
+        GivenUsers(Player(1, 1200), Player(3, 1600), Player(2, 1600));
+
+        var ranking = service.GetRanking(top: 1);
+
+        CollectionAssert.AreEqual(new[] { new RankingEntry(1, "player2", 1600, 2, 3) }, ranking.ToList());
+        statistics.Verify(provider => provider.GetByPlayerId(2), Times.Once);
+        statistics.VerifyNoOtherCalls();
+    }
+
     private void GivenUsers(params User[] players)
     {
         users.Setup(repository => repository.GetAll(It.IsAny<Expression<Func<User, bool>>>()))
