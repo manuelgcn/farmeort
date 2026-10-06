@@ -81,6 +81,27 @@ public sealed class RankingServiceTests
         statistics.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void TournamentRankingIncludesOnlyRegisteredPlayersBeforeApplyingTop()
+    {
+        var registered = Player(2, 1400);
+        GivenUsers(Player(1, 1800), registered, Player(3, 1200));
+        GivenTournament(new Registration(registered));
+
+        var ranking = service.GetRanking(top: 1, tournamentId: 7);
+
+        CollectionAssert.AreEqual(new[] { new RankingEntry(1, "player2", 1400, 2, 3) }, ranking.ToList());
+        statistics.Verify(provider => provider.GetByPlayerId(2), Times.Once);
+        statistics.VerifyNoOtherCalls();
+    }
+
+    private void GivenTournament(params Registration[] registrations)
+    {
+        var tournament = new Tournament { Id = 7 };
+        tournament.Registrations.AddRange(registrations);
+        tournaments.Setup(repository => repository.GetById(7)).Returns(tournament);
+    }
+
     private void GivenUsers(params User[] players)
     {
         users.Setup(repository => repository.GetAll(It.IsAny<Expression<Func<User, bool>>>()))
