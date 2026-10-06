@@ -56,6 +56,12 @@ public sealed class Battle
 
     public void Resolve(int winnerId, string? comment, Func<int, int, (int WinnerElo, int LoserElo)> calculateElo)
     {
+        if (Status is BattleStatus.Finished or BattleStatus.Cancelled)
+        {
+            throw new BattleNotResolvableException(
+                $"Solo se puede fallar una batalla Pendiente o En arbitraje; la batalla {Id} está {Status}.");
+        }
+
         var trimmedComment = comment?.Trim();
         if (trimmedComment is null || trimmedComment.Length < MinimumCommentLength ||
             trimmedComment.Length > MaximumCommentLength)
