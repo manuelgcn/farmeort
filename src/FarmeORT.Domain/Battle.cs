@@ -5,6 +5,7 @@ namespace FarmeORT.Domain;
 public sealed class Battle
 {
     private const int TotalTurns = 8;
+    private const int TurnsPerPlayer = TotalTurns / 2;
 
     private readonly List<BattleTurn> turns = [];
 
@@ -53,6 +54,14 @@ public sealed class Battle
         if (turns.Any(turn => turn.Player.Id == playerId && turn.Skill.Id == skillId))
         {
             throw new SkillAlreadyUsedInBattleException($"El jugador {playerId} ya lanzó la skill {skillId} en esta batalla.");
+        }
+
+        var ownTurns = turns.Where(turn => turn.Player.Id == playerId).ToList();
+        var pendingMandatorySkillIds = mandatorySkillIds.Except(ownTurns.Select(turn => turn.Skill.Id)).ToList();
+        if (pendingMandatorySkillIds.Count >= TurnsPerPlayer - ownTurns.Count && !pendingMandatorySkillIds.Contains(skillId))
+        {
+            throw new MandatorySkillRequiredException(
+                $"Al jugador {playerId} le quedan tantas obligatorias pendientes como turnos: debe lanzar una de las skills {string.Join(", ", pendingMandatorySkillIds)}.");
         }
 
         var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player, skill);
