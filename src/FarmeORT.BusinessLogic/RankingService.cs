@@ -1,3 +1,4 @@
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
@@ -8,8 +9,11 @@ public sealed class RankingService(
     ITournamentRepository tournaments,
     IRankingStatisticsProvider statistics) : IRankingService
 {
-    public IReadOnlyList<RankingEntry> GetRanking(int top = 10, int? tournamentId = null) =>
-        users.GetAll(user => true)
+    public IReadOnlyList<RankingEntry> GetRanking(int top = 10, int? tournamentId = null)
+    {
+        EnsureValidTop(top);
+
+        return users.GetAll(user => true)
             .OrderByDescending(user => user.Elo)
             .ThenBy(user => user.Id)
             .Take(top)
@@ -19,4 +23,13 @@ public sealed class RankingService(
                 return new RankingEntry(index + 1, player.Nickname, player.Elo,
                     playerStatistics.BattlesWon, playerStatistics.BattlesLost);
             }).ToList();
+    }
+
+    private static void EnsureValidTop(int top)
+    {
+        if (top <= 0)
+        {
+            throw new ValidationException("El top debe ser mayor que cero.");
+        }
+    }
 }
