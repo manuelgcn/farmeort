@@ -35,6 +35,7 @@ builder.Services.AddSingleton<ITournamentRepository, InMemoryTournamentRepositor
 builder.Services.AddScoped<ITournamentService, TournamentService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 builder.Services.AddScoped<IRoundService, RoundService>();
+builder.Services.AddScoped<IBattleService, BattleService>();
 builder.Services.AddSingleton<IPairingStrategy, EloPairingStrategy>();
 builder.Services.AddSingleton<IBattleFactory, BattleFactory>();
 builder.Services.AddSingleton<IRandomChoice, RandomChoice>();

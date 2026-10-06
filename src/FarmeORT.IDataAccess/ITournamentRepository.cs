@@ -10,6 +10,8 @@ public interface ITournamentRepository
 
     Tournament? GetById(int id);
 
+    Tournament? GetByBattleId(int battleId);
+
     IEnumerable<Tournament> GetAll();
 
     IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate);

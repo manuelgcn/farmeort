@@ -4,10 +4,16 @@ namespace FarmeORT.Domain;
 
 public sealed class Battle
 {
+    private const int TotalTurns = 8;
+    private const int TurnsPerPlayer = TotalTurns / 2;
+
+    private readonly List<BattleTurn> turns = [];
+
     public int Id { get; set; }
     public BattleStatus Status { get; private set; } = BattleStatus.Pending;
     public IReadOnlyList<BattleParticipant> Participants { get; }
     public BattleParticipant CurrentParticipant { get; private set; }
+    public IReadOnlyList<BattleTurn> Turns => turns.AsReadOnly();
 
     public Battle(Registration first, Registration second, bool firstPlaysFirst)
     {
@@ -22,5 +28,58 @@ public sealed class Battle
         }
 
         CurrentParticipant = Participants[firstPlaysFirst ? 0 : 1];
+    }
+
+    public BattleTurn Cast(int playerId, int skillId, IEnumerable<Skill> repertoire, IEnumerable<int> mandatorySkillIds)
+    {
+        EnsureIsTurnOf(playerId);
+        var skill = repertoire.SingleOrDefault(skill => skill.Id == skillId)
+            ?? throw new SkillNotInRepertoireException(
+                $"La skill {skillId} no está declarada en el repertorio del jugador {playerId}.");
+        EnsureSkillCanBeCast(playerId, skillId, mandatorySkillIds);
+
+        var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player, skill);
+        turns.Add(turn);
+        CurrentParticipant = Participants.Single(participant => participant != CurrentParticipant);
+        if (turns.Count == TotalTurns)
+        {
+            Status = BattleStatus.InArbitration;
+        }
+
+        return turn;
+    }
+
+    private void EnsureIsTurnOf(int playerId)
+    {
+        if (Status != BattleStatus.Pending)
+        {
+            throw new BattleNotPendingException($"Solo se puede lanzar en una batalla Pendiente; la batalla {Id} está {Status}.");
+        }
+
+        if (Participants.All(participant => participant.Registration.Player.Id != playerId))
+        {
+            throw new NotBattleParticipantException($"El jugador {playerId} no participa de la batalla {Id}.");
+        }
+
+        if (CurrentParticipant.Registration.Player.Id != playerId)
+        {
+            throw new NotYourTurnException($"No es el turno del jugador {playerId} en la batalla {Id}.");
+        }
+    }
+
+    private void EnsureSkillCanBeCast(int playerId, int skillId, IEnumerable<int> mandatorySkillIds)
+    {
+        if (turns.Any(turn => turn.Player.Id == playerId && turn.Skill.Id == skillId))
+        {
+            throw new SkillAlreadyUsedInBattleException($"El jugador {playerId} ya lanzó la skill {skillId} en esta batalla.");
+        }
+
+        var ownTurns = turns.Where(turn => turn.Player.Id == playerId).ToList();
+        var pendingMandatorySkillIds = mandatorySkillIds.Except(ownTurns.Select(turn => turn.Skill.Id)).ToList();
+        if (pendingMandatorySkillIds.Count >= TurnsPerPlayer - ownTurns.Count && !pendingMandatorySkillIds.Contains(skillId))
+        {
+            throw new MandatorySkillRequiredException(
+                $"Al jugador {playerId} le quedan tantas obligatorias pendientes como turnos: debe lanzar una de las skills {string.Join(", ", pendingMandatorySkillIds)}.");
+        }
     }
 }
