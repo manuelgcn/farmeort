@@ -186,6 +186,16 @@ public sealed class BattleServiceTests
             () => service.GetAll(new BattleFilter(TournamentId), UserFor(OrganizerId + 1, Role.Organizer)));
     }
 
+    [TestMethod]
+    public void OrganizerListsEveryBattleOfTheirTournament()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId), UserFor(OrganizerId, Role.Organizer));
+
+        CollectionAssert.AreEqual(new[] { (1, 1), (2, 1), (3, 2) }, IdsAndRounds(battles));
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
