@@ -196,6 +196,16 @@ public sealed class BattleServiceTests
         CollectionAssert.AreEqual(new[] { (1, 1), (2, 1), (3, 2) }, IdsAndRounds(battles));
     }
 
+    [TestMethod]
+    public void DetailIncludesTheBattleWithItsTournamentAndRound()
+    {
+        var tournament = GivenTournamentWithTwoRounds();
+
+        var detail = service.GetDetail(3, Administrator);
+
+        Assert.AreEqual(new BattleDetail(TournamentId, 2, tournament.GetRounds()[1].Battles.Single()), detail);
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
@@ -219,6 +229,7 @@ public sealed class BattleServiceTests
         tournament.AddRound([finished, new Battle(registrations[2], registrations[3], firstPlaysFirst: true) { Id = 2 }]);
         tournament.AddRound([new Battle(registrations[0], registrations[2], firstPlaysFirst: true) { Id = 3 }]);
         tournaments.Setup(t => t.GetById(TournamentId)).Returns(tournament);
+        tournaments.Setup(t => t.GetByBattleId(It.IsInRange(1, 3, Moq.Range.Inclusive))).Returns(tournament);
 
         return tournament;
     }
