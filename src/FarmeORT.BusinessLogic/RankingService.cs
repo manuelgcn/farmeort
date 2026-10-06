@@ -12,6 +12,7 @@ public sealed class RankingService(
         users.GetAll(user => true)
             .OrderByDescending(user => user.Elo)
             .ThenBy(user => user.Id)
+            .Take(top)
             .Select((player, index) =>
             {
                 var playerStatistics = statistics.GetByPlayerId(player.Id);
