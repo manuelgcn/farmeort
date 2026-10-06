@@ -124,7 +124,7 @@ public sealed class TournamentServiceTests
         var storedTournament = SpringTournament();
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
 
-        var cancelledTournament = service.SetStatus(1, TournamentStatus.Cancelled);
+        var cancelledTournament = service.SetStatus(1, TournamentStatus.Cancelled, UserWithRole(Role.Administrator));
 
         Assert.AreSame(storedTournament, cancelledTournament);
         Assert.AreEqual(TournamentStatus.Cancelled, storedTournament.Status);
@@ -136,7 +136,7 @@ public sealed class TournamentServiceTests
     {
         tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
 
-        Assert.ThrowsExactly<ValidationException>(() => service.SetStatus(1, TournamentStatus.InProgress));
+        Assert.ThrowsExactly<ValidationException>(() => service.SetStatus(1, TournamentStatus.InProgress, UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -148,7 +148,7 @@ public sealed class TournamentServiceTests
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
 
         Assert.ThrowsExactly<TournamentCannotBeCancelledException>(
-            () => service.SetStatus(1, TournamentStatus.Cancelled));
+            () => service.SetStatus(1, TournamentStatus.Cancelled, UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -159,7 +159,7 @@ public sealed class TournamentServiceTests
         storedTournament.Registrations.Add(new Registration(UserWithRole(Role.Player)));
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
 
-        service.SetStatus(1, TournamentStatus.Cancelled);
+        service.SetStatus(1, TournamentStatus.Cancelled, UserWithRole(Role.Administrator));
 
         Assert.AreEqual(RegistrationStatus.Cancelled, storedTournament.Registrations[0].Status);
     }

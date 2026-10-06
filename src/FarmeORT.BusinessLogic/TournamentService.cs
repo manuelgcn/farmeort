@@ -58,22 +58,6 @@ public sealed class TournamentService(
         return tournament;
     }
 
-    public Tournament SetStatus(int id, TournamentStatus status)
-    {
-        // Operación de cancelación; la sobrecarga con actor autoriza la transición solicitada por HTTP.
-        if (status != TournamentStatus.Cancelled)
-        {
-            throw new ValidationException("Por ahora un torneo solo se puede pasar a estado Cancelled.");
-        }
-
-        var tournament = GetById(id);
-
-        tournament.Cancel();
-        tournaments.Update(tournament);
-
-        return tournament;
-    }
-
     public Tournament SetStatus(int id, TournamentStatus status, User actor)
     {
         if (status == TournamentStatus.Cancelled)
@@ -83,7 +67,10 @@ public sealed class TournamentService(
                 throw new ForbiddenException("Solo un Administrador puede cancelar un torneo.");
             }
 
-            return SetStatus(id, status);
+            var cancelledTournament = GetById(id);
+            cancelledTournament.Cancel();
+            tournaments.Update(cancelledTournament);
+            return cancelledTournament;
         }
 
         if (status != TournamentStatus.Finished)
