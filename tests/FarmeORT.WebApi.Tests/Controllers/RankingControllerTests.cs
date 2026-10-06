@@ -29,4 +29,16 @@ public sealed class RankingControllerTests
         service.Verify(ranking => ranking.GetRanking(10, null), Times.Once);
         service.VerifyNoOtherCalls();
     }
+
+    [TestMethod]
+    public void GetRankingForwardsSuppliedTopAndTournamentId()
+    {
+        service.Setup(ranking => ranking.GetRanking(3, 7)).Returns([]);
+
+        var result = controller.GetRanking(top: 3, tournamentId: 7);
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        service.Verify(ranking => ranking.GetRanking(3, 7), Times.Once);
+        service.VerifyNoOtherCalls();
+    }
 }
