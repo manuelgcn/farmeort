@@ -26,6 +26,11 @@ public sealed class RoundService(
 
         var accepted = tournament.Registrations.Where(r => r.Status == RegistrationStatus.Accepted).ToList();
         EnsureNoUnresolvedBattles(tournament);
+        if (accepted.Count < 2)
+        {
+            throw new NotEnoughRoundParticipantsException("Se necesitan al menos dos inscripciones Aceptadas para generar una ronda.");
+        }
+
         var battles = pairing.Pair(accepted)
             .Select(pair => factory.Create(pair.First, pair.Second)).ToList();
         EnsureUniqueParticipants(battles);
