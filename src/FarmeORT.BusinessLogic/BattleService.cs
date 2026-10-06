@@ -26,6 +26,14 @@ public sealed class BattleService(
         var (tournament, battle) = FindBattle(battleId);
         tournament.EnsureOrganizedBy(organizerId);
 
+        battle.Resolve(winnerId, comment, elo.Calculate);
+        foreach (var participant in battle.Participants)
+        {
+            users.Update(participant.Registration.Player);
+        }
+
+        tournaments.Update(tournament);
+
         return battle;
     }
 
