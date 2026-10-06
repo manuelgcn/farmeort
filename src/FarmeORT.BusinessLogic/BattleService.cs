@@ -37,6 +37,16 @@ public sealed class BattleService(
         return battle;
     }
 
+    public IEnumerable<BattleDetail> GetAll(BattleFilter filter, User viewer)
+    {
+        if (filter.TournamentId is null)
+        {
+            throw new ValidationException("El filtro tournamentId es obligatorio.");
+        }
+
+        return [];
+    }
+
     private (Tournament Tournament, Battle Battle) FindBattle(int battleId)
     {
         var tournament = tournaments.GetByBattleId(battleId)
