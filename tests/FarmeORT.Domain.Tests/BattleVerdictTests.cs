@@ -49,6 +49,18 @@ public sealed class BattleVerdictTests
         Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
     }
 
+    [TestMethod]
+    public void FinishedBattleCannotBeResolvedAgain()
+    {
+        var battle = BattleInArbitration();
+        battle.Resolve(SecondPlayerId, Comment, NoEloChange);
+
+        Assert.ThrowsExactly<BattleNotResolvableException>(
+            () => battle.Resolve(FirstPlayerId, "Otro fallo distinto.", NoEloChange));
+        Assert.AreEqual(SecondPlayerId, battle.Winner!.Registration.Player.Id);
+        Assert.AreEqual(Comment, battle.VerdictComment);
+    }
+
     private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo) => (winnerElo, loserElo);
 
     private static Battle BattleInArbitration()
