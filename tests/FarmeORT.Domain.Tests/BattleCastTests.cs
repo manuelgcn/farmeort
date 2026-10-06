@@ -1,3 +1,5 @@
+using FarmeORT.Exceptions;
+
 namespace FarmeORT.Domain.Tests;
 
 [TestClass]
@@ -32,6 +34,16 @@ public sealed class BattleCastTests
         Assert.AreEqual(2, turn.Number);
         Assert.AreEqual(SecondPlayerId, turn.Player.Id);
         Assert.AreEqual(FirstPlayerId, battle.CurrentParticipant.Registration.Player.Id);
+    }
+
+    [TestMethod]
+    public void CastingOutOfTurnThrows()
+    {
+        var battle = NewBattle();
+        var skill = new Skill { Id = 10 };
+
+        Assert.ThrowsExactly<NotYourTurnException>(() => battle.Cast(SecondPlayerId, skill.Id, [skill], []));
+        Assert.IsEmpty(battle.Turns);
     }
 
     private static Battle NewBattle() =>
