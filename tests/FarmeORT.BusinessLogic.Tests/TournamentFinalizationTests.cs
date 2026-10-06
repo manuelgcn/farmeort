@@ -177,7 +177,8 @@ public sealed class TournamentFinalizationTests
 
     private static User Organizer(int id) =>
         new("Pedro", "Perez", "organizer@farmeort.uy", "organizer", "PepePassword#12345",
-            new DateTime(2000, 1, 1), Role.Organizer) { Id = id };
+            new DateTime(2000, 1, 1), Role.Organizer)
+        { Id = id };
 
     private Tournament GivenTournament()
     {
