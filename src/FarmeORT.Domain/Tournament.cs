@@ -164,12 +164,6 @@ public sealed class Tournament
         }
     }
 
-    public void Start()
-    {
-        EnsureIsOpen();
-        Status = TournamentStatus.InProgress;
-    }
-
     public Round Start(IEnumerable<Battle> battles)
     {
         EnsureIsOpen();

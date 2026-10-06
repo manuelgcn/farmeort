@@ -26,9 +26,8 @@ public sealed class RoundServiceTests
     public void OneRemainingParticipantRejectsBeforePairingWithoutChanges()
     {
         var tournament = GivenFullTournament();
-        var previous = tournament.AddRound([BattleWithStatus(
+        var previous = tournament.Start([BattleWithStatus(
             tournament.Registrations[0], tournament.Registrations[1], BattleStatus.Finished)]);
-        tournament.Start();
         foreach (var registration in tournament.Registrations.Skip(1))
         {
             registration.Eliminate();
@@ -110,9 +109,8 @@ public sealed class RoundServiceTests
     public void InArbitrationBattleBlocksGenerationWithoutChanges()
     {
         var tournament = GivenFullTournament();
-        var previous = tournament.AddRound([BattleWithStatus(
+        var previous = tournament.Start([BattleWithStatus(
             tournament.Registrations[0], tournament.Registrations[1], BattleStatus.InArbitration)]);
-        tournament.Start();
         UseBlockTwoComponents();
 
         Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Generate(TournamentId, OrganizerId));
@@ -127,9 +125,8 @@ public sealed class RoundServiceTests
     {
         var tournament = GivenFullTournament();
         var registrations = tournament.Registrations;
-        var earlier = tournament.AddRound([new Battle(registrations[0], registrations[1], true)]);
+        var earlier = tournament.Start([new Battle(registrations[0], registrations[1], true)]);
         var latest = tournament.AddRound([BattleWithStatus(registrations[2], registrations[3], BattleStatus.Finished)]);
-        tournament.Start();
         UseBlockTwoComponents();
 
         Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Generate(TournamentId, OrganizerId));
@@ -147,8 +144,7 @@ public sealed class RoundServiceTests
         var registrations = tournament.Registrations;
         var finished = BattleWithStatus(registrations[0], registrations[1], BattleStatus.Finished);
         var cancelled = BattleWithStatus(registrations[2], registrations[3], BattleStatus.Cancelled);
-        var previous = tournament.AddRound([finished, cancelled]);
-        tournament.Start();
+        var previous = tournament.Start([finished, cancelled]);
         registrations[1].Eliminate();
         registrations[3].Cancel();
         UseBlockTwoComponents();

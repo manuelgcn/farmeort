@@ -23,8 +23,7 @@ public sealed class TournamentRoundsIntegrationTests
         var tournament = SeedTournament(factory);
         var battle = new Battle(tournament.Registrations[0], tournament.Registrations[1], true);
         typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, BattleStatus.Finished);
-        var previous = tournament.AddRound([battle]);
-        tournament.Start();
+        var previous = tournament.Start([battle]);
         foreach (var registration in tournament.Registrations.Skip(survivorCount))
         {
             registration.Eliminate();
@@ -72,7 +71,7 @@ public sealed class TournamentRoundsIntegrationTests
         using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var tournament = SeedTournament(factory);
-        tournament.Start();
+        tournament.Status = TournamentStatus.InProgress;
         if (role.HasValue)
         {
             Authenticate(factory, client, role.Value, actorId);
@@ -143,7 +142,7 @@ public sealed class TournamentRoundsIntegrationTests
         using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var tournament = SeedTournament(factory);
-        tournament.Start();
+        tournament.Status = TournamentStatus.InProgress;
         foreach (var registration in tournament.Registrations.Skip(1))
         {
             registration.Eliminate();
@@ -180,7 +179,7 @@ public sealed class TournamentRoundsIntegrationTests
         using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
         var tournament = SeedTournament(factory);
-        tournament.Start();
+        tournament.Status = TournamentStatus.InProgress;
         foreach (var registration in tournament.Registrations.Skip(1))
         {
             registration.Eliminate();
