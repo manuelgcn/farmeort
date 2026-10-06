@@ -13,6 +13,7 @@ public sealed class RankingStatisticsProvider(ITournamentRepository tournaments)
             .SelectMany(round => round.Battles)
             .Where(battle => battle.Status == BattleStatus.Finished && battle.Winner is not null &&
                 battle.Participants.Any(participant => participant.Registration.Player.Id == playerId))
+            .DistinctBy(battle => battle.Id)
             .ToList();
 
         return new RankingStatistics(
