@@ -127,6 +127,23 @@ public sealed class BattleCastTests
         Assert.HasCount(4, battle.Turns);
     }
 
+    [TestMethod]
+    public void PendingMandatorySkillIsAcceptedWhenItIsForced()
+    {
+        var battle = NewBattle();
+        List<Skill> repertoire = [new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 }];
+        List<int> mandatorySkillIds = [1, 2];
+        battle.Cast(FirstPlayerId, 3, repertoire, mandatorySkillIds);
+        battle.Cast(SecondPlayerId, 3, repertoire, mandatorySkillIds);
+        battle.Cast(FirstPlayerId, 1, repertoire, mandatorySkillIds);
+        battle.Cast(SecondPlayerId, 1, repertoire, mandatorySkillIds);
+
+        var turn = battle.Cast(FirstPlayerId, 2, repertoire, mandatorySkillIds);
+
+        Assert.AreEqual(5, turn.Number);
+        Assert.AreEqual(2, turn.Skill.Id);
+    }
+
     private static Battle NewBattle() =>
         new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
 }
