@@ -157,6 +157,16 @@ public sealed class BattleServiceTests
         CollectionAssert.AreEqual(new[] { (3, 2) }, IdsAndRounds(battles));
     }
 
+    [TestMethod]
+    public void ListingFiltersByPlayer()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId, PlayerId: FirstPlayerId), Administrator);
+
+        CollectionAssert.AreEqual(new[] { (1, 1), (3, 2) }, IdsAndRounds(battles));
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
