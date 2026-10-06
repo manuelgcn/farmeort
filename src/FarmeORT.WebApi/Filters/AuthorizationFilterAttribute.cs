@@ -12,10 +12,4 @@ public sealed class AuthorizationFilterAttribute : TypeFilterAttribute
         Arguments = [allowedRoles];
         Order = -1;
     }
-
-    public AuthorizationFilterAttribute(Role requiredRole) : base(typeof(AuthorizationFilter))
-    {
-        Arguments = [requiredRole];
-        Order = -1;
-    }
 }

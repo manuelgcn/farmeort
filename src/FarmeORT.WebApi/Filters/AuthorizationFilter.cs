@@ -6,15 +6,8 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace FarmeORT.WebApi.Filters;
 
-public sealed class AuthorizationFilter(Role requiredRole) : IAuthorizationFilter
+public sealed class AuthorizationFilter(params Role[] allowedRoles) : IAuthorizationFilter
 {
-    private readonly Role[] allowedRoles = [requiredRole];
-
-    public AuthorizationFilter(Role[] allowedRoles) : this(default(Role))
-    {
-        this.allowedRoles = allowedRoles;
-    }
-
     public void OnAuthorization(AuthorizationFilterContext context)
     {
         if (context.HttpContext.Items[AuthenticatedUserContext.UserKey] is not User user)
