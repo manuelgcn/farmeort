@@ -21,6 +21,7 @@ public sealed class Tournament
     private string description = string.Empty;
     private int capacity;
     private List<int> requiredSkillIds = [];
+    private readonly List<Round> rounds = [];
 
     public int Id { get; set; }
 
@@ -117,12 +118,90 @@ public sealed class Tournament
 
     private int AcceptedRegistrationsCount => Registrations.Count(r => r.Status == RegistrationStatus.Accepted);
 
+    public bool IsFull => AcceptedRegistrationsCount == Capacity;
+
+    public bool HasUnresolvedBattles => rounds.SelectMany(round => round.Battles)
+        .Any(battle => battle.Status is BattleStatus.Pending or BattleStatus.InArbitration);
+
+    public void EnsureOrganizedBy(int userId)
+    {
+        if (OrganizerId != userId)
+        {
+            throw new NotTournamentOrganizerException(
+                $"Solo el organizador del torneo {Id} puede realizar esta operación.");
+        }
+    }
+
+    // Se expone por método hasta mapear las rondas, para evitar que EF las descubra por convención.
+    public IReadOnlyList<Round> GetRounds() => rounds.AsReadOnly();
+
+    public Round AddRound(IEnumerable<Battle> battles)
+    {
+        var round = new Round(rounds.Count + 1, battles);
+        var playerIds = round.Battles.SelectMany(battle => battle.Participants)
+            .Select(participant => participant.Registration.Player.Id).ToList();
+        if (playerIds.Distinct().Count() != playerIds.Count)
+        {
+            throw new RoundParticipantRepeatedException("Un jugador no puede participar en más de una batalla de la ronda.");
+        }
+
+        if (round.Battles.SelectMany(battle => battle.Participants)
+            .Any(participant => !Registrations.Contains(participant.Registration)))
+        {
+            throw new ValidationException("Todas las inscripciones de la ronda deben pertenecer al torneo.");
+        }
+
+        rounds.Add(round);
+
+        return round;
+    }
+
     public void EnsureIsOpen()
     {
         if (Status != TournamentStatus.Open)
         {
             throw new TournamentNotOpenException("Solo se puede modificar un torneo Abierto.");
         }
+    }
+
+    public Round Start(IEnumerable<Battle> battles)
+    {
+        EnsureIsOpen();
+        if (!IsFull)
+        {
+            throw new TournamentCapacityNotFilledException("Las inscripciones Aceptadas deben completar el cupo del torneo.");
+        }
+
+        var round = AddRound(battles);
+        Status = TournamentStatus.InProgress;
+        return round;
+    }
+
+    public void Finish()
+    {
+        if (Status != TournamentStatus.InProgress)
+        {
+            throw new TournamentNotInProgressException("Solo se puede finalizar un torneo En curso.");
+        }
+
+        if (HasUnresolvedBattles)
+        {
+            throw new TournamentHasUnresolvedBattlesException("No se puede finalizar un torneo con batallas sin resolver.");
+        }
+
+        var survivors = Registrations.Where(registration => registration.Status == RegistrationStatus.Accepted).ToList();
+        if (survivors.Count > 1)
+        {
+            throw new TournamentRoundsMissingException("Faltan rondas: debe quedar una única inscripción Aceptada para finalizar.");
+        }
+
+        if (survivors.Count == 0)
+        {
+            throw new TournamentHasNoSurvivorException("No se puede finalizar un torneo sin una inscripción Aceptada sobreviviente.");
+        }
+
+        ChampionId = survivors[0].Player.Id;
+        Status = TournamentStatus.Finished;
     }
 
     public void Cancel()

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using FarmeORT.Domain;
 
 namespace FarmeORT.Models.Tournaments;
@@ -13,6 +15,9 @@ public sealed record TournamentResponse(
     int OrganizerId,
     TournamentStatus Status)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChampionResponse? Champion { get; init; }
+
     public static TournamentResponse FromEntity(Tournament tournament) => new(
         tournament.Id,
         tournament.Code,
@@ -22,5 +27,10 @@ public sealed record TournamentResponse(
         tournament.EndDate,
         tournament.Capacity,
         tournament.OrganizerId,
-        tournament.Status);
+        tournament.Status)
+    {
+        Champion = tournament.ChampionId is int championId
+            ? new ChampionResponse(championId, tournament.Registrations.First(r => r.Player.Id == championId).Player.Nickname)
+            : null,
+    };
 }

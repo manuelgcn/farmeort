@@ -34,6 +34,10 @@ builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddSingleton<ITournamentRepository, InMemoryTournamentRepository>();
 builder.Services.AddScoped<ITournamentService, TournamentService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+builder.Services.AddScoped<IRoundService, RoundService>();
+builder.Services.AddSingleton<IPairingStrategy, EloPairingStrategy>();
+builder.Services.AddSingleton<IBattleFactory, BattleFactory>();
+builder.Services.AddSingleton<IRandomChoice, RandomChoice>();
 
 var app = builder.Build();
 

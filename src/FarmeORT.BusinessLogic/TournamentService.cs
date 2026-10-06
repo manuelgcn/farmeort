@@ -58,19 +58,35 @@ public sealed class TournamentService(
         return tournament;
     }
 
-    public Tournament SetStatus(int id, TournamentStatus status)
+    public Tournament SetStatus(int id, TournamentStatus status, User actor)
     {
-        // Finalizar se agrega en 2.5; pasar a En curso lo hace la generación de la primera ronda.
-        if (status != TournamentStatus.Cancelled)
+        if (status == TournamentStatus.Cancelled)
         {
-            throw new ValidationException("Por ahora un torneo solo se puede pasar a estado Cancelled.");
+            if (actor.Role != Role.Administrator)
+            {
+                throw new ForbiddenException("Solo un Administrador puede cancelar un torneo.");
+            }
+
+            var cancelledTournament = GetById(id);
+            cancelledTournament.Cancel();
+            tournaments.Update(cancelledTournament);
+            return cancelledTournament;
+        }
+
+        if (status != TournamentStatus.Finished)
+        {
+            throw new ValidationException("Solo se puede pasar un torneo a estado Cancelled o Finished.");
+        }
+
+        if (actor.Role != Role.Organizer)
+        {
+            throw new ForbiddenException("Solo un Organizador puede finalizar un torneo.");
         }
 
         var tournament = GetById(id);
-
-        tournament.Cancel();
+        tournament.EnsureOrganizedBy(actor.Id);
+        tournament.Finish();
         tournaments.Update(tournament);
-
         return tournament;
     }
 
@@ -140,7 +156,7 @@ public sealed class TournamentService(
     public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
     {
         var tournament = GetById(id);
-        EnsureIsOrganizerOf(tournament, organizer);
+        tournament.EnsureOrganizedBy(organizer.Id);
         tournament.EnsureIsOpen();
         var mandatorySkills = skillIds.Select(GetSkill).ToList();
         EnsureSkillsAreActive(mandatorySkills);
@@ -180,15 +196,6 @@ public sealed class TournamentService(
         {
             throw new PlayersMissingMandatorySkillException(
                 $"Jugadores inscriptos que no tienen todas las skills obligatorias en su repertorio: {string.Join(", ", nicknames)}.");
-        }
-    }
-
-    private static void EnsureIsOrganizerOf(Tournament tournament, User organizer)
-    {
-        if (tournament.OrganizerId != organizer.Id)
-        {
-            throw new NotTournamentOrganizerException(
-                $"Solo el organizador del torneo {tournament.Id} puede definir sus skills obligatorias.");
         }
     }
 

@@ -99,6 +99,57 @@ public sealed class InMemoryTournamentRepositoryTests
         Assert.AreEqual(2, second.Id);
     }
 
+    [TestMethod]
+    public void UpdateAssignsStableUniqueRoundAndBattleIdsAcrossTournaments()
+    {
+        var first = repository.Add(new Tournament { Capacity = 4 });
+        var second = repository.Add(new Tournament { Capacity = 4 });
+        var rounds = new List<Round>();
+        foreach (var tournament in new[] { first, second, first })
+        {
+            if (tournament.Registrations.Count == 0)
+            {
+                tournament.Register(Player(1), []);
+                tournament.Register(Player(2), []);
+            }
+            var round = tournament.AddRound([new Battle(tournament.Registrations[0], tournament.Registrations[1], true)]);
+            repository.Update(tournament);
+            rounds.Add(round);
+        }
+        var roundIds = rounds.Select(r => r.Id).ToArray();
+        var battleIds = rounds.SelectMany(r => r.Battles).Select(b => b.Id).ToArray();
+        repository.Update(first);
+        repository.Update(second);
+
+        Assert.IsTrue(roundIds.All(id => id > 0));
+        Assert.IsTrue(battleIds.All(id => id > 0));
+        Assert.AreEqual(3, roundIds.Distinct().Count());
+        Assert.AreEqual(3, battleIds.Distinct().Count());
+        CollectionAssert.AreEqual(roundIds, rounds.Select(r => r.Id).ToArray());
+        CollectionAssert.AreEqual(battleIds, rounds.SelectMany(r => r.Battles).Select(b => b.Id).ToArray());
+    }
+
+    [TestMethod]
+    public void AddPreservesExistingIdsAndAssignsNewIdsWithoutCollisions()
+    {
+        var tournament = new Tournament { Capacity = 4 };
+        var first = tournament.Register(Player(1), []);
+        var second = tournament.Register(Player(2), []);
+        var existing = tournament.AddRound([new Battle(first, second, true) { Id = 1 }]);
+        existing.Id = 1;
+        var added = tournament.AddRound([new Battle(first, second, true)]);
+
+        repository.Add(tournament);
+
+        Assert.AreEqual(1, existing.Id);
+        Assert.AreEqual(1, existing.Battles.Single().Id);
+        Assert.IsGreaterThan(1, added.Id);
+        Assert.IsGreaterThan(1, added.Battles.Single().Id);
+        repository.Update(tournament);
+        Assert.AreEqual(1, existing.Id);
+        Assert.AreEqual(1, existing.Battles.Single().Id);
+    }
+
     private static User Player(int id) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player)
         {

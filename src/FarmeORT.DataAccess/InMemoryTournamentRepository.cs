@@ -12,11 +12,14 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
     private readonly List<Tournament> tournaments = [];
     private int lastAssignedId;
     private int lastAssignedRegistrationId;
+    private int lastAssignedRoundId;
+    private int lastAssignedBattleId;
 
     public Tournament Add(Tournament tournament)
     {
         tournament.Id = ++lastAssignedId;
         tournaments.Add(tournament);
+        Update(tournament);
 
         return tournament;
     }
@@ -35,6 +38,24 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
         foreach (var registration in tournament.Registrations.Where(registration => registration.Id == 0))
         {
             registration.Id = ++lastAssignedRegistrationId;
+        }
+
+        var storedRounds = tournaments.Append(tournament).SelectMany(stored => stored.GetRounds()).ToList();
+        lastAssignedRoundId = Math.Max(lastAssignedRoundId, storedRounds.Select(round => round.Id).DefaultIfEmpty().Max());
+        lastAssignedBattleId = Math.Max(lastAssignedBattleId,
+            storedRounds.SelectMany(round => round.Battles).Select(battle => battle.Id).DefaultIfEmpty().Max());
+
+        foreach (var round in tournament.GetRounds())
+        {
+            if (round.Id == 0)
+            {
+                round.Id = ++lastAssignedRoundId;
+            }
+
+            foreach (var battle in round.Battles.Where(battle => battle.Id == 0))
+            {
+                battle.Id = ++lastAssignedBattleId;
+            }
         }
     }
 

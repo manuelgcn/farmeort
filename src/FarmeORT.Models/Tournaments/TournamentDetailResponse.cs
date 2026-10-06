@@ -1,5 +1,6 @@
 using FarmeORT.Domain;
 using FarmeORT.IBusinessLogic;
+using FarmeORT.Models.Rounds;
 using FarmeORT.Models.Skills;
 
 namespace FarmeORT.Models.Tournaments;
@@ -18,7 +19,7 @@ public sealed record TournamentDetailResponse(
     string OrganizerName,
     IReadOnlyList<SkillResponse> MandatorySkills,
     IReadOnlyList<TournamentPlayerResponse> Players,
-    IReadOnlyList<object> Rounds)
+    IReadOnlyList<RoundResponse> Rounds)
 {
     public static TournamentDetailResponse FromEntity(TournamentDetail detail)
     {
@@ -38,7 +39,6 @@ public sealed record TournamentDetailResponse(
             summary.OrganizerName,
             detail.MandatorySkills.Select(SkillResponse.FromEntity).ToList(),
             detail.Players.Select(TournamentPlayerResponse.FromEntity).ToList(),
-            // Vacío hasta 2.5, que agrega las rondas con sus batallas y el tipo de cada elemento.
-            []);
+            detail.Tournament.GetRounds().Select(RoundResponse.FromEntity).ToList());
     }
 }

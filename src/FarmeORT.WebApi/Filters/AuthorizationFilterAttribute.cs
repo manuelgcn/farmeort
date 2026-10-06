@@ -7,9 +7,9 @@ namespace FarmeORT.WebApi.Filters;
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public sealed class AuthorizationFilterAttribute : TypeFilterAttribute
 {
-    public AuthorizationFilterAttribute(Role requiredRole) : base(typeof(AuthorizationFilter))
+    public AuthorizationFilterAttribute(params Role[] allowedRoles) : base(typeof(AuthorizationFilter))
     {
-        Arguments = [requiredRole];
+        Arguments = [allowedRoles];
         Order = -1;
     }
 }

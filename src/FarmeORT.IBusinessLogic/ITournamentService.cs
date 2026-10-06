@@ -8,7 +8,7 @@ public interface ITournamentService
 
     Tournament Update(int id, Tournament changes);
 
-    Tournament SetStatus(int id, TournamentStatus status);
+    Tournament SetStatus(int id, TournamentStatus status, User actor);
 
     Tournament GetById(int id);
 
