@@ -317,8 +317,8 @@ Los datos textuales se almacenan removiendo espacios sobrantes en las extremidad
 
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
 |---|---|
-| **GET** /ranking — Obtiene el ranking. **Roles:** Anónimo, Jugador, Organizador, Administrador **[PENDIENTE: confirmar si es público]** |
-| Headers: Authorization (opcional)<br>Query: top (int > 0, opcional, por defecto 10), tournamentId (int, opcional) | 200 OK Ranking calculado. [ { "position", "playerId", "nickname", "elo", "battlesWon", "battlesLost" } ]<br>400 top no numérico o ≤ 0<br>404 tournamentId no existe<br>500 error no previsto |
+| **GET** /ranking — Obtiene el ranking. **Roles:** Anónimo, Jugador, Organizador, Administrador |
+| Headers: Authorization (opcional)<br>Query: top (int > 0, opcional, por defecto 10), tournamentId (int, opcional) | 200 OK Ranking calculado. [ { "position", "nickname", "elo", "battlesWon", "battlesLost" } ]<br>400 top no numérico o ≤ 0<br>404 tournamentId no existe<br>500 error no previsto |
 | **Ejemplo real:** **[COMPLETAR: request y response de Postman de un endpoint del recurso.]** |
 
 ## 4. Referencias bibliográficas
