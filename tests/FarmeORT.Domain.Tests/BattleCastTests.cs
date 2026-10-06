@@ -95,6 +95,21 @@ public sealed class BattleCastTests
         Assert.HasCount(8, battle.Turns);
     }
 
+    [TestMethod]
+    public void NinthCastIsRejectedBecauseTheBattleIsNotPending()
+    {
+        var battle = NewBattle();
+        List<Skill> repertoire = [new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 }, new() { Id = 4 }, new() { Id = 5 }];
+        foreach (var skill in repertoire.Take(4))
+        {
+            battle.Cast(FirstPlayerId, skill.Id, repertoire, []);
+            battle.Cast(SecondPlayerId, skill.Id, repertoire, []);
+        }
+
+        Assert.ThrowsExactly<BattleNotPendingException>(() => battle.Cast(FirstPlayerId, 5, repertoire, []));
+        Assert.HasCount(8, battle.Turns);
+    }
+
     private static Battle NewBattle() =>
         new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
 }
