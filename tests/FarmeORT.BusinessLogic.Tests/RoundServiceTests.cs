@@ -23,6 +23,26 @@ public sealed class RoundServiceTests
     }
 
     [TestMethod]
+    public void OneRemainingParticipantRejectsBeforePairingWithoutChanges()
+    {
+        var tournament = GivenFullTournament();
+        var previous = tournament.AddRound([BattleWithStatus(
+            tournament.Registrations[0], tournament.Registrations[1], BattleStatus.Finished)]);
+        tournament.Start();
+        foreach (var registration in tournament.Registrations.Skip(1))
+        {
+            registration.Eliminate();
+        }
+        UseBlockTwoComponents();
+
+        var exception = Assert.Throws<BusinessRuleException>(() => service.Generate(TournamentId, OrganizerId));
+
+        Assert.AreEqual("Se necesitan al menos dos inscripciones Aceptadas para generar una ronda.", exception.Message);
+        AssertUnchanged(tournament, TournamentStatus.InProgress, previous);
+        pairing.Verify(p => p.Pair(It.IsAny<IEnumerable<Registration>>()), Times.Never);
+    }
+
+    [TestMethod]
     public void InactiveRegistrationsDoNotFillFirstRoundCapacity()
     {
         var tournament = GivenFullTournament();
