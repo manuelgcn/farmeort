@@ -110,6 +110,23 @@ public sealed class BattleCastTests
         Assert.HasCount(8, battle.Turns);
     }
 
+    [TestMethod]
+    public void OnlyMandatorySkillsCanBeCastWhenPendingOnesEqualRemainingTurns()
+    {
+        var battle = NewBattle();
+        List<Skill> repertoire = [new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 }, new() { Id = 4 }, new() { Id = 5 }];
+        List<int> mandatorySkillIds = [1, 2];
+        foreach (var skillId in new[] { 3, 4 })
+        {
+            battle.Cast(FirstPlayerId, skillId, repertoire, mandatorySkillIds);
+            battle.Cast(SecondPlayerId, skillId, repertoire, mandatorySkillIds);
+        }
+
+        Assert.ThrowsExactly<MandatorySkillRequiredException>(
+            () => battle.Cast(FirstPlayerId, 5, repertoire, mandatorySkillIds));
+        Assert.HasCount(4, battle.Turns);
+    }
+
     private static Battle NewBattle() =>
         new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
 }
