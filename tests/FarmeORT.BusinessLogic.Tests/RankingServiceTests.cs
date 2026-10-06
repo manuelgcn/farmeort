@@ -95,6 +95,22 @@ public sealed class RankingServiceTests
         statistics.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void GlobalRankingExcludesUsersWhoseCurrentRoleIsNotPlayer()
+    {
+        var administrator = Player(1, 2000);
+        administrator.Role = Role.Administrator;
+        var organizer = Player(2, 1800);
+        organizer.Role = Role.Organizer;
+        GivenUsers(administrator, organizer, Player(3, 1400));
+
+        var ranking = service.GetRanking(top: 1);
+
+        Assert.AreEqual("player3", ranking.Single().Nickname);
+        statistics.Verify(provider => provider.GetByPlayerId(3), Times.Once);
+        statistics.VerifyNoOtherCalls();
+    }
+
     private void GivenTournament(params Registration[] registrations)
     {
         var tournament = new Tournament { Id = 7 };
