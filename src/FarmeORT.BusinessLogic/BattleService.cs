@@ -50,6 +50,7 @@ public sealed class BattleService(
         return tournament.GetRounds()
             .SelectMany(round => round.Battles.Select(battle => new BattleDetail(tournament.Id, round.Number, battle)))
             .Where(detail => filter.Status == null || detail.Battle.Status == filter.Status)
+            .Where(detail => filter.Round == null || detail.Round == filter.Round)
             .ToList();
     }
 
