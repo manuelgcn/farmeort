@@ -118,6 +118,13 @@ public sealed class BattleServiceTests
         Assert.ThrowsExactly<ValidationException>(() => service.GetAll(new BattleFilter(), Administrator));
     }
 
+    [TestMethod]
+    public void ListingBattlesOfUnknownTournamentThrowsNotFound()
+    {
+        Assert.ThrowsExactly<TournamentNotFoundException>(
+            () => service.GetAll(new BattleFilter(TournamentId: 1), Administrator));
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
