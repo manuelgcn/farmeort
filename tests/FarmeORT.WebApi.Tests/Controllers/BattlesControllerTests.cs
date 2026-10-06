@@ -96,6 +96,15 @@ public sealed class BattlesControllerTests
             verdict.Participants.ToArray());
     }
 
+    [TestMethod]
+    public void PostVerdictWithoutWinnerIdThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(
+            () => controller.Resolve(BattleId, new ResolveBattleRequest(null, "El rival abandonó la batalla.")));
+        service.Verify(s => s.Resolve(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string?>()),
+            Times.Never);
+    }
+
     private static User Player(int id) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345",
             new DateTime(2000, 1, 1), Role.Player)
