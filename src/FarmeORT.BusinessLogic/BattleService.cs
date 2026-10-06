@@ -64,7 +64,13 @@ public sealed class BattleService(
         var tournament = tournaments.GetByBattleId(battleId)
                          ?? throw new BattleNotFoundException($"No existe una batalla con id {battleId}.");
 
-        return DetailsOf(tournament).Single(detail => detail.Battle.Id == battleId);
+        var detail = DetailsOf(tournament).Single(detail => detail.Battle.Id == battleId);
+        if (viewer.Role == Role.Player && !Plays(detail.Battle, viewer.Id))
+        {
+            throw new NotBattleParticipantException($"El jugador {viewer.Id} no participa de la batalla {battleId}.");
+        }
+
+        return detail;
     }
 
     private static IEnumerable<BattleDetail> DetailsOf(Tournament tournament) => tournament.GetRounds()
