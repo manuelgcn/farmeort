@@ -150,6 +150,19 @@ public sealed class InMemoryTournamentRepositoryTests
         Assert.AreEqual(1, existing.Battles.Single().Id);
     }
 
+    [TestMethod]
+    public void GetByBattleIdReturnsTheTournamentThatContainsTheBattle()
+    {
+        repository.Add(TournamentWithCode("AURA2026"));
+        var tournament = new Tournament { Capacity = 4 };
+        var battle = new Battle(tournament.Register(Player(1), []), tournament.Register(Player(2), []), true);
+        tournament.AddRound([battle]);
+        repository.Add(tournament);
+
+        Assert.AreSame(tournament, repository.GetByBattleId(battle.Id));
+        Assert.IsNull(repository.GetByBattleId(battle.Id + 1));
+    }
+
     private static User Player(int id) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player)
         {
