@@ -206,6 +206,14 @@ public sealed class BattleServiceTests
         Assert.AreEqual(new BattleDetail(TournamentId, 2, tournament.GetRounds()[1].Battles.Single()), detail);
     }
 
+    [TestMethod]
+    public void PlayerCannotSeeTheDetailOfABattleWhereTheyDoNotPlay()
+    {
+        GivenTournamentWithTwoRounds();
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(() => service.GetDetail(1, Player(3)));
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
