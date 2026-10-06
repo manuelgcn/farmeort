@@ -4,6 +4,8 @@ namespace FarmeORT.Domain;
 
 public sealed class Battle
 {
+    private const int TotalTurns = 8;
+
     private readonly List<BattleTurn> turns = [];
 
     public int Id { get; set; }
@@ -51,6 +53,10 @@ public sealed class Battle
         var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player, skill);
         turns.Add(turn);
         CurrentParticipant = Participants.Single(participant => participant != CurrentParticipant);
+        if (turns.Count == TotalTurns)
+        {
+            Status = BattleStatus.InArbitration;
+        }
 
         return turn;
     }
