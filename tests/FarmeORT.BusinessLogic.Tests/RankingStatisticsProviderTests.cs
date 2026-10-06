@@ -63,6 +63,103 @@ public sealed class RankingStatisticsProviderTests
         Assert.AreEqual(new RankingStatistics(1, 0), statistics);
     }
 
+    [TestMethod]
+    public void WinsAndLossesAccumulateAcrossTournamentsAndRounds()
+    {
+        var firstWin = FinishedBattle(1, 1, 2, 1);
+        var secondWin = FinishedBattle(2, 3, 1, 1);
+        var firstLoss = FinishedBattle(3, 1, 4, 4);
+        var secondLoss = FinishedBattle(4, 5, 1, 5);
+        tournaments.Setup(repository => repository.GetAll()).Returns(
+            [TournamentWith(firstWin, firstLoss), TournamentWith(secondLoss, secondWin)]);
+
+        var statistics = provider.GetByPlayerId(1);
+
+        Assert.AreEqual(new RankingStatistics(2, 2), statistics);
+    }
+
+    [TestMethod]
+    public void PendingBattleIsIgnoredEvenWhenRegistrationIsEliminated()
+    {
+        var battle = NewBattle(1, 1, 2);
+        battle.Participants[0].Registration.Eliminate();
+        tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
+
+        Assert.AreEqual(new RankingStatistics(0, 0), provider.GetByPlayerId(1));
+    }
+
+    [TestMethod]
+    public void BattleInArbitrationIsIgnored()
+    {
+        var battle = NewBattle(1, 1, 2);
+        List<Skill> repertoire = [new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 }, new() { Id = 4 }];
+        foreach (var skill in repertoire)
+        {
+            battle.Cast(1, skill.Id, repertoire, []);
+            battle.Cast(2, skill.Id, repertoire, []);
+        }
+
+        Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
+        tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
+
+        Assert.AreEqual(new RankingStatistics(0, 0), provider.GetByPlayerId(1));
+    }
+
+    [TestMethod]
+    public void CancelledBattleIsIgnored()
+    {
+        var battle = NewBattle(1, 1, 2);
+        // Battle no expone una transición a Cancelled; se prepara el estado como en RoundServiceTests.
+        typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, BattleStatus.Cancelled);
+        tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
+
+        Assert.AreEqual(new RankingStatistics(0, 0), provider.GetByPlayerId(1));
+    }
+
+    [TestMethod]
+    public void FinishedBattleWithoutRequestedPlayerIsIgnored()
+    {
+        tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(FinishedBattle(1, 2, 3, 2))]);
+
+        Assert.AreEqual(new RankingStatistics(0, 0), provider.GetByPlayerId(1));
+    }
+
+    [TestMethod]
+    public void TournamentWithoutRoundsDoesNotCountItsChampionAsAWinner()
+    {
+        var tournament = new Tournament { ChampionId = 1 };
+        tournament.Registrations.Add(new Registration(Player(1)));
+        tournaments.Setup(repository => repository.GetAll()).Returns([tournament]);
+
+        Assert.AreEqual(new RankingStatistics(0, 0), provider.GetByPlayerId(1));
+    }
+
+    [TestMethod]
+    public void DifferentInstancesOfTheSameBattleIdAreCountedOnceAcrossTournaments()
+    {
+        tournaments.Setup(repository => repository.GetAll()).Returns(
+            [TournamentWith(FinishedBattle(1, 1, 2, 2)), TournamentWith(FinishedBattle(1, 1, 2, 2))]);
+
+        Assert.AreEqual(new RankingStatistics(0, 1), provider.GetByPlayerId(1));
+    }
+
+    [TestMethod]
+    public void LaterRegistrationEliminationDoesNotEraseEarlierWins()
+    {
+        var win = FinishedBattle(1, 1, 2, 1);
+        win.Winner!.Registration.Eliminate();
+        tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(win)]);
+
+        Assert.AreEqual(new RankingStatistics(1, 0), provider.GetByPlayerId(1));
+    }
+
+    private static Battle FinishedBattle(int id, int firstPlayerId, int secondPlayerId, int winnerId)
+    {
+        var battle = NewBattle(id, firstPlayerId, secondPlayerId);
+        battle.Resolve(winnerId, "El rival abandono la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        return battle;
+    }
+
     private static Tournament TournamentWith(params Battle[] battles)
     {
         var tournament = new Tournament();
