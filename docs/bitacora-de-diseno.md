@@ -481,3 +481,28 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Claude Code propuso `ToUpper()` en el filtro y diferir los repositorios de batallas a las historias que crean esas entidades.
 **Aceptado/Rechazado:** pendiente de revisión de Manuel.
+
+## 2026-10-06 — Lanzar una skill: las reglas del turno viven en `Battle`
+
+**Problema:** 1.8 exige rechazar el lanzamiento, indicando el motivo, cuando la batalla no está Pendiente, cuando no es el turno de quien invoca, cuando el jugador no participa o cuando la skill incumple una regla (repertorio, repetida, obligatorias). Hay que decidir dónde viven esas reglas, cómo llega la batalla al servicio (las batallas son parte del agregado `Tournament`, dentro de sus rondas) y cómo se garantiza que cada jugador lance todas las obligatorias del torneo.
+
+**Alternativas:**
+1. Reglas en `BattleService` (el servicio consulta estado, turnos y repertorio) o en la entidad, con un método `Battle.Cast(...)` que recibe lo que no conoce: el repertorio del jugador y las obligatorias del torneo.
+2. Obligatorias: validar al final (que el jugador las haya lanzado todas) o forzarlas a medida que se juega.
+3. Buscar la batalla: un `IBattleRepository.GetById` propio o `ITournamentRepository.GetByBattleId`, que devuelve el agregado que la contiene.
+4. Jugador que no participa: 409 como el resto de los rechazos de 1.8 o 403 como recurso ajeno.
+
+**Decisión y justificación:**
+- **Reglas en la entidad (1).** `Battle.Cast(playerId, skillId, repertoire, mandatorySkillIds)` valida en el orden de la letra y recién después registra el `BattleTurn`, pasa el turno al rival y, en el 8.º, cambia a InArbitration. Un rechazo no deja la batalla a medias, y cada regla se prueba con un test de dominio sin mocks. El servicio solo busca la batalla, carga el repertorio (`IPlayerSkillRepository`) y las obligatorias del torneo, y guarda.
+- **Obligatorias forzadas (2)**, como dice la letra: si al jugador le quedan tantas obligatorias pendientes como turnos propios, cualquier otra skill se rechaza con `MandatorySkillRequired`. Validar al final no sirve: el 8.º turno ya no se puede deshacer.
+- **`GetByBattleId` (3).** La batalla no se guarda sola: es parte de `Tournament`, que es quien tiene las obligatorias y quien se persiste con `Update`. Un repositorio de batallas aparte duplicaría el agregado; `IBattleRepository` queda para la consulta de batallas (1.7) y su versión EF (OD2-73).
+- **403 `NotBattleParticipant` (4)**, siguiendo la regla de toda la API: 403 por rol insuficiente o recurso ajeno, 409 por choque con el estado. Se valida antes que el turno para que un ajeno no reciba `NotYourTurn`.
+- "No puede repetirse" es por jugador (foro, 18/09): el rival sí puede lanzar la misma skill. La letra no menciona skills inactivas en 1.8, así que no se agrega esa regla.
+- La respuesta es la salida que pide la letra: `turnNumber`, `battleStatus` y `nextPlayerId` (null al pasar a InArbitration), más `playerId` y `skillId`.
+
+**Conceptos del curso:** modelo de dominio rico vs. anémico, agregados y consistencia (`Tournament` como raíz de rondas y batallas), Information Expert (GRASP), inyección por interfaz, TDD.
+
+**Evidencia:** rama `feature/lanzar-skill` (OD2-30): `Battle.Cast`, `BattleTurn`, `BattleService`, `BattlesController`, `CastSkillRequest`, `TurnResponse`; `BattleCastTests` (8 ciclos rojo/verde), `BattleServiceTests` (3 ciclos), `BattlesControllerTests` (2 ciclos), cobertura 100 % de líneas y ramas en esas clases; carpeta `battles` de Postman (batalla completa de 8 turnos y cada rechazo, 90 aserciones con newman).
+
+**Propuesto por IA:** sí. Claude Code propuso la firma de `Battle.Cast`, `GetByBattleId` en el repositorio de torneos y el 403 para el no participante.
+**Aceptado/Rechazado:** pendiente de revisión de Manuel.
