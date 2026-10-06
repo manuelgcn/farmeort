@@ -54,14 +54,36 @@ public sealed class Battle
         return turn;
     }
 
+    // El dominio recibe el cálculo como función porque IEloCalculator vive en IBusinessLogic.
     public void Resolve(int winnerId, string? comment, Func<int, int, (int WinnerElo, int LoserElo)> calculateElo)
+    {
+        EnsureIsResolvable();
+        var validComment = ValidVerdictComment(comment);
+        var winner = ParticipantOf(winnerId);
+        var loser = Participants.Single(participant => participant != winner);
+
+        var (winnerElo, loserElo) = calculateElo(winner.Registration.Player.Elo, loser.Registration.Player.Elo);
+        winner.UpdateElo(winnerElo);
+        loser.UpdateElo(loserElo);
+        loser.Registration.Eliminate();
+
+        Winner = winner;
+        VerdictComment = validComment;
+        FinishedAt = DateTime.UtcNow;
+        Status = BattleStatus.Finished;
+    }
+
+    private void EnsureIsResolvable()
     {
         if (Status is BattleStatus.Finished or BattleStatus.Cancelled)
         {
             throw new BattleNotResolvableException(
                 $"Solo se puede fallar una batalla Pendiente o En arbitraje; la batalla {Id} está {Status}.");
         }
+    }
 
+    private static string ValidVerdictComment(string? comment)
+    {
         var trimmedComment = comment?.Trim();
         if (trimmedComment is null || trimmedComment.Length < MinimumCommentLength ||
             trimmedComment.Length > MaximumCommentLength)
@@ -70,17 +92,12 @@ public sealed class Battle
                 $"El comentario del fallo debe tener entre {MinimumCommentLength} y {MaximumCommentLength} caracteres.");
         }
 
-        Winner = Participants.SingleOrDefault(participant => participant.Registration.Player.Id == winnerId)
-            ?? throw new WinnerNotAParticipantException($"El jugador {winnerId} no participa de la batalla {Id}.");
-        VerdictComment = trimmedComment;
-        var loser = Participants.Single(participant => participant != Winner);
-        var (winnerElo, loserElo) = calculateElo(Winner.Registration.Player.Elo, loser.Registration.Player.Elo);
-        Winner.UpdateElo(winnerElo);
-        loser.UpdateElo(loserElo);
-        loser.Registration.Eliminate();
-        FinishedAt = DateTime.UtcNow;
-        Status = BattleStatus.Finished;
+        return trimmedComment;
     }
+
+    private BattleParticipant ParticipantOf(int winnerId) =>
+        Participants.SingleOrDefault(participant => participant.Registration.Player.Id == winnerId)
+        ?? throw new WinnerNotAParticipantException($"El jugador {winnerId} no participa de la batalla {Id}.");
 
     private void EnsureIsTurnOf(int playerId)
     {
