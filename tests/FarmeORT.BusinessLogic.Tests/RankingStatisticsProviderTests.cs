@@ -39,6 +39,18 @@ public sealed class RankingStatisticsProviderTests
         Assert.AreEqual(new RankingStatistics(1, 0), statistics);
     }
 
+    [TestMethod]
+    public void FinishedLossIsCounted()
+    {
+        var battle = NewBattle(1, 1, 2);
+        battle.Resolve(2, "El rival abandono la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
+
+        var statistics = provider.GetByPlayerId(1);
+
+        Assert.AreEqual(new RankingStatistics(0, 1), statistics);
+    }
+
     private static Tournament TournamentWith(params Battle[] battles)
     {
         var tournament = new Tournament();
