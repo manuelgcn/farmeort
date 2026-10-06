@@ -26,6 +26,9 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
 
     public Tournament? GetById(int id) => tournaments.FirstOrDefault(tournament => tournament.Id == id);
 
+    public Tournament? GetByBattleId(int battleId) => tournaments.FirstOrDefault(tournament =>
+        tournament.GetRounds().SelectMany(round => round.Battles).Any(battle => battle.Id == battleId));
+
     public IEnumerable<Tournament> GetAll() => tournaments.ToList();
 
     public IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate) =>
