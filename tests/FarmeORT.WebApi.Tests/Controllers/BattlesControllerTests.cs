@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models.Battles;
 using FarmeORT.WebApi.Controllers;
@@ -40,6 +41,13 @@ public sealed class BattlesControllerTests
         var createdResult = (ObjectResult)result;
         Assert.AreEqual(StatusCodes.Status201Created, createdResult.StatusCode);
         Assert.AreEqual(new TurnResponse(1, player.Id, SkillId, BattleStatus.Pending, 11), createdResult.Value);
+    }
+
+    [TestMethod]
+    public void PostTurnWithoutSkillIdThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => controller.CastSkill(BattleId, new CastSkillRequest(null)));
+        service.Verify(s => s.CastSkill(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
     }
 
     private static User Player(int id) =>
