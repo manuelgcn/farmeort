@@ -71,6 +71,16 @@ public sealed class RankingServiceTests
         statistics.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void MissingTournamentThrowsBeforeReadingPlayersOrStatistics()
+    {
+        Assert.ThrowsExactly<TournamentNotFoundException>(() => service.GetRanking(tournamentId: 99));
+
+        tournaments.Verify(repository => repository.GetById(99), Times.Once);
+        users.VerifyNoOtherCalls();
+        statistics.VerifyNoOtherCalls();
+    }
+
     private void GivenUsers(params User[] players)
     {
         users.Setup(repository => repository.GetAll(It.IsAny<Expression<Func<User, bool>>>()))
