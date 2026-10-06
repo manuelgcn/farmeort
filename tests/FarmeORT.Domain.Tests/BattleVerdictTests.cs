@@ -32,6 +32,15 @@ public sealed class BattleVerdictTests
     }
 
     [TestMethod]
+    public void MissingCommentThrows()
+    {
+        var battle = BattleInArbitration();
+
+        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, null, NoEloChange));
+        Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
+    }
+
+    [TestMethod]
     public void CommentLongerThanFiveHundredCharsThrows()
     {
         var battle = BattleInArbitration();
