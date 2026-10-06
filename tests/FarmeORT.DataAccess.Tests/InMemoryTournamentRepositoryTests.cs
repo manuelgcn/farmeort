@@ -129,6 +129,27 @@ public sealed class InMemoryTournamentRepositoryTests
         CollectionAssert.AreEqual(battleIds, rounds.SelectMany(r => r.Battles).Select(b => b.Id).ToArray());
     }
 
+    [TestMethod]
+    public void AddPreservesExistingIdsAndAssignsNewIdsWithoutCollisions()
+    {
+        var tournament = new Tournament { Capacity = 4 };
+        var first = tournament.Register(Player(1), []);
+        var second = tournament.Register(Player(2), []);
+        var existing = tournament.AddRound([new Battle(first, second, true) { Id = 1 }]);
+        existing.Id = 1;
+        var added = tournament.AddRound([new Battle(first, second, true)]);
+
+        repository.Add(tournament);
+
+        Assert.AreEqual(1, existing.Id);
+        Assert.AreEqual(1, existing.Battles.Single().Id);
+        Assert.IsGreaterThan(1, added.Id);
+        Assert.IsGreaterThan(1, added.Battles.Single().Id);
+        repository.Update(tournament);
+        Assert.AreEqual(1, existing.Id);
+        Assert.AreEqual(1, existing.Battles.Single().Id);
+    }
+
     private static User Player(int id) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player)
         {
