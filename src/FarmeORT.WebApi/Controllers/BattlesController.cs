@@ -24,5 +24,16 @@ public sealed class BattlesController(IBattleService battles) : ControllerBase
     public IActionResult Resolve(int id, ResolveBattleRequest request) =>
         Ok(VerdictResponse.FromEntity(battles.Resolve(id, CurrentUser.Id, request.ToWinnerId(), request.Comment)));
 
+    // Cualquier rol autenticado; el alcance (propias, de sus torneos o todas) lo aplica el servicio.
+    [HttpGet]
+    [AuthenticationFilter]
+    public IActionResult GetAll(
+        [FromQuery] int? tournamentId,
+        [FromQuery] BattleStatus? status,
+        [FromQuery] int? round,
+        [FromQuery] int? playerId) =>
+        Ok(battles.GetAll(new BattleFilter(tournamentId, status, round, playerId), CurrentUser)
+            .Select(BattleSummaryResponse.FromEntity));
+
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }
