@@ -1,0 +1,40 @@
+namespace FarmeORT.Domain.Tests;
+
+[TestClass]
+public sealed class BattleVerdictTests
+{
+    private const int FirstPlayerId = 1;
+    private const int SecondPlayerId = 2;
+    private const string Comment = "El rival abandonó la batalla.";
+
+    [TestMethod]
+    public void ResolvingDeclaresTheWinnerAndFinishesTheBattle()
+    {
+        var battle = BattleInArbitration();
+
+        battle.Resolve(SecondPlayerId, Comment, NoEloChange);
+
+        Assert.AreEqual(BattleStatus.Finished, battle.Status);
+        Assert.AreEqual(SecondPlayerId, battle.Winner!.Registration.Player.Id);
+        Assert.AreEqual(Comment, battle.VerdictComment);
+        Assert.IsNotNull(battle.FinishedAt);
+    }
+
+    private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo) => (winnerElo, loserElo);
+
+    private static Battle BattleInArbitration()
+    {
+        var battle = NewBattle();
+        List<Skill> repertoire = [new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 }, new() { Id = 4 }];
+        foreach (var skill in repertoire)
+        {
+            battle.Cast(FirstPlayerId, skill.Id, repertoire, []);
+            battle.Cast(SecondPlayerId, skill.Id, repertoire, []);
+        }
+
+        return battle;
+    }
+
+    private static Battle NewBattle() =>
+        new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
+}
