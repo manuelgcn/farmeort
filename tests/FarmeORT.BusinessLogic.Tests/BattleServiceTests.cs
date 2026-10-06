@@ -101,6 +101,17 @@ public sealed class BattleServiceTests
         tournaments.Verify(t => t.Update(tournament), Times.Once);
     }
 
+    [TestMethod]
+    public void RejectedVerdictPersistsNothing()
+    {
+        GivenTournamentWithBattle();
+
+        Assert.ThrowsExactly<WinnerNotAParticipantException>(
+            () => service.Resolve(BattleId, OrganizerId, 99, Comment));
+        users.Verify(u => u.Update(It.IsAny<User>()), Times.Never);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
