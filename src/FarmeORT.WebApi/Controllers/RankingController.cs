@@ -1,4 +1,5 @@
 using FarmeORT.IBusinessLogic;
+using FarmeORT.Models.Ranking;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,5 +11,5 @@ public sealed class RankingController(IRankingService rankingService) : Controll
 {
     [HttpGet]
     public IActionResult GetRanking([FromQuery] int top = 10, [FromQuery] int? tournamentId = null) =>
-        Ok(rankingService.GetRanking(top, tournamentId));
+        Ok(rankingService.GetRanking(top, tournamentId).Select(RankingResponse.FromEntity));
 }
