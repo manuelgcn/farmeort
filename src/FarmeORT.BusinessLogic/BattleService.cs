@@ -44,10 +44,12 @@ public sealed class BattleService(
             throw new ValidationException("El filtro tournamentId es obligatorio.");
         }
 
-        _ = tournaments.GetById(filter.TournamentId.Value)
+        var tournament = tournaments.GetById(filter.TournamentId.Value)
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {filter.TournamentId}.");
 
-        return [];
+        return tournament.GetRounds()
+            .SelectMany(round => round.Battles.Select(battle => new BattleDetail(tournament.Id, round.Number, battle)))
+            .ToList();
     }
 
     private (Tournament Tournament, Battle Battle) FindBattle(int battleId)
