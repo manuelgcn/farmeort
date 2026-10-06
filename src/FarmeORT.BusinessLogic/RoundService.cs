@@ -15,30 +15,12 @@ public sealed class RoundService(
         var tournament = tournaments.GetById(tournamentId)
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.");
 
-        EnsureOrganizer(tournament, organizerId);
+        tournament.EnsureOrganizedBy(organizerId);
         EnsureSubsequentRoundState(tournament);
-        var isFirstRound = tournament.GetRounds().Count == 0;
-        if (isFirstRound)
-        {
-            tournament.EnsureIsOpen();
-            EnsureCapacityFilled(tournament);
-        }
-
-        var accepted = tournament.Registrations.Where(r => r.Status == RegistrationStatus.Accepted).ToList();
-        EnsureNoUnresolvedBattles(tournament);
-        if (accepted.Count < 2)
-        {
-            throw new NotEnoughRoundParticipantsException("Se necesitan al menos dos inscripciones Aceptadas para generar una ronda.");
-        }
-
-        var battles = pairing.Pair(accepted)
-            .Select(pair => factory.Create(pair.First, pair.Second)).ToList();
-        var round = tournament.AddRound(battles);
-        if (isFirstRound)
-        {
-            tournament.Start();
-        }
-
+        var battles = CreateBattles(tournament);
+        var round = tournament.GetRounds().Count == 0
+            ? tournament.Start(battles)
+            : tournament.AddRound(battles);
         tournaments.Update(tournament);
 
         return round;
@@ -48,36 +30,29 @@ public sealed class RoundService(
         (tournaments.GetById(tournamentId)
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.")).GetRounds();
 
-    private static void EnsureNoUnresolvedBattles(Tournament tournament)
+    private IEnumerable<Battle> CreateBattles(Tournament tournament)
     {
-        if (tournament.GetRounds().SelectMany(round => round.Battles)
-            .Any(battle => battle.Status is BattleStatus.Pending or BattleStatus.InArbitration))
+        if (tournament.HasUnresolvedBattles)
         {
             throw new TournamentHasUnresolvedBattlesException("No se puede generar una ronda mientras existan batallas sin resolver.");
         }
-    }
 
+        var accepted = tournament.Registrations.Where(r => r.Status == RegistrationStatus.Accepted).ToList();
+        if (accepted.Count < 2)
+        {
+            throw new NotEnoughRoundParticipantsException("Se necesitan al menos dos inscripciones Aceptadas para generar una ronda.");
+        }
+
+        foreach (var pair in pairing.Pair(accepted))
+        {
+            yield return factory.Create(pair.First, pair.Second);
+        }
+    }
     private static void EnsureSubsequentRoundState(Tournament tournament)
     {
         if (tournament.GetRounds().Count > 0 && tournament.Status != TournamentStatus.InProgress)
         {
             throw new TournamentNotInProgressException("Solo se puede generar otra ronda de un torneo En curso.");
-        }
-    }
-
-    private static void EnsureCapacityFilled(Tournament tournament)
-    {
-        if (tournament.Registrations.Count(r => r.Status == RegistrationStatus.Accepted) != tournament.Capacity)
-        {
-            throw new TournamentCapacityNotFilledException("Las inscripciones Aceptadas deben completar el cupo del torneo.");
-        }
-    }
-
-    private static void EnsureOrganizer(Tournament tournament, int organizerId)
-    {
-        if (tournament.OrganizerId != organizerId)
-        {
-            throw new NotTournamentOrganizerException("Solo el organizador del torneo puede realizar esta operación.");
         }
     }
 }

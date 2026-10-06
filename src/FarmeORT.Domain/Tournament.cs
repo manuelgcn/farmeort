@@ -118,6 +118,20 @@ public sealed class Tournament
 
     private int AcceptedRegistrationsCount => Registrations.Count(r => r.Status == RegistrationStatus.Accepted);
 
+    public bool IsFull => AcceptedRegistrationsCount == Capacity;
+
+    public bool HasUnresolvedBattles => rounds.SelectMany(round => round.Battles)
+        .Any(battle => battle.Status is BattleStatus.Pending or BattleStatus.InArbitration);
+
+    public void EnsureOrganizedBy(int userId)
+    {
+        if (OrganizerId != userId)
+        {
+            throw new NotTournamentOrganizerException(
+                $"Solo el organizador del torneo {Id} puede realizar esta operación.");
+        }
+    }
+
     // Se expone por método hasta mapear las rondas, para evitar que EF las descubra por convención.
     public IReadOnlyList<Round> GetRounds() => rounds.AsReadOnly();
 
@@ -156,6 +170,19 @@ public sealed class Tournament
         Status = TournamentStatus.InProgress;
     }
 
+    public Round Start(IEnumerable<Battle> battles)
+    {
+        EnsureIsOpen();
+        if (!IsFull)
+        {
+            throw new TournamentCapacityNotFilledException("Las inscripciones Aceptadas deben completar el cupo del torneo.");
+        }
+
+        var round = AddRound(battles);
+        Status = TournamentStatus.InProgress;
+        return round;
+    }
+
     public void Finish()
     {
         if (Status != TournamentStatus.InProgress)
@@ -163,8 +190,7 @@ public sealed class Tournament
             throw new TournamentNotInProgressException("Solo se puede finalizar un torneo En curso.");
         }
 
-        if (rounds.SelectMany(round => round.Battles)
-            .Any(battle => battle.Status is BattleStatus.Pending or BattleStatus.InArbitration))
+        if (HasUnresolvedBattles)
         {
             throw new TournamentHasUnresolvedBattlesException("No se puede finalizar un torneo con batallas sin resolver.");
         }

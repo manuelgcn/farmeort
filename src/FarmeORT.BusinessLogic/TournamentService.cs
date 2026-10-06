@@ -84,7 +84,7 @@ public sealed class TournamentService(
         }
 
         var tournament = GetById(id);
-        EnsureIsOrganizerOf(tournament, actor);
+        tournament.EnsureOrganizedBy(actor.Id);
         tournament.Finish();
         tournaments.Update(tournament);
         return tournament;
@@ -156,7 +156,7 @@ public sealed class TournamentService(
     public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
     {
         var tournament = GetById(id);
-        EnsureIsOrganizerOf(tournament, organizer);
+        tournament.EnsureOrganizedBy(organizer.Id);
         tournament.EnsureIsOpen();
         var mandatorySkills = skillIds.Select(GetSkill).ToList();
         EnsureSkillsAreActive(mandatorySkills);
@@ -196,15 +196,6 @@ public sealed class TournamentService(
         {
             throw new PlayersMissingMandatorySkillException(
                 $"Jugadores inscriptos que no tienen todas las skills obligatorias en su repertorio: {string.Join(", ", nicknames)}.");
-        }
-    }
-
-    private static void EnsureIsOrganizerOf(Tournament tournament, User organizer)
-    {
-        if (tournament.OrganizerId != organizer.Id)
-        {
-            throw new NotTournamentOrganizerException(
-                $"Solo el organizador del torneo {tournament.Id} puede realizar esta operación.");
         }
     }
 
