@@ -31,6 +31,15 @@ public sealed class BattleVerdictTests
         Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
     }
 
+    [TestMethod]
+    public void CommentLongerThanFiveHundredCharsThrows()
+    {
+        var battle = BattleInArbitration();
+
+        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, new string('a', 501), NoEloChange));
+        Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
+    }
+
     private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo) => (winnerElo, loserElo);
 
     private static Battle BattleInArbitration()
