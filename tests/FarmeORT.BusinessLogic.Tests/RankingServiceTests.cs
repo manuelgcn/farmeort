@@ -37,6 +37,17 @@ public sealed class RankingServiceTests
         tournaments.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void EqualEloUsesPlayerIdAscending()
+    {
+        GivenUsers(Player(3), Player(1), Player(2));
+
+        var ranking = service.GetRanking();
+
+        CollectionAssert.AreEqual(new[] { "player1", "player2", "player3" },
+            ranking.Select(entry => entry.Nickname).ToList());
+    }
+
     private void GivenUsers(params User[] players)
     {
         users.Setup(repository => repository.GetAll(It.IsAny<Expression<Func<User, bool>>>()))
