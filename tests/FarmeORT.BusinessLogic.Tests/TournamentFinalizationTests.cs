@@ -13,11 +13,11 @@ public sealed class TournamentFinalizationTests
     private const int TournamentId = 1;
     private const int OrganizerId = 10;
     private readonly Mock<ITournamentRepository> tournaments = new();
-    private readonly IRoundService service;
+    private readonly ITournamentService service;
 
     public TournamentFinalizationTests()
     {
-        service = new RoundService(tournaments.Object, Mock.Of<IPairingStrategy>(), Mock.Of<IBattleFactory>());
+        service = new TournamentService(tournaments.Object, Mock.Of<IUserRepository>(), Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>());
     }
 
     [TestMethod]
@@ -27,7 +27,7 @@ public sealed class TournamentFinalizationTests
         tournament.Status = TournamentStatus.Cancelled;
         tournament.Registrations.Add(RegistrationFor(42));
 
-        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.Finish(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.Cancelled);
     }
@@ -40,7 +40,7 @@ public sealed class TournamentFinalizationTests
         tournament.Status = TournamentStatus.Finished;
         tournament.Registrations.Add(RegistrationFor(42));
 
-        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.Finish(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.Finished);
     }
@@ -66,7 +66,7 @@ public sealed class TournamentFinalizationTests
             Assert.AreEqual(champion.Player.Id, saved.ChampionId);
         });
 
-        service.Finish(TournamentId, OrganizerId);
+        service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(OrganizerId));
 
         Assert.AreEqual(TournamentStatus.Finished, tournament.Status);
         Assert.AreEqual(42, tournament.ChampionId);
@@ -88,7 +88,7 @@ public sealed class TournamentFinalizationTests
         cancelled.Cancel();
         tournament.Registrations.AddRange([eliminated, cancelled]);
 
-        Assert.Throws<BusinessRuleException>(() => service.Finish(TournamentId, OrganizerId));
+        Assert.Throws<BusinessRuleException>(() => service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.InProgress);
     }
@@ -100,7 +100,7 @@ public sealed class TournamentFinalizationTests
         var tournament = GivenTournament();
         tournament.Registrations.AddRange([RegistrationFor(1), RegistrationFor(2)]);
 
-        var exception = Assert.Throws<BusinessRuleException>(() => service.Finish(TournamentId, OrganizerId));
+        var exception = Assert.Throws<BusinessRuleException>(() => service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(OrganizerId)));
 
         StringAssert.Contains(exception.Message, "rondas");
         AssertUnchanged(tournament, TournamentStatus.InProgress);
@@ -117,7 +117,7 @@ public sealed class TournamentFinalizationTests
         tournament.Registrations.AddRange([first, second]);
         tournament.AddRound([BattleWithStatus(first, second, BattleStatus.InArbitration)]);
 
-        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Finish(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.InProgress);
     }
@@ -134,7 +134,7 @@ public sealed class TournamentFinalizationTests
         tournament.AddRound([new Battle(first, second, true)]);
         tournament.AddRound([BattleWithStatus(first, second, BattleStatus.Finished)]);
 
-        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Finish(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.InProgress);
     }
@@ -159,7 +159,7 @@ public sealed class TournamentFinalizationTests
         var tournament = GivenTournament();
         tournament.Status = TournamentStatus.Open;
 
-        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.Finish(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.Open);
     }
@@ -170,10 +170,14 @@ public sealed class TournamentFinalizationTests
     {
         var tournament = GivenTournament();
 
-        Assert.ThrowsExactly<NotTournamentOrganizerException>(() => service.Finish(TournamentId, 99));
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(() => service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(99)));
 
         AssertUnchanged(tournament, TournamentStatus.InProgress);
     }
+
+    private static User Organizer(int id) =>
+        new("Pedro", "Perez", "organizer@farmeort.uy", "organizer", "PepePassword#12345",
+            new DateTime(2000, 1, 1), Role.Organizer) { Id = id };
 
     private Tournament GivenTournament()
     {
@@ -199,7 +203,7 @@ public sealed class TournamentFinalizationTests
     [TestMethod]
     public void UnknownTournamentCannotBeFinished()
     {
-        Assert.ThrowsExactly<TournamentNotFoundException>(() => service.Finish(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentNotFoundException>(() => service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(OrganizerId)));
 
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }

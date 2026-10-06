@@ -40,16 +40,6 @@ public sealed class RoundService(
         return round;
     }
 
-    public void Finish(int tournamentId, int organizerId)
-    {
-        var tournament = tournaments.GetById(tournamentId)
-            ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.");
-
-        EnsureOrganizer(tournament, organizerId);
-        tournament.Finish();
-        tournaments.Update(tournament);
-    }
-
     public IReadOnlyList<Round> GetAll(int tournamentId) =>
         (tournaments.GetById(tournamentId)
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.")).GetRounds();
