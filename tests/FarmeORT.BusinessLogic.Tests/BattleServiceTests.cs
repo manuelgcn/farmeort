@@ -112,6 +112,12 @@ public sealed class BattleServiceTests
         tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void ListingWithoutTournamentThrowsValidation()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => service.GetAll(new BattleFilter(), Administrator));
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
@@ -128,8 +134,12 @@ public sealed class BattleServiceTests
         playerSkills.Setup(p => p.GetAllByPlayerId(playerId)).Returns(skillIds.Select(skillId =>
             new PlayerSkill(Player(playerId), new Skill { Id = skillId }, 3, DateOnly.FromDateTime(DateTime.Today))).ToList());
 
-    private static User Player(int id) =>
+    private static User Player(int id) => UserFor(id, Role.Player);
+
+    private static User Administrator => UserFor(99, Role.Administrator);
+
+    private static User UserFor(int id, Role role) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345",
-            new DateTime(2000, 1, 1), Role.Player)
+            new DateTime(2000, 1, 1), role)
         { Id = id };
 }
