@@ -63,6 +63,10 @@ public sealed class BattleService(
     {
         var tournament = tournaments.GetByBattleId(battleId)
                          ?? throw new BattleNotFoundException($"No existe una batalla con id {battleId}.");
+        if (viewer.Role == Role.Organizer)
+        {
+            tournament.EnsureOrganizedBy(viewer.Id);
+        }
 
         var detail = DetailsOf(tournament).Single(detail => detail.Battle.Id == battleId);
         if (viewer.Role == Role.Player && !Plays(detail.Battle, viewer.Id))
