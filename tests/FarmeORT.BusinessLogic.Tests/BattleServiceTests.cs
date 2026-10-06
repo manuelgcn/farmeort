@@ -223,6 +223,22 @@ public sealed class BattleServiceTests
             () => service.GetDetail(1, UserFor(OrganizerId + 1, Role.Organizer)));
     }
 
+    [TestMethod]
+    public void DetailOfUnknownBattleThrowsNotFound()
+    {
+        Assert.ThrowsExactly<BattleNotFoundException>(() => service.GetDetail(BattleId, Administrator));
+    }
+
+    [TestMethod]
+    public void PlayerSeesTheDetailOfTheirBattle()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var detail = service.GetDetail(2, Player(3));
+
+        Assert.AreEqual(2, detail.Battle.Id);
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
