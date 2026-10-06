@@ -19,6 +19,7 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
     {
         tournament.Id = ++lastAssignedId;
         tournaments.Add(tournament);
+        Update(tournament);
 
         return tournament;
     }
@@ -38,6 +39,11 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
         {
             registration.Id = ++lastAssignedRegistrationId;
         }
+
+        var storedRounds = tournaments.Append(tournament).SelectMany(stored => stored.GetRounds()).ToList();
+        lastAssignedRoundId = Math.Max(lastAssignedRoundId, storedRounds.Select(round => round.Id).DefaultIfEmpty().Max());
+        lastAssignedBattleId = Math.Max(lastAssignedBattleId,
+            storedRounds.SelectMany(round => round.Battles).Select(battle => battle.Id).DefaultIfEmpty().Max());
 
         foreach (var round in tournament.GetRounds())
         {
