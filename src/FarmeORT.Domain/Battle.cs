@@ -32,6 +32,25 @@ public sealed class Battle
 
     public BattleTurn Cast(int playerId, int skillId, IEnumerable<Skill> repertoire, IEnumerable<int> mandatorySkillIds)
     {
+        EnsureIsTurnOf(playerId);
+        var skill = repertoire.SingleOrDefault(skill => skill.Id == skillId)
+            ?? throw new SkillNotInRepertoireException(
+                $"La skill {skillId} no está declarada en el repertorio del jugador {playerId}.");
+        EnsureSkillCanBeCast(playerId, skillId, mandatorySkillIds);
+
+        var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player, skill);
+        turns.Add(turn);
+        CurrentParticipant = Participants.Single(participant => participant != CurrentParticipant);
+        if (turns.Count == TotalTurns)
+        {
+            Status = BattleStatus.InArbitration;
+        }
+
+        return turn;
+    }
+
+    private void EnsureIsTurnOf(int playerId)
+    {
         if (Status != BattleStatus.Pending)
         {
             throw new BattleNotPendingException($"Solo se puede lanzar en una batalla Pendiente; la batalla {Id} está {Status}.");
@@ -46,11 +65,10 @@ public sealed class Battle
         {
             throw new NotYourTurnException($"No es el turno del jugador {playerId} en la batalla {Id}.");
         }
+    }
 
-        var skill = repertoire.SingleOrDefault(skill => skill.Id == skillId)
-            ?? throw new SkillNotInRepertoireException(
-                $"La skill {skillId} no está declarada en el repertorio del jugador {playerId}.");
-
+    private void EnsureSkillCanBeCast(int playerId, int skillId, IEnumerable<int> mandatorySkillIds)
+    {
         if (turns.Any(turn => turn.Player.Id == playerId && turn.Skill.Id == skillId))
         {
             throw new SkillAlreadyUsedInBattleException($"El jugador {playerId} ya lanzó la skill {skillId} en esta batalla.");
@@ -63,15 +81,5 @@ public sealed class Battle
             throw new MandatorySkillRequiredException(
                 $"Al jugador {playerId} le quedan tantas obligatorias pendientes como turnos: debe lanzar una de las skills {string.Join(", ", pendingMandatorySkillIds)}.");
         }
-
-        var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player, skill);
-        turns.Add(turn);
-        CurrentParticipant = Participants.Single(participant => participant != CurrentParticipant);
-        if (turns.Count == TotalTurns)
-        {
-            Status = BattleStatus.InArbitration;
-        }
-
-        return turn;
     }
 }
