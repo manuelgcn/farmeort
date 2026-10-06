@@ -61,6 +61,17 @@ public sealed class BattleVerdictTests
         Assert.AreEqual(Comment, battle.VerdictComment);
     }
 
+    [TestMethod]
+    public void LoserRegistrationIsEliminated()
+    {
+        var battle = BattleInArbitration();
+
+        battle.Resolve(SecondPlayerId, Comment, NoEloChange);
+
+        Assert.AreEqual(RegistrationStatus.Eliminated, battle.Participants[0].Registration.Status);
+        Assert.AreEqual(RegistrationStatus.Accepted, battle.Participants[1].Registration.Status);
+    }
+
     private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo) => (winnerElo, loserElo);
 
     private static Battle BattleInArbitration()
