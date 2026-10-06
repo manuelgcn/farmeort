@@ -14,13 +14,17 @@ public sealed class BattleServiceTests
     private const int FirstPlayerId = 1;
     private const int SecondPlayerId = 2;
     private const int SkillId = 10;
+    private const int OrganizerId = 7;
+    private const string Comment = "El rival abandonó la batalla.";
     private readonly Mock<ITournamentRepository> tournaments = new();
     private readonly Mock<IPlayerSkillRepository> playerSkills = new();
+    private readonly Mock<IUserRepository> users = new();
+    private readonly Mock<IEloCalculator> elo = new();
     private readonly IBattleService service;
 
     public BattleServiceTests()
     {
-        service = new BattleService(tournaments.Object, playerSkills.Object);
+        service = new BattleService(tournaments.Object, playerSkills.Object, users.Object, elo.Object);
     }
 
     [TestMethod]
@@ -56,6 +60,13 @@ public sealed class BattleServiceTests
 
         Assert.ThrowsExactly<MandatorySkillRequiredException>(() => service.CastSkill(BattleId, FirstPlayerId, 5));
         tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void ResolvingUnknownBattleThrowsNotFound()
+    {
+        Assert.ThrowsExactly<BattleNotFoundException>(
+            () => service.Resolve(BattleId, OrganizerId, SecondPlayerId, Comment));
     }
 
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
