@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 
+using FarmeORT.DataAccess;
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
@@ -108,6 +109,141 @@ public sealed class RankingServiceTests
 
         Assert.AreEqual("player3", ranking.Single().Nickname);
         statistics.Verify(provider => provider.GetByPlayerId(3), Times.Once);
+        statistics.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void DefaultTopReturnsTenPlayersAndOnlyReadsTheirStatistics()
+    {
+        GivenUsers(Enumerable.Range(1, 12).Select(id => Player(id, 1200 + id)).ToArray());
+
+        IRankingService rankingService = service;
+        var ranking = rankingService.GetRanking();
+
+        CollectionAssert.AreEqual(Enumerable.Range(3, 10).Reverse().Select(id => $"player{id}").ToList(),
+            ranking.Select(entry => entry.Nickname).ToList());
+        CollectionAssert.AreEqual(Enumerable.Range(1, 10).ToList(), ranking.Select(entry => entry.Position).ToList());
+        foreach (var id in Enumerable.Range(3, 10))
+        {
+            statistics.Verify(provider => provider.GetByPlayerId(id), Times.Once);
+        }
+
+        statistics.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(int.MinValue)]
+    public void NegativeTopThrowsBeforeAccessingData(int top)
+    {
+        Assert.ThrowsExactly<ValidationException>(() => service.GetRanking(top));
+
+        users.VerifyNoOtherCalls();
+        tournaments.VerifyNoOtherCalls();
+        statistics.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void RepeatedRegistrationsWithTheSamePlayerIdProduceOneEntry()
+    {
+        GivenUsers(Player(1, 1400), Player(2, 1200));
+        GivenTournament(new Registration(Player(1)), new Registration(Player(1)), new Registration(Player(2)));
+
+        var ranking = service.GetRanking(top: 2, tournamentId: 7);
+
+        CollectionAssert.AreEqual(new[] { "player1", "player2" }, ranking.Select(entry => entry.Nickname).ToList());
+        CollectionAssert.AreEqual(new[] { 1, 2 }, ranking.Select(entry => entry.Position).ToList());
+        statistics.Verify(provider => provider.GetByPlayerId(1), Times.Once);
+        statistics.Verify(provider => provider.GetByPlayerId(2), Times.Once);
+        statistics.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(RegistrationStatus.Accepted)]
+    [DataRow(RegistrationStatus.Cancelled)]
+    [DataRow(RegistrationStatus.Eliminated)]
+    public void RegistrationStatusDoesNotRemoveHistoricalMembership(RegistrationStatus status)
+    {
+        var player = Player(1);
+        var registration = new Registration(player);
+        if (status == RegistrationStatus.Cancelled)
+        {
+            registration.Cancel();
+        }
+        else if (status == RegistrationStatus.Eliminated)
+        {
+            registration.Eliminate();
+        }
+
+        GivenUsers(player);
+        GivenTournament(registration);
+
+        var ranking = service.GetRanking(tournamentId: 7);
+
+        Assert.AreEqual(new RankingEntry(1, "player1", 1200, 1, 2), ranking.Single());
+    }
+
+    [TestMethod]
+    public void TournamentRankingUsesCurrentUserRoleNicknameAndElo()
+    {
+        GivenTournament(new Registration(Player(1)), new Registration(Player(2)), new Registration(Player(3)));
+        var administrator = Player(1, 2000);
+        administrator.Role = Role.Administrator;
+        var organizer = Player(2, 1800);
+        organizer.Role = Role.Organizer;
+        var player = Player(3, 1600);
+        player.Nickname = "updatedNickname";
+        GivenUsers(administrator, organizer, player);
+
+        var ranking = service.GetRanking(tournamentId: 7);
+
+        Assert.AreEqual(new RankingEntry(1, "updatedNickname", 1600, 3, 4), ranking.Single());
+        statistics.Verify(provider => provider.GetByPlayerId(3), Times.Once);
+        statistics.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RankingPreservesRepositoryExclusionOfSoftDeletedUsers(bool filterByTournament)
+    {
+        var repository = new InMemoryUserRepository();
+        var deleted = Player(1, 2000);
+        var active = Player(2, 1400);
+        repository.Add(deleted);
+        repository.Add(active);
+        repository.Remove(deleted);
+        GivenTournament(new Registration(deleted), new Registration(active));
+        statistics.Setup(provider => provider.GetByPlayerId(active.Id)).Returns(new RankingStatistics(8, 3));
+        var rankingService = new RankingService(repository, tournaments.Object, statistics.Object);
+
+        var ranking = rankingService.GetRanking(tournamentId: filterByTournament ? 7 : null);
+
+        Assert.AreEqual(new RankingEntry(1, "player2", 1400, 8, 3), ranking.Single());
+        statistics.Verify(provider => provider.GetByPlayerId(active.Id), Times.Once);
+        statistics.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void EmptyTournamentReturnsNoPlayersOrStatistics()
+    {
+        GivenUsers(Player(1));
+        GivenTournament();
+
+        var ranking = service.GetRanking(tournamentId: 7);
+
+        Assert.IsEmpty(ranking);
+        statistics.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void EmptyGlobalRankingReturnsNoPlayersOrStatistics()
+    {
+        GivenUsers();
+
+        var ranking = service.GetRanking();
+
+        Assert.IsEmpty(ranking);
         statistics.VerifyNoOtherCalls();
     }
 
