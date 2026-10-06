@@ -12,6 +12,10 @@ public sealed class BattleService(ITournamentRepository tournaments, IPlayerSkil
         var tournament = tournaments.GetByBattleId(battleId)
                          ?? throw new BattleNotFoundException($"No existe una batalla con id {battleId}.");
 
-        throw new NotImplementedException();
+        var battle = tournament.GetRounds().SelectMany(round => round.Battles).Single(battle => battle.Id == battleId);
+        battle.Cast(playerId, skillId, playerSkills.GetAllByPlayerId(playerId).Select(playerSkill => playerSkill.Skill), []);
+        tournaments.Update(tournament);
+
+        return battle;
     }
 }
