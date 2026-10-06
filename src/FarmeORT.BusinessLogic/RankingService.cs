@@ -14,12 +14,11 @@ public sealed class RankingService(
     {
         EnsureValidTop(top);
 
-        if (tournamentId.HasValue)
-        {
-            GetTournament(tournamentId.Value);
-        }
+        var registeredPlayerIds = tournamentId.HasValue
+            ? GetTournament(tournamentId.Value).Registrations.Select(registration => registration.Player.Id).ToHashSet()
+            : null;
 
-        return users.GetAll(user => true)
+        return users.GetAll(user => registeredPlayerIds == null || registeredPlayerIds.Contains(user.Id))
             .OrderByDescending(user => user.Elo)
             .ThenBy(user => user.Id)
             .Take(top)
