@@ -81,6 +81,26 @@ public sealed class BattleServiceTests
         tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void ResolvingAppliesTheInjectedEloCalculatorAndPersistsBothPlayersAndTheTournament()
+    {
+        var tournament = GivenTournamentWithBattle();
+        elo.Setup(e => e.Calculate(User.InitialElo, User.InitialElo)).Returns((1216, 1184));
+
+        var battle = service.Resolve(BattleId, OrganizerId, SecondPlayerId, Comment);
+
+        var (first, second) = (battle.Participants[0], battle.Participants[1]);
+        elo.Verify(e => e.Calculate(User.InitialElo, User.InitialElo), Times.Once);
+        Assert.AreEqual(BattleStatus.Finished, battle.Status);
+        Assert.AreSame(second, battle.Winner);
+        Assert.AreEqual(1216, second.Registration.Player.Elo);
+        Assert.AreEqual(1184, first.Registration.Player.Elo);
+        Assert.AreEqual(RegistrationStatus.Eliminated, first.Registration.Status);
+        users.Verify(u => u.Update(first.Registration.Player), Times.Once);
+        users.Verify(u => u.Update(second.Registration.Player), Times.Once);
+        tournaments.Verify(t => t.Update(tournament), Times.Once);
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
