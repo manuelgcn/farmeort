@@ -29,6 +29,11 @@ public sealed class Battle
 
     public BattleTurn Cast(int playerId, int skillId, IEnumerable<Skill> repertoire, IEnumerable<int> mandatorySkillIds)
     {
+        if (Participants.All(participant => participant.Registration.Player.Id != playerId))
+        {
+            throw new NotBattleParticipantException($"El jugador {playerId} no participa de la batalla {Id}.");
+        }
+
         if (CurrentParticipant.Registration.Player.Id != playerId)
         {
             throw new NotYourTurnException($"No es el turno del jugador {playerId} en la batalla {Id}.");
