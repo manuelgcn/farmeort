@@ -58,7 +58,7 @@ public sealed class RankingServiceTests
         var ranking = service.GetRanking(top: 1);
 
         CollectionAssert.AreEqual(new[] { new RankingEntry(1, "player2", 1600, 2, 3) }, ranking.ToList());
-        statistics.Verify(provider => provider.GetByPlayerId(2), Times.Once);
+        VerifyStatisticsReadFor(2);
         statistics.VerifyNoOtherCalls();
     }
 
@@ -92,7 +92,7 @@ public sealed class RankingServiceTests
         var ranking = service.GetRanking(top: 1, tournamentId: 7);
 
         CollectionAssert.AreEqual(new[] { new RankingEntry(1, "player2", 1400, 2, 3) }, ranking.ToList());
-        statistics.Verify(provider => provider.GetByPlayerId(2), Times.Once);
+        VerifyStatisticsReadFor(2);
         statistics.VerifyNoOtherCalls();
     }
 
@@ -108,7 +108,7 @@ public sealed class RankingServiceTests
         var ranking = service.GetRanking(top: 1);
 
         Assert.AreEqual("player3", ranking.Single().Nickname);
-        statistics.Verify(provider => provider.GetByPlayerId(3), Times.Once);
+        VerifyStatisticsReadFor(3);
         statistics.VerifyNoOtherCalls();
     }
 
@@ -123,11 +123,7 @@ public sealed class RankingServiceTests
         CollectionAssert.AreEqual(Enumerable.Range(3, 10).Reverse().Select(id => $"player{id}").ToList(),
             ranking.Select(entry => entry.Nickname).ToList());
         CollectionAssert.AreEqual(Enumerable.Range(1, 10).ToList(), ranking.Select(entry => entry.Position).ToList());
-        foreach (var id in Enumerable.Range(3, 10))
-        {
-            statistics.Verify(provider => provider.GetByPlayerId(id), Times.Once);
-        }
-
+        VerifyStatisticsReadFor([.. Enumerable.Range(3, 10).Reverse()]);
         statistics.VerifyNoOtherCalls();
     }
 
@@ -153,8 +149,7 @@ public sealed class RankingServiceTests
 
         CollectionAssert.AreEqual(new[] { "player1", "player2" }, ranking.Select(entry => entry.Nickname).ToList());
         CollectionAssert.AreEqual(new[] { 1, 2 }, ranking.Select(entry => entry.Position).ToList());
-        statistics.Verify(provider => provider.GetByPlayerId(1), Times.Once);
-        statistics.Verify(provider => provider.GetByPlayerId(2), Times.Once);
+        VerifyStatisticsReadFor(1, 2);
         statistics.VerifyNoOtherCalls();
     }
 
@@ -198,7 +193,7 @@ public sealed class RankingServiceTests
         var ranking = service.GetRanking(tournamentId: 7);
 
         Assert.AreEqual(new RankingEntry(1, "updatedNickname", 1600, 3, 4), ranking.Single());
-        statistics.Verify(provider => provider.GetByPlayerId(3), Times.Once);
+        VerifyStatisticsReadFor(3);
         statistics.VerifyNoOtherCalls();
     }
 
@@ -214,13 +209,14 @@ public sealed class RankingServiceTests
         repository.Add(active);
         repository.Remove(deleted);
         GivenTournament(new Registration(deleted), new Registration(active));
-        statistics.Setup(provider => provider.GetByPlayerId(active.Id)).Returns(new RankingStatistics(8, 3));
+        statistics.Setup(provider => provider.GetByPlayerIds(It.IsAny<IReadOnlyCollection<int>>()))
+            .Returns(new Dictionary<int, RankingStatistics> { [active.Id] = new(8, 3) });
         var rankingService = new RankingService(repository, tournaments.Object, statistics.Object);
 
         var ranking = rankingService.GetRanking(tournamentId: filterByTournament ? 7 : null);
 
         Assert.AreEqual(new RankingEntry(1, "player2", 1400, 8, 3), ranking.Single());
-        statistics.Verify(provider => provider.GetByPlayerId(active.Id), Times.Once);
+        VerifyStatisticsReadFor(active.Id);
         statistics.VerifyNoOtherCalls();
     }
 
@@ -258,12 +254,13 @@ public sealed class RankingServiceTests
     {
         users.Setup(repository => repository.GetAll(It.IsAny<Expression<Func<User, bool>>>()))
             .Returns((Expression<Func<User, bool>> predicate) => players.Where(predicate.Compile()).ToList());
-        foreach (var player in players)
-        {
-            statistics.Setup(provider => provider.GetByPlayerId(player.Id))
-                .Returns(new RankingStatistics(player.Id, player.Id + 1));
-        }
+        statistics.Setup(provider => provider.GetByPlayerIds(It.IsAny<IReadOnlyCollection<int>>()))
+            .Returns((IReadOnlyCollection<int> ids) => ids.ToDictionary(id => id, id => new RankingStatistics(id, id + 1)));
     }
+
+    private void VerifyStatisticsReadFor(params int[] playerIds) =>
+        statistics.Verify(provider => provider.GetByPlayerIds(
+            It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(playerIds))), Times.Once);
 
     private static User Player(int id, int elo = 1200) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player)

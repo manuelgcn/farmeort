@@ -2,5 +2,5 @@ namespace FarmeORT.IBusinessLogic;
 
 public interface IRankingStatisticsProvider
 {
-    RankingStatistics GetByPlayerId(int playerId);
+    IReadOnlyDictionary<int, RankingStatistics> GetByPlayerIds(IReadOnlyCollection<int> playerIds);
 }

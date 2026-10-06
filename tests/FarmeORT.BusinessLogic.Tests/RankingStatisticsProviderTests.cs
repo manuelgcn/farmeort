@@ -22,7 +22,7 @@ public sealed class RankingStatisticsProviderTests
     {
         tournaments.Setup(repository => repository.GetAll()).Returns([]);
 
-        var statistics = provider.GetByPlayerId(1);
+        var statistics = Statistics(1);
 
         Assert.AreEqual(new RankingStatistics(0, 0), statistics);
     }
@@ -34,7 +34,7 @@ public sealed class RankingStatisticsProviderTests
         battle.Resolve(1, "El rival abandono la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
 
-        var statistics = provider.GetByPlayerId(1);
+        var statistics = Statistics(1);
 
         Assert.AreEqual(new RankingStatistics(1, 0), statistics);
     }
@@ -46,7 +46,7 @@ public sealed class RankingStatisticsProviderTests
         battle.Resolve(2, "El rival abandono la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
 
-        var statistics = provider.GetByPlayerId(1);
+        var statistics = Statistics(1);
 
         Assert.AreEqual(new RankingStatistics(0, 1), statistics);
     }
@@ -58,7 +58,7 @@ public sealed class RankingStatisticsProviderTests
         battle.Resolve(1, "El rival abandono la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle, battle)]);
 
-        var statistics = provider.GetByPlayerId(1);
+        var statistics = Statistics(1);
 
         Assert.AreEqual(new RankingStatistics(1, 0), statistics);
     }
@@ -73,7 +73,7 @@ public sealed class RankingStatisticsProviderTests
         tournaments.Setup(repository => repository.GetAll()).Returns(
             [TournamentWith(firstWin, firstLoss), TournamentWith(secondLoss, secondWin)]);
 
-        var statistics = provider.GetByPlayerId(1);
+        var statistics = Statistics(1);
 
         Assert.AreEqual(new RankingStatistics(2, 2), statistics);
     }
@@ -85,7 +85,7 @@ public sealed class RankingStatisticsProviderTests
         battle.Participants[0].Registration.Eliminate();
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
 
-        Assert.AreEqual(new RankingStatistics(0, 0), provider.GetByPlayerId(1));
+        Assert.AreEqual(new RankingStatistics(0, 0), Statistics(1));
     }
 
     [TestMethod]
@@ -102,7 +102,7 @@ public sealed class RankingStatisticsProviderTests
         Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
 
-        Assert.AreEqual(new RankingStatistics(0, 0), provider.GetByPlayerId(1));
+        Assert.AreEqual(new RankingStatistics(0, 0), Statistics(1));
     }
 
     [TestMethod]
@@ -113,7 +113,7 @@ public sealed class RankingStatisticsProviderTests
         typeof(Battle).GetProperty(nameof(Battle.Status))!.SetValue(battle, BattleStatus.Cancelled);
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
 
-        Assert.AreEqual(new RankingStatistics(0, 0), provider.GetByPlayerId(1));
+        Assert.AreEqual(new RankingStatistics(0, 0), Statistics(1));
     }
 
     [TestMethod]
@@ -121,7 +121,7 @@ public sealed class RankingStatisticsProviderTests
     {
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(FinishedBattle(1, 2, 3, 2))]);
 
-        Assert.AreEqual(new RankingStatistics(0, 0), provider.GetByPlayerId(1));
+        Assert.AreEqual(new RankingStatistics(0, 0), Statistics(1));
     }
 
     [TestMethod]
@@ -131,7 +131,7 @@ public sealed class RankingStatisticsProviderTests
         tournament.Registrations.Add(new Registration(Player(1)));
         tournaments.Setup(repository => repository.GetAll()).Returns([tournament]);
 
-        Assert.AreEqual(new RankingStatistics(0, 0), provider.GetByPlayerId(1));
+        Assert.AreEqual(new RankingStatistics(0, 0), Statistics(1));
     }
 
     [TestMethod]
@@ -140,7 +140,7 @@ public sealed class RankingStatisticsProviderTests
         tournaments.Setup(repository => repository.GetAll()).Returns(
             [TournamentWith(FinishedBattle(1, 1, 2, 2)), TournamentWith(FinishedBattle(1, 1, 2, 2))]);
 
-        Assert.AreEqual(new RankingStatistics(0, 1), provider.GetByPlayerId(1));
+        Assert.AreEqual(new RankingStatistics(0, 1), Statistics(1));
     }
 
     [TestMethod]
@@ -150,8 +150,25 @@ public sealed class RankingStatisticsProviderTests
         win.Winner!.Registration.Eliminate();
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(win)]);
 
-        Assert.AreEqual(new RankingStatistics(1, 0), provider.GetByPlayerId(1));
+        Assert.AreEqual(new RankingStatistics(1, 0), Statistics(1));
     }
+
+    [TestMethod]
+    public void SeveralPlayersAreCountedFromASingleRepositoryRead()
+    {
+        tournaments.Setup(repository => repository.GetAll()).Returns(
+            [TournamentWith(FinishedBattle(1, 1, 2, 1), FinishedBattle(2, 3, 1, 3))]);
+
+        var statistics = provider.GetByPlayerIds([1, 2, 3, 4]);
+
+        Assert.AreEqual(new RankingStatistics(1, 1), statistics[1]);
+        Assert.AreEqual(new RankingStatistics(0, 1), statistics[2]);
+        Assert.AreEqual(new RankingStatistics(1, 0), statistics[3]);
+        Assert.AreEqual(new RankingStatistics(0, 0), statistics[4]);
+        tournaments.Verify(repository => repository.GetAll(), Times.Once);
+    }
+
+    private RankingStatistics Statistics(int playerId) => provider.GetByPlayerIds([playerId])[playerId];
 
     private static Battle FinishedBattle(int id, int firstPlayerId, int secondPlayerId, int winnerId)
     {

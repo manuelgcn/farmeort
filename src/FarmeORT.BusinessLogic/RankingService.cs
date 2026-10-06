@@ -18,17 +18,20 @@ public sealed class RankingService(
             ? GetTournament(tournamentId.Value).Registrations.Select(registration => registration.Player.Id).ToHashSet()
             : null;
 
-        return users.GetAll(user => user.Role == Role.Player &&
+        var players = users.GetAll(user => user.Role == Role.Player &&
                 (registeredPlayerIds == null || registeredPlayerIds.Contains(user.Id)))
             .OrderByDescending(user => user.Elo)
             .ThenBy(user => user.Id)
             .Take(top)
-            .Select((player, index) =>
-            {
-                var playerStatistics = statistics.GetByPlayerId(player.Id);
-                return new RankingEntry(index + 1, player.Nickname, player.Elo,
-                    playerStatistics.BattlesWon, playerStatistics.BattlesLost);
-            }).ToList();
+            .ToList();
+        if (players.Count == 0)
+        {
+            return [];
+        }
+
+        var playerStatistics = statistics.GetByPlayerIds(players.Select(player => player.Id).ToList());
+        return players.Select((player, index) => new RankingEntry(index + 1, player.Nickname, player.Elo,
+            playerStatistics[player.Id].BattlesWon, playerStatistics[player.Id].BattlesLost)).ToList();
     }
 
     private Tournament GetTournament(int id) =>

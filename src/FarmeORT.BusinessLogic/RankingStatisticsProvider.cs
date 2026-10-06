@@ -6,18 +6,19 @@ namespace FarmeORT.BusinessLogic;
 
 public sealed class RankingStatisticsProvider(ITournamentRepository tournaments) : IRankingStatisticsProvider
 {
-    public RankingStatistics GetByPlayerId(int playerId)
+    // Recorre las batallas una sola vez para todo el ranking en lugar de una vez por jugador.
+    public IReadOnlyDictionary<int, RankingStatistics> GetByPlayerIds(IReadOnlyCollection<int> playerIds)
     {
-        var battles = tournaments.GetAll()
+        var results = tournaments.GetAll()
             .SelectMany(tournament => tournament.GetRounds())
             .SelectMany(round => round.Battles)
-            .Where(battle => battle.Status == BattleStatus.Finished && battle.Winner is not null &&
-                battle.Participants.Any(participant => participant.Registration.Player.Id == playerId))
+            .Where(battle => battle.Status == BattleStatus.Finished)
             .DistinctBy(battle => battle.Id)
-            .ToList();
+            .SelectMany(battle => battle.Participants.Select(participant =>
+                (PlayerId: participant.Registration.Player.Id, Won: participant == battle.Winner)))
+            .ToLookup(result => result.PlayerId, result => result.Won);
 
-        return new RankingStatistics(
-            battles.Count(battle => battle.Winner!.Registration.Player.Id == playerId),
-            battles.Count(battle => battle.Winner!.Registration.Player.Id != playerId));
+        return playerIds.Distinct().ToDictionary(id => id,
+            id => new RankingStatistics(results[id].Count(won => won), results[id].Count(won => !won)));
     }
 }
