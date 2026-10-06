@@ -1,0 +1,25 @@
+namespace FarmeORT.Domain.Tests;
+
+[TestClass]
+public sealed class BattleCastTests
+{
+    private const int FirstPlayerId = 1;
+    private const int SecondPlayerId = 2;
+
+    [TestMethod]
+    public void CastRegistersTheFirstTurnOfThePlayerWhoStarts()
+    {
+        var battle = NewBattle();
+        var skill = new Skill { Id = 10 };
+
+        var turn = battle.Cast(FirstPlayerId, skill.Id, [skill], []);
+
+        Assert.AreEqual(1, turn.Number);
+        Assert.AreEqual(FirstPlayerId, turn.Player.Id);
+        Assert.AreSame(skill, turn.Skill);
+        Assert.HasCount(1, battle.Turns);
+    }
+
+    private static Battle NewBattle() =>
+        new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
+}
