@@ -23,7 +23,8 @@ public sealed class BattleService(
 
     public Battle Resolve(int battleId, int organizerId, int winnerId, string? comment)
     {
-        var (_, battle) = FindBattle(battleId);
+        var (tournament, battle) = FindBattle(battleId);
+        tournament.EnsureOrganizedBy(organizerId);
 
         return battle;
     }
