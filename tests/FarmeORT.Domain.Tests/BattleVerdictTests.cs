@@ -1,3 +1,5 @@
+using FarmeORT.Exceptions;
+
 namespace FarmeORT.Domain.Tests;
 
 [TestClass]
@@ -18,6 +20,15 @@ public sealed class BattleVerdictTests
         Assert.AreEqual(SecondPlayerId, battle.Winner!.Registration.Player.Id);
         Assert.AreEqual(Comment, battle.VerdictComment);
         Assert.IsNotNull(battle.FinishedAt);
+    }
+
+    [TestMethod]
+    public void CommentShorterThanTenCharsThrows()
+    {
+        var battle = BattleInArbitration();
+
+        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, "  123456789  ", NoEloChange));
+        Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
     }
 
     private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo) => (winnerElo, loserElo);
