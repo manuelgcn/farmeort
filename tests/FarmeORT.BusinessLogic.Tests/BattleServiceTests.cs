@@ -76,5 +76,6 @@ public sealed class BattleServiceTests
 
     private static User Player(int id) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345",
-            new DateTime(2000, 1, 1), Role.Player) { Id = id };
+            new DateTime(2000, 1, 1), Role.Player)
+        { Id = id };
 }
