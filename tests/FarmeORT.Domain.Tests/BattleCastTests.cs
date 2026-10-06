@@ -78,6 +78,23 @@ public sealed class BattleCastTests
         Assert.HasCount(2, battle.Turns);
     }
 
+    [TestMethod]
+    public void EighthCastMovesTheBattleToArbitration()
+    {
+        var battle = NewBattle();
+        List<Skill> repertoire = [new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 }, new() { Id = 4 }];
+
+        foreach (var skill in repertoire)
+        {
+            battle.Cast(FirstPlayerId, skill.Id, repertoire, []);
+            Assert.AreEqual(BattleStatus.Pending, battle.Status);
+            battle.Cast(SecondPlayerId, skill.Id, repertoire, []);
+        }
+
+        Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
+        Assert.HasCount(8, battle.Turns);
+    }
+
     private static Battle NewBattle() =>
         new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
 }
