@@ -10,5 +10,5 @@ public sealed class RankingController(IRankingService rankingService) : Controll
 {
     [HttpGet]
     public IActionResult GetRanking([FromQuery] int top = 10, [FromQuery] int? tournamentId = null) =>
-        Ok(rankingService.GetRanking());
+        Ok(rankingService.GetRanking(top, tournamentId));
 }
