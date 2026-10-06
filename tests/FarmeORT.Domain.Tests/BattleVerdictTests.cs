@@ -1,0 +1,121 @@
+using FarmeORT.Exceptions;
+
+namespace FarmeORT.Domain.Tests;
+
+[TestClass]
+public sealed class BattleVerdictTests
+{
+    private const int FirstPlayerId = 1;
+    private const int SecondPlayerId = 2;
+    private const string Comment = "El rival abandonó la batalla.";
+
+    [TestMethod]
+    public void ResolvingDeclaresTheWinnerAndFinishesTheBattle()
+    {
+        var battle = BattleInArbitration();
+
+        battle.Resolve(SecondPlayerId, Comment, NoEloChange);
+
+        Assert.AreEqual(BattleStatus.Finished, battle.Status);
+        Assert.AreEqual(SecondPlayerId, battle.Winner!.Registration.Player.Id);
+        Assert.AreEqual(Comment, battle.VerdictComment);
+        Assert.IsNotNull(battle.FinishedAt);
+    }
+
+    [TestMethod]
+    public void CommentShorterThanTenCharsThrows()
+    {
+        var battle = BattleInArbitration();
+
+        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, "  123456789  ", NoEloChange));
+        Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
+    }
+
+    [TestMethod]
+    public void MissingCommentThrows()
+    {
+        var battle = BattleInArbitration();
+
+        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, null, NoEloChange));
+        Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
+    }
+
+    [TestMethod]
+    public void CommentLongerThanFiveHundredCharsThrows()
+    {
+        var battle = BattleInArbitration();
+
+        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, new string('a', 501), NoEloChange));
+        Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
+    }
+
+    [TestMethod]
+    public void WinnerOutsideTheBattleThrows()
+    {
+        var battle = BattleInArbitration();
+
+        Assert.ThrowsExactly<WinnerNotAParticipantException>(() => battle.Resolve(3, Comment, NoEloChange));
+        Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
+    }
+
+    [TestMethod]
+    public void FinishedBattleCannotBeResolvedAgain()
+    {
+        var battle = BattleInArbitration();
+        battle.Resolve(SecondPlayerId, Comment, NoEloChange);
+
+        Assert.ThrowsExactly<BattleNotResolvableException>(
+            () => battle.Resolve(FirstPlayerId, "Otro fallo distinto.", NoEloChange));
+        Assert.AreEqual(SecondPlayerId, battle.Winner!.Registration.Player.Id);
+        Assert.AreEqual(Comment, battle.VerdictComment);
+    }
+
+    [TestMethod]
+    public void LoserRegistrationIsEliminated()
+    {
+        var battle = BattleInArbitration();
+
+        battle.Resolve(SecondPlayerId, Comment, NoEloChange);
+
+        Assert.AreEqual(RegistrationStatus.Eliminated, battle.Participants[0].Registration.Status);
+        Assert.AreEqual(RegistrationStatus.Accepted, battle.Participants[1].Registration.Status);
+    }
+
+    [TestMethod]
+    public void BothPlayersTakeTheEloComputedFromTheirPreviousElo()
+    {
+        var battle = new Battle(BattleTests.RegistrationFor(FirstPlayerId, 1500),
+            BattleTests.RegistrationFor(SecondPlayerId, 1300), firstPlaysFirst: true);
+        (int, int)? receivedElos = null;
+
+        battle.Resolve(SecondPlayerId, Comment, (winnerElo, loserElo) =>
+        {
+            receivedElos = (winnerElo, loserElo);
+            return (1324, 1476);
+        });
+
+        Assert.AreEqual((1300, 1500), receivedElos);
+        Assert.AreEqual(1476, battle.Participants[0].EloAfter);
+        Assert.AreEqual(1324, battle.Participants[1].EloAfter);
+        Assert.AreEqual(1476, battle.Participants[0].Registration.Player.Elo);
+        Assert.AreEqual(1324, battle.Participants[1].Registration.Player.Elo);
+    }
+
+    private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo) => (winnerElo, loserElo);
+
+    private static Battle BattleInArbitration()
+    {
+        var battle = NewBattle();
+        List<Skill> repertoire = [new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3 }, new() { Id = 4 }];
+        foreach (var skill in repertoire)
+        {
+            battle.Cast(FirstPlayerId, skill.Id, repertoire, []);
+            battle.Cast(SecondPlayerId, skill.Id, repertoire, []);
+        }
+
+        return battle;
+    }
+
+    private static Battle NewBattle() =>
+        new(BattleTests.RegistrationFor(FirstPlayerId), BattleTests.RegistrationFor(SecondPlayerId), firstPlaysFirst: true);
+}

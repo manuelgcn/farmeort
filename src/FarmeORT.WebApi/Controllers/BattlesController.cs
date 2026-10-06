@@ -18,5 +18,11 @@ public sealed class BattlesController(IBattleService battles) : ControllerBase
         StatusCode(StatusCodes.Status201Created,
             TurnResponse.FromEntity(battles.CastSkill(id, CurrentUser.Id, request.ToSkillId())));
 
+    [HttpPost("{id:int}/verdict")]
+    [AuthenticationFilter]
+    [AuthorizationFilter(Role.Organizer)]
+    public IActionResult Resolve(int id, ResolveBattleRequest request) =>
+        Ok(VerdictResponse.FromEntity(battles.Resolve(id, CurrentUser.Id, request.ToWinnerId(), request.Comment)));
+
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }
