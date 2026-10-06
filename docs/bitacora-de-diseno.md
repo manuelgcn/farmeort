@@ -531,3 +531,28 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Claude Code propuso pasar el cálculo como función a `Battle.Resolve`, derivar las ganadas y perdidas de las batallas y el 409 para el ganador que no participa.
 **Aceptado/Rechazado:** Manuel aceptó derivar las ganadas y perdidas de las batallas en lugar de guardarlas en `User`. El resto, pendiente de revisión.
+
+## 2026-10-06 — Ranking de jugadores: vista calculada, filtro por torneo como pertenencia y estadísticas en una pasada
+
+**Problema:** 2.6 pide un ranking por ELO descendente con posición, nickname, ELO actual, batallas ganadas y perdidas, para todos los roles incluido el anónimo, con la cantidad a mostrar (10 por defecto) y opcionalmente un torneo. La letra no dice qué significa "por torneo" (¿quiénes aparecen? ¿qué batallas cuentan?), cómo se desempatan dos jugadores con el mismo ELO, ni de dónde salen ganadas y perdidas, que `User` no guarda.
+
+**Alternativas:**
+1. Ganadas y perdidas: contadores en `User` actualizados al fallar cada batalla, o derivarlas de las batallas Finished.
+2. Filtro por torneo: que filtre solo qué jugadores aparecen (sus inscriptos, con ELO y estadísticas globales), o que además cuente solo las batallas de ese torneo.
+3. Quiénes son inscriptos: solo inscripciones Accepted, o cualquier inscripción histórica (también Cancelled y Eliminated).
+4. Cálculo de estadísticas: una consulta por jugador del ranking, o una sola pasada por las batallas para todos los jugadores del top.
+
+**Decisión y justificación:**
+- **Derivadas de las batallas (1)**, como ya se decidió en 1.9 (entrada anterior): una batalla Finished cuenta como victoria para su ganador y como derrota para el otro participante; Pending, InArbitration y Cancelled no cuentan. No se duplica estado en `User` ni hace falta una migración.
+- **Pertenencia (2).** `tournamentId` decide quiénes aparecen; el ELO es uno solo por jugador (no hay ELO por torneo) y mezclarlo con estadísticas parciales daría una fila incoherente. Las ganadas y perdidas siguen siendo globales.
+- **Inscripción histórica (3).** Un jugador eliminado o que canceló sigue siendo parte de la historia del torneo; por eso cancelar es `PATCH` y no `DELETE` (entrada del 2026-10-04). Varias inscripciones del mismo jugador dan una sola fila.
+- **Una pasada (4).** `IRankingStatisticsProvider.GetByPlayerIds` recorre las batallas una vez y devuelve las estadísticas de todo el top; con una consulta por jugador, un `top` grande recorría todas las batallas una vez por jugador.
+- Solo usuarios con rol actual Player y sin baja lógica. Empate de ELO: `Id` ascendente, para que el orden sea determinístico. `top` ≤ 0 es 400 (`Validation`); torneo inexistente, 404 (`TournamentNotFound`). Endpoint público, sin `AuthenticationFilter`.
+- El filtro de jugadores se arma como expresión para `IUserRepository.GetAll`; `RankingQueryTranslationTests` verifica que EF Core lo traduce a SQL (Sqlite y SQL Server), igual que los filtros de usuarios y torneos.
+
+**Conceptos del curso:** datos derivados frente a datos redundantes, inversión de dependencias (`IRankingStatisticsProvider` separa el ranking del recorrido de batallas), consultas traducibles con EF Core, TDD con mocks.
+
+**Evidencia:** rama `feature/ranking` (OD2-21): `RankingService`, `RankingStatisticsProvider`, `RankingController`, `RankingResponse`. Tests: `RankingServiceTests`, `RankingStatisticsProviderTests`, `RankingControllerTests`, `RankingIntegrationTests` y `RankingQueryTranslationTests`. Postman: carpeta `ranking` (preparación con una batalla fallada, ranking global, `top`, por torneo, torneo inexistente y `top` inválido), verificada con newman.
+
+**Propuesto por IA:** sí. Ciapessoni lo desarrolló con apoyo de ChatGPT/Codex (análisis, diseño, TDD y revisión). En la revisión del PR, Claude Code propuso calcular las estadísticas en una sola pasada y agregar el test de traducción de la consulta.
+**Aceptado/Rechazado:** [COMPLETAR: Ciapessoni confirma las decisiones aceptadas.]
