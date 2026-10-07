@@ -22,18 +22,116 @@ namespace FarmeORT.DataAccess.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("FarmeORT.Domain.PlayerSkill", b =>
+            modelBuilder.Entity("FarmeORT.Domain.Battle", b =>
                 {
-                    b.Property<DateOnly>("DeclarationDate")
-                        .HasColumnType("date");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
 
-                    b.Property<int>("Level")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RoundId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("VerdictComment")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("WinnerParticipantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoundId");
+
+                    b.HasIndex("WinnerParticipantId");
+
+                    b.ToTable("Battles");
+                });
+
+            modelBuilder.Entity("FarmeORT.Domain.BattleParticipant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BattleId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EloAfter")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EloBefore")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PlaysFirst")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("RegistrationId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BattleId");
+
+                    b.HasIndex("RegistrationId");
+
+                    b.ToTable("BattleParticipants");
+                });
+
+            modelBuilder.Entity("FarmeORT.Domain.BattleTurn", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BattleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Number")
                         .HasColumnType("int");
 
                     b.Property<int>("PlayerId")
                         .HasColumnType("int");
 
                     b.Property<int>("SkillId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BattleId");
+
+                    b.HasIndex("PlayerId");
+
+                    b.HasIndex("SkillId");
+
+                    b.ToTable("BattleTurns");
+                });
+
+            modelBuilder.Entity("FarmeORT.Domain.PlayerSkill", b =>
+                {
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SkillId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("DeclarationDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Level")
                         .HasColumnType("int");
 
                     b.HasKey("PlayerId", "SkillId");
@@ -69,6 +167,27 @@ namespace FarmeORT.DataAccess.Migrations
                     b.HasIndex("TournamentId");
 
                     b.ToTable("Registrations");
+                });
+
+            modelBuilder.Entity("FarmeORT.Domain.Round", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TournamentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TournamentId");
+
+                    b.ToTable("Rounds");
                 });
 
             modelBuilder.Entity("FarmeORT.Domain.Session", b =>
@@ -245,6 +364,64 @@ namespace FarmeORT.DataAccess.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("FarmeORT.Domain.Battle", b =>
+                {
+                    b.HasOne("FarmeORT.Domain.Round", null)
+                        .WithMany("Battles")
+                        .HasForeignKey("RoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FarmeORT.Domain.BattleParticipant", "Winner")
+                        .WithMany()
+                        .HasForeignKey("WinnerParticipantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Winner");
+                });
+
+            modelBuilder.Entity("FarmeORT.Domain.BattleParticipant", b =>
+                {
+                    b.HasOne("FarmeORT.Domain.Battle", null)
+                        .WithMany("Participants")
+                        .HasForeignKey("BattleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FarmeORT.Domain.Registration", "Registration")
+                        .WithMany()
+                        .HasForeignKey("RegistrationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Registration");
+                });
+
+            modelBuilder.Entity("FarmeORT.Domain.BattleTurn", b =>
+                {
+                    b.HasOne("FarmeORT.Domain.Battle", null)
+                        .WithMany("Turns")
+                        .HasForeignKey("BattleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FarmeORT.Domain.User", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FarmeORT.Domain.Skill", "Skill")
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Player");
+
+                    b.Navigation("Skill");
+                });
+
             modelBuilder.Entity("FarmeORT.Domain.PlayerSkill", b =>
                 {
                     b.HasOne("FarmeORT.Domain.User", "Player")
@@ -280,6 +457,15 @@ namespace FarmeORT.DataAccess.Migrations
                     b.Navigation("Player");
                 });
 
+            modelBuilder.Entity("FarmeORT.Domain.Round", b =>
+                {
+                    b.HasOne("FarmeORT.Domain.Tournament", null)
+                        .WithMany("rounds")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FarmeORT.Domain.Session", b =>
                 {
                     b.HasOne("FarmeORT.Domain.User", "User")
@@ -305,9 +491,23 @@ namespace FarmeORT.DataAccess.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FarmeORT.Domain.Battle", b =>
+                {
+                    b.Navigation("Participants");
+
+                    b.Navigation("Turns");
+                });
+
+            modelBuilder.Entity("FarmeORT.Domain.Round", b =>
+                {
+                    b.Navigation("Battles");
+                });
+
             modelBuilder.Entity("FarmeORT.Domain.Tournament", b =>
                 {
                     b.Navigation("Registrations");
+
+                    b.Navigation("rounds");
                 });
 #pragma warning restore 612, 618
         }

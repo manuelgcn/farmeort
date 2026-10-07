@@ -25,6 +25,10 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
     public DbSet<PlayerSkill> PlayerSkills => Set<PlayerSkill>();
     public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<Registration> Registrations => Set<Registration>();
+    public DbSet<Round> Rounds => Set<Round>();
+    public DbSet<Battle> Battles => Set<Battle>();
+    public DbSet<BattleParticipant> BattleParticipants => Set<BattleParticipant>();
+    public DbSet<BattleTurn> BattleTurns => Set<BattleTurn>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -82,7 +86,8 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
             tournament.HasOne<User>().WithMany().HasForeignKey(t => t.OrganizerId).OnDelete(DeleteBehavior.Restrict);
             tournament.HasOne<User>().WithMany().HasForeignKey(t => t.ChampionId).OnDelete(DeleteBehavior.Restrict);
             tournament.HasMany(t => t.Registrations).WithOne().HasForeignKey(TournamentIdColumn).OnDelete(DeleteBehavior.Cascade);
-            tournament.HasMany<Round>(RoundsField).WithOne().HasForeignKey(TournamentIdColumn).OnDelete(DeleteBehavior.Cascade);
+            tournament.HasMany<Round>(RoundsField).WithOne().HasForeignKey(TournamentIdColumn).IsRequired()
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Registration>(registration =>
@@ -92,13 +97,15 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
 
         modelBuilder.Entity<Round>(round =>
         {
-            round.HasMany(r => r.Battles).WithOne().HasForeignKey(RoundIdColumn).OnDelete(DeleteBehavior.Cascade);
+            round.HasMany(r => r.Battles).WithOne().HasForeignKey(RoundIdColumn).IsRequired().OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Battle>(battle =>
         {
-            battle.HasMany(b => b.Participants).WithOne().HasForeignKey(BattleIdColumn).OnDelete(DeleteBehavior.Cascade);
-            battle.HasMany(b => b.Turns).WithOne().HasForeignKey(BattleIdColumn).OnDelete(DeleteBehavior.Cascade);
+            battle.Property(b => b.VerdictComment).HasMaxLength(500);
+            battle.HasMany(b => b.Participants).WithOne().HasForeignKey(BattleIdColumn).IsRequired()
+                .OnDelete(DeleteBehavior.Cascade);
+            battle.HasMany(b => b.Turns).WithOne().HasForeignKey(BattleIdColumn).IsRequired().OnDelete(DeleteBehavior.Cascade);
 
             // El ganador es uno de los participantes de la batalla: se cargan con ella y EF resuelve la referencia.
             battle.HasOne(b => b.Winner).WithMany().HasForeignKey(WinnerParticipantIdColumn).OnDelete(DeleteBehavior.Restrict);
