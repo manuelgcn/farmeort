@@ -31,7 +31,12 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
         context.SaveChanges();
     }
 
-    public bool ExistsByCode(string code, int? excludeTournamentId = null) => throw new NotImplementedException();
+    public bool ExistsByCode(string code, int? excludeTournamentId = null)
+    {
+        var normalizedCode = code.ToUpperInvariant();
+        return context.Tournaments.Any(tournament =>
+            tournament.Id != excludeTournamentId && tournament.Code.ToUpper() == normalizedCode);
+    }
 
     private IQueryable<Tournament> WithAggregate() =>
         context.Tournaments.Include(tournament => tournament.Registrations).ThenInclude(registration => registration.Player);
