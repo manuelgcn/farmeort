@@ -2,7 +2,11 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 
+using FarmeORT.Domain;
+using FarmeORT.IDataAccess;
+
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FarmeORT.WebApi.Tests;
 
@@ -148,6 +152,81 @@ public sealed class RegistrationsQueryIntegrationTests
         var entries = await response.Content.ReadFromJsonAsync<JsonElement[]>();
         Assert.HasCount(1, entries!);
         Assert.AreEqual("Cancelled", entries[0].GetProperty("status").GetString());
+    }
+
+    [TestMethod]
+    public async Task OrganizerOfAnotherTournamentGetsForbidden()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var foreignOrganizer = new User(
+            "Ana", "Organizadora", "ana@farmeort.com", "AnaOrganiza", "ClaveSegura#2026",
+            new DateTime(1995, 5, 10), Role.Organizer);
+        factory.Services.GetRequiredService<IUserRepository>().Add(foreignOrganizer);
+        var adminToken = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+        var startDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
+        using var request0 = new HttpRequestMessage(HttpMethod.Post, "/api/v1/tournaments");
+        request0.Headers.TryAddWithoutValidation("Authorization", adminToken);
+        request0.Content = JsonContent.Create(new
+        {
+            code = "AURA2026",
+            name = "Torneo de primavera",
+            description = "Torneo abierto a todos los jugadores",
+            startDate,
+            endDate = startDate.AddDays(2),
+            capacity = 8,
+            organizerId = foreignOrganizer.Id,
+        });
+        var tournamentPath = (await client.SendAsync(request0)).Headers.Location!.AbsolutePath;
+        var organizerToken = await Login(client, "organizador@farmeort.local", "OrganizerPassword#123");
+
+        var tournamentId = tournamentPath.Split('/').Last();
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/registrations?tournamentId={tournamentId}");
+        request.Headers.TryAddWithoutValidation("Authorization", organizerToken);
+        using var response = await client.SendAsync(request);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("NotTournamentOrganizer", error.GetProperty("error").GetString());
+    }
+
+    [TestMethod]
+    public async Task UnknownTournamentGetsNotFound()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var adminToken = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/registrations?tournamentId=999");
+        request.Headers.TryAddWithoutValidation("Authorization", adminToken);
+        using var response = await client.SendAsync(request);
+
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("TournamentNotFound", error.GetProperty("error").GetString());
+    }
+
+    [TestMethod]
+    public async Task DateRangeIncludingTodayReturnsTheRegistration()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var adminToken = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+        var tournamentUrl = await CreateTournament(client, adminToken);
+        var playerToken = await RegisterAndLoginPlayer(client, "juan@farmeort.com", "Juan123");
+        using var reg = new HttpRequestMessage(HttpMethod.Post, tournamentUrl + "/registrations");
+        reg.Headers.TryAddWithoutValidation("Authorization", playerToken);
+        await client.SendAsync(reg);
+
+        var from = DateOnly.FromDateTime(DateTime.Today).AddDays(-1);
+        var to = DateOnly.FromDateTime(DateTime.Today).AddDays(1);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/registrations?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+        request.Headers.TryAddWithoutValidation("Authorization", adminToken);
+        using var response = await client.SendAsync(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var entries = await response.Content.ReadFromJsonAsync<JsonElement[]>();
+        Assert.HasCount(1, entries!);
     }
 
     private static async Task<string> CreateTournament(HttpClient client, string adminToken)
