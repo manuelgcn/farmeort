@@ -54,6 +54,25 @@ public sealed class UserCreationTests
         repository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
     }
 
+    [TestMethod]
+    public void CreatePersistsOnlyHashOfOriginalPlaintext()
+    {
+        var repository = new Mock<IUserRepository>();
+        User? stored = null;
+        repository.Setup(r => r.Add(It.IsAny<User>())).Callback<User>(u => stored = u);
+        var service = new UserService(repository.Object, Mock.Of<IBattleRepository>(),
+            Mock.Of<ITournamentRepository>(), Mock.Of<ISessionRepository>());
+        var input = ValidUser(Role.Player);
+
+        service.Create(input);
+
+        Assert.IsNotNull(stored);
+        Assert.IsNull(typeof(User).GetProperty("Password"));
+        var hash = (string)typeof(User).GetProperty("PasswordHash")!.GetValue(stored)!;
+        Assert.AreNotEqual(input.Password, hash);
+        Assert.IsTrue(new IdentityPasswordHasher().Verify(input.Password, hash));
+    }
+
     private static UserCreation ValidUser(Role role) => new(
         "Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), role);
 }
