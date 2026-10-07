@@ -14,7 +14,7 @@ public sealed class RegistrationService(
         var tournament = GetTournament(tournamentId);
         var declaredSkillIds = repertoire.GetAllByPlayerId(player.Id).Select(declaration => declaration.Skill.Id);
 
-        var registration = tournament.Register(player, declaredSkillIds);
+        var registration = tournament.Register(player, declaredSkillIds, DateOnly.FromDateTime(DateTime.Today));
         tournaments.Update(tournament);
 
         return registration;
@@ -38,4 +38,10 @@ public sealed class RegistrationService(
 
     private Tournament GetTournament(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
+
+    public IEnumerable<RegistrationEntry> GetAll(RegistrationFilter filter, User viewer)
+    {
+        throw new NotImplementedException();
+    }
+    
 }
