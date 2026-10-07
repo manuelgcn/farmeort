@@ -11236,16 +11236,31 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "Authorization",
-                    "value": "{{adminToken}}",
-                    "type": "text"
-                  },
-                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
                   }
                 ],
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "url": "{{baseUrl}}/users",
                 "body": {
                   "mode": "raw",
@@ -11277,20 +11292,35 @@
                 "method": "POST",
                 "header": [
                   {
-                    "key": "Authorization",
-                    "value": "{{adminToken}}",
-                    "type": "text"
-                  },
-                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
                   }
                 ],
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "url": "{{baseUrl}}/tournaments",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"code\": \"RIVAL{{$timestamp}}\",\n  \"name\": \"Torneo rival\",\n  \"description\": \"Torneo de otro organizador para probar el 403\",\n  \"startDate\": \"2026-11-01\",\n  \"endDate\": \"2026-11-03\",\n  \"capacity\": 4,\n  \"organizerId\": {{rivalOrganizerId}}\n}",
+                  "raw": "{\n  \"code\": \"RIVAL{{$timestamp}}\",\n  \"name\": \"Torneo rival\",\n  \"description\": \"Torneo de otro organizador para probar el 403\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{rivalOrganizerId}}\n}",
                   "options": {
                     "raw": {
                       "language": "json"
