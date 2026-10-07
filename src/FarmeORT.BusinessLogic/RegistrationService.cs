@@ -41,6 +41,11 @@ public sealed class RegistrationService(
 
     public IEnumerable<RegistrationEntry> GetAll(RegistrationFilter filter, User viewer)
     {
+        if (filter.From > filter.To)
+        {
+            throw new ValidationException("La fecha 'from' del filtro no puede ser posterior a la fecha 'to'.");
+        }
+        
         return tournaments.GetAll()
             .SelectMany(t => t.Registrations.Select(r => new RegistrationEntry(t, r)))
             .Where(entry => filter.Status is null || entry.Registration.Status == filter.Status)
