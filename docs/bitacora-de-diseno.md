@@ -339,6 +339,18 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 - **Administrador inicial (6).** Sin un Administrador, las escrituras de skills quedaban inaccesibles hasta el seed. `InMemoryAdministratorBootstrap` carga un administrador fijo (`admin@farmeort.local`) al arrancar la API, y la colección de Postman hace login con él en "Login admin" y guarda `{{adminToken}}`. Es temporal: se reemplaza por el seed persistente de EF Core.
 - `InMemorySessionRepository` es Singleton y temporal hasta EF Core, igual que los demás repositorios en memoria. Hereda la misma limitación: no soporta requests concurrentes.
 
+**Evolución del diseño (2026-10-07):**
+
+- **Persistencia de sesiones.** El repositorio temporal `InMemorySessionRepository` fue reemplazado por una implementación con EF Core. Las sesiones se almacenan en la base de datos y el repositorio utiliza un ciclo de vida Scoped. Se mantiene la decisión original de utilizar tokens opacos, permitir múltiples sesiones y no incorporar expiración automática.
+
+- **Verificación de credenciales.** La comparación directa entre la contraseña recibida y `User.Password` fue reemplazada por `IPasswordHasher.Verify`, utilizando el hash almacenado en `User.PasswordHash`. La contraseña original ya no se persiste. Se mantiene la distinción entre mayúsculas, minúsculas y espacios, así como la respuesta 401 con el mismo mensaje genérico ante credenciales inválidas. No existe compatibilidad con contraseñas antiguas en texto plano.
+
+- **Bootstrap persistente.** El bootstrap temporal en memoria fue reemplazado por `AdministratorBootstrap`, que crea las cuentas iniciales de Administrador y Organizador mediante `IUserService.Create`. De esta forma, ambas utilizan la misma validación y generación de hashes que el resto de los usuarios. El bootstrap conserva su comportamiento idempotente y no reemplaza identidades ya existentes, incluso si tienen baja lógica.
+
+- **Contrato HTTP conservado.** El login continúa exponiéndose mediante `POST /api/v1/sessions`, con respuesta 200 y el token; el logout mantiene `DELETE /api/v1/sessions` con respuesta 204. El token continúa enviándose directamente en `Authorization`, sin el prefijo `Bearer`.
+
+Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas se documentan en la entrada «2026-10-07 — Hash seguro de contraseñas».
+
 **Conceptos del curso:** separación de aspectos transversales (autenticación y autorización en filtros y no en cada acción), mínimo privilegio y fallar cerrado, sesiones con estado en el servidor frente a tokens autocontenidos, inyección por interfaz (`ISessionService`, `ISessionRepository`), YAGNI (sin expiración mientras la letra no la pida).
 
 **Evidencia:** PR #7 (`feature/login-auth` → `develop`, mergeado el 2026-09-30); `src/FarmeORT.BusinessLogic/SessionService.cs`, `src/FarmeORT.WebApi/Filters/AuthenticationFilter.cs`, `AuthorizationFilter.cs`, `InvalidSessionResponse.cs`, `src/FarmeORT.WebApi/Bootstrap/InMemoryAdministratorBootstrap.cs`, `SkillsController` con los dos filtros en `POST`, `PUT` y `PATCH`; tests en `SessionServiceTests`, `AuthenticationFilterTests`, `AuthorizationFilterTests` y `SessionIntegrationTests`; carpeta `sessions` y request "Login admin" de la colección de Postman.
