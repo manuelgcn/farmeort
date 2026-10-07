@@ -37,12 +37,64 @@ public sealed class BattleService(
         return battle;
     }
 
+    public IEnumerable<BattleDetail> GetAll(BattleFilter filter, User viewer)
+    {
+        if (filter.TournamentId is null)
+        {
+            throw new ValidationException("El filtro tournamentId es obligatorio.");
+        }
+
+        var tournament = tournaments.GetById(filter.TournamentId.Value)
+            ?? throw new TournamentNotFoundException($"No existe un torneo con id {filter.TournamentId}.");
+        EnsureOrganizerOwns(tournament, viewer);
+
+        return DetailsOf(tournament)
+            .Where(detail => filter.Status == null || detail.Battle.Status == filter.Status)
+            .Where(detail => filter.Round == null || detail.Round == filter.Round)
+            .Where(detail => filter.PlayerId == null || Plays(detail.Battle, filter.PlayerId.Value))
+            .Where(detail => viewer.Role != Role.Player || Plays(detail.Battle, viewer.Id))
+            .ToList();
+    }
+
+    public BattleDetail GetDetail(int battleId, User viewer)
+    {
+        var (tournament, detail) = FindDetail(battleId);
+        EnsureOrganizerOwns(tournament, viewer);
+        if (viewer.Role == Role.Player && !Plays(detail.Battle, viewer.Id))
+        {
+            throw new NotBattleParticipantException($"El jugador {viewer.Id} no participa de la batalla {battleId}.");
+        }
+
+        return detail;
+    }
+
+    // Alcance por rol: el Administrador ve todo, el Organizador solo sus torneos y el Jugador solo sus batallas.
+    private static void EnsureOrganizerOwns(Tournament tournament, User viewer)
+    {
+        if (viewer.Role == Role.Organizer)
+        {
+            tournament.EnsureOrganizedBy(viewer.Id);
+        }
+    }
+
+    private static IEnumerable<BattleDetail> DetailsOf(Tournament tournament) => tournament.GetRounds()
+        .SelectMany(round => round.Battles.Select(battle => new BattleDetail(tournament.Id, round.Number, battle)));
+
+    private static bool Plays(Battle battle, int playerId) =>
+        battle.Participants.Any(participant => participant.Registration.Player.Id == playerId);
+
     private (Tournament Tournament, Battle Battle) FindBattle(int battleId)
+    {
+        var (tournament, detail) = FindDetail(battleId);
+
+        return (tournament, detail.Battle);
+    }
+
+    private (Tournament Tournament, BattleDetail Detail) FindDetail(int battleId)
     {
         var tournament = tournaments.GetByBattleId(battleId)
                          ?? throw new BattleNotFoundException($"No existe una batalla con id {battleId}.");
 
-        return (tournament,
-            tournament.GetRounds().SelectMany(round => round.Battles).Single(battle => battle.Id == battleId));
+        return (tournament, DetailsOf(tournament).Single(detail => detail.Battle.Id == battleId));
     }
 }

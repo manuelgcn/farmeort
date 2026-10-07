@@ -16874,6 +16874,776 @@
               "response": []
             }
           ]
+        },
+        {
+          "name": "05 Consulta de batallas",
+          "item": [
+            {
+              "name": "Listar anónimo -> 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Listar sin tournamentId -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      " pm.expect(pm.response.json().error).to.eql('Validation');",
+                      " pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Listar con status desconocido -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}&status=Ganada",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Listar torneo inexistente -> 404 TournamentNotFound",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error TournamentNotFound con motivo', () => {",
+                      " pm.expect(pm.response.json().error).to.eql('TournamentNotFound');",
+                      " pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId=999999",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Listar como Organizador de otro torneo -> 403 NotTournamentOrganizer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error NotTournamentOrganizer con motivo', () => {",
+                      " pm.expect(pm.response.json().error).to.eql('NotTournamentOrganizer');",
+                      " pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesForeignOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Administrador lista todas las batallas del torneo -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ids = pm.response.json().map(b => b.id).sort((a, b) => a - b);",
+                      "const expected = [pm.collectionVariables.get('battlesBattleId'), pm.collectionVariables.get('battlesPendingBattleId')].map(Number).sort((a, b) => a - b);",
+                      "pm.test('Devuelve exactamente las batallas esperadas', () => pm.expect(ids).to.eql(expected));",
+                      "pm.test('Cada batalla trae torneo, ronda, estado y jugadores', () => pm.response.json().forEach(b => {",
+                      " pm.expect(b.tournamentId).to.eql(Number(pm.collectionVariables.get('battlesTournamentId')));",
+                      " pm.expect(b.round).to.eql(1);",
+                      " pm.expect(b.status).to.eql('Finished');",
+                      " pm.expect(b.participants).to.have.lengthOf(2);",
+                      "}));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Organizador del torneo lista sus batallas -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ids = pm.response.json().map(b => b.id).sort((a, b) => a - b);",
+                      "const expected = [pm.collectionVariables.get('battlesBattleId'), pm.collectionVariables.get('battlesPendingBattleId')].map(Number).sort((a, b) => a - b);",
+                      "pm.test('Devuelve exactamente las batallas esperadas', () => pm.expect(ids).to.eql(expected));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro status=Finished -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ids = pm.response.json().map(b => b.id).sort((a, b) => a - b);",
+                      "const expected = [pm.collectionVariables.get('battlesBattleId'), pm.collectionVariables.get('battlesPendingBattleId')].map(Number).sort((a, b) => a - b);",
+                      "pm.test('Devuelve exactamente las batallas esperadas', () => pm.expect(ids).to.eql(expected));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}&status=Finished",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro status=Pending -> 200 vacío",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ids = pm.response.json().map(b => b.id).sort((a, b) => a - b);",
+                      "const expected = [].map(Number).sort((a, b) => a - b);",
+                      "pm.test('Devuelve exactamente las batallas esperadas', () => pm.expect(ids).to.eql(expected));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}&status=Pending",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro round=2 -> 200 vacío",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ids = pm.response.json().map(b => b.id).sort((a, b) => a - b);",
+                      "const expected = [].map(Number).sort((a, b) => a - b);",
+                      "pm.test('Devuelve exactamente las batallas esperadas', () => pm.expect(ids).to.eql(expected));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}&round=2",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Filtro playerId -> 200 solo sus batallas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ids = pm.response.json().map(b => b.id).sort((a, b) => a - b);",
+                      "const expected = [pm.collectionVariables.get('battlesBattleId')].map(Number).sort((a, b) => a - b);",
+                      "pm.test('Devuelve exactamente las batallas esperadas', () => pm.expect(ids).to.eql(expected));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}&playerId={{battlesFirstId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Jugador lista solo las batallas en las que participa -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ids = pm.response.json().map(b => b.id).sort((a, b) => a - b);",
+                      "const expected = [pm.collectionVariables.get('battlesBattleId')].map(Number).sort((a, b) => a - b);",
+                      "pm.test('Devuelve exactamente las batallas esperadas', () => pm.expect(ids).to.eql(expected));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesFirstToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle anónimo -> 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle inexistente -> 404 BattleNotFound",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error BattleNotFound con motivo', () => {",
+                      " pm.expect(pm.response.json().error).to.eql('BattleNotFound');",
+                      " pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles/999999",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle de batalla ajena al jugador -> 403 NotBattleParticipant",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error NotBattleParticipant con motivo', () => {",
+                      " pm.expect(pm.response.json().error).to.eql('NotBattleParticipant');",
+                      " pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOutsiderToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle como Organizador de otro torneo -> 403 NotTournamentOrganizer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error NotTournamentOrganizer con motivo', () => {",
+                      " pm.expect(pm.response.json().error).to.eql('NotTournamentOrganizer');",
+                      " pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesForeignOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle propio del jugador con turnos, fallo y ELO -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const detail = pm.response.json();",
+                      "pm.test('Batalla Finished con su fallo', () => {",
+                      " pm.expect(detail.id).to.eql(Number(pm.collectionVariables.get('battlesBattleId')));",
+                      " pm.expect(detail.round).to.eql(1);",
+                      " pm.expect(detail.status).to.eql('Finished');",
+                      " pm.expect(detail.verdictComment).to.be.a('string').and.not.empty;",
+                      " pm.expect(detail.finishedAt).to.be.a('string');",
+                      "});",
+                      "pm.test('Secuencia de 8 turnos en orden, alternados, con skill y fecha', () => {",
+                      " pm.expect(detail.turns.map(t => t.turnNumber)).to.eql([1, 2, 3, 4, 5, 6, 7, 8]);",
+                      " detail.turns.forEach((t, i) => {",
+                      "  pm.expect(t.playerId).to.eql(Number(pm.collectionVariables.get(i % 2 === 0 ? 'battlesFirstId' : 'battlesSecondId')));",
+                      "  pm.expect(t.skill.id).to.be.a('number');",
+                      "  pm.expect(new Date(t.castAt).toString()).to.not.eql('Invalid Date');",
+                      " });",
+                      "});",
+                      "pm.test('ELO ganado por el ganador y perdido por el perdedor', () => {",
+                      " const winner = detail.participants.find(p => p.isWinner);",
+                      " const loser = detail.participants.find(p => !p.isWinner);",
+                      " pm.expect(winner.playerId).to.eql(Number(pm.collectionVariables.get('battlesSecondId')));",
+                      " pm.expect(winner.eloDelta).to.eql(winner.eloAfter - winner.eloBefore).and.to.be.above(0);",
+                      " pm.expect(loser.eloDelta).to.eql(loser.eloAfter - loser.eloBefore).and.to.be.below(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesFirstToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "La batalla de las carpetas 03 y 04: 8 turnos y fallada a favor del segundo jugador."
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle como Organizador del torneo -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('La batalla abandonada no tiene turnos y está Finished', () => {",
+                      " pm.expect(pm.response.json().turns).to.have.lengthOf(0);",
+                      " pm.expect(pm.response.json().status).to.eql('Finished');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles/{{battlesPendingBattleId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
         }
       ]
     },

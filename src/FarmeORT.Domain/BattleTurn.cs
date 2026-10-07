@@ -11,4 +11,5 @@ public sealed class BattleTurn(int number, User player, Skill skill)
     public int Number { get; private set; } = number;
     public User Player { get; private set; } = player;
     public Skill Skill { get; private set; } = skill;
+    public DateTime CastAt { get; private set; } = DateTime.UtcNow;
 }

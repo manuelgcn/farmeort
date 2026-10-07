@@ -23,6 +23,18 @@ public sealed class BattleCastTests
     }
 
     [TestMethod]
+    public void CastRecordsWhenTheTurnWasCast()
+    {
+        var battle = NewBattle();
+        var skill = new Skill { Id = 10 };
+        var before = DateTime.UtcNow;
+
+        var turn = battle.Cast(FirstPlayerId, skill.Id, [skill], []);
+
+        Assert.IsTrue(turn.CastAt >= before && turn.CastAt <= DateTime.UtcNow);
+    }
+
+    [TestMethod]
     public void TurnPassesToTheRivalAfterCasting()
     {
         var battle = NewBattle();

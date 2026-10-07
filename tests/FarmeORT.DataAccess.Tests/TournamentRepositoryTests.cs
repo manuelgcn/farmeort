@@ -144,6 +144,32 @@ public sealed class TournamentRepositoryTests
     }
 
     [TestMethod]
+    public void CastTurnPreservesItsCastAtWhenReadThroughANewContext()
+    {
+        using var database = new RepositoryDatabase();
+        var skills = SaveStartedTournament(database, "AURA01");
+        DateTime castAt;
+        using (var context = database.NewContext())
+        {
+            var repository = new TournamentRepository(context);
+            var tournament = repository.GetById(1)!;
+            var battle = BattleOf(tournament, "Player0");
+            var before = DateTime.UtcNow;
+
+            var turn = battle.Cast(PlayerId(battle, "Player1"), skills[0].Id, context.Skills.ToList(), []);
+
+            Assert.IsTrue(turn.CastAt >= before && turn.CastAt <= DateTime.UtcNow);
+            Assert.AreEqual(DateTimeKind.Utc, turn.CastAt.Kind);
+            castAt = turn.CastAt;
+            repository.Update(tournament);
+        }
+
+        using var read = database.NewContext();
+        var saved = BattleOf(new TournamentRepository(read).GetById(1)!, "Player0");
+        Assert.AreEqual(castAt, saved.Turns.Single().CastAt);
+    }
+
+    [TestMethod]
     public void ResolvedBattleIsReadBackWithItsWinnerVerdictAndElo()
     {
         using var database = new RepositoryDatabase();

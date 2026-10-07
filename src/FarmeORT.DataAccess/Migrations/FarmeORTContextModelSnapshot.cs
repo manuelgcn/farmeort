@@ -100,6 +100,9 @@ namespace FarmeORT.DataAccess.Migrations
                     b.Property<int>("BattleId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("CastAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("Number")
                         .HasColumnType("int");
 
