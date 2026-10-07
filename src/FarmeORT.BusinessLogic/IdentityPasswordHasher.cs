@@ -9,6 +9,20 @@ public sealed class IdentityPasswordHasher : IBusinessLogic.IPasswordHasher
 
     public string Hash(string plaintextPassword) => hasher.HashPassword(subject, plaintextPassword);
 
-    public bool Verify(string plaintextPassword, string passwordHash) =>
-        hasher.VerifyHashedPassword(subject, passwordHash, plaintextPassword) == PasswordVerificationResult.Success;
+    public bool Verify(string plaintextPassword, string passwordHash)
+    {
+        if (string.IsNullOrEmpty(passwordHash))
+        {
+            return false;
+        }
+
+        try
+        {
+            return hasher.VerifyHashedPassword(subject, passwordHash, plaintextPassword) == PasswordVerificationResult.Success;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
 }
