@@ -223,7 +223,7 @@ public sealed class InMemoryUserRepositoryTests
             lastName: "Ciapessoni",
             email: email,
             nickname: nickname,
-            password: "ValidPassword#123",
+            passwordHash: "ValidPassword#123",
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player);
     }

@@ -20,7 +20,7 @@ public sealed class SessionServiceTests
         sessions.Setup(repository => repository.Add(It.IsAny<Session>()));
         ISessionService service = new SessionService(users.Object, sessions.Object);
 
-        var session = service.Login("Juan@example.com", user.Password);
+        var session = service.Login("Juan@example.com", user.PasswordHash);
 
         Assert.AreSame(user, session.User);
         Assert.HasCount(32, Convert.FromHexString(session.Token));
@@ -57,7 +57,7 @@ public sealed class SessionServiceTests
     public void Login_PreservesPasswordWhitespace()
     {
         var user = CreateUser();
-        user.Password = " ValidPassword#123 ";
+        user.PasswordHash = " ValidPassword#123 ";
         var users = new Mock<IUserRepository>();
         var sessions = new Mock<ISessionRepository>();
         users.Setup(repository => repository.GetByEmail(user.Email)).Returns(user);
@@ -77,8 +77,8 @@ public sealed class SessionServiceTests
         users.Setup(repository => repository.GetByEmail(user.Email)).Returns(user);
         var service = new SessionService(users.Object, sessions.Object);
 
-        var first = service.Login(user.Email, user.Password);
-        var second = service.Login(user.Email, user.Password);
+        var first = service.Login(user.Email, user.PasswordHash);
+        var second = service.Login(user.Email, user.PasswordHash);
 
         Assert.AreNotSame(first, second);
         Assert.AreNotEqual(first.Token, second.Token);

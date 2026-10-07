@@ -22,7 +22,7 @@ public sealed class PlayerRegistrationServiceTests
             repository.Setup(r => r.ExistsByNickname("Chopa123", null)).Returns(true);
         }
 
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
         var exception = Assert.Throws<BusinessRuleException>(() => service.Register(ValidPlayer()));
 
         Assert.AreEqual(expectedType, exception.GetType().Name);
@@ -34,7 +34,7 @@ public sealed class PlayerRegistrationServiceTests
     public void Register_WithValidData_ReturnsCreatedUser()
     {
         var repository = new Mock<IUserRepository>();
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         var user = service.Register(ValidPlayer());
 
@@ -43,7 +43,7 @@ public sealed class PlayerRegistrationServiceTests
         Assert.AreEqual("Ciapessoni", user.LastName);
         Assert.AreEqual("juan@example.com", user.Email);
         Assert.AreEqual("Chopa123", user.Nickname);
-        Assert.AreEqual("ValidPassword#123", user.Password);
+        Assert.IsTrue(new IdentityPasswordHasher().Verify("ValidPassword#123", user.PasswordHash));
         Assert.AreEqual(new DateTime(2000, 1, 1), user.BirthDate);
         Assert.AreEqual(Role.Player, user.Role);
         Assert.AreEqual(1200, user.Elo);
@@ -60,7 +60,7 @@ public sealed class PlayerRegistrationServiceTests
                 user.Id = 1;
                 persistedUser = user;
             });
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         var user = service.Register(ValidPlayer());
 
@@ -77,7 +77,7 @@ public sealed class PlayerRegistrationServiceTests
         User? persistedUser = null;
         repository.Setup(r => r.Add(It.IsAny<User>()))
             .Callback<User>(user => persistedUser = user);
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         service.Register(ValidPlayer());
 
@@ -92,7 +92,7 @@ public sealed class PlayerRegistrationServiceTests
         User? persistedUser = null;
         repository.Setup(r => r.Add(It.IsAny<User>()))
             .Callback<User>(user => persistedUser = user);
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         service.Register(ValidPlayer());
 
@@ -104,7 +104,7 @@ public sealed class PlayerRegistrationServiceTests
     public void Register_WithValidData_PersistsUser()
     {
         var repository = new Mock<IUserRepository>();
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         service.Register(ValidPlayer());
 
@@ -116,7 +116,7 @@ public sealed class PlayerRegistrationServiceTests
     {
         var repository = new Mock<IUserRepository>();
         repository.Setup(r => r.ExistsByEmail("juan@example.com", null)).Returns(true);
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         var exception = Assert.Throws<BusinessRuleException>(() => service.Register(ValidPlayer()));
         Assert.AreEqual("EmailAlreadyInUseException", exception.GetType().Name);
@@ -127,7 +127,7 @@ public sealed class PlayerRegistrationServiceTests
     {
         var repository = new Mock<IUserRepository>();
         repository.Setup(r => r.ExistsByEmail("juan@example.com", null)).Returns(true);
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         try
         {
@@ -147,7 +147,7 @@ public sealed class PlayerRegistrationServiceTests
         var repository = new Mock<IUserRepository>();
         repository.Setup(r => r.ExistsByEmail("juan@example.com", null)).Returns(false);
         repository.Setup(r => r.ExistsByNickname("Chopa123", null)).Returns(true);
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         var exception = Assert.Throws<BusinessRuleException>(() => service.Register(ValidPlayer()));
         Assert.AreEqual("NicknameAlreadyInUseException", exception.GetType().Name);
@@ -159,7 +159,7 @@ public sealed class PlayerRegistrationServiceTests
         var repository = new Mock<IUserRepository>();
         repository.Setup(r => r.ExistsByEmail("juan@example.com", null)).Returns(false);
         repository.Setup(r => r.ExistsByNickname("Chopa123", null)).Returns(true);
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         try
         {

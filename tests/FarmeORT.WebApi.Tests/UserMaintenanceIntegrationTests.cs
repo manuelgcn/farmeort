@@ -102,7 +102,7 @@ public sealed class UserMaintenanceIntegrationTests
         Assert.AreNotEqual(999, stored.Id);
         Assert.AreEqual(role, stored.Role);
         Assert.AreEqual(elo, stored.Elo);
-        Assert.AreEqual("ValidPassword#123", stored.Password);
+        Assert.AreEqual("ValidPassword#123", stored.PasswordHash);
         Assert.AreEqual("Updated", body.GetProperty("name").GetString());
         Assert.AreEqual("Lopez", body.GetProperty("lastName").GetString());
         Assert.AreEqual("updated@example.com", body.GetProperty("email").GetString());
@@ -187,7 +187,7 @@ public sealed class UserMaintenanceIntegrationTests
         Assert.AreEqual(1635, body.GetProperty("elo").GetInt32());
         Assert.AreEqual("Organizer", body.GetProperty("role").GetString());
         Assert.AreSame(target, repository.GetById(target.Id));
-        Assert.AreEqual(password == "valid" ? "NewPassword#12345" : "ValidPassword#123", target.Password);
+        Assert.AreEqual(password == "valid" ? "NewPassword#12345" : "ValidPassword#123", target.PasswordHash);
         Assert.AreEqual("Updated", target.Name);
         Assert.AreEqual("Lopez", target.LastName);
         Assert.AreEqual("updated@example.com", target.Email);
@@ -398,7 +398,7 @@ public sealed class UserMaintenanceIntegrationTests
             using var response = await client.SendAsync(request);
             Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         }
-        using var login = await client.PostAsJsonAsync("/api/v1/sessions", new { target.Email, target.Password });
+        using var login = await client.PostAsJsonAsync("/api/v1/sessions", new { target.Email, Password = target.PasswordHash });
         Assert.AreEqual(HttpStatusCode.Unauthorized, login.StatusCode);
         foreach (var field in new[] { "email", "nickname" })
         {
@@ -544,5 +544,5 @@ public sealed class UserMaintenanceIntegrationTests
     }
 
     private static object Snapshot(User user) =>
-        (user.Id, user.Name, user.LastName, user.Email, user.Nickname, user.Password, user.BirthDate, user.Role, user.Elo);
+        (user.Id, user.Name, user.LastName, user.Email, user.Nickname, user.PasswordHash, user.BirthDate, user.Role, user.Elo);
 }

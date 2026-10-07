@@ -21,12 +21,12 @@ public sealed class UsersControllerTests
         var service = new Mock<IUserService>(MockBehavior.Strict);
         service.Setup(s => s.Create(It.Is<UserCreation>(u =>
             u.Name == user.Name && u.LastName == user.LastName && u.Email == user.Email &&
-            u.Nickname == user.Nickname && u.Password == user.Password && u.BirthDate == user.BirthDate &&
+            u.Nickname == user.Nickname && u.Password == user.PasswordHash && u.BirthDate == user.BirthDate &&
             u.Role == user.Role))).Returns(user);
         var controller = new UsersController(service.Object);
 
         var result = (CreatedAtActionResult)controller.Create(new CreateUserRequest(
-            user.Name, user.LastName, user.Email, user.Nickname, user.Password, user.BirthDate, user.Role));
+            user.Name, user.LastName, user.Email, user.Nickname, user.PasswordHash, user.BirthDate, user.Role));
 
         Assert.AreEqual(201, result.StatusCode);
         Assert.AreEqual(nameof(UsersController.GetById), result.ActionName);

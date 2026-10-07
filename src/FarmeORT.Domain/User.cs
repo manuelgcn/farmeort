@@ -12,7 +12,7 @@ public sealed class User
     private string lastName = string.Empty;
     private string email = string.Empty;
     private string nickname = string.Empty;
-    private string password = string.Empty;
+    private string passwordHash = string.Empty;
     private DateTime birthDate;
     private Role role;
 
@@ -82,13 +82,16 @@ public sealed class User
         }
     }
 
-    public string Password
+    public string PasswordHash
     {
-        get => password;
+        get => passwordHash;
         set
         {
-            PasswordPolicy.Validate(value);
-            password = value;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new ValidationException("El hash de contrase?a es requerido.");
+            }
+            passwordHash = value;
         }
     }
 
@@ -138,7 +141,7 @@ public sealed class User
         string lastName,
         string email,
         string nickname,
-        string password,
+        string passwordHash,
         DateTime birthDate,
         Role role)
     {
@@ -146,7 +149,7 @@ public sealed class User
         LastName = lastName;
         Email = email;
         Nickname = nickname;
-        Password = password;
+        PasswordHash = passwordHash;
         BirthDate = birthDate;
         Role = role;
     }

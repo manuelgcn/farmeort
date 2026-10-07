@@ -12,7 +12,7 @@ public sealed class SessionService(IUserRepository users, ISessionRepository ses
     public Session Login(string? email, string? password)
     {
         var user = email is null ? null : users.GetByEmail(email);
-        if (user is null || !string.Equals(user.Password, password, StringComparison.Ordinal))
+        if (user is null || !string.Equals(user.PasswordHash, password, StringComparison.Ordinal))
         {
             throw new UnauthorizedException("Credenciales inválidas.");
         }

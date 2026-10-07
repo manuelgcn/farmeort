@@ -13,20 +13,23 @@ public sealed class UserService : IUserService
     private readonly IBattleRepository battles;
     private readonly ITournamentRepository tournaments;
     private readonly ISessionRepository sessions;
+    private readonly IPasswordHasher passwordHasher;
 
     public UserService(IUserRepository repository, IBattleRepository battles, ITournamentRepository tournaments,
-        ISessionRepository sessions)
+        ISessionRepository sessions, IPasswordHasher passwordHasher)
     {
         _repository = repository;
         this.battles = battles;
         this.tournaments = tournaments;
         this.sessions = sessions;
+        this.passwordHasher = passwordHasher;
     }
 
     public User Create(UserCreation input)
     {
+        PasswordPolicy.Validate(input.Password);
         var user = new User(input.Name, input.LastName, input.Email, input.Nickname,
-            input.Password, input.BirthDate, input.Role);
+            passwordHasher.Hash(input.Password), input.BirthDate, input.Role);
         EnsureUnique(user);
         user.Elo = User.InitialElo;
         _repository.Add(user);
@@ -45,7 +48,7 @@ public sealed class UserService : IUserService
 
         // Validar el estado completo fuera de la referencia compartida antes de modificarla.
         var candidate = new User(changes.Name, changes.LastName, changes.Email, changes.Nickname,
-            changes.Password ?? target.Password, changes.BirthDate, changes.Role);
+            changes.Password ?? target.PasswordHash, changes.BirthDate, changes.Role);
         EnsureUnique(candidate, target.Id);
         if (candidate.Role != target.Role)
         {
@@ -56,7 +59,7 @@ public sealed class UserService : IUserService
         target.LastName = candidate.LastName;
         target.Email = candidate.Email;
         target.Nickname = candidate.Nickname;
-        target.Password = candidate.Password;
+        target.PasswordHash = candidate.PasswordHash;
         target.BirthDate = candidate.BirthDate;
         target.Role = candidate.Role;
         _repository.Update(target);

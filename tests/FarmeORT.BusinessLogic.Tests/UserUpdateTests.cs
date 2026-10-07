@@ -32,7 +32,7 @@ public sealed class UserUpdateTests
         tournaments = new Mock<ITournamentRepository>(MockBehavior.Strict);
         tournaments.Setup(r => r.GetAll()).Returns([]);
         repository.Setup(r => r.GetById(target.Id)).Returns(target);
-        service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, tournaments.Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, tournaments.Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
     }
 
     [TestMethod]
@@ -56,7 +56,7 @@ public sealed class UserUpdateTests
         Assert.AreEqual(changes.LastName, result.LastName);
         Assert.AreEqual(changes.Email, result.Email);
         Assert.AreEqual(changes.Nickname, result.Nickname);
-        Assert.AreEqual(changes.Password, result.Password);
+        Assert.AreEqual(changes.Password, result.PasswordHash);
         Assert.AreEqual(changes.BirthDate, result.BirthDate);
         Assert.AreEqual(newRole, result.Role);
         repository.Verify(r => r.Update(target), Times.Once);
@@ -68,13 +68,13 @@ public sealed class UserUpdateTests
     public void Update_NullPasswordPreservesCurrentPasswordAndOwnUniqueFieldsAreAllowed()
     {
         var changes = Changes() with { Email = target.Email, Nickname = target.Nickname };
-        var password = target.Password;
+        var password = target.PasswordHash;
         AllowUnique(changes);
         repository.Setup(r => r.Update(target));
 
         service.Update(admin, target.Id, changes);
 
-        Assert.AreEqual(password, target.Password);
+        Assert.AreEqual(password, target.PasswordHash);
         Assert.AreEqual(changes.Email, target.Email);
         Assert.AreEqual(changes.Nickname, target.Nickname);
         repository.Verify(r => r.ExistsByEmail(changes.Email, 7), Times.Once);
@@ -167,5 +167,5 @@ public sealed class UserUpdateTests
         "Maria", "Lopez", "maria@example.com", "Maria456", null, new DateTime(1995, 2, 3), Role.Organizer);
 
     private static object Snapshot(User user) =>
-        (user.Id, user.Name, user.LastName, user.Email, user.Nickname, user.Password, user.BirthDate, user.Role, user.Elo);
+        (user.Id, user.Name, user.LastName, user.Email, user.Nickname, user.PasswordHash, user.BirthDate, user.Role, user.Elo);
 }

@@ -23,7 +23,7 @@ public sealed class UserRepositoryTests
         Assert.AreEqual(user.LastName, saved.LastName);
         Assert.AreEqual(user.Email, saved.Email);
         Assert.AreEqual(user.Nickname, saved.Nickname);
-        Assert.AreEqual(user.Password, saved.Password);
+        Assert.AreEqual(user.PasswordHash, saved.PasswordHash);
         Assert.AreEqual(user.BirthDate, saved.BirthDate);
         Assert.AreEqual(Role.Player, saved.Role);
         Assert.AreEqual(User.InitialElo, saved.Elo);
@@ -78,7 +78,7 @@ public sealed class UserRepositoryTests
         user.LastName = "Garcia";
         user.Email = "updated@example.com";
         user.Nickname = "UpdatedPlayer";
-        user.Password = "NewPassword#12345";
+        user.PasswordHash = "NewPassword#12345";
         user.BirthDate = new DateTime(1995, 2, 3);
         user.Role = Role.Organizer;
         user.Elo = 1500;
@@ -93,7 +93,7 @@ public sealed class UserRepositoryTests
         Assert.AreEqual(user.LastName, saved.LastName);
         Assert.AreEqual(user.Email, saved.Email);
         Assert.AreEqual(user.Nickname, saved.Nickname);
-        Assert.AreEqual(user.Password, saved.Password);
+        Assert.AreEqual(user.PasswordHash, saved.PasswordHash);
         Assert.AreEqual(user.BirthDate, saved.BirthDate);
         Assert.AreEqual(user.Role, saved.Role);
         Assert.AreEqual(user.Elo, saved.Elo);

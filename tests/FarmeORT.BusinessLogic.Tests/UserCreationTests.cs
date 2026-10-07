@@ -21,7 +21,7 @@ public sealed class UserCreationTests
         repository.Setup(r => r.ExistsByEmail(user.Email, null)).Returns(false);
         repository.Setup(r => r.ExistsByNickname(user.Nickname, null)).Returns(false);
         repository.Setup(r => r.Add(It.IsAny<User>())).Callback<User>(stored => stored.Id = 12);
-        IUserService service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        IUserService service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         var result = service.Create(user);
 
@@ -47,7 +47,7 @@ public sealed class UserCreationTests
             repository.Setup(r => r.ExistsByNickname(user.Nickname, null)).Returns(true);
         }
 
-        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object);
+        var service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ITournamentRepository>(Moq.MockBehavior.Strict).Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
         var exception = Assert.Throws<BusinessRuleException>(() => service.Create(user));
 
         Assert.AreEqual(email ? typeof(EmailAlreadyInUseException) : typeof(NicknameAlreadyInUseException), exception.GetType());
@@ -61,7 +61,7 @@ public sealed class UserCreationTests
         User? stored = null;
         repository.Setup(r => r.Add(It.IsAny<User>())).Callback<User>(u => stored = u);
         var service = new UserService(repository.Object, Mock.Of<IBattleRepository>(),
-            Mock.Of<ITournamentRepository>(), Mock.Of<ISessionRepository>());
+            Mock.Of<ITournamentRepository>(), Mock.Of<ISessionRepository>(), new FarmeORT.BusinessLogic.IdentityPasswordHasher());
         var input = ValidUser(Role.Player);
 
         service.Create(input);

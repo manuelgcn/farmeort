@@ -363,7 +363,7 @@ public sealed class PlayerSkillIntegrationTests
     {
         var user = new User("Juan", "Perez", $"{nickname}@example.com", nickname, "ValidPassword#123", new DateTime(2000, 1, 1), role);
         factory.Services.GetRequiredService<IUserRepository>().Add(user);
-        using var response = await client.PostAsJsonAsync("/api/v1/sessions", new { email = user.Email, password = user.Password });
+        using var response = await client.PostAsJsonAsync("/api/v1/sessions", new { email = user.Email, password = user.PasswordHash });
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         var session = await response.Content.ReadFromJsonAsync<JsonElement>();
         client.DefaultRequestHeaders.Add("Authorization", session.GetProperty("token").GetString());

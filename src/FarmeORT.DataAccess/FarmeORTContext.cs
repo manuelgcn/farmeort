@@ -47,7 +47,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
             user.Property(u => u.LastName).HasMaxLength(25);
             user.Property(u => u.Email).HasMaxLength(254);
             user.Property(u => u.Nickname).HasMaxLength(20);
-            user.Property(u => u.Password).HasMaxLength(25);
+            user.Property(u => u.PasswordHash).HasMaxLength(25);
             user.HasIndex(u => u.Email).IsUnique();
             user.HasIndex(u => u.Nickname).IsUnique();
         });
