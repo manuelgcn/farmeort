@@ -18,7 +18,7 @@ public sealed class IdentityPasswordHasher : IBusinessLogic.IPasswordHasher
 
         try
         {
-            return hasher.VerifyHashedPassword(subject, passwordHash, plaintextPassword) == PasswordVerificationResult.Success;
+            return hasher.VerifyHashedPassword(subject, passwordHash, plaintextPassword) != PasswordVerificationResult.Failed;
         }
         catch (FormatException)
         {
