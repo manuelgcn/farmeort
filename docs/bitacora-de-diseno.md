@@ -106,7 +106,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Evidencia:** `docs/diagramas/Modelo de Dominio FarmeORT.asta` (diagrama de clases del dominio en Astah, exportado a `Modelo de Dominio FarmeORT.png`); doc `modelo-dominio-uml.md` en el proyecto de Claude. El 2026-10-05 se dejó de mantener la versión PlantUML (`.puml`/`.svg`) y el modelo de Astah se alineó con el código: `User.isDeleted` y `markDeleted()` (baja lógica de 2.1), `Session` sin `createdAt`, `PlayerSkill.level`/`declarationDate`, el campeón del torneo como `User` (no como `Registration`), y las operaciones reales de `Tournament` (`register`, `cancelRegistration`, `ensureIsOpen`, `setDates`, `cancel`). `Round`, `Battle`, `BattleParticipant` y `BattleTurn` siguen como diseño de 2.5, 1.8 y 1.9, y una nota en el diagrama lo indica. `Registration` dejó de ser clase de asociación: 1.5 decidió que reinscribirse crea una inscripción nueva (entrada del 2026-10-04), lo que contradice la restricción de "a lo sumo una por par" de esa notación. Ahora es una clase común, parte del agregado del torneo (`Tournament` ◆— `0..*` `Registration`, borrado en cascada) y con su jugador (`Registration` `0..*` → `1` `User`, `player`), como en el código. `PlayerSkill` sigue como clase de asociación, porque ahí la unicidad por par sí es la regla.
 
-**Propuesto por IA:** sí (Claude generó el modelo inicial y el diagrama; la discusión enum vs. herencia la planteó el equipo).
+**Propuesto por IA:** sí (Claude generó el modelo inicial y el diagrama; la discusión enum vs. herencia la planteó el equipo).  
 **Aceptado/Rechazado:** aceptadas las opciones de `BattleParticipant → Registration`, `Round` como entidad, clases de asociación para `PlayerSkill`/`Registration` (planteado por el equipo) y Strategy para ELO/emparejamiento; la decisión sobre roles queda abierta hasta la respuesta del foro.
 
 ---
@@ -682,8 +682,8 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Evidencia:** rama `feature/ranking` (OD2-21): `RankingService`, `RankingStatisticsProvider`, `RankingController`, `RankingResponse`. Tests: `RankingServiceTests`, `RankingStatisticsProviderTests`, `RankingControllerTests`, `RankingIntegrationTests` y `RankingQueryTranslationTests`. Postman: carpeta `ranking` (preparación con una batalla fallada, ranking global, `top`, por torneo, torneo inexistente y `top` inválido), verificada con newman.
 
-**Propuesto por IA:** sí. Ciapessoni lo desarrolló con apoyo de ChatGPT/Codex (análisis, diseño, TDD y revisión). En la revisión del PR, Claude Code propuso calcular las estadísticas en una sola pasada y agregar el test de traducción de la consulta.
-**Aceptado/Rechazado:** [COMPLETAR: Ciapessoni confirma las decisiones aceptadas.]
+**Propuesto por IA:** sí. Ciapessoni lo desarrolló con apoyo de ChatGPT/Codex (análisis, diseño, TDD y revisión). En la revisión del PR, Claude Code propuso calcular las estadísticas en una sola pasada y agregar el test de traducción de la consulta.   
+**Aceptado/Rechazado:** aceptado por Ciapessoni. Se mantuvo el ranking como una vista calculada: las victorias y derrotas se derivan de las batallas `Finished`, `tournamentId` filtra qué jugadores pertenecen al ranking pero no convierte el ELO ni las estadísticas en valores por torneo, y los empates de ELO se resuelven por `Player.Id` para mantener un orden determinístico. La inclusión inicialmente considerada de inscripciones `Cancelled` fue posteriormente corregida según la aclaración del foro del 18/09: para el ranking por torneo se consideran únicamente `Accepted` y `Eliminated`.
 
 ---
 
