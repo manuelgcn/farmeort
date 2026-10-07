@@ -571,7 +571,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 - **Detalle armado en el servicio (1).** `Tournament` es la raíz de rondas y batallas, y el servicio ya llega a la batalla a través de él (`GetByBattleId`). Las referencias inversas agregarían ciclos al modelo y a la futura configuración de EF Core (OD2-73) solo para leer dos números. `BattleDetail` vive en `IBusinessLogic`, igual que `TournamentDetail`, y sirve al listado y al detalle.
 - **Jugador: el listado filtra, el detalle da 403 (2).** El listado de un jugador son "sus batallas del torneo": filtrar es la respuesta correcta y coincide con `/registrations` (1.6). Pedir por id una batalla ajena es un recurso ajeno, que en toda la API es 403 (`NotBattleParticipant`, la misma excepción de 1.8). No se usa 404 porque los ids son globales y no hay nada que ocultar. El Organizador de otro torneo recibe 403 `NotTournamentOrganizer` en los dos, con el `EnsureOrganizedBy` de `Tournament`, como en 1.9 y 2.5.
 - **ELO derivado (3).** `BattleParticipant` ya guarda `EloBefore` y `EloAfter` (entrada de 1.9); `eloDelta` es una resta en `BattlePlayerResponse`, sin datos redundantes. Es null hasta el fallo.
-- **`BattleTurn.CastAt` (4).** El turno es un hecho que nace en `Battle.Cast`; que registre su propia fecha (UTC) no cambia la firma de `Cast` ni de los servicios de 1.8. No hay migración: las batallas siguen en memoria hasta OD2-73.
+- **`BattleTurn.CastAt` (4).** El turno es un hecho que nace en `Battle.Cast`; que registre su propia fecha (UTC) no cambia la firma de `Cast` ni de los servicios de 1.8. Al implementar la consulta las batallas seguían en memoria; OD2-73 persiste la fecha con la migración `PersistBattleTurnCastAt` (entrada siguiente).
 - `tournamentId` faltante es 400 `Validation` en el servicio (lo exige la regla de 1.7, no el formato del request); un `status` desconocido lo rechaza el model binding con 400. Los endpoints solo piden autenticación: el alcance lo aplica el servicio para los tres roles.
 
 **Conceptos del curso:** agregados (`Tournament` como raíz), DTO de detalle armado en la capa de negocio, datos derivados frente a datos redundantes, autorización por recurso (403) frente a filtrado del alcance, TDD con mocks.
@@ -621,7 +621,15 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Evidencia:** rama de la historia: `RegistrationService.GetAll`, `RegistrationsQueryController` (`api/v1/registrations`, `[AuthenticationFilter]` + `[AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]`, `ResponseCache no-store`), `RegistrationQueryResponse` en `FarmeORT.Models/Registrations`, `RegistrationServiceTests` (10 ciclos), `RegistrationsQueryControllerTests` (2), `RegistrationQueryIntegrationTests` (7: 401 sin token, alcance por rol, 400 por binding, `from > to`, filtro por status). Tests verdes y `dotnet format --verify-no-changes` en verde.
 
-**Infra (mismo día):** `dotnet format` reescribió los finales de línea de todo el repo (LF→CRLF) porque `.editorconfig` no fijaba `end_of_line`; se revirtió ese cambio masivo y se agregó `end_of_line = lf` a `.editorconfig` para que no se repita. Además se corrigió `InMemoryTournamentRepositoryTests` pasando el `date` que ya exigía `Tournament.Register`.
+**Infra (mismo día):** `dotnet format` reescribió los finales de línea de todo el repo (LF→CRLF) porque `.editorconfig` no fijaba `end_of_line`; se revirtió ese cambio masivo y se agregó `end_of_line = lf` a `.editorconfig` y `.gitattributes` para que no se repita.
+
+**Alcance con tournamentId y respuestas 403/404:** con `tournamentId` el servicio valida que el torneo exista (de lo contrario 404 `TournamentNotFound`, igual criterio que en los torneos) y, para el rol Organizador, que sea suyo (de lo contrario 403 `NotTournamentOrganizer`, con `Tournament.EnsureOrganizedBy`, el mismo chequeo que usa la gestión de skills obligatorias). El rol Jugador no recibe 403: pedir un torneo ajeno simplemente no le devuelve inscripciones ajenas (su alcance es por inscripción, no por torneo); solo limita sus propias.
+
+**`RegisteredAt` propio:** la fecha de inscripción la pone la propia `Registration` al crearse (valor por defecto `DateOnly.FromDateTime(DateTime.Today)`), con el setter público para tests y EF, igual que `BattleTurn.CastAt` en 1.7. No se pasan fechas desde servicios ni se validan fechas "futuras": la fecha nace con la inscripción y el filtro `from`/`to` filtra sobre ella.
+
+**Migración:** `PersistRegistrationRegisteredAt` agrega la columna `RegisteredAt` (date, not null) a `Registrations`.
+
+**Delimitación con el ticket:** el ticket OD2-27 mencionaba originalmente otros endpoints (listado por torneo, etc.); se mantuvo únicamente `GET /registrations` como recurso de primer nivel, con el alcance por rol, porque el detalle por torneo ya está en `GET /tournaments/{id}` y no duplicar vistas.
 
 **Propuesto por IA:** sí (OpenCode propuso la estructura `SelectMany` + `IsInScope` + `MatchesFilter`).
 **Aceptado/Rechazado:** aceptado.
