@@ -38,9 +38,16 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
             tournament.Id != excludeTournamentId && tournament.Code.ToUpper() == normalizedCode);
     }
 
-    private const string BattlesPath = $"{FarmeORTContext.RoundsField}.{nameof(Round.Battles)}";
-
+    // Los turnos se ordenan al cargarlos: la base no garantiza el orden en que se insertaron.
     private IQueryable<Tournament> WithAggregate() => context.Tournaments
         .Include(tournament => tournament.Registrations).ThenInclude(registration => registration.Player)
-        .Include($"{BattlesPath}.{nameof(Battle.Participants)}.{nameof(BattleParticipant.Registration)}");
+        .Include(tournament => EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField))
+            .ThenInclude(round => round.Battles).ThenInclude(battle => battle.Participants)
+            .ThenInclude(participant => participant.Registration)
+        .Include(tournament => EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField))
+            .ThenInclude(round => round.Battles).ThenInclude(battle => battle.Turns.OrderBy(turn => turn.Number))
+            .ThenInclude(turn => turn.Player)
+        .Include(tournament => EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField))
+            .ThenInclude(round => round.Battles).ThenInclude(battle => battle.Turns.OrderBy(turn => turn.Number))
+            .ThenInclude(turn => turn.Skill);
 }

@@ -96,12 +96,20 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
 
         modelBuilder.Entity<Battle>(battle =>
         {
-            battle.Ignore(b => b.Turns);
             battle.Ignore(b => b.Winner);
             battle.HasMany(b => b.Participants).WithOne().HasForeignKey(BattleIdColumn).OnDelete(DeleteBehavior.Cascade);
+            battle.HasMany(b => b.Turns).WithOne().HasForeignKey(BattleIdColumn).OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Los participantes no tienen identidad en el dominio: la clave es una propiedad sombra.
+        modelBuilder.Entity<BattleTurn>(turn =>
+        {
+            turn.Property<int>(IdColumn);
+            turn.HasKey(IdColumn);
+            turn.HasOne(t => t.Player).WithMany().HasForeignKey(PlayerIdColumn).OnDelete(DeleteBehavior.Restrict);
+            turn.HasOne(t => t.Skill).WithMany().HasForeignKey(SkillIdColumn).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Participantes y turnos no tienen identidad en el dominio: la clave es una propiedad sombra.
         modelBuilder.Entity<BattleParticipant>(participant =>
         {
             participant.Property<int>(IdColumn);
