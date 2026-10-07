@@ -32,4 +32,21 @@ internal sealed class RepositoryDatabase : IDisposable
         Category = SkillCategory.Gestual,
         Difficulty = 3,
     };
+
+    public static User Organizer() =>
+        new("Ana", "Organiza", "ana@example.com", "Organizer", "OrganizerPassword#1", new DateTime(1990, 1, 1), Role.Organizer);
+
+    public static Tournament Tournament(int organizerId, string code = "AURA2026")
+    {
+        var tournament = new Tournament
+        {
+            Code = code,
+            Name = "Copa del Aura",
+            Description = "Torneo de batallas de aura de prueba.",
+            Capacity = 4,
+            OrganizerId = organizerId,
+        };
+        tournament.SetDates(DateOnly.FromDateTime(DateTime.Today), DateOnly.FromDateTime(DateTime.Today.AddDays(7)));
+        return tournament;
+    }
 }

@@ -2,7 +2,7 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.DataAccess;
 
-// Temporary query support until the Battle persistence story supplies its implementation.
+// La API usa BattleRepository (EF Core); este reemplaza a ese en los tests de integración (InMemoryApiFactory).
 public sealed class InMemoryBattleRepository : IBattleRepository
 {
     private readonly HashSet<int> unresolvedUserIds = [];

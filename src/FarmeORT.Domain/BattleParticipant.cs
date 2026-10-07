@@ -4,9 +4,15 @@ namespace FarmeORT.Domain;
 
 public sealed class BattleParticipant
 {
-    public Registration Registration { get; }
-    public bool PlaysFirst { get; }
-    public int EloBefore { get; }
+    // Para EF Core, que no puede pasar la navegación Registration por constructor.
+    private BattleParticipant()
+    {
+        Registration = null!;
+    }
+
+    public Registration Registration { get; private set; }
+    public bool PlaysFirst { get; private set; }
+    public int EloBefore { get; private set; }
     public int? EloAfter { get; private set; }
 
     internal BattleParticipant(Registration registration, bool playsFirst)

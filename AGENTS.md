@@ -96,7 +96,7 @@ Un assembly por paquete lógico (lo exige el ítem "Independencia de librerías"
 | `FarmeORT.WebApi` | Controllers, filtros (auth y excepciones), `Bootstrap/`, `Program.cs`, registro de DI |
 | `FarmeORT.Domain` | Entidades y reglas puras (`User`, `Session`, `Skill`, `PlayerSkill`, `Tournament`, `Registration`, `Round`, `Battle`, `BattleParticipant`, `BattleTurn`) y enums |
 | `FarmeORT.IBusinessLogic` / `FarmeORT.BusinessLogic` | Interfaces de servicios / casos de uso + ELO |
-| `FarmeORT.IDataAccess` / `FarmeORT.DataAccess` | Interfaces de repositorios / repositorios en memoria (Singleton) hasta EF Core |
+| `FarmeORT.IDataAccess` / `FarmeORT.DataAccess` | Interfaces de repositorios / repositorios EF Core (Scoped); los en memoria quedan para los tests de integración |
 | `FarmeORT.Models` | DTOs de request/response con `ToEntity()` / `FromEntity()` |
 | `FarmeORT.Exceptions` | Excepciones de dominio, mapeadas a códigos HTTP en el filtro global |
 
