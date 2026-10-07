@@ -52,5 +52,15 @@ public sealed class RegistrationsQueryControllerTests
             new RegistrationQueryResponse(7, 3, "AURA2026", 10, "pepe", 1200, RegistrationStatus.Accepted, new DateOnly(2026, 10, 1)),
             response!.Single());
     }
+    [TestMethod]
+    public void GetAllPassesTheQueryFiltersToTheService()
+    {
+        service.Setup(s => s.GetAll(It.IsAny<RegistrationFilter>(), player)).Returns([]);
 
+        controller.GetAll(tournamentId: 3, status: RegistrationStatus.Cancelled, from: new DateOnly(2026, 10, 1), to: new DateOnly(2026, 10, 7));
+
+        service.Verify(s => s.GetAll(
+            It.Is<RegistrationFilter>(f => f.TournamentId == 3 && f.Status == RegistrationStatus.Cancelled && f.From == new DateOnly(2026, 10, 1) && f.To == new DateOnly(2026, 10, 7)),
+            player), Times.Once);
+    }
 }
