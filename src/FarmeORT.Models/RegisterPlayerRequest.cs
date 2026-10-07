@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.IBusinessLogic;
 
 namespace FarmeORT.Models;
 
@@ -11,8 +12,5 @@ public sealed class RegisterPlayerRequest
     public string Password { get; set; } = string.Empty;
     public DateTime BirthDate { get; set; }
 
-    public User ToEntity() => new(Name, LastName, Email, Nickname, Password, BirthDate, Role.Player)
-    {
-        Elo = User.InitialElo,
-    };
+    public UserCreation ToCreation() => new(Name, LastName, Email, Nickname, Password, BirthDate, Role.Player);
 }

@@ -1,5 +1,6 @@
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
 
 namespace FarmeORT.Models.Users;
 
@@ -12,6 +13,6 @@ public sealed record CreateUserRequest(
     DateTime BirthDate,
     Role? Role)
 {
-    public User ToEntity() => new(Name!, LastName!, Email!, Nickname!, Password!, BirthDate,
+    public UserCreation ToCreation() => new(Name!, LastName!, Email!, Nickname!, Password!, BirthDate,
         Role ?? throw new ValidationException("El rol es requerido."));
 }

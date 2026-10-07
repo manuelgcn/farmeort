@@ -109,6 +109,7 @@ public sealed class PlayerRegistrationIntegrationTests
         Assert.IsGreaterThan(0, body.GetProperty("id").GetInt32());
         Assert.AreEqual(1200, body.GetProperty("elo").GetInt32());
         Assert.IsFalse(body.TryGetProperty("password", out _));
+        Assert.IsFalse(body.TryGetProperty("passwordHash", out _));
     }
 
     private static Dictionary<string, object?> ValidRequest() => new()
@@ -120,4 +121,20 @@ public sealed class PlayerRegistrationIntegrationTests
         ["password"] = "ValidPassword#123",
         ["birthDate"] = "2000-01-01",
     };
+
+    [TestMethod]
+    public async Task RegistrationStoresHashAndOriginalPlaintextAuthenticates()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var registered = await client.PostAsJsonAsync("/api/v1/players", ValidRequest());
+        Assert.AreEqual(HttpStatusCode.Created, registered.StatusCode);
+        var body = await registered.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.IsFalse(body.TryGetProperty("password", out _));
+        Assert.IsFalse(body.TryGetProperty("passwordHash", out _));
+        using var login = await client.PostAsJsonAsync("/api/v1/sessions",
+            new { email = ValidRequest()["email"], password = TestCredentials.Password });
+        Assert.AreEqual(HttpStatusCode.OK, login.StatusCode);
+    }
+
 }

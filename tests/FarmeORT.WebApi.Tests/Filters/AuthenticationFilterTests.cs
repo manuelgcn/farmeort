@@ -50,7 +50,7 @@ public sealed class AuthenticationFilterTests
     [TestMethod]
     public void OptionalWithInvalidToken_Returns401()
     {
-        var service = new SessionService(new InMemoryUserRepository(), new InMemorySessionRepository());
+        var service = new SessionService(new InMemoryUserRepository(), new InMemorySessionRepository(), new FarmeORT.BusinessLogic.IdentityPasswordHasher());
         var context = CreateContext("unknown");
 
         new AuthenticationFilter(service, optional: true).OnAuthorization(context);
@@ -64,7 +64,7 @@ public sealed class AuthenticationFilterTests
         var sessions = new InMemorySessionRepository();
         sessions.Add(new Session("first", CreateUser()));
         sessions.Add(new Session("second", CreateUser()));
-        var service = new SessionService(new InMemoryUserRepository(), sessions);
+        var service = new SessionService(new InMemoryUserRepository(), sessions, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
         var context = CreateContext(null);
         context.HttpContext.Request.Headers.Authorization = new[] { "first", "second" };
 
@@ -81,7 +81,7 @@ public sealed class AuthenticationFilterTests
     {
         var sessions = new InMemorySessionRepository();
         sessions.Add(new Session("raw-token", CreateUser()));
-        var service = new SessionService(new InMemoryUserRepository(), sessions);
+        var service = new SessionService(new InMemoryUserRepository(), sessions, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
         var context = CreateContext(header);
 
         new AuthenticationFilter(service).OnAuthorization(context);
@@ -111,7 +111,7 @@ public sealed class AuthenticationFilterTests
         var sessions = new InMemorySessionRepository();
         var session = new Session("removed", CreateUser());
         sessions.Add(session);
-        var service = new SessionService(new InMemoryUserRepository(), sessions);
+        var service = new SessionService(new InMemoryUserRepository(), sessions, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
         service.Logout(session.Token);
         var context = CreateContext(session.Token);
 

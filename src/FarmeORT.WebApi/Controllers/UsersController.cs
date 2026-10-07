@@ -16,7 +16,7 @@ public sealed class UsersController(IUserService userService) : ControllerBase
     [HttpPost]
     public IActionResult Create(CreateUserRequest request)
     {
-        var user = userService.Create(request.ToEntity());
+        var user = userService.Create(request.ToCreation());
         return CreatedAtAction(nameof(GetById), new { id = user.Id }, UserResponse.FromEntity(user));
     }
 

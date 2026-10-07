@@ -1,5 +1,7 @@
 using FarmeORT.Domain;
 
+using Microsoft.EntityFrameworkCore;
+
 namespace FarmeORT.DataAccess.Tests;
 
 [TestClass]
@@ -23,7 +25,7 @@ public sealed class UserRepositoryTests
         Assert.AreEqual(user.LastName, saved.LastName);
         Assert.AreEqual(user.Email, saved.Email);
         Assert.AreEqual(user.Nickname, saved.Nickname);
-        Assert.AreEqual(user.Password, saved.Password);
+        Assert.AreEqual(user.PasswordHash, saved.PasswordHash);
         Assert.AreEqual(user.BirthDate, saved.BirthDate);
         Assert.AreEqual(Role.Player, saved.Role);
         Assert.AreEqual(User.InitialElo, saved.Elo);
@@ -78,7 +80,7 @@ public sealed class UserRepositoryTests
         user.LastName = "Garcia";
         user.Email = "updated@example.com";
         user.Nickname = "UpdatedPlayer";
-        user.Password = "NewPassword#12345";
+        user.PasswordHash = RepositoryDatabase.TestPasswordHash + "updated";
         user.BirthDate = new DateTime(1995, 2, 3);
         user.Role = Role.Organizer;
         user.Elo = 1500;
@@ -93,7 +95,7 @@ public sealed class UserRepositoryTests
         Assert.AreEqual(user.LastName, saved.LastName);
         Assert.AreEqual(user.Email, saved.Email);
         Assert.AreEqual(user.Nickname, saved.Nickname);
-        Assert.AreEqual(user.Password, saved.Password);
+        Assert.AreEqual(user.PasswordHash, saved.PasswordHash);
         Assert.AreEqual(user.BirthDate, saved.BirthDate);
         Assert.AreEqual(user.Role, saved.Role);
         Assert.AreEqual(user.Elo, saved.Elo);
@@ -131,4 +133,39 @@ public sealed class UserRepositoryTests
         Assert.IsFalse(queries.ExistsByEmail("unknown@example.com"));
         Assert.IsFalse(queries.ExistsByNickname("Unknown"));
     }
+
+    [TestMethod]
+    public void PasswordHashMappingIsRequiredAndSupportsIdentityHashes()
+    {
+        using var database = new RepositoryDatabase();
+        using var context = database.NewContext();
+        var entity = context.Model.FindEntityType(typeof(User))!;
+        var hash = entity.FindProperty(nameof(User.PasswordHash))!;
+
+        Assert.AreEqual(512, hash.GetMaxLength());
+        Assert.IsFalse(hash.IsNullable);
+        Assert.AreEqual("PasswordHash", hash.GetColumnName());
+        Assert.IsNull(entity.FindProperty("Password"));
+    }
+
+    [TestMethod]
+    public void LongHashReloadsUnchangedWithoutPlaintextPolicyValidation()
+    {
+        using var database = new RepositoryDatabase();
+        var user = RepositoryDatabase.Player();
+        var hash = RepositoryDatabase.TestPasswordHash;
+        Assert.ThrowsExactly<FarmeORT.Exceptions.ValidationException>(() => PasswordPolicy.Validate(hash));
+        user.PasswordHash = hash;
+        using (var write = database.NewContext())
+        {
+            new UserRepository(write).Add(user);
+        }
+
+        using var read = database.NewContext();
+        var reloaded = new UserRepository(read).GetById(user.Id)!;
+
+        Assert.AreNotSame(user, reloaded);
+        Assert.AreEqual(hash, reloaded.PasswordHash);
+    }
+
 }

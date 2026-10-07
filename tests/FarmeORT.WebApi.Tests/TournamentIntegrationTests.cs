@@ -216,7 +216,7 @@ public sealed class TournamentIntegrationTests
     private static int SeedOrganizer(WebApplicationFactory<Program> factory)
     {
         var organizer = new User(
-            "Ana", "Organizadora", "ana@farmeort.com", "AnaOrganiza", "ClaveSegura#2026",
+            "Ana", "Organizadora", "ana@farmeort.com", "AnaOrganiza", factory.Services.GetRequiredService<FarmeORT.IBusinessLogic.IPasswordHasher>().Hash("ClaveSegura#2026"),
             new DateTime(1995, 5, 10), Role.Organizer);
         factory.Services.GetRequiredService<IUserRepository>().Add(organizer);
 

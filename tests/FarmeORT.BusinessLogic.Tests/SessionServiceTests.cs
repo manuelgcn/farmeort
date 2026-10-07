@@ -18,9 +18,9 @@ public sealed class SessionServiceTests
         var sessions = new Mock<ISessionRepository>(MockBehavior.Strict);
         users.Setup(repository => repository.GetByEmail("Juan@example.com")).Returns(user);
         sessions.Setup(repository => repository.Add(It.IsAny<Session>()));
-        ISessionService service = new SessionService(users.Object, sessions.Object);
+        ISessionService service = new SessionService(users.Object, sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
-        var session = service.Login("Juan@example.com", user.Password);
+        var session = service.Login("Juan@example.com", "ValidPassword#123");
 
         Assert.AreSame(user, session.User);
         Assert.HasCount(32, Convert.FromHexString(session.Token));
@@ -44,7 +44,7 @@ public sealed class SessionServiceTests
         var users = new Mock<IUserRepository>();
         var sessions = new Mock<ISessionRepository>(MockBehavior.Strict);
         users.Setup(repository => repository.GetByEmail("Juan@example.com")).Returns(CreateUser());
-        var service = new SessionService(users.Object, sessions.Object);
+        var service = new SessionService(users.Object, sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         var exception = Assert.ThrowsExactly<UnauthorizedException>(() => service.Login(email, password));
 
@@ -57,11 +57,11 @@ public sealed class SessionServiceTests
     public void Login_PreservesPasswordWhitespace()
     {
         var user = CreateUser();
-        user.Password = " ValidPassword#123 ";
+        user.PasswordHash = new IdentityPasswordHasher().Hash(" ValidPassword#123 ");
         var users = new Mock<IUserRepository>();
         var sessions = new Mock<ISessionRepository>();
         users.Setup(repository => repository.GetByEmail(user.Email)).Returns(user);
-        var service = new SessionService(users.Object, sessions.Object);
+        var service = new SessionService(users.Object, sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         Assert.ThrowsExactly<UnauthorizedException>(() => service.Login(user.Email, "ValidPassword#123"));
         Assert.AreSame(user, service.Login(user.Email, " ValidPassword#123 ").User);
@@ -75,10 +75,10 @@ public sealed class SessionServiceTests
         var users = new Mock<IUserRepository>();
         var sessions = new Mock<ISessionRepository>();
         users.Setup(repository => repository.GetByEmail(user.Email)).Returns(user);
-        var service = new SessionService(users.Object, sessions.Object);
+        var service = new SessionService(users.Object, sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
-        var first = service.Login(user.Email, user.Password);
-        var second = service.Login(user.Email, user.Password);
+        var first = service.Login(user.Email, "ValidPassword#123");
+        var second = service.Login(user.Email, "ValidPassword#123");
 
         Assert.AreNotSame(first, second);
         Assert.AreNotEqual(first.Token, second.Token);
@@ -98,7 +98,7 @@ public sealed class SessionServiceTests
         sessions.Setup(repository => repository.GetByToken(It.IsAny<string>()))
             .Returns((string token) => stored.SingleOrDefault(session => session.Token == token));
         sessions.Setup(repository => repository.Remove(first)).Callback(() => stored.Remove(first));
-        var service = new SessionService(Mock.Of<IUserRepository>(), sessions.Object);
+        var service = new SessionService(Mock.Of<IUserRepository>(), sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         service.Logout(first.Token);
 
@@ -113,7 +113,7 @@ public sealed class SessionServiceTests
     public void Logout_WithUnknownTokenThrowsWithoutRemoving()
     {
         var sessions = new Mock<ISessionRepository>();
-        var service = new SessionService(Mock.Of<IUserRepository>(), sessions.Object);
+        var service = new SessionService(Mock.Of<IUserRepository>(), sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         Assert.ThrowsExactly<UnauthorizedException>(() => service.Logout("unknown"));
 
@@ -126,7 +126,7 @@ public sealed class SessionServiceTests
         var user = CreateUser();
         var sessions = new Mock<ISessionRepository>();
         sessions.Setup(repository => repository.GetByToken("token")).Returns(new Session("token", user));
-        var service = new SessionService(Mock.Of<IUserRepository>(), sessions.Object);
+        var service = new SessionService(Mock.Of<IUserRepository>(), sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         Assert.AreSame(user, service.GetUserByToken("token"));
     }
@@ -134,11 +134,68 @@ public sealed class SessionServiceTests
     [TestMethod]
     public void GetUserByToken_WithUnknownTokenThrows()
     {
-        var service = new SessionService(Mock.Of<IUserRepository>(), Mock.Of<ISessionRepository>());
+        var service = new SessionService(Mock.Of<IUserRepository>(), Mock.Of<ISessionRepository>(), new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         Assert.ThrowsExactly<UnauthorizedException>(() => service.GetUserByToken("unknown"));
     }
 
+    [TestMethod]
+    public void LoginVerifiesOriginalPlaintextAgainstStoredHash()
+    {
+        var user = CreateUser();
+        user.PasswordHash = new IdentityPasswordHasher().Hash("ValidPassword#123");
+        var users = new Mock<IUserRepository>();
+        var sessions = new Mock<ISessionRepository>();
+        users.Setup(r => r.GetByEmail(user.Email)).Returns(user);
+        var service = new SessionService(users.Object, sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
+
+        Assert.AreSame(user, service.Login(user.Email, "ValidPassword#123").User);
+        sessions.Verify(r => r.Add(It.IsAny<Session>()), Times.Once);
+    }
+
     private static User CreateUser() => new("Juan", "Perez", "Juan@example.com", "Juan123",
-        "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player);
+        new IdentityPasswordHasher().Hash("ValidPassword#123"), new DateTime(2000, 1, 1), Role.Player);
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void StoredHashAndMalformedHashCannotBeUsedAsCredentials(bool malformed)
+    {
+        var user = CreateUser();
+        if (malformed)
+        {
+            user.PasswordHash = "not-an-identity-hash";
+        }
+        var users = new Mock<IUserRepository>();
+        users.Setup(r => r.GetByEmail(user.Email)).Returns(user);
+        var sessions = new Mock<ISessionRepository>(MockBehavior.Strict);
+        var service = new SessionService(users.Object, sessions.Object, new IdentityPasswordHasher());
+
+        var error = Assert.ThrowsExactly<UnauthorizedException>(() => service.Login(user.Email, user.PasswordHash));
+
+        Assert.AreEqual("Credenciales inválidas.", error.Message);
+        sessions.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void LoginUsesVerifierWithoutHashingOrChangingStoredHash()
+    {
+        var user = CreateUser();
+        var originalHash = user.PasswordHash;
+        var users = new Mock<IUserRepository>(MockBehavior.Strict);
+        users.Setup(r => r.GetByEmail(user.Email)).Returns(user);
+        var hasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
+        hasher.Setup(h => h.Verify("ValidPassword#123", originalHash)).Returns(true);
+        var sessions = new Mock<ISessionRepository>();
+        var service = new SessionService(users.Object, sessions.Object, hasher.Object);
+
+        service.Login(user.Email, "ValidPassword#123");
+
+        Assert.AreEqual(originalHash, user.PasswordHash);
+        hasher.Verify(h => h.Verify("ValidPassword#123", originalHash), Times.Once);
+        hasher.VerifyNoOtherCalls();
+        users.Verify(r => r.GetByEmail(user.Email), Times.Once);
+        users.VerifyNoOtherCalls();
+    }
+
 }
