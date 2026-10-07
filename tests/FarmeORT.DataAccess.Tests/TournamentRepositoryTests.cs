@@ -103,17 +103,7 @@ public sealed class TournamentRepositoryTests
     public void StartedTournamentIsReadBackWithItsRoundBattlesAndParticipants()
     {
         using var database = new RepositoryDatabase();
-        using (var context = database.NewContext())
-        {
-            var repository = new TournamentRepository(context);
-            var tournament = repository.Add(FullTournament(context));
-            var registrations = tournament.Registrations;
-            tournament.Start([
-                new Battle(registrations[0], registrations[1], firstPlaysFirst: false),
-                new Battle(registrations[2], registrations[3], firstPlaysFirst: true),
-            ]);
-            repository.Update(tournament);
-        }
+        SaveStartedTournament(database);
 
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(1)!;
@@ -121,7 +111,7 @@ public sealed class TournamentRepositoryTests
         var round = saved.GetRounds().Single();
         Assert.AreEqual(1, round.Number);
         Assert.HasCount(2, round.Battles);
-        var battle = round.Battles.Single(b => b.Participants.Any(p => p.Registration.Player.Nickname == "Player0"));
+        var battle = BattleOf(saved, "Player0");
         Assert.AreEqual(BattleStatus.Pending, battle.Status);
         Assert.AreEqual("Player1", battle.CurrentParticipant.Registration.Player.Nickname);
         Assert.AreEqual(User.InitialElo, battle.CurrentParticipant.EloBefore);
