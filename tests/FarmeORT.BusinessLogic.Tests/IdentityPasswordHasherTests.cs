@@ -26,4 +26,15 @@ public sealed class IdentityPasswordHasherTests
     {
         Assert.IsFalse(new IdentityPasswordHasher().Verify("ValidPassword#123", storedHash!));
     }
+    [TestMethod]
+    public void ValidOlderIdentityHashAuthenticatesWithoutRehashing()
+    {
+        var legacy = new Microsoft.AspNetCore.Identity.PasswordHasher<object>(
+            Microsoft.Extensions.Options.Options.Create(new Microsoft.AspNetCore.Identity.PasswordHasherOptions
+            {
+                CompatibilityMode = Microsoft.AspNetCore.Identity.PasswordHasherCompatibilityMode.IdentityV2,
+            }));
+        var hash = legacy.HashPassword(new object(), "ValidPassword#123");
+        Assert.IsTrue(new IdentityPasswordHasher().Verify("ValidPassword#123", hash));
+    }
 }
