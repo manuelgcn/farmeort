@@ -190,6 +190,15 @@ public sealed class RegistrationServiceTests
     }
 
     [TestMethod]
+    public void GetAllWithUnknownTournamentThrows()
+    {
+        tournaments.Setup(r => r.GetById(99)).Returns((Tournament?)null);
+
+        Assert.ThrowsExactly<TournamentNotFoundException>(() =>
+            service.GetAll(new RegistrationFilter(TournamentId: 99), UserWithRole(1, Role.Administrator)));
+    }
+
+    [TestMethod]
     public void GetAllWithFromAfterToThrows()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
