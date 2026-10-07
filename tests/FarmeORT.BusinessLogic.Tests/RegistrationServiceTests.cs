@@ -79,6 +79,20 @@ public sealed class RegistrationServiceTests
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void GetAllAsPlayerReturnsOnlyOwnRegistrations()
+    {
+        var player = Player(10);
+        var tournament = GivenTournamentWith(Player(10), Player(11));
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(), player);
+
+        var entry = entries.Single();
+        Assert.AreEqual(player.Id, entry.Registration.Player.Id);
+    }
+
+
 
     [TestMethod]
     public void GetAllCombinesScopeAndFilters()
