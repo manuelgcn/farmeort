@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace FarmeORT.WebApi.Tests;
 
 [TestClass]
-public sealed class RegistrationQueryIntegrationTests
+public sealed class RegistrationsQueryIntegrationTests
 {
     [TestMethod]
     public async Task GetWithoutTokenReturnsUnauthorized()
@@ -192,7 +192,6 @@ public sealed class RegistrationQueryIntegrationTests
         return await Login(client, email, "ValidPassword#123");
     }
 
-    // Registra al jugador en el torneo 1 y devuelve nada; helper para player token.
     private static async Task<string> Login(HttpClient client, string email, string password)
     {
         using var response = await client.PostAsJsonAsync("/api/v1/sessions", new { email, password });

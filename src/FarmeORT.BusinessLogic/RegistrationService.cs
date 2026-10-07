@@ -65,7 +65,6 @@ public sealed class RegistrationService(
         }
     }
 
-
     private static bool IsInScope(RegistrationEntry entry, User viewer) => viewer.Role switch
     {
         Role.Administrator => true,
