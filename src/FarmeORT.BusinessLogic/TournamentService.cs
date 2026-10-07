@@ -98,7 +98,7 @@ public sealed class TournamentService(
         EnsureDateRangeIsValid(filter);
 
         return tournaments.GetAll(MatchesFilter(filter, viewer))
-            .Select(tournament => new TournamentSummary(tournament, GetOrganizer(tournament.OrganizerId)))
+            .Select(tournament => new TournamentSummary(tournament, GetOrganizerEvenIfDeleted(tournament.OrganizerId)))
             .ToList();
     }
 
@@ -152,6 +152,10 @@ public sealed class TournamentService(
 
     private User GetOrganizer(int organizerId) =>
         users.GetById(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
+
+    // Un torneo ya creado sigue mostrando a su organizador aunque este haya sido dado de baja.
+    private User GetOrganizerEvenIfDeleted(int organizerId) =>
+        users.GetByIdIncludingDeleted(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
 
     public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
     {

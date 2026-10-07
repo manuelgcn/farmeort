@@ -24,6 +24,7 @@ public sealed class TournamentQueryTests
     {
         service = new TournamentService(tournaments.Object, users.Object, skills.Object, Mock.Of<IPlayerSkillRepository>());
         users.Setup(r => r.GetById(OrganizerId)).Returns(organizer);
+        users.Setup(r => r.GetByIdIncludingDeleted(OrganizerId)).Returns(organizer);
     }
 
     [TestMethod]
