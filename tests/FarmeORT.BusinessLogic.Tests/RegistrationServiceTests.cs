@@ -92,7 +92,20 @@ public sealed class RegistrationServiceTests
         Assert.AreEqual(player.Id, entry.Registration.Player.Id);
     }
 
+    [TestMethod]
+    public void GetAllAsOrganizerReturnsOnlyRegistrationsOfOwnTournaments()
+    {
+        var organizer = UserWithRole(7, Role.Organizer);
+        var ownTournament = GivenTournamentWith(Player(10));
+        ownTournament.OrganizerId = organizer.Id;
+        var otherTournament = GivenTournamentWith(Player(11));
+        otherTournament.OrganizerId = 8;
+        StubTournaments(ownTournament, otherTournament);
 
+        var entries = service.GetAll(new RegistrationFilter(), organizer);
+
+        Assert.AreSame(ownTournament, entries.Single().Tournament);
+    }
 
     [TestMethod]
     public void GetAllCombinesScopeAndFilters()
