@@ -157,6 +157,25 @@ public sealed class UserUpdateTests
         repository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
     }
 
+    [TestMethod]
+    public void UpdateNewPasswordHashesOnceBeforeReplacingStoredHash()
+    {
+        var hasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
+        var changes = Changes() with { Password = "NewPassword#12345" };
+        var expectedHash = new IdentityPasswordHasher().Hash(changes.Password);
+        hasher.Setup(h => h.Hash(changes.Password)).Returns(expectedHash);
+        service = new UserService(repository.Object, Mock.Of<IBattleRepository>(), tournaments.Object,
+            Mock.Of<ISessionRepository>(), hasher.Object);
+        AllowUnique(changes);
+        repository.Setup(r => r.Update(target));
+
+        service.Update(admin, target.Id, changes);
+
+        Assert.AreEqual(expectedHash, target.PasswordHash);
+        hasher.Verify(h => h.Hash(changes.Password), Times.Once);
+        hasher.VerifyNoOtherCalls();
+    }
+
     private void AllowUnique(UserUpdate changes)
     {
         repository.Setup(r => r.ExistsByEmail(changes.Email, target.Id)).Returns(false);
