@@ -47,7 +47,7 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    AdministratorBootstrap.Seed(scope.ServiceProvider.GetRequiredService<IUserRepository>());
+    AdministratorBootstrap.Seed(scope.ServiceProvider.GetRequiredService<IUserRepository>(), scope.ServiceProvider.GetRequiredService<IUserService>());
 }
 
 // Configure the HTTP request pipeline.
