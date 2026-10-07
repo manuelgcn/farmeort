@@ -20,10 +20,10 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
 
     public Tournament? GetByBattleId(int battleId) => throw new NotImplementedException();
 
-    public IEnumerable<Tournament> GetAll() => throw new NotImplementedException();
+    public IEnumerable<Tournament> GetAll() => WithAggregate().ToList();
 
     public IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate) =>
-        throw new NotImplementedException();
+        WithAggregate().Where(predicate).ToList();
 
     public void Update(Tournament tournament)
     {
