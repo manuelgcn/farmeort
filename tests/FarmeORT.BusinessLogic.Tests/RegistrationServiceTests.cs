@@ -1,5 +1,6 @@
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
 using Moq;
@@ -48,7 +49,7 @@ public sealed class RegistrationServiceTests
     {
         var player = Player(10);
         var tournament = GivenOpenTournament();
-        tournament.Register(player, []).Id = 7;
+        tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today)).Id = 7;
 
         var registration = service.SetStatus(TournamentId, 7, RegistrationStatus.Cancelled, player);
 
@@ -63,7 +64,7 @@ public sealed class RegistrationServiceTests
     {
         var player = Player(10);
         var tournament = GivenOpenTournament();
-        var registration = tournament.Register(player, []);
+        var registration = tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today));
         registration.Id = 7;
 
         Assert.ThrowsExactly<ValidationException>(() => service.SetStatus(TournamentId, 7, status, player));
@@ -77,6 +78,30 @@ public sealed class RegistrationServiceTests
             () => service.SetStatus(99, 7, RegistrationStatus.Cancelled, Player(10)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
+
+
+
+    private Tournament GivenTournamentWith(params User[] players)
+    {
+        var tournament = new Tournament { Id = ++lastTournamentId, Capacity = 8, Status = TournamentStatus.Open, OrganizerId = 2 };
+        foreach (var player in players)
+        {
+            tournament.Registrations.Add(new Registration(player));
+        }
+
+        return tournament;
+    }
+
+    private void StubTournaments(params Tournament[] stored) =>
+        tournaments.Setup(r => r.GetAll()).Returns(stored);
+
+    private static User UserWithRole(int id, Role role) =>
+        new("Ana", "Perez", $"user{id}@farmeort.uy", $"user{id}", "PepePassword#12345", new DateTime(2000, 1, 1), role)
+        {
+            Id = id,
+        };
+
+    private int lastTournamentId;
 
     private Tournament GivenOpenTournament()
     {
