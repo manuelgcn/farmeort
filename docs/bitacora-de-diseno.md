@@ -531,3 +531,23 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Claude Code propuso pasar el cálculo como función a `Battle.Resolve`, derivar las ganadas y perdidas de las batallas y el 409 para el ganador que no participa.
 **Aceptado/Rechazado:** Manuel aceptó derivar las ganadas y perdidas de las batallas en lugar de guardarlas en `User`. El resto, pendiente de revisión.
+
+## 2026-10-07 — Consulta de inscripciones (1.6): alcance por rol, filtros en memoria y controller dedicado
+
+**Problema:** 1.6 exige `GET /registrations` con filtros opcionales (`tournamentId`, `status`, `from`, `to`) y alcance según el rol del que consulta: Jugador ve solo sus inscripciones, Organizador las de sus torneos y Administrador todas. Las inscripciones no tienen repositorio propio: cuelgan del agregado `Tournament.Registrations`.
+
+**Alternativas:**
+1. `IRegistrationRepository` con `GetAll(Expression<Func<Registration, bool>>)` para filtrar en SQL, como `ITournamentRepository`.
+2. Reutilizar `ITournamentRepository.GetAll(Expression)` filtrando torneos, y aplicar el filtro de inscripción en memoria.
+3. `ITournamentRepository.GetAll()` sin predicado + aplanar `Tournament.Registrations` y filtrar todo en memoria.
+
+**Decisión y justificación:** opción 3, más simple y consistente con lo ya existente. La opción 1 duplicaría el repositorio (las inscripciones ya viven en el agregado y EF las carga con el torneo); la 2 no expresa el alcance de Jugador (es por inscripción, no por torneo) sin traer todo igual. `RegistrationService.GetAll` aplana con `SelectMany`, aplica `IsInScope(entry, viewer)` (switch por rol: Admin todo, Organizador `entry.Tournament.OrganizerId == viewer.Id`, Jugador `entry.Registration.Player.Id == viewer.Id`) y después `MatchesFilter` (`TournamentId`, `Status`, `From`/`To` sobre `entry.Registration.RegisteredAt`). `from > to` da `ValidationException` (400), igual que los filtros de torneos. Los filtros de query inválidos (`status=Foo`, fecha mal formada) los rechaza el model binding con el `InvalidModelStateResponseFactory` ya configurado; no hace falta código extra.
+
+**Conceptos del curso:** TDD (ciclos rojo/verde por regla, un test por commit), agregados y navegación (`Tournament` → `Registrations` → `Player`), alcance por rol a nivel de consulta, records para filtros/resultados (`RegistrationFilter`, `RegistrationEntry`, `RegistrationQueryResponse`), repositorios detrás de interfaz.
+
+**Evidencia:** rama de la historia: `RegistrationService.GetAll`, `RegistrationsQueryController` (`api/v1/registrations`, `[AuthenticationFilter]` + `[AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]`, `ResponseCache no-store`), `RegistrationQueryResponse` en `FarmeORT.Models/Registrations`, `RegistrationServiceTests` (10 ciclos), `RegistrationsQueryControllerTests` (2), `RegistrationQueryIntegrationTests` (7: 401 sin token, alcance por rol, 400 por binding, `from > to`, filtro por status). Tests verdes y `dotnet format --verify-no-changes` en verde.
+
+**Infra (mismo día):** `dotnet format` reescribió los finales de línea de todo el repo (LF→CRLF) porque `.editorconfig` no fijaba `end_of_line`; se revirtió ese cambio masivo y se agregó `end_of_line = lf` a `.editorconfig` para que no se repita. Además se corrigió `InMemoryTournamentRepositoryTests` pasando el `date` que ya exigía `Tournament.Register`.
+
+**Propuesto por IA:** sí (OpenCode propuso la estructura `SelectMany` + `IsInScope` + `MatchesFilter`).
+**Aceptado/Rechazado:** aceptado.
