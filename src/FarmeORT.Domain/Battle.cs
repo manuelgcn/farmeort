@@ -9,12 +9,22 @@ public sealed class Battle
     private const int MinimumCommentLength = 10;
     private const int MaximumCommentLength = 500;
 
+    private readonly List<BattleParticipant> participants = [];
     private readonly List<BattleTurn> turns = [];
+
+    // Para EF Core, que no puede pasar las inscripciones por constructor.
+    private Battle()
+    {
+    }
 
     public int Id { get; set; }
     public BattleStatus Status { get; private set; } = BattleStatus.Pending;
-    public IReadOnlyList<BattleParticipant> Participants { get; }
-    public BattleParticipant CurrentParticipant { get; private set; }
+    public IReadOnlyList<BattleParticipant> Participants => participants.AsReadOnly();
+
+    // Los turnos alternan desde quien abre: el turno se deriva de cuántos se lanzaron, sin guardarlo aparte.
+    public BattleParticipant CurrentParticipant =>
+        participants.Single(participant => participant.PlaysFirst == (turns.Count % 2 == 0));
+
     public IReadOnlyList<BattleTurn> Turns => turns.AsReadOnly();
     public BattleParticipant? Winner { get; private set; }
     public string? VerdictComment { get; private set; }
@@ -22,17 +32,12 @@ public sealed class Battle
 
     public Battle(Registration first, Registration second, bool firstPlaysFirst)
     {
-        Participants = new List<BattleParticipant>
-        {
-            new(first, firstPlaysFirst),
-            new(second, !firstPlaysFirst),
-        }.AsReadOnly();
+        participants.Add(new BattleParticipant(first, firstPlaysFirst));
+        participants.Add(new BattleParticipant(second, !firstPlaysFirst));
         if (first.Player.Id == second.Player.Id)
         {
             throw new ValidationException("Una batalla requiere dos jugadores distintos.");
         }
-
-        CurrentParticipant = Participants[firstPlaysFirst ? 0 : 1];
     }
 
     public BattleTurn Cast(int playerId, int skillId, IEnumerable<Skill> repertoire, IEnumerable<int> mandatorySkillIds)
@@ -45,7 +50,6 @@ public sealed class Battle
 
         var turn = new BattleTurn(turns.Count + 1, CurrentParticipant.Registration.Player, skill);
         turns.Add(turn);
-        CurrentParticipant = Participants.Single(participant => participant != CurrentParticipant);
         if (turns.Count == TotalTurns)
         {
             Status = BattleStatus.InArbitration;

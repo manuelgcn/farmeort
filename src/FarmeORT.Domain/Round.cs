@@ -6,9 +6,16 @@ public sealed class Round
 {
     private const int MinimumNumber = 1;
 
+    private readonly List<Battle> battles = [];
+
+    // Para EF Core, que no puede pasar las batallas por constructor.
+    private Round()
+    {
+    }
+
     public int Id { get; set; }
-    public int Number { get; }
-    public IReadOnlyList<Battle> Battles { get; }
+    public int Number { get; private set; }
+    public IReadOnlyList<Battle> Battles => battles.AsReadOnly();
 
     public Round(int number, IEnumerable<Battle> battles)
     {
@@ -23,7 +30,7 @@ public sealed class Round
         }
 
         Number = number;
-        Battles = battles.ToList().AsReadOnly();
+        this.battles.AddRange(battles);
         if (Battles.Count == 0)
         {
             throw new ValidationException("La ronda debe contener al menos una batalla.");
