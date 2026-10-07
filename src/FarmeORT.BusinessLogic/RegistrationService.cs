@@ -41,7 +41,10 @@ public sealed class RegistrationService(
 
     public IEnumerable<RegistrationEntry> GetAll(RegistrationFilter filter, User viewer)
     {
-        throw new NotImplementedException();
+        return tournaments.GetAll()
+            .SelectMany(t => t.Registrations.Select(r => new RegistrationEntry(t, r)))
+            .Where(entry => filter.Status is null || entry.Registration.Status == filter.Status)
+            .ToList();
     }
-    
+
 }
