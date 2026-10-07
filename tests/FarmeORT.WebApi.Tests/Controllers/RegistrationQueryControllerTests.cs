@@ -37,7 +37,7 @@ public sealed class RegistrationsQueryControllerTests
     {
         var tournament = new Tournament { Id = 3, Code = "AURA2026" };
         var registration = new Registration(player) { Id = 7 };
-        registration.setDate(new DateOnly(2026, 10, 1));
+        registration.RegisteredAt = new DateOnly(2026, 10, 1);
         service.Setup(s => s.GetAll(It.IsAny<RegistrationFilter>(), player))
             .Returns([new RegistrationEntry(tournament, registration)]);
 

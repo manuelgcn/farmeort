@@ -220,7 +220,7 @@ public sealed class Tournament
         }
     }
 
-    public Registration Register(User player, IEnumerable<int> declaredSkillIds, DateOnly date)
+    public Registration Register(User player, IEnumerable<int> declaredSkillIds)
     {
         if (Status != TournamentStatus.Open)
         {
@@ -244,13 +244,7 @@ public sealed class Tournament
             throw new TournamentCapacityReachedException($"El torneo ya tiene cubierto su cupo de {Capacity} jugadores.");
         }
 
-        if (date > DateOnly.FromDateTime(DateTime.Now))
-        {
-            throw new TournamentRegistrationDateException("La fecha de inscripción no puede ser futura.");
-        }
-
         var registration = new Registration(player);
-        registration.setDate(date);
         Registrations.Add(registration);
 
         return registration;

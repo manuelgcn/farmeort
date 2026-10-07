@@ -14,7 +14,7 @@ public sealed class RegistrationService(
         var tournament = GetTournament(tournamentId);
         var declaredSkillIds = repertoire.GetAllByPlayerId(player.Id).Select(declaration => declaration.Skill.Id);
 
-        var registration = tournament.Register(player, declaredSkillIds, DateOnly.FromDateTime(DateTime.Today));
+        var registration = tournament.Register(player, declaredSkillIds);
         tournaments.Update(tournament);
 
         return registration;

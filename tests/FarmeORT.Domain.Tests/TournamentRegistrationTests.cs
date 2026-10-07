@@ -11,7 +11,7 @@ public sealed class TournamentRegistrationTests
         var tournament = OpenTournament();
         var player = Player(1);
 
-        var registration = tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today));
+        var registration = tournament.Register(player, []);
 
         Assert.AreSame(player, registration.Player);
         Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
@@ -27,7 +27,7 @@ public sealed class TournamentRegistrationTests
         var tournament = OpenTournament();
         tournament.Status = status;
 
-        Assert.ThrowsExactly<TournamentNotOpenException>(() => tournament.Register(Player(1), [], DateOnly.FromDateTime(DateTime.Today)));
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => tournament.Register(Player(1), []));
         Assert.IsEmpty(tournament.Registrations);
     }
 
@@ -35,9 +35,9 @@ public sealed class TournamentRegistrationTests
     public void RegisterPlayerWithAcceptedRegistrationThrows()
     {
         var tournament = OpenTournament();
-        tournament.Register(Player(1), [], DateOnly.FromDateTime(DateTime.Today));
+        tournament.Register(Player(1), []);
 
-        Assert.ThrowsExactly<PlayerAlreadyRegisteredException>(() => tournament.Register(Player(1), [], DateOnly.FromDateTime(DateTime.Today)));
+        Assert.ThrowsExactly<PlayerAlreadyRegisteredException>(() => tournament.Register(Player(1), []));
         Assert.HasCount(1, tournament.Registrations);
     }
 
@@ -45,9 +45,9 @@ public sealed class TournamentRegistrationTests
     public void RegisterAfterCancellingOwnRegistrationAddsNewOne()
     {
         var tournament = OpenTournament();
-        tournament.Register(Player(1), [], DateOnly.FromDateTime(DateTime.Today)).Cancel();
+        tournament.Register(Player(1), []).Cancel();
 
-        var registration = tournament.Register(Player(1), [], DateOnly.FromDateTime(DateTime.Today));
+        var registration = tournament.Register(Player(1), []);
 
         Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
         Assert.HasCount(2, tournament.Registrations);
@@ -60,7 +60,7 @@ public sealed class TournamentRegistrationTests
         tournament.RequiredSkillIds = [3, 5];
 
         var exception = Assert.ThrowsExactly<MandatorySkillsNotDeclaredException>(
-            () => tournament.Register(Player(1), [3, 7], DateOnly.FromDateTime(DateTime.Today)));
+            () => tournament.Register(Player(1), [3, 7]));
 
         StringAssert.EndsWith(exception.Message, ": 5.");
         Assert.IsEmpty(tournament.Registrations);
@@ -72,7 +72,7 @@ public sealed class TournamentRegistrationTests
         var tournament = OpenTournament(capacity: 4);
         RegisterPlayers(tournament, 1, 2, 3, 4);
 
-        Assert.ThrowsExactly<TournamentCapacityReachedException>(() => tournament.Register(Player(5), [], DateOnly.FromDateTime(DateTime.Today)));
+        Assert.ThrowsExactly<TournamentCapacityReachedException>(() => tournament.Register(Player(5), []));
         Assert.HasCount(4, tournament.Registrations);
     }
 
@@ -83,7 +83,7 @@ public sealed class TournamentRegistrationTests
         RegisterPlayers(tournament, 1, 2, 3, 4);
         tournament.Registrations[0].Cancel();
 
-        var registration = tournament.Register(Player(5), [], DateOnly.FromDateTime(DateTime.Today));
+        var registration = tournament.Register(Player(5), []);
 
         Assert.AreEqual(RegistrationStatus.Accepted, registration.Status);
     }
@@ -93,7 +93,7 @@ public sealed class TournamentRegistrationTests
     {
         var tournament = OpenTournament();
         var player = Player(1);
-        tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today)).Id = 7;
+        tournament.Register(player, []).Id = 7;
 
         var registration = tournament.CancelRegistration(7, player);
 
@@ -113,7 +113,7 @@ public sealed class TournamentRegistrationTests
     public void CancelRegistrationOfAnotherPlayerThrows()
     {
         var tournament = OpenTournament();
-        var registration = tournament.Register(Player(1), [], DateOnly.FromDateTime(DateTime.Today));
+        var registration = tournament.Register(Player(1), []);
         registration.Id = 7;
 
         Assert.ThrowsExactly<NotRegistrationOwnerException>(() => tournament.CancelRegistration(7, Player(2)));
@@ -127,7 +127,7 @@ public sealed class TournamentRegistrationTests
     {
         var tournament = OpenTournament();
         var player = Player(1);
-        var registration = tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today));
+        var registration = tournament.Register(player, []);
         registration.Id = 7;
         tournament.Status = status;
 
@@ -140,7 +140,7 @@ public sealed class TournamentRegistrationTests
     {
         var tournament = OpenTournament();
         var player = Player(1);
-        var registration = tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today));
+        var registration = tournament.Register(player, []);
         registration.Id = 7;
         registration.Cancel();
 
@@ -151,7 +151,7 @@ public sealed class TournamentRegistrationTests
     {
         foreach (var playerId in playerIds)
         {
-            tournament.Register(Player(playerId), [], DateOnly.FromDateTime(DateTime.Today));
+            tournament.Register(Player(playerId), []);
         }
     }
 

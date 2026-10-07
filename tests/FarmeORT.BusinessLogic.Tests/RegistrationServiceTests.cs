@@ -49,7 +49,7 @@ public sealed class RegistrationServiceTests
     {
         var player = Player(10);
         var tournament = GivenOpenTournament();
-        tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today)).Id = 7;
+        tournament.Register(player, []).Id = 7;
 
         var registration = service.SetStatus(TournamentId, 7, RegistrationStatus.Cancelled, player);
 
@@ -64,7 +64,7 @@ public sealed class RegistrationServiceTests
     {
         var player = Player(10);
         var tournament = GivenOpenTournament();
-        var registration = tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today));
+        var registration = tournament.Register(player, []);
         registration.Id = 7;
 
         Assert.ThrowsExactly<ValidationException>(() => service.SetStatus(TournamentId, 7, status, player));
@@ -150,8 +150,8 @@ public sealed class RegistrationServiceTests
     {
         var admin = UserWithRole(1, Role.Administrator);
         var tournament = GivenTournamentWith(Player(10), Player(11));
-        tournament.Registrations[0].setDate(new DateOnly(2026, 10, 1));
-        tournament.Registrations[1].setDate(new DateOnly(2026, 10, 5));
+        tournament.Registrations[0].RegisteredAt = new DateOnly(2026, 10, 1);
+        tournament.Registrations[1].RegisteredAt = new DateOnly(2026, 10, 5);
         StubTournaments(tournament);
 
         var entries = service.GetAll(new RegistrationFilter(From: new DateOnly(2026, 10, 3)), admin);
@@ -164,8 +164,8 @@ public sealed class RegistrationServiceTests
     {
         var admin = UserWithRole(1, Role.Administrator);
         var tournament = GivenTournamentWith(Player(10), Player(11));
-        tournament.Registrations[0].setDate(new DateOnly(2026, 10, 1));
-        tournament.Registrations[1].setDate(new DateOnly(2026, 10, 5));
+        tournament.Registrations[0].RegisteredAt = new DateOnly(2026, 10, 1);
+        tournament.Registrations[1].RegisteredAt = new DateOnly(2026, 10, 5);
         StubTournaments(tournament);
 
         var entries = service.GetAll(new RegistrationFilter(To: new DateOnly(2026, 10, 3)), admin);
@@ -178,8 +178,8 @@ public sealed class RegistrationServiceTests
     {
         var player = Player(10);
         var tournament = GivenTournamentWith(player, Player(11));
-        tournament.Registrations[0].setDate(new DateOnly(2026, 10, 5));
-        tournament.Registrations[1].setDate(new DateOnly(2026, 10, 5));
+        tournament.Registrations[0].RegisteredAt = new DateOnly(2026, 10, 5);
+        tournament.Registrations[1].RegisteredAt = new DateOnly(2026, 10, 5);
         StubTournaments(tournament);
 
         var entries = service.GetAll(new RegistrationFilter(TournamentId: tournament.Id, Status: RegistrationStatus.Accepted, From: new DateOnly(2026, 9, 28)), player);
