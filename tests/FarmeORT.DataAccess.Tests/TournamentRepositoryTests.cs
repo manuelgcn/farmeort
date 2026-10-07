@@ -26,4 +26,36 @@ public sealed class TournamentRepositoryTests
         Assert.AreEqual(player.Nickname, saved.Registrations.Single().Player.Nickname);
         Assert.IsNull(new TournamentRepository(read).GetById(int.MaxValue));
     }
+
+    [TestMethod]
+    public void UpdatePersistsNewAndCancelledRegistrations()
+    {
+        using var database = new RepositoryDatabase();
+        var organizer = RepositoryDatabase.Organizer();
+        var player = RepositoryDatabase.Player();
+        var other = RepositoryDatabase.Player("OtherPlayer");
+        using (var context = database.NewContext())
+        {
+            context.AddRange(organizer, player, other);
+            context.SaveChanges();
+            var tournament = RepositoryDatabase.Tournament(organizer.Id);
+            tournament.Register(player, []);
+            new TournamentRepository(context).Add(tournament);
+        }
+
+        using (var context = database.NewContext())
+        {
+            var repository = new TournamentRepository(context);
+            var tournament = repository.GetById(1)!;
+            tournament.CancelRegistration(tournament.Registrations.Single().Id, player);
+            tournament.Register(context.Users.Single(user => user.Id == other.Id), []);
+            repository.Update(tournament);
+        }
+
+        using var read = database.NewContext();
+        var registrations = new TournamentRepository(read).GetById(1)!.Registrations;
+        Assert.HasCount(2, registrations);
+        Assert.AreEqual(RegistrationStatus.Cancelled, registrations.Single(r => r.Player.Id == player.Id).Status);
+        Assert.AreEqual(RegistrationStatus.Accepted, registrations.Single(r => r.Player.Id == other.Id).Status);
+    }
 }
