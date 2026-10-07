@@ -7,12 +7,12 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.BusinessLogic;
 
-public sealed class SessionService(IUserRepository users, ISessionRepository sessions) : ISessionService
+public sealed class SessionService(IUserRepository users, ISessionRepository sessions, IPasswordHasher passwordHasher) : ISessionService
 {
     public Session Login(string? email, string? password)
     {
         var user = email is null ? null : users.GetByEmail(email);
-        if (user is null || !string.Equals(user.PasswordHash, password, StringComparison.Ordinal))
+        if (user is null || password is null || !passwordHasher.Verify(password, user.PasswordHash))
         {
             throw new UnauthorizedException("Credenciales inválidas.");
         }
