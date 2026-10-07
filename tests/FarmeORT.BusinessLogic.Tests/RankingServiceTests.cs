@@ -155,17 +155,12 @@ public sealed class RankingServiceTests
 
     [TestMethod]
     [DataRow(RegistrationStatus.Accepted)]
-    [DataRow(RegistrationStatus.Cancelled)]
     [DataRow(RegistrationStatus.Eliminated)]
-    public void RegistrationStatusDoesNotRemoveHistoricalMembership(RegistrationStatus status)
+    public void AcceptedAndEliminatedRegistrationsEnterTheTournamentRanking(RegistrationStatus status)
     {
         var player = Player(1);
         var registration = new Registration(player);
-        if (status == RegistrationStatus.Cancelled)
-        {
-            registration.Cancel();
-        }
-        else if (status == RegistrationStatus.Eliminated)
+        if (status == RegistrationStatus.Eliminated)
         {
             registration.Eliminate();
         }
@@ -176,6 +171,21 @@ public sealed class RankingServiceTests
         var ranking = service.GetRanking(tournamentId: 7);
 
         Assert.AreEqual(new RankingEntry(1, "player1", 1200, 1, 2), ranking.Single());
+    }
+
+    // Aclaración del foro (18/09): con filtro por torneo, la inscripción Cancelada queda afuera.
+    [TestMethod]
+    public void CancelledRegistrationDoesNotEnterTheTournamentRanking()
+    {
+        var player = Player(1);
+        var registration = new Registration(player);
+        registration.Cancel();
+        GivenUsers(player);
+        GivenTournament(registration);
+
+        var ranking = service.GetRanking(tournamentId: 7);
+
+        Assert.IsEmpty(ranking);
     }
 
     [TestMethod]
