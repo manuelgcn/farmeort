@@ -682,7 +682,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Migración:** `PersistRegistrationRegisteredAt` agrega la columna `RegisteredAt` (date, not null) a `Registrations`.
 
-**Delimitación con el ticket:** el ticket OD2-27 mencionaba originalmente otros endpoints (listado por torneo, etc.); se mantuvo únicamente `GET /registrations` como recurso de primer nivel, con el alcance por rol, porque el detalle por torneo ya está en `GET /tournaments/{id}` y no duplicar vistas.
+**Delimitación con el ticket:** el ticket OD2-27 mencionaba originalmente otros endpoints (listado por torneo, etc.); se mantuvo únicamente `GET /registrations` como recurso de primer nivel, con el alcance por rol, porque la letra pide filtrar por torneo, estado y rango de fechas en una misma consulta: un listado único con `tournamentId` opcional lo cubre, mientras que un endpoint por torneo no permite consultar entre torneos y uno por jugador no sirve al Organizador ni al Administrador. El ticket se actualizó el mismo día con este contrato.
 
 **Propuesto por IA:** sí (OpenCode propuso la estructura `SelectMany` + `IsInScope` + `MatchesFilter`).
 **Aceptado/Rechazado:** aceptado.
