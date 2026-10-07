@@ -81,6 +81,15 @@ public sealed class RegistrationServiceTests
 
 
     [TestMethod]
+    public void GetAllWithFromAfterToThrows()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        Assert.ThrowsExactly<ValidationException>(() =>
+            service.GetAll(new RegistrationFilter(From: today, To: today.AddDays(-1)), Player(10)));
+    }
+
+    [TestMethod]
     public void GetAllWithNoMatchesReturnsEmpty()
     {
         StubTournaments(GivenTournamentWith(Player(10)));
