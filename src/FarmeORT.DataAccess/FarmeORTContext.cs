@@ -17,6 +17,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
     private const string SkillIdColumn = "SkillId";
     private const string TournamentIdColumn = "TournamentId";
     private const string UserIdColumn = "UserId";
+    private const string WinnerParticipantIdColumn = "WinnerParticipantId";
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Session> Sessions => Set<Session>();
@@ -96,9 +97,11 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
 
         modelBuilder.Entity<Battle>(battle =>
         {
-            battle.Ignore(b => b.Winner);
             battle.HasMany(b => b.Participants).WithOne().HasForeignKey(BattleIdColumn).OnDelete(DeleteBehavior.Cascade);
             battle.HasMany(b => b.Turns).WithOne().HasForeignKey(BattleIdColumn).OnDelete(DeleteBehavior.Cascade);
+
+            // El ganador es uno de los participantes de la batalla: se cargan con ella y EF resuelve la referencia.
+            battle.HasOne(b => b.Winner).WithMany().HasForeignKey(WinnerParticipantIdColumn).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<BattleTurn>(turn =>
