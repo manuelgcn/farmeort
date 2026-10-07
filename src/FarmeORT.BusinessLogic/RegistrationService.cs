@@ -58,7 +58,7 @@ public sealed class RegistrationService(
         }
     }
 
-    // Alcance por rol: el jugador ve las propias, el organizador las de sus torneos y el administrador todas.
+    
     private static bool IsInScope(RegistrationEntry entry, User viewer) => viewer.Role switch
     {
         Role.Administrator => true,
