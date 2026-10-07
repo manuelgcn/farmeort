@@ -1,4 +1,6 @@
 using FarmeORT.Domain;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.Models.Battles;
 using FarmeORT.Models.Rounds;
 
 namespace FarmeORT.WebApi.Tests.Models;
@@ -20,6 +22,22 @@ public sealed class BattleModelsTests
 
         Assert.AreEqual(SecondPlayerId, RoundResponse.FromEntity(round).Battles.Single().WinnerId);
     }
+
+    [TestMethod]
+    public void BattleSummaryShowsWhosTurnItIsOnlyWhilePending()
+    {
+        var battle = NewBattle();
+        Assert.AreEqual(FirstPlayerId, SummaryOf(battle).CurrentPlayerId);
+
+        battle.Cast(FirstPlayerId, 1, [new Skill { Id = 1 }], []);
+        Assert.AreEqual(SecondPlayerId, SummaryOf(battle).CurrentPlayerId);
+
+        battle.Resolve(FirstPlayerId, "El rival abandonó la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        Assert.IsNull(SummaryOf(battle).CurrentPlayerId);
+    }
+
+    private static BattleSummaryResponse SummaryOf(Battle battle) =>
+        BattleSummaryResponse.FromEntity(new BattleDetail(TournamentId: 1, Round: 1, battle));
 
     private static Battle NewBattle() =>
         new(new Registration(PlayerFor(FirstPlayerId)), new Registration(PlayerFor(SecondPlayerId)), firstPlaysFirst: true);
