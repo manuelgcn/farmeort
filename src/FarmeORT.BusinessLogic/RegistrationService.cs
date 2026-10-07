@@ -38,4 +38,43 @@ public sealed class RegistrationService(
 
     private Tournament GetTournament(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
+
+    public IEnumerable<RegistrationEntry> GetAll(RegistrationFilter filter, User viewer)
+    {
+        EnsureDateRangeIsValid(filter);
+
+        var tournamentFilter = filter.TournamentId is null ? null : GetTournament(filter.TournamentId.Value);
+
+        if (tournamentFilter is not null && viewer.Role == Role.Organizer)
+        {
+            tournamentFilter.EnsureOrganizedBy(viewer.Id);
+        }
+
+        return tournaments.GetAll()
+            .SelectMany(tournament => tournament.Registrations.Select(registration => new RegistrationEntry(tournament, registration)))
+            .Where(entry => IsInScope(entry, viewer))
+            .Where(entry => MatchesFilter(entry, filter))
+            .ToList();
+    }
+
+    private static void EnsureDateRangeIsValid(RegistrationFilter filter)
+    {
+        if (filter.From > filter.To)
+        {
+            throw new ValidationException("La fecha 'from' del filtro no puede ser posterior a la fecha 'to'.");
+        }
+    }
+
+    private static bool IsInScope(RegistrationEntry entry, User viewer) => viewer.Role switch
+    {
+        Role.Administrator => true,
+        Role.Organizer => entry.Tournament.OrganizerId == viewer.Id,
+        _ => entry.Registration.Player.Id == viewer.Id,
+    };
+
+    private static bool MatchesFilter(RegistrationEntry entry, RegistrationFilter filter) =>
+        (filter.TournamentId is null || entry.Tournament.Id == filter.TournamentId) &&
+        (filter.Status is null || entry.Registration.Status == filter.Status) &&
+        (filter.From is null || entry.Registration.RegisteredAt >= filter.From) &&
+        (filter.To is null || entry.Registration.RegisteredAt <= filter.To);
 }

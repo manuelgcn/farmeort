@@ -27,4 +27,6 @@ public sealed class Registration(User player)
     }
 
     public void Eliminate() => Status = RegistrationStatus.Eliminated;
+
+    public DateOnly RegisteredAt { get; set; } = DateOnly.FromDateTime(DateTime.Today);
 }

@@ -155,6 +155,9 @@ namespace FarmeORT.DataAccess.Migrations
                     b.Property<int>("PlayerId")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly>("RegisteredAt")
+                        .HasColumnType("date");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)

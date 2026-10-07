@@ -1,5 +1,6 @@
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
 using Moq;
@@ -77,6 +78,193 @@ public sealed class RegistrationServiceTests
             () => service.SetStatus(99, 7, RegistrationStatus.Cancelled, Player(10)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
+
+    [TestMethod]
+    public void GetAllAsPlayerReturnsOnlyOwnRegistrations()
+    {
+        var player = Player(10);
+        var tournament = GivenTournamentWith(Player(10), Player(11));
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(), player);
+
+        var entry = entries.Single();
+        Assert.AreEqual(player.Id, entry.Registration.Player.Id);
+    }
+
+    [TestMethod]
+    public void GetAllAsOrganizerReturnsOnlyRegistrationsOfOwnTournaments()
+    {
+        var organizer = UserWithRole(7, Role.Organizer);
+        var ownTournament = GivenTournamentWith(Player(10));
+        ownTournament.OrganizerId = organizer.Id;
+        var otherTournament = GivenTournamentWith(Player(11));
+        otherTournament.OrganizerId = 8;
+        StubTournaments(ownTournament, otherTournament);
+
+        var entries = service.GetAll(new RegistrationFilter(), organizer);
+
+        Assert.AreSame(ownTournament, entries.Single().Tournament);
+    }
+
+    [TestMethod]
+    public void GetAllAsAdministratorReturnsAllRegistrations()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        StubTournaments(GivenTournamentWith(Player(10)), GivenTournamentWith(Player(11), Player(12)));
+
+        var entries = service.GetAll(new RegistrationFilter(), admin);
+
+        Assert.HasCount(3, entries.ToList());
+    }
+
+    [TestMethod]
+    public void GetAllFiltersByTournamentId()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var first = GivenTournamentWith(Player(10));
+        var second = new Tournament { Id = 2, Capacity = 4, Status = TournamentStatus.Open };
+        second.Registrations.Add(new Registration(Player(11)));
+        StubTournaments(first, second);
+        tournaments.Setup(r => r.GetById(2)).Returns(second);
+
+        var entries = service.GetAll(new RegistrationFilter(TournamentId: 2), admin);
+
+        Assert.AreSame(second, entries.Single().Tournament);
+    }
+
+    [TestMethod]
+    public void GetAllFiltersByStatus()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var tournament = GivenTournamentWith(Player(10), Player(11));
+        tournament.Registrations[1].Cancel();
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(Status: RegistrationStatus.Cancelled), admin);
+
+        Assert.AreEqual(RegistrationStatus.Cancelled, entries.Single().Registration.Status);
+    }
+
+    [TestMethod]
+    public void GetAllFromDateReturnsRegistrationsOnOrAfterIt()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var tournament = GivenTournamentWith(Player(10), Player(11));
+        tournament.Registrations[0].RegisteredAt = new DateOnly(2026, 10, 1);
+        tournament.Registrations[1].RegisteredAt = new DateOnly(2026, 10, 5);
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(From: new DateOnly(2026, 10, 3)), admin);
+
+        Assert.AreEqual(new DateOnly(2026, 10, 5), entries.Single().Registration.RegisteredAt);
+    }
+
+    [TestMethod]
+    public void GetAllToDateReturnsRegistrationsOnOrBeforeIt()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var tournament = GivenTournamentWith(Player(10), Player(11));
+        tournament.Registrations[0].RegisteredAt = new DateOnly(2026, 10, 1);
+        tournament.Registrations[1].RegisteredAt = new DateOnly(2026, 10, 5);
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(To: new DateOnly(2026, 10, 3)), admin);
+
+        Assert.AreEqual(new DateOnly(2026, 10, 1), entries.Single().Registration.RegisteredAt);
+    }
+
+    [TestMethod]
+    public void GetAllCombinesScopeAndFilters()
+    {
+        var player = Player(10);
+        var tournament = GivenTournamentWith(player, Player(11));
+        tournament.Registrations[0].RegisteredAt = new DateOnly(2026, 10, 5);
+        tournament.Registrations[1].RegisteredAt = new DateOnly(2026, 10, 5);
+        StubTournaments(tournament);
+        tournaments.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(TournamentId: tournament.Id, Status: RegistrationStatus.Accepted, From: new DateOnly(2026, 9, 28)), player);
+
+        var entry = entries.Single();
+        Assert.AreEqual(player.Id, entry.Registration.Player.Id);
+        Assert.AreSame(tournament, entry.Tournament);
+    }
+
+    [TestMethod]
+    public void GetAllWithUnknownTournamentThrows()
+    {
+        tournaments.Setup(r => r.GetById(99)).Returns((Tournament?)null);
+
+        Assert.ThrowsExactly<TournamentNotFoundException>(() =>
+            service.GetAll(new RegistrationFilter(TournamentId: 99), UserWithRole(1, Role.Administrator)));
+    }
+
+    [TestMethod]
+    public void GetAllAsOrganizerOfAnotherTournamentThrows()
+    {
+        var organizer = UserWithRole(7, Role.Organizer);
+        var tournament = GivenTournamentWith(Player(10));
+        tournament.OrganizerId = 8;
+        tournaments.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(() =>
+            service.GetAll(new RegistrationFilter(TournamentId: tournament.Id), organizer));
+    }
+
+    [TestMethod]
+    public void GetAllAsPlayerWithTournamentIdReturnsOnlyOwn()
+    {
+        var player = Player(10);
+        var tournament = GivenTournamentWith(player, Player(11));
+        tournaments.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(TournamentId: tournament.Id), player);
+
+        Assert.AreEqual(player.Id, entries.Single().Registration.Player.Id);
+    }
+
+    [TestMethod]
+    public void GetAllWithFromAfterToThrows()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        Assert.ThrowsExactly<ValidationException>(() =>
+            service.GetAll(new RegistrationFilter(From: today, To: today.AddDays(-1)), Player(10)));
+    }
+
+    [TestMethod]
+    public void GetAllWithNoMatchesReturnsEmpty()
+    {
+        StubTournaments(GivenTournamentWith(Player(10)));
+
+        var entries = service.GetAll(new RegistrationFilter(Status: RegistrationStatus.Eliminated), Player(10));
+
+        Assert.AreEqual(0, entries.Count());
+    }
+
+    private Tournament GivenTournamentWith(params User[] players)
+    {
+        var tournament = new Tournament { Id = ++lastTournamentId, Capacity = 8, Status = TournamentStatus.Open, OrganizerId = 2 };
+        foreach (var player in players)
+        {
+            tournament.Registrations.Add(new Registration(player));
+        }
+
+        return tournament;
+    }
+
+    private void StubTournaments(params Tournament[] stored) =>
+        tournaments.Setup(r => r.GetAll()).Returns(stored);
+
+    private static User UserWithRole(int id, Role role) =>
+        new("Ana", "Perez", $"user{id}@farmeort.uy", $"user{id}", "PepePassword#12345", new DateTime(2000, 1, 1), role)
+        {
+            Id = id,
+        };
+
+    private int lastTournamentId;
 
     private Tournament GivenOpenTournament()
     {
