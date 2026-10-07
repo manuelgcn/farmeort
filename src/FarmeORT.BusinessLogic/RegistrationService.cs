@@ -48,8 +48,10 @@ public sealed class RegistrationService(
         
         return tournaments.GetAll()
             .SelectMany(t => t.Registrations.Select(r => new RegistrationEntry(t, r)))
+            .Where(entry => viewer.Role == Role.Administrator ||
+                            entry.Registration.Player.Id == viewer.Id)
             .Where(entry => filter.Status is null || entry.Registration.Status == filter.Status)
             .ToList();
     }
-
+    
 }
