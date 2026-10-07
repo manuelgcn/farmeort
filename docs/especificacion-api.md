@@ -87,7 +87,7 @@ Se eligió este mecanismo frente a JWT porque permite invalidar inmediatamente u
 
 **Autorización.** `[AuthenticationFilter]` obtiene el token del header, resuelve la sesión y coloca el usuario autenticado en `HttpContext.Items`. Si el token falta o es inválido, responde 401. `[AuthorizationFilter]` comprueba que el usuario tenga alguno de los roles permitidos para el endpoint y responde 403 cuando no corresponde.
 
-Ambos filtros son reutilizables y se ejecutan en el orden necesario para autenticar antes de autorizar. Las reglas sobre recursos concretos, como gestionar únicamente torneos propios o participar únicamente en batallas propias, se comprueban en la lógica de negocio y producen 403 cuando el recurso es ajeno.        
+Ambos filtros son reutilizables y se ejecutan en el orden necesario para autenticar antes de autorizar. Las reglas sobre recursos concretos, como gestionar únicamente torneos propios o participar únicamente en batallas propias, se comprueban en la lógica de negocio y producen 403 cuando el recurso es ajeno.
 
 **Almacenamiento de contraseñas (2026-10-07).** El contrato recibe `password` en texto plano; nunca recibe hashes. Alta y cambio validan primero con `PasswordPolicy` (15–25 caracteres, mayúscula, minúscula, dígito y puntuación o símbolo), sin recortar espacios ni normalizar. `IPasswordHasher` usa ASP.NET Core Identity y solo se persiste `User.PasswordHash` en `nvarchar(512) NOT NULL`. Login verifica el texto recibido contra el hash; no admite el hash como contraseña ni fallback a texto plano. En PUT de usuarios, `password` omitido o nulo conserva el hash exacto; vacío responde 400. Las respuestas nunca incluyen `password` ni `passwordHash`. El bootstrap usa el mismo servicio de alta.
 
