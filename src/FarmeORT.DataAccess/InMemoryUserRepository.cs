@@ -21,6 +21,8 @@ public sealed class InMemoryUserRepository : IUserRepository
 
     public User? GetById(int id) => _users.FirstOrDefault(user => !user.IsDeleted && user.Id == id);
 
+    public User? GetByIdIncludingDeleted(int id) => _users.FirstOrDefault(user => user.Id == id);
+
     public IEnumerable<User> GetAll(Expression<Func<User, bool>> predicate) =>
         _users.AsQueryable().Where(user => !user.IsDeleted).Where(predicate).ToList();
 

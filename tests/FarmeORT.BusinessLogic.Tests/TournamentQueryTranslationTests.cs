@@ -46,7 +46,7 @@ public sealed class TournamentQueryTranslationTests
                 return context.Tournaments.Where(predicate).ToArray();
             });
         var users = new Mock<IUserRepository>();
-        users.Setup(r => r.GetById(organizer.Id)).Returns(organizer);
+        users.Setup(r => r.GetByIdIncludingDeleted(organizer.Id)).Returns(organizer);
         var service = new TournamentService(tournaments.Object, users.Object,
             Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>());
         var today = DateOnly.FromDateTime(DateTime.Today);

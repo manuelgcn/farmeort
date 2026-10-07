@@ -121,6 +121,7 @@ public sealed class UserRepositoryTests
         Assert.IsTrue(read.Users.Single(user => user.Id == deleted.Id).IsDeleted);
         Assert.AreEqual(2, read.Users.Count());
         Assert.IsNull(queries.GetById(deleted.Id));
+        Assert.AreEqual(deleted.Email, queries.GetByIdIncludingDeleted(deleted.Id)!.Email);
         Assert.IsNull(queries.GetByEmail(deleted.Email));
         Assert.AreEqual(active.Id, queries.GetAll(user => true).Single().Id);
         Assert.IsTrue(queries.ExistsByEmail(deleted.Email.ToUpperInvariant()));

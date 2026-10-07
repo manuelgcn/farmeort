@@ -208,6 +208,7 @@ public sealed class InMemoryUserRepositoryTests
         Assert.IsTrue(user.IsDeleted);
         Assert.AreSame(user, registration.Player);
         Assert.IsNull(repository.GetById(user.Id));
+        Assert.AreSame(user, repository.GetByIdIncludingDeleted(user.Id));
         Assert.IsNull(repository.GetByEmail(user.Email));
         Assert.HasCount(0, repository.GetAll(u => true).ToArray());
         Assert.IsTrue(repository.ExistsByEmail(user.Email.ToUpperInvariant()));

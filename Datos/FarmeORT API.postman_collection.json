@@ -4067,49 +4067,6 @@
           ]
         },
         {
-          "name": "Eliminar con batalla sin resolver - requiere fixture",
-          "request": {
-            "method": "DELETE",
-            "auth": {
-              "type": "noauth"
-            },
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{adminToken}}",
-                "type": "text"
-              }
-            ],
-            "url": "{{baseUrl}}/users/{{usersUnresolvedBattleUserId}}",
-            "description": "Crear un usuario distinto del administrador y llamar InMemoryBattleRepository.MarkUserWithUnresolvedBattle(userId) en el setup del host sobre el singleton registrado como IBattleRepository. Configurar usersUnresolvedBattleUserId en el environment. No hay API pública de Battles ni endpoints ficticios. Cobertura automática: UserMaintenanceIntegrationTests.Delete_UnresolvedBattleReturnsSpecializedConflict."
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if(!pm.environment.get(\"usersUnresolvedBattleUserId\")){",
-                  "console.warn(\"SKIPPED: configure usersUnresolvedBattleUserId contra el fixture temporal del mismo host.\");",
-                  "pm.execution.skipRequest();",
-                  "}"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
-                  "var usersResponse = pm.response.json();",
-                  "pm.test(\"Motivo\", () => pm.expect(usersResponse.error).to.eql(\"UserHasUnresolvedBattles\"));"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "Eliminar usuario elegible",
           "request": {
             "method": "DELETE",
@@ -13214,6 +13171,51 @@
                     {
                       "key": "value",
                       "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Baja de un jugador con batalla Pending -> 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.error).to.eql('UserHasUnresolvedBattles');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{baseUrl}}/users/{{roundsPlayer1Id}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
                       "type": "string"
                     },
                     {
