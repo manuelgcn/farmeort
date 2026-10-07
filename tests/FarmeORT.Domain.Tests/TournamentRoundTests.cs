@@ -52,6 +52,23 @@ public sealed class TournamentRoundTests
     }
 
     [TestMethod]
+    public void CancellingTournamentCancelsItsUnresolvedBattles()
+    {
+        var tournament = new Tournament();
+        var registrations = Enumerable.Range(1, 4).Select(id => BattleTests.RegistrationFor(id)).ToList();
+        tournament.Registrations.AddRange(registrations);
+        var pending = new Battle(registrations[0], registrations[1], true);
+        var finished = new Battle(registrations[2], registrations[3], true);
+        tournament.AddRound([pending, finished]);
+        finished.Resolve(3, "El rival abandonó la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+
+        tournament.Cancel();
+
+        Assert.AreEqual(BattleStatus.Cancelled, pending.Status);
+        Assert.AreEqual(BattleStatus.Finished, finished.Status);
+    }
+
+    [TestMethod]
     public void TournamentOwnsRoundsWithSequentialNumbers()
     {
         var tournament = new Tournament();
