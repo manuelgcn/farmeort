@@ -351,6 +351,36 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 ---
 
+## 2026-10-01 — Repertorio del jugador: sub-recurso propio, `PlayerSkill` como relación con atributos y baja protegida
+
+**Problema:** 1.4 permite que un Jugador consulte su repertorio, declare una skill indicando su nivel de dominio y quite una skill previamente declarada. Había que decidir cómo representar la relación jugador–skill, cómo identificar al jugador en la API, qué condiciones se validan al declarar una skill y qué ocurre si intenta quitar una skill que ya es obligatoria en un torneo en el que participa.
+
+**Alternativas:**
+1. Guardar en `User` una lista simple de ids de skills, o modelar una entidad `PlayerSkill` que represente la relación y sus propios atributos.
+2. Exponer `/players/{playerId}/skills` y comprobar que el id coincida con el usuario autenticado, o utilizar `/players/me/skills`.
+3. Permitir declarar cualquier skill existente, o exigir además que esté activa y que no haya sido declarada previamente.
+4. Permitir siempre quitar una skill del repertorio, o impedirlo cuando esa skill sea obligatoria en un torneo todavía relevante para el jugador.
+
+**Decisión y justificación:**
+- **`PlayerSkill` como relación con atributos (1).** El repertorio no es solo una colección de referencias a `Skill`: cada declaración tiene información propia, como `MasteryLevel` y `DeclarationDate`. Por eso se modela explícitamente `PlayerSkill`, vinculando un jugador con una skill. La pareja jugador–skill es única: una misma skill no puede declararse dos veces en el repertorio del mismo jugador.
+- **`/players/me/skills` (2).** La letra solo permite al Jugador administrar su propio repertorio. Incluir `playerId` en la URI obligaría a aceptar un dato que siempre debe coincidir con el usuario autenticado y luego validarlo. `me` expresa directamente que el jugador se obtiene de la sesión y evita una autorización redundante sobre un id proporcionado por el cliente.
+- **Consulta y modificación separadas.** `GET /players/me/skills` devuelve el repertorio actual; `POST` sobre esa colección crea una nueva declaración y `DELETE /players/me/skills/{skillId}` elimina la relación. No se modifica el catálogo de skills: activar, desactivar o editar una `Skill` sigue siendo responsabilidad del Administrador.
+- **Declaración de una skill (3).** La skill debe existir, estar activa y no encontrarse ya declarada por el jugador. El nivel de dominio pertenece a la declaración y debe estar entre 1 y 5. Una skill inactiva no puede incorporarse a un repertorio nuevo, pero desactivarla posteriormente no elimina declaraciones históricas ya existentes.
+- **Fecha de declaración.** `PlayerSkill` registra cuándo se creó la declaración. La fecha pertenece al hecho de declarar la skill y no es un dato que el cliente pueda elegir.
+- **Baja protegida (4).** Quitar una skill del repertorio se rechaza si esa skill es obligatoria en un torneo no finalizado ni cancelado en el que el jugador mantiene una inscripción `Accepted`. Permitir la baja dejaría al jugador incumpliendo una condición que ya era necesaria para participar en ese torneo. Una vez que el torneo deja de ser relevante por su estado, la restricción deja de aplicar.
+- La validación de existencia y estado de la skill se realiza a través del catálogo; la comprobación de si puede quitarse consulta los torneos/inscripciones correspondientes. El controller solo obtiene al usuario autenticado y delega la operación al servicio.
+- La API está restringida al rol `Player`. Un Administrador u Organizador no administra repertorios ajenos mediante estos endpoints.
+
+**Conceptos del curso:** clase de asociación y relaciones con atributos, encapsulamiento de invariantes, REST y sub-recursos, autorización basada en el usuario autenticado, integridad entre reglas de distintos agregados, inyección por interfaces y TDD.
+
+**Evidencia:** rama `feature/repertorio` (OD2-19). `PlayerSkill` representa la declaración de una skill por un jugador; el servicio de repertorio utiliza los repositorios de usuarios, skills y repertorio para consultar, declarar y quitar skills. La WebApi expone `GET`, `POST` y `DELETE` bajo `/api/v1/players/me/skills`. Los tests cubren nivel de dominio, skill inexistente, skill inactiva, declaración duplicada, consulta del repertorio y rechazo de la baja cuando la skill es obligatoria en un torneo activo. La colección de Postman mantiene los mismos escenarios de éxito y rechazo.
+
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de ChatGPT/Codex en el análisis del modelo, diseño del servicio, TDD y revisión de las reglas de declaración y eliminación.
+
+**Aceptado/Rechazado:** aceptado. Se eligió `PlayerSkill` como relación con atributos, `/players/me/skills` para operar exclusivamente sobre el repertorio propio y la protección de skills obligatorias mientras exista una participación activa que dependa de ellas.
+
+---
+
 ## 2026-10-03 — Torneos: cancelar con `PATCH` de estado, fechas `DateOnly` validadas juntas y transiciones en la entidad
 
 **Problema:** 2.3 pide alta, modificación y cancelación de torneos. El ticket OD2-23 dejaba abierto cómo exponer la cancelación ("`DELETE` o `PATCH` de estado, decidir junto con *finalizar* de 2.5"). Además había que decidir el tipo de las fechas, dónde validar "fin posterior a inicio" (una regla que relaciona dos atributos), dónde viven las reglas de estado (solo se modifica Abierto, solo se cancela Abierto o En curso, cascada a inscripciones) y cómo responder los rechazos del organizador.
@@ -545,6 +575,8 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Aceptado/Rechazado:** aceptado. Las observaciones del review se incorporaron antes del merge.
 
+---
+
 ## 2026-10-06 — Lanzar una skill: las reglas del turno viven en `Battle`
 
 **Problema:** 1.8 exige rechazar el lanzamiento, indicando el motivo, cuando la batalla no está Pendiente, cuando no es el turno de quien invoca, cuando el jugador no participa o cuando la skill incumple una regla (repertorio, repetida, obligatorias). Hay que decidir dónde viven esas reglas, cómo llega la batalla al servicio (las batallas son parte del agregado `Tournament`, dentro de sus rondas) y cómo se garantiza que cada jugador lance todas las obligatorias del torneo.
@@ -569,6 +601,8 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Claude Code propuso la firma de `Battle.Cast`, `GetByBattleId` en el repositorio de torneos y el 403 para el no participante.
 **Aceptado/Rechazado:** pendiente de revisión de Manuel.
+
+---
 
 ## 2026-10-06 — Fallar una batalla: `Battle.Resolve` recibe el cálculo de ELO y las ganadas/perdidas se derivan de las batallas
 
@@ -595,6 +629,8 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 **Propuesto por IA:** sí. Claude Code propuso pasar el cálculo como función a `Battle.Resolve`, derivar las ganadas y perdidas de las batallas y el 409 para el ganador que no participa.
 **Aceptado/Rechazado:** Manuel aceptó derivar las ganadas y perdidas de las batallas en lugar de guardarlas en `User`. El resto, pendiente de revisión.
 
+---
+
 ## 2026-10-06 — Ranking de jugadores: vista calculada, filtro por torneo como pertenencia y estadísticas en una pasada
 
 **Problema:** 2.6 pide un ranking por ELO descendente con posición, nickname, ELO actual, batallas ganadas y perdidas, para todos los roles incluido el anónimo, con la cantidad a mostrar (10 por defecto) y opcionalmente un torneo. La letra no dice qué significa "por torneo" (¿quiénes aparecen? ¿qué batallas cuentan?), cómo se desempatan dos jugadores con el mismo ELO, ni de dónde salen ganadas y perdidas, que `User` no guarda.
@@ -620,6 +656,8 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 **Propuesto por IA:** sí. Ciapessoni lo desarrolló con apoyo de ChatGPT/Codex (análisis, diseño, TDD y revisión). En la revisión del PR, Claude Code propuso calcular las estadísticas en una sola pasada y agregar el test de traducción de la consulta.
 **Aceptado/Rechazado:** [COMPLETAR: Ciapessoni confirma las decisiones aceptadas.]
 
+---
+
 ## 2026-10-06 — Consulta de batallas: alcance por rol en el servicio y detalle armado desde el agregado `Tournament`
 
 **Problema:** 1.7 pide consultar las batallas de un torneo (filtros por estado, ronda y jugador) y el detalle de una batalla con los jugadores, el estado, la secuencia de turnos (orden, jugador, skill y fecha), el fallo y el ELO ganado o perdido por cada jugador. El alcance depende del rol: el Jugador ve las propias, el Organizador las de sus torneos y el Administrador todas. `Battle` no sabe a qué torneo ni a qué ronda pertenece, y `BattleTurn` no guardaba la fecha del lanzamiento.
@@ -643,6 +681,8 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Claude Code propuso armar `BattleDetail` en el servicio en lugar de referencias inversas, filtrar el listado del jugador y responder 403 en el detalle ajeno, derivar `eloDelta` y que `BattleTurn` registre su fecha.
 **Aceptado/Rechazado:** [COMPLETAR: Manuel confirma las decisiones aceptadas.]
+
+---
 
 ## 2026-10-06 — Torneos y batallas con EF Core: el agregado `Tournament` se persiste entero
 
@@ -669,6 +709,8 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 **Propuesto por IA:** sí. Claude Code detectó que el ticket contradecía el diseño del agregado y propuso juntar OD2-35 con OD2-73, mapear el campo `rounds` sin tocar `Tournament`, derivar el turno actual y ordenar los turnos al cargarlos.
 **Aceptado/Rechazado:** Manuel aceptó todas las propuestas: juntar OD2-35 y OD2-73, mapear el campo `rounds` sin tocar `Tournament`, derivar el turno actual y ordenar los turnos al cargarlos.
 
+---
+
 ## 2026-10-07 — Torneos de un organizador dado de baja y baja de jugadores con batallas abiertas
 
 **Problema:** OD2-74 atribuía al `playerToken` de Postman las dos fallas de `tournaments` cuando antes se corría `users`. La causa era otra: `users` da de baja al organizador de un torneo Cancelado, y desde entonces `GET /tournaments` y `GET /tournaments/{id}` respondían 404 `UserNotFound` a cualquiera que viera ese torneo, porque `TournamentService` buscaba al organizador con `IUserRepository.GetById`, que oculta a los usuarios con baja lógica. Como 2.1 permite dar de baja a un organizador cuyos torneos están Cancelados o Finalizados, el listado público podía quedar roto para todos. OD2-75, por su parte, ya estaba resuelto en código por el `BattleRepository` EF (entrada anterior), pero Postman seguía salteando la baja con batalla sin resolver porque dependía del repositorio falso.
@@ -686,6 +728,8 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Claude Code reprodujo la falla con newman, encontró que la causa no era el token sino la búsqueda del organizador y propuso la alternativa 3 y el caso de Postman en `rounds`.
 **Aceptado/Rechazado:** Manuel aceptó la propuesta.
+
+---
 
 ## 2026-10-07 — Hash seguro de contraseñas
 
@@ -722,6 +766,8 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Aceptado/Rechazado:** el equipo aprobó este cambio antes de implementarlo, incluida la decisión de reiniciar y sembrar las bases de desarrollo después del merge. Se aceptó Identity detrás de la abstracción propia; se rechazaron texto plano, hash general directo, compatibilidad dual y conversión perezosa durante el login.
 
+---
+
 ## 2026-10-07 — Consulta de inscripciones (1.6): alcance por rol, filtros en memoria y controller dedicado
 
 **Problema:** 1.6 exige `GET /registrations` con filtros opcionales (`tournamentId`, `status`, `from`, `to`) y alcance según el rol del que consulta: Jugador ve solo sus inscripciones, Organizador las de sus torneos y Administrador todas. Las inscripciones no tienen repositorio propio: cuelgan del agregado `Tournament.Registrations`.
@@ -749,6 +795,8 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí (OpenCode propuso la estructura `SelectMany` + `IsInScope` + `MatchesFilter`).
 **Aceptado/Rechazado:** aceptado.
+
+---
 
 ## 2026-10-07 — Reglas de la letra que faltaban: cascada de la cancelación, ganador en el cuadro, turno actual, ranking sin Canceladas y ELO previo al fallo
 
