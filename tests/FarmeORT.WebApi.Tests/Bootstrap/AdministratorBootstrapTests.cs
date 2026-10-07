@@ -1,9 +1,11 @@
-using Moq;
 using FarmeORT.BusinessLogic;
-using FarmeORT.IDataAccess;
-using Microsoft.Extensions.DependencyInjection;
 using FarmeORT.DataAccess;
+using FarmeORT.IDataAccess;
 using FarmeORT.WebApi.Bootstrap;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using Moq;
 
 namespace FarmeORT.WebApi.Tests.Bootstrap;
 
@@ -36,4 +38,29 @@ public sealed class AdministratorBootstrapTests
         Assert.IsTrue(hasher.Verify("AdminPassword#123", admin.PasswordHash));
         Assert.IsTrue(hasher.Verify("OrganizerPassword#123", organizer.PasswordHash));
     }
+
+    [TestMethod]
+    public void SeedPreservesExistingAndDeletedIdentitiesWithoutCallingCreation()
+    {
+        var users = new InMemoryUserRepository();
+        var creator = new UserService(users, Mock.Of<IBattleRepository>(), Mock.Of<ITournamentRepository>(),
+            Mock.Of<ISessionRepository>(), new IdentityPasswordHasher());
+        AdministratorBootstrap.Seed(users, creator);
+        var admin = users.GetByEmail("admin@farmeort.local")!;
+        var organizer = users.GetByEmail("organizador@farmeort.local")!;
+        var adminHash = admin.PasswordHash;
+        var organizerHash = organizer.PasswordHash;
+        users.Remove(admin);
+        var unused = new Mock<FarmeORT.IBusinessLogic.IUserService>(MockBehavior.Strict);
+
+        AdministratorBootstrap.Seed(users, unused.Object);
+
+        unused.VerifyNoOtherCalls();
+        Assert.IsTrue(admin.IsDeleted);
+        Assert.IsNull(users.GetByEmail(admin.Email));
+        Assert.AreSame(organizer, users.GetByEmail(organizer.Email));
+        Assert.AreEqual(adminHash, admin.PasswordHash);
+        Assert.AreEqual(organizerHash, organizer.PasswordHash);
+    }
+
 }

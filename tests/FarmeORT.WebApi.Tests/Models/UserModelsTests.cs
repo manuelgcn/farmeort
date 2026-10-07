@@ -41,7 +41,7 @@ public sealed class UserModelsTests
     public void Response_MapsAllPublicFieldsWithoutPassword()
     {
         var input = Request(Role.Organizer).ToCreation();
-        var user = new User(input.Name, input.LastName, input.Email, input.Nickname, input.Password, input.BirthDate, input.Role);
+        var user = new User(input.Name, input.LastName, input.Email, input.Nickname, TestCredentials.PasswordHash, input.BirthDate, input.Role);
         user.Id = 17;
         user.Elo = 1450;
         var response = UserResponse.FromEntity(user);
@@ -54,6 +54,7 @@ public sealed class UserModelsTests
         Assert.AreEqual(user.Role, response.Role);
         Assert.AreEqual(user.Elo, response.Elo);
         Assert.IsNull(typeof(UserResponse).GetProperty("Password"));
+        Assert.IsNull(typeof(UserResponse).GetProperty("PasswordHash"));
     }
 
     private static CreateUserRequest Request(Role? role) => new(

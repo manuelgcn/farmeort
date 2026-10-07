@@ -75,4 +75,24 @@ public sealed class UserCreationTests
 
     private static UserCreation ValidUser(Role role) => new(
         "Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), role);
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow("short")]
+    [DataRow("validpassword#123")]
+    public void InvalidPlaintextIsRejectedBeforeHashingOrPersisting(string? password)
+    {
+        var hasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
+        var repository = new Mock<IUserRepository>(MockBehavior.Strict);
+        var service = new UserService(repository.Object, Mock.Of<IBattleRepository>(),
+            Mock.Of<ITournamentRepository>(), Mock.Of<ISessionRepository>(), hasher.Object);
+
+        Assert.ThrowsExactly<ValidationException>(() =>
+            service.Create(ValidUser(Role.Player) with { Password = password! }));
+
+        hasher.VerifyNoOtherCalls();
+        repository.VerifyNoOtherCalls();
+    }
+
 }

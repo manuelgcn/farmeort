@@ -361,9 +361,9 @@ public sealed class PlayerSkillIntegrationTests
     private static async Task<User> Authenticate(WebApplicationFactory<Program> factory, HttpClient client,
         Role role = Role.Player, string nickname = "Player123")
     {
-        var user = new User("Juan", "Perez", $"{nickname}@example.com", nickname, "ValidPassword#123", new DateTime(2000, 1, 1), role);
+        var user = new User("Juan", "Perez", $"{nickname}@example.com", nickname, TestCredentials.PasswordHash, new DateTime(2000, 1, 1), role);
         factory.Services.GetRequiredService<IUserRepository>().Add(user);
-        using var response = await client.PostAsJsonAsync("/api/v1/sessions", new { email = user.Email, password = user.PasswordHash });
+        using var response = await client.PostAsJsonAsync("/api/v1/sessions", new { email = user.Email, password = TestCredentials.Password });
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         var session = await response.Content.ReadFromJsonAsync<JsonElement>();
         client.DefaultRequestHeaders.Add("Authorization", session.GetProperty("token").GetString());

@@ -19,12 +19,12 @@ public sealed class UserUpdateTests
     [TestInitialize]
     public void Initialize()
     {
-        target = new User("Juan", "Perez", "juan@example.com", "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player)
+        target = new User("Juan", "Perez", "juan@example.com", "Juan123", new IdentityPasswordHasher().Hash("ValidPassword#123"), new DateTime(2000, 1, 1), Role.Player)
         {
             Id = 7,
             Elo = 1537,
         };
-        admin = new User("Admin", "Admin", "admin@example.com", "Admin123", "AdminPassword#123", new DateTime(1990, 1, 1), Role.Administrator)
+        admin = new User("Admin", "Admin", "admin@example.com", "Admin123", new IdentityPasswordHasher().Hash("AdminPassword#123"), new DateTime(1990, 1, 1), Role.Administrator)
         {
             Id = 1,
         };
@@ -187,4 +187,40 @@ public sealed class UserUpdateTests
 
     private static object Snapshot(User user) =>
         (user.Id, user.Name, user.LastName, user.Email, user.Nickname, user.PasswordHash, user.BirthDate, user.Role, user.Elo);
+
+    [TestMethod]
+    public void OmittedPasswordPreservesExactHashWithoutCallingHasher()
+    {
+        target.PasswordHash = new IdentityPasswordHasher().Hash("ValidPassword#123");
+        var before = target.PasswordHash;
+        var hasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
+        service = new UserService(repository.Object, Mock.Of<IBattleRepository>(), tournaments.Object,
+            Mock.Of<ISessionRepository>(), hasher.Object);
+        var changes = Changes();
+        AllowUnique(changes);
+        repository.Setup(r => r.Update(target));
+
+        service.Update(admin, target.Id, changes);
+
+        Assert.AreEqual(before, target.PasswordHash);
+        hasher.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void HasherFailureLeavesEveryStoredFieldUnchanged()
+    {
+        var before = Snapshot(target);
+        var changes = Changes() with { Password = "NewPassword#12345" };
+        var hasher = new Mock<IPasswordHasher>();
+        hasher.Setup(h => h.Hash(changes.Password)).Throws<InvalidOperationException>();
+        service = new UserService(repository.Object, Mock.Of<IBattleRepository>(), tournaments.Object,
+            Mock.Of<ISessionRepository>(), hasher.Object);
+        AllowUnique(changes);
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => service.Update(admin, target.Id, changes));
+
+        Assert.AreEqual(before, Snapshot(target));
+        repository.Verify(r => r.Update(It.IsAny<User>()), Times.Never);
+    }
+
 }

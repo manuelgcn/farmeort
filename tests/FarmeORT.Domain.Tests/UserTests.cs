@@ -5,6 +5,8 @@ namespace FarmeORT.Domain.Tests;
 [TestClass]
 public sealed class UserTests
 {
+    private const string TestPasswordHash = "AQAAAAIAAYagAAAAEAsIbSAa99ytI1j89J2N6h8WJd4VUaySfjWgnBcqEl0AgEluxwwxcZKRGQfnAEDD0Q==";
+
     [TestMethod]
     [DataRow(Role.Player)]
     [DataRow(Role.Organizer)]
@@ -54,7 +56,7 @@ public sealed class UserTests
         Assert.AreEqual("Ciapessoni", user.LastName);
         Assert.AreEqual("Juan@example.com", user.Email);
         Assert.AreEqual("Chopa123", user.Nickname);
-        Assert.AreEqual("ValidPassword#123", user.PasswordHash);
+        Assert.AreEqual(TestPasswordHash, user.PasswordHash);
     }
 
     [TestMethod]
@@ -79,19 +81,19 @@ public sealed class UserTests
         user.LastName = "Perez";
         user.Email = "Other@example.com";
         user.Nickname = "Other123";
-        user.PasswordHash = " ValidPassword#123 ";
+        user.PasswordHash = TestPasswordHash + "replacement";
         user.BirthDate = new DateTime(2001, 1, 1);
 
         Assert.AreEqual("J", user.Name);
         Assert.AreEqual("Perez", user.LastName);
         Assert.AreEqual("Other@example.com", user.Email);
         Assert.AreEqual("Other123", user.Nickname);
-        Assert.AreEqual(" ValidPassword#123 ", user.PasswordHash);
+        Assert.AreEqual(TestPasswordHash + "replacement", user.PasswordHash);
         Assert.AreEqual(new DateTime(2001, 1, 1), user.BirthDate);
     }
 
     private static User ReassignmentUser() => new(
-        "Juan", "Ciapessoni", "Juan@example.com", "Chopa123", "ValidPassword#123",
+        "Juan", "Ciapessoni", "Juan@example.com", "Chopa123", TestPasswordHash,
         new DateTime(2000, 1, 1), Role.Player);
 
     [TestMethod]
@@ -100,7 +102,7 @@ public sealed class UserTests
     public void Constructor_WithWhitespaceName_ThrowsValidationException(string name)
     {
         Assert.ThrowsExactly<ValidationException>(() => new User(
-            name, "Ciapessoni", "juan@example.com", "Chopa123", "ValidPassword#123",
+            name, "Ciapessoni", "juan@example.com", "Chopa123", TestPasswordHash,
             new DateTime(2000, 1, 1), Role.Player));
     }
 
@@ -110,7 +112,7 @@ public sealed class UserTests
     public void Constructor_WithNonExactEmail_ThrowsValidationException(string email)
     {
         Assert.ThrowsExactly<ValidationException>(() => new User(
-            "Juan", "Ciapessoni", email, "Chopa123", "ValidPassword#123",
+            "Juan", "Ciapessoni", email, "Chopa123", TestPasswordHash,
             new DateTime(2000, 1, 1), Role.Player));
     }
 
@@ -118,7 +120,7 @@ public sealed class UserTests
     public void Constructor_WithDefaultBirthDate_ThrowsValidationException()
     {
         var exception = Assert.ThrowsExactly<ValidationException>(() => new User(
-            "Juan", "Ciapessoni", "juan@example.com", "Chopa123", "ValidPassword#123",
+            "Juan", "Ciapessoni", "juan@example.com", "Chopa123", TestPasswordHash,
             default, Role.Player));
 
         Assert.AreEqual("La fecha de nacimiento es requerida.", exception.Message);
@@ -132,7 +134,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: DateTime.Today.AddYears(-20),
             role: Role.Player));
     }
@@ -145,7 +147,7 @@ public sealed class UserTests
             lastName: null!,
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: DateTime.Today.AddYears(-20),
             role: Role.Player));
     }
@@ -158,7 +160,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: null!,
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: DateTime.Today.AddYears(-20),
             role: Role.Player));
     }
@@ -171,7 +173,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: null!,
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: DateTime.Today.AddYears(-20),
             role: Role.Player));
     }
@@ -197,7 +199,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: DateTime.Today.AddYears(-20),
             role: Role.Player);
 
@@ -212,7 +214,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player));
     }
@@ -225,7 +227,7 @@ public sealed class UserTests
             lastName: "Ci",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player));
     }
@@ -238,7 +240,7 @@ public sealed class UserTests
             lastName: new string('a', 26),
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player));
     }
@@ -251,7 +253,7 @@ public sealed class UserTests
             lastName: "Cia",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player);
 
@@ -267,7 +269,7 @@ public sealed class UserTests
             lastName: lastName,
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player);
 
@@ -282,7 +284,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juanexample.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player));
     }
@@ -295,7 +297,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player));
     }
@@ -308,7 +310,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player));
     }
@@ -321,7 +323,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player);
 
@@ -336,7 +338,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "ab",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player));
     }
@@ -349,7 +351,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: new string('a', 21),
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player));
     }
@@ -362,7 +364,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa 123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player));
     }
@@ -375,7 +377,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa_123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player));
     }
@@ -388,7 +390,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "abc",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player);
 
@@ -404,7 +406,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: nickname,
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player);
 
@@ -419,7 +421,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player);
 
@@ -434,7 +436,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: DateTime.Today.AddYears(-12),
             role: Role.Player));
     }
@@ -448,7 +450,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: birthDate,
             role: Role.Player);
 
@@ -463,7 +465,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: DateTime.Today.AddYears(-13).AddDays(1),
             role: Role.Player));
     }
@@ -477,7 +479,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: birthDate,
             role: Role.Player);
 
@@ -493,7 +495,7 @@ public sealed class UserTests
             lastName: "Ciapessoni",
             email: "juan@example.com",
             nickname: "Chopa123",
-            passwordHash: "ValidPassword#123",
+            passwordHash: TestPasswordHash,
             birthDate: birthDate,
             role: Role.Player);
 

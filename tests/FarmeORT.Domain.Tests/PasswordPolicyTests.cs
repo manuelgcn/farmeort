@@ -44,11 +44,13 @@ public sealed class PasswordPolicyTests
     [TestMethod]
     public void PasswordExactly15CharactersIsAccepted()
     {
-        PasswordPolicy.Validate("ValidPassword#12");
+        Assert.AreEqual(15, "ValidPassword#1".Length);
+        PasswordPolicy.Validate("ValidPassword#1");
     }
     [TestMethod]
     public void PasswordExactly25CharactersIsAccepted()
     {
+        Assert.AreEqual(25, "ValidPassword#12345678901".Length);
         PasswordPolicy.Validate("ValidPassword#12345678901");
     }
     [TestMethod]
@@ -56,4 +58,14 @@ public sealed class PasswordPolicyTests
     {
         PasswordPolicy.Validate("ValidPassword#123");
     }
+
+    [TestMethod]
+    [DataRow(" ValidPassword#123 ")]
+    [DataRow("ValidPassword+123")]
+    [DataRow("Ábcdefghijklmn#١")]
+    public void WhitespaceUnicodeAndSymbolsFollowExistingCharacterRules(string plaintext)
+    {
+        PasswordPolicy.Validate(plaintext);
+    }
+
 }

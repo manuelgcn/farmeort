@@ -102,7 +102,7 @@ public sealed class UserMaintenanceIntegrationTests
         Assert.AreNotEqual(999, stored.Id);
         Assert.AreEqual(role, stored.Role);
         Assert.AreEqual(elo, stored.Elo);
-        Assert.AreEqual("ValidPassword#123", stored.PasswordHash);
+        Assert.IsTrue(factory.Services.GetRequiredService<FarmeORT.IBusinessLogic.IPasswordHasher>().Verify(TestCredentials.Password, stored.PasswordHash));
         Assert.AreEqual("Updated", body.GetProperty("name").GetString());
         Assert.AreEqual("Lopez", body.GetProperty("lastName").GetString());
         Assert.AreEqual("updated@example.com", body.GetProperty("email").GetString());
@@ -187,7 +187,8 @@ public sealed class UserMaintenanceIntegrationTests
         Assert.AreEqual(1635, body.GetProperty("elo").GetInt32());
         Assert.AreEqual("Organizer", body.GetProperty("role").GetString());
         Assert.AreSame(target, repository.GetById(target.Id));
-        Assert.AreEqual(password == "valid" ? "NewPassword#12345" : "ValidPassword#123", target.PasswordHash);
+        Assert.IsTrue(factory.Services.GetRequiredService<FarmeORT.IBusinessLogic.IPasswordHasher>().Verify(
+            password == "valid" ? "NewPassword#12345" : TestCredentials.Password, target.PasswordHash));
         Assert.AreEqual("Updated", target.Name);
         Assert.AreEqual("Lopez", target.LastName);
         Assert.AreEqual("updated@example.com", target.Email);
@@ -398,7 +399,7 @@ public sealed class UserMaintenanceIntegrationTests
             using var response = await client.SendAsync(request);
             Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         }
-        using var login = await client.PostAsJsonAsync("/api/v1/sessions", new { target.Email, Password = target.PasswordHash });
+        using var login = await client.PostAsJsonAsync("/api/v1/sessions", new { target.Email, Password = TestCredentials.Password });
         Assert.AreEqual(HttpStatusCode.Unauthorized, login.StatusCode);
         foreach (var field in new[] { "email", "nickname" })
         {
@@ -491,7 +492,7 @@ public sealed class UserMaintenanceIntegrationTests
 
     private User Seed(string email = "target@example.com", string nickname = "Target123", Role role = Role.Player)
     {
-        var user = new User("Target", "Perez", email, nickname, "ValidPassword#123", new DateTime(2000, 1, 1), role);
+        var user = new User("Target", "Perez", email, nickname, TestCredentials.PasswordHash, new DateTime(2000, 1, 1), role);
         repository.Add(user);
         return user;
     }
@@ -539,10 +540,58 @@ public sealed class UserMaintenanceIntegrationTests
             return;
         }
 
+        Assert.IsFalse(body.TryGetProperty("passwordHash", out _));
         Assert.HasCount(8, body.EnumerateObject().ToArray());
         Assert.IsFalse(body.EnumerateObject().Any(p => p.Name.Equals("password", StringComparison.OrdinalIgnoreCase)));
     }
 
     private static object Snapshot(User user) =>
         (user.Id, user.Name, user.LastName, user.Email, user.Nickname, user.PasswordHash, user.BirthDate, user.Role, user.Elo);
+
+    [TestMethod]
+    [DataRow("omitted")]
+    [DataRow("null")]
+    [DataRow("changed")]
+    public async Task CreatedUserCanLoginAndPasswordUpdatePreservesOrReplacesCredentials(string change)
+    {
+        await LoginAdmin();
+        using var created = await client.PostAsJsonAsync("/api/v1/users", Request());
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var body = await created.Content.ReadFromJsonAsync<JsonElement>();
+        AssertNoPassword(body);
+        var id = body.GetProperty("id").GetInt32();
+        var originalHash = repository.GetById(id)!.PasswordHash;
+        using var initialLogin = await client.PostAsJsonAsync("/api/v1/sessions",
+            new { email = "updated@example.com", password = TestCredentials.Password });
+        Assert.AreEqual(HttpStatusCode.OK, initialLogin.StatusCode);
+        var request = Request();
+        if (change == "omitted")
+        {
+            request.Remove("password");
+        }
+        else
+        {
+            request["password"] = change == "null" ? null : "NewPassword#12345";
+        }
+
+        using var updated = await client.PutAsJsonAsync($"/api/v1/users/{id}", request);
+
+        Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
+        AssertNoPassword(await updated.Content.ReadFromJsonAsync<JsonElement>());
+        using var oldLogin = await client.PostAsJsonAsync("/api/v1/sessions",
+            new { email = "updated@example.com", password = TestCredentials.Password });
+        Assert.AreEqual(change == "changed" ? HttpStatusCode.Unauthorized : HttpStatusCode.OK, oldLogin.StatusCode);
+        if (change == "changed")
+        {
+            Assert.AreNotEqual(originalHash, repository.GetById(id)!.PasswordHash);
+            using var newLogin = await client.PostAsJsonAsync("/api/v1/sessions",
+                new { email = "updated@example.com", password = "NewPassword#12345" });
+            Assert.AreEqual(HttpStatusCode.OK, newLogin.StatusCode);
+        }
+        else
+        {
+            Assert.AreEqual(originalHash, repository.GetById(id)!.PasswordHash);
+        }
+    }
+
 }

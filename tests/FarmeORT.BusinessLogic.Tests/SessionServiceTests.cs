@@ -155,4 +155,47 @@ public sealed class SessionServiceTests
 
     private static User CreateUser() => new("Juan", "Perez", "Juan@example.com", "Juan123",
         new IdentityPasswordHasher().Hash("ValidPassword#123"), new DateTime(2000, 1, 1), Role.Player);
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void StoredHashAndMalformedHashCannotBeUsedAsCredentials(bool malformed)
+    {
+        var user = CreateUser();
+        if (malformed)
+        {
+            user.PasswordHash = "not-an-identity-hash";
+        }
+        var users = new Mock<IUserRepository>();
+        users.Setup(r => r.GetByEmail(user.Email)).Returns(user);
+        var sessions = new Mock<ISessionRepository>(MockBehavior.Strict);
+        var service = new SessionService(users.Object, sessions.Object, new IdentityPasswordHasher());
+
+        var error = Assert.ThrowsExactly<UnauthorizedException>(() => service.Login(user.Email, user.PasswordHash));
+
+        Assert.AreEqual("Credenciales inválidas.", error.Message);
+        sessions.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void LoginUsesVerifierWithoutHashingOrChangingStoredHash()
+    {
+        var user = CreateUser();
+        var originalHash = user.PasswordHash;
+        var users = new Mock<IUserRepository>(MockBehavior.Strict);
+        users.Setup(r => r.GetByEmail(user.Email)).Returns(user);
+        var hasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
+        hasher.Setup(h => h.Verify("ValidPassword#123", originalHash)).Returns(true);
+        var sessions = new Mock<ISessionRepository>();
+        var service = new SessionService(users.Object, sessions.Object, hasher.Object);
+
+        service.Login(user.Email, "ValidPassword#123");
+
+        Assert.AreEqual(originalHash, user.PasswordHash);
+        hasher.Verify(h => h.Verify("ValidPassword#123", originalHash), Times.Once);
+        hasher.VerifyNoOtherCalls();
+        users.Verify(r => r.GetByEmail(user.Email), Times.Once);
+        users.VerifyNoOtherCalls();
+    }
+
 }

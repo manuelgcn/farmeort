@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace FarmeORT.DataAccess.Tests;
@@ -79,7 +80,7 @@ public sealed class UserRepositoryTests
         user.LastName = "Garcia";
         user.Email = "updated@example.com";
         user.Nickname = "UpdatedPlayer";
-        user.PasswordHash = "NewPassword#12345";
+        user.PasswordHash = RepositoryDatabase.TestPasswordHash + "updated";
         user.BirthDate = new DateTime(1995, 2, 3);
         user.Role = Role.Organizer;
         user.Elo = 1500;
@@ -145,4 +146,25 @@ public sealed class UserRepositoryTests
         Assert.AreEqual("PasswordHash", hash.GetColumnName());
         Assert.IsNull(entity.FindProperty("Password"));
     }
+
+    [TestMethod]
+    public void LongHashReloadsUnchangedWithoutPlaintextPolicyValidation()
+    {
+        using var database = new RepositoryDatabase();
+        var user = RepositoryDatabase.Player();
+        var hash = RepositoryDatabase.TestPasswordHash;
+        Assert.ThrowsExactly<FarmeORT.Exceptions.ValidationException>(() => PasswordPolicy.Validate(hash));
+        user.PasswordHash = hash;
+        using (var write = database.NewContext())
+        {
+            new UserRepository(write).Add(user);
+        }
+
+        using var read = database.NewContext();
+        var reloaded = new UserRepository(read).GetById(user.Id)!;
+
+        Assert.AreNotSame(user, reloaded);
+        Assert.AreEqual(hash, reloaded.PasswordHash);
+    }
+
 }
