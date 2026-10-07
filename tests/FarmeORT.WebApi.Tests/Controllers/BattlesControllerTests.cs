@@ -105,6 +105,59 @@ public sealed class BattlesControllerTests
             Times.Never);
     }
 
+    [TestMethod]
+    public void GetAllReturnsTheFilteredBattlesWithTheirRoundAndPlayers()
+    {
+        var rival = Player(11);
+        var battle = new Battle(new Registration(player), new Registration(rival), firstPlaysFirst: true) { Id = BattleId };
+        var filter = new BattleFilter(TournamentId: 1, BattleStatus.Pending, Round: 2, PlayerId: player.Id);
+        service.Setup(s => s.GetAll(filter, player)).Returns([new BattleDetail(1, 2, battle)]);
+
+        var result = controller.GetAll(1, BattleStatus.Pending, 2, player.Id);
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        var summary = ((IEnumerable<BattleSummaryResponse>)((OkObjectResult)result).Value!).Single();
+        Assert.AreEqual((BattleId, 1, 2, BattleStatus.Pending),
+            (summary.Id, summary.TournamentId, summary.Round, summary.Status));
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                new BattlePlayerResponse(player.Id, player.Nickname, true, false, User.InitialElo, null, null),
+                new BattlePlayerResponse(rival.Id, rival.Nickname, false, false, User.InitialElo, null, null),
+            },
+            summary.Participants.ToArray());
+    }
+
+    [TestMethod]
+    public void GetByIdReturnsTheDetailWithTurnsVerdictAndEloWonOrLost()
+    {
+        const string comment = "El rival abandonó la batalla.";
+        var rival = Player(11);
+        var skill = new Skill { Id = SkillId, Code = "AURA01", Name = "Aura farming" };
+        var battle = new Battle(new Registration(player), new Registration(rival), firstPlaysFirst: true) { Id = BattleId };
+        var turn = battle.Cast(player.Id, SkillId, [skill], []);
+        battle.Resolve(player.Id, comment, (_, _) => (1216, 1184));
+        service.Setup(s => s.GetDetail(BattleId, player)).Returns(new BattleDetail(1, 2, battle));
+
+        var result = controller.GetById(BattleId);
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        var detail = (BattleDetailResponse)((OkObjectResult)result).Value!;
+        Assert.AreEqual((BattleId, 1, 2, BattleStatus.Finished, comment, battle.FinishedAt),
+            (detail.Id, detail.TournamentId, detail.Round, detail.Status, detail.VerdictComment, detail.FinishedAt));
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                new BattlePlayerResponse(player.Id, player.Nickname, true, true, User.InitialElo, 1216, 16),
+                new BattlePlayerResponse(rival.Id, rival.Nickname, false, false, User.InitialElo, 1184, -16),
+            },
+            detail.Participants.ToArray());
+        var turnResponse = detail.Turns.Single();
+        Assert.AreEqual((1, player.Id, player.Nickname, SkillId, "AURA01", turn.CastAt),
+            (turnResponse.TurnNumber, turnResponse.PlayerId, turnResponse.Nickname, turnResponse.Skill.Id,
+                turnResponse.Skill.Code, turnResponse.CastAt));
+    }
+
     private static User Player(int id) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345",
             new DateTime(2000, 1, 1), Role.Player)

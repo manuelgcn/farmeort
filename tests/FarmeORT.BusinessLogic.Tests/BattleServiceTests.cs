@@ -10,6 +10,7 @@ namespace FarmeORT.BusinessLogic.Tests;
 [TestClass]
 public sealed class BattleServiceTests
 {
+    private const int TournamentId = 1;
     private const int BattleId = 5;
     private const int FirstPlayerId = 1;
     private const int SecondPlayerId = 2;
@@ -112,6 +113,132 @@ public sealed class BattleServiceTests
         tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
+    [TestMethod]
+    public void ListingWithoutTournamentThrowsValidation()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => service.GetAll(new BattleFilter(), Administrator));
+    }
+
+    [TestMethod]
+    public void ListingBattlesOfUnknownTournamentThrowsNotFound()
+    {
+        Assert.ThrowsExactly<TournamentNotFoundException>(
+            () => service.GetAll(new BattleFilter(TournamentId), Administrator));
+    }
+
+    [TestMethod]
+    public void AdministratorListsEveryBattleOfTheTournamentWithItsRound()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId), Administrator);
+
+        CollectionAssert.AreEqual(new[] { (1, 1), (2, 1), (3, 2) }, IdsAndRounds(battles));
+        Assert.IsTrue(battles.All(battle => battle.TournamentId == TournamentId));
+    }
+
+    [TestMethod]
+    public void ListingFiltersByStatus()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId, Status: BattleStatus.Finished), Administrator);
+
+        CollectionAssert.AreEqual(new[] { (1, 1) }, IdsAndRounds(battles));
+    }
+
+    [TestMethod]
+    public void ListingFiltersByRound()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId, Round: 2), Administrator);
+
+        CollectionAssert.AreEqual(new[] { (3, 2) }, IdsAndRounds(battles));
+    }
+
+    [TestMethod]
+    public void ListingFiltersByPlayer()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId, PlayerId: FirstPlayerId), Administrator);
+
+        CollectionAssert.AreEqual(new[] { (1, 1), (3, 2) }, IdsAndRounds(battles));
+    }
+
+    [TestMethod]
+    public void PlayerOnlyListsTheBattlesWhereTheyPlay()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId), Player(3));
+
+        CollectionAssert.AreEqual(new[] { (2, 1), (3, 2) }, IdsAndRounds(battles));
+    }
+
+    [TestMethod]
+    public void OrganizerOfAnotherTournamentCannotListItsBattles()
+    {
+        GivenTournamentWithTwoRounds();
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(
+            () => service.GetAll(new BattleFilter(TournamentId), UserFor(OrganizerId + 1, Role.Organizer)));
+    }
+
+    [TestMethod]
+    public void OrganizerListsEveryBattleOfTheirTournament()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId), UserFor(OrganizerId, Role.Organizer));
+
+        CollectionAssert.AreEqual(new[] { (1, 1), (2, 1), (3, 2) }, IdsAndRounds(battles));
+    }
+
+    [TestMethod]
+    public void DetailIncludesTheBattleWithItsTournamentAndRound()
+    {
+        var tournament = GivenTournamentWithTwoRounds();
+
+        var detail = service.GetDetail(3, Administrator);
+
+        Assert.AreEqual(new BattleDetail(TournamentId, 2, tournament.GetRounds()[1].Battles.Single()), detail);
+    }
+
+    [TestMethod]
+    public void PlayerCannotSeeTheDetailOfABattleWhereTheyDoNotPlay()
+    {
+        GivenTournamentWithTwoRounds();
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(() => service.GetDetail(1, Player(3)));
+    }
+
+    [TestMethod]
+    public void OrganizerOfAnotherTournamentCannotSeeTheDetailOfItsBattles()
+    {
+        GivenTournamentWithTwoRounds();
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(
+            () => service.GetDetail(1, UserFor(OrganizerId + 1, Role.Organizer)));
+    }
+
+    [TestMethod]
+    public void DetailOfUnknownBattleThrowsNotFound()
+    {
+        Assert.ThrowsExactly<BattleNotFoundException>(() => service.GetDetail(BattleId, Administrator));
+    }
+
+    [TestMethod]
+    public void PlayerSeesTheDetailOfTheirBattle()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var detail = service.GetDetail(2, Player(3));
+
+        Assert.AreEqual(2, detail.Battle.Id);
+    }
+
     private Tournament GivenTournamentWithBattle(params int[] mandatorySkillIds)
     {
         var first = new Registration(Player(FirstPlayerId));
@@ -124,12 +251,35 @@ public sealed class BattleServiceTests
         return tournament;
     }
 
+    // Ronda 1: 1 vs 2 (Finished, ganó 1) y 3 vs 4 (Pending). Ronda 2: 1 vs 3 (Pending).
+    private Tournament GivenTournamentWithTwoRounds()
+    {
+        var registrations = Enumerable.Range(FirstPlayerId, 4).Select(id => new Registration(Player(id))).ToList();
+        var tournament = new Tournament { Id = TournamentId, OrganizerId = OrganizerId };
+        tournament.Registrations.AddRange(registrations);
+        var finished = new Battle(registrations[0], registrations[1], firstPlaysFirst: true) { Id = 1 };
+        finished.Resolve(FirstPlayerId, Comment, (winnerElo, loserElo) => (winnerElo, loserElo));
+        tournament.AddRound([finished, new Battle(registrations[2], registrations[3], firstPlaysFirst: true) { Id = 2 }]);
+        tournament.AddRound([new Battle(registrations[0], registrations[2], firstPlaysFirst: true) { Id = 3 }]);
+        tournaments.Setup(t => t.GetById(TournamentId)).Returns(tournament);
+        tournaments.Setup(t => t.GetByBattleId(It.IsInRange(1, 3, Moq.Range.Inclusive))).Returns(tournament);
+
+        return tournament;
+    }
+
+    private static (int Id, int Round)[] IdsAndRounds(IEnumerable<BattleDetail> battles) =>
+        battles.Select(battle => (battle.Battle.Id, battle.Round)).ToArray();
+
     private void GivenRepertoire(int playerId, params int[] skillIds) =>
         playerSkills.Setup(p => p.GetAllByPlayerId(playerId)).Returns(skillIds.Select(skillId =>
             new PlayerSkill(Player(playerId), new Skill { Id = skillId }, 3, DateOnly.FromDateTime(DateTime.Today))).ToList());
 
-    private static User Player(int id) =>
+    private static User Player(int id) => UserFor(id, Role.Player);
+
+    private static User Administrator => UserFor(99, Role.Administrator);
+
+    private static User UserFor(int id, Role role) =>
         new("Pedro", "Perez", $"player{id}@farmeort.uy", $"player{id}", "PepePassword#12345",
-            new DateTime(2000, 1, 1), Role.Player)
+            new DateTime(2000, 1, 1), role)
         { Id = id };
 }
