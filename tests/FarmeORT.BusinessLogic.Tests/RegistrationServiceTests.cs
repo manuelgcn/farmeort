@@ -80,6 +80,15 @@ public sealed class RegistrationServiceTests
     }
 
 
+    [TestMethod]
+    public void GetAllWithNoMatchesReturnsEmpty()
+    {
+        StubTournaments(GivenTournamentWith(Player(10)));
+
+        var entries = service.GetAll(new RegistrationFilter(Status: RegistrationStatus.Eliminated), Player(10));
+
+        Assert.AreEqual(0, entries.Count());
+    }
 
     private Tournament GivenTournamentWith(params User[] players)
     {
