@@ -101,6 +101,18 @@ public sealed class BattleVerdictTests
         Assert.AreEqual(1324, battle.Participants[1].Registration.Player.Elo);
     }
 
+    [TestMethod]
+    public void EloBeforeIsTheEloAtTheVerdictNotAtTheCreation()
+    {
+        var battle = NewBattle();
+        battle.Participants[1].Registration.Player.Elo = 1216;
+
+        battle.Resolve(SecondPlayerId, Comment, (_, _) => (1230, 1186));
+
+        Assert.AreEqual(1216, battle.Participants[1].EloBefore);
+        Assert.AreEqual(1230, battle.Participants[1].EloAfter);
+    }
+
     private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo) => (winnerElo, loserElo);
 
     private static Battle BattleInArbitration()

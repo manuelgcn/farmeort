@@ -15638,6 +15638,52 @@
               "response": []
             },
             {
+              "name": "Listado indica que el turno es de quien empieza -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('La batalla Pending indica a quién le toca el turno (1.7)', () => {",
+                      " const battle = pm.response.json().find(b => b.id === Number(pm.collectionVariables.get('battlesBattleId')));",
+                      " pm.expect(battle.status).to.eql('Pending');",
+                      " pm.expect(battle.currentPlayerId).to.eql(Number(pm.collectionVariables.get('battlesFirstId')));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesSecondToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Lo consulta el segundo jugador justo después de que su lanzamiento fuera de turno se rechazara: el turno sigue siendo del que empieza."
+              },
+              "response": []
+            },
+            {
               "name": "Skill inexistente -> 409 SkillNotInRepertoire",
               "event": [
                 {
@@ -17567,6 +17613,11 @@
                       "pm.test('Los ganadores siguen Accepted', () => {",
                       " pm.expect(statusOf('battlesSecondId')).to.eql('Accepted');",
                       " pm.expect(statusOf('battlesPendingWinnerId')).to.eql('Accepted');",
+                      "});",
+                      "pm.test('El cuadro muestra el ganador de cada batalla (1.3)', () => {",
+                      " const winners = pm.response.json().rounds[0].battles.map(b => b.winnerId).sort((a, b) => a - b);",
+                      " const expected = ['battlesSecondId', 'battlesPendingWinnerId'].map(v => Number(pm.collectionVariables.get(v))).sort((a, b) => a - b);",
+                      " pm.expect(winners).to.eql(expected);",
                       "});"
                     ]
                   }
@@ -17816,6 +17867,7 @@
                       " pm.expect(b.round).to.eql(1);",
                       " pm.expect(b.status).to.eql('Finished');",
                       " pm.expect(b.participants).to.have.lengthOf(2);",
+                      " pm.expect(b.currentPlayerId, 'nadie lanza en una Finished').to.eql(null);",
                       "}));"
                     ]
                   }
@@ -18370,6 +18422,289 @@
               "response": []
             }
           ]
+        },
+        {
+          "name": "06 Cancelación de un torneo En curso",
+          "description": "Con la primera ronda resuelta se genera la segunda (una batalla Pending entre los dos ganadores) y el Administrador cancela el torneo: la batalla Pending pasa a Cancelled, las Finished quedan como historia y en la cancelada ya no se puede lanzar ni fallar (2.3).",
+          "item": [
+            {
+              "name": "Segunda ronda con los dos ganadores -> 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const round = pm.response.json();",
+                      "pm.test('Ronda 2 con una batalla Pending entre los ganadores de la ronda 1', () => {",
+                      " pm.expect(round.number).to.eql(2);",
+                      " pm.expect(round.battles).to.have.lengthOf(1);",
+                      " pm.expect(round.battles[0].status).to.eql('Pending');",
+                      " pm.expect(round.battles[0].winnerId).to.eql(null);",
+                      " const players = round.battles[0].participants.map(p => p.playerId).sort((a, b) => a - b);",
+                      " const winners = ['battlesSecondId', 'battlesPendingWinnerId'].map(v => Number(pm.collectionVariables.get(v))).sort((a, b) => a - b);",
+                      " pm.expect(players).to.eql(winners);",
+                      "});",
+                      "pm.collectionVariables.set('battlesFinalBattleId', round.battles[0].id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{battlesTournamentId}}/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cancelar el torneo En curso -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('El torneo queda Cancelled', () => pm.expect(pm.response.json().status).to.eql('Cancelled'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "La batalla Pending pasa a Cancelled y las Finished quedan -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const battles = pm.response.json();",
+                      "pm.test('La batalla de la ronda 2 queda Cancelled, sin turno ni ganador', () => {",
+                      " const final = battles.find(b => b.id === Number(pm.collectionVariables.get('battlesFinalBattleId')));",
+                      " pm.expect(final.status).to.eql('Cancelled');",
+                      " pm.expect(final.currentPlayerId).to.eql(null);",
+                      " pm.expect(final.participants.every(p => !p.isWinner)).to.eql(true);",
+                      "});",
+                      "pm.test('Las batallas de la ronda 1 siguen Finished', () => {",
+                      " pm.expect(battles.filter(b => b.round === 1).map(b => b.status)).to.eql(['Finished', 'Finished']);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Lanzar en la batalla cancelada -> 409 BattleNotPending",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error BattleNotPending con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(409); pm.expect(body.error).to.eql('BattleNotPending'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesFinalBattleId}}/turns",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesSecondToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skillId\": {{battlesSkill2}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Fallar la batalla cancelada -> 409 BattleNotResolvable",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error BattleNotResolvable con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(409); pm.expect(body.error).to.eql('BattleNotResolvable'); pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesFinalBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
         }
       ]
     },
@@ -18875,6 +19210,192 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/ranking?tournamentId={{rankingTournamentId}}"
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación Cancelada - crear un segundo torneo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('rankingCancelledTournamentId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{rankingAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"RC{{rankingSuffix}}\",\n  \"name\": \"Torneo de ranking con cancelada\",\n  \"description\": \"Torneo de prueba con una inscripción cancelada\",\n  \"startDate\": \"{{rankingStartDate}}\",\n  \"endDate\": \"{{rankingEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{rankingOrganizerId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación Cancelada - un jugador se inscribe",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('rankingCancelledToken', JSON.parse(pm.collectionVariables.get('rankingPlayerTokens'))[0]);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('rankingCancelledRegistrationId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{rankingCancelledTournamentId}}/registrations",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{rankingCancelledToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación Cancelada - el jugador cancela su inscripción",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('La inscripción queda Cancelled', () => pm.expect(pm.response.json().status).to.eql('Cancelled'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{rankingCancelledTournamentId}}/registrations/{{rankingCancelledRegistrationId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{rankingCancelledToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Ranking por torneo deja afuera la inscripción Cancelada -> 200 vacío",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('La única inscripción del torneo está Cancelled: no aparece nadie (foro, 18/09)', () => pm.expect(pm.response.json()).to.eql([]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/ranking?tournamentId={{rankingCancelledTournamentId}}",
+                "auth": {
+                  "type": "noauth"
+                }
               },
               "response": []
             },

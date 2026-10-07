@@ -545,7 +545,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 **Decisión y justificación:**
 - **Derivadas de las batallas (1)**, como ya se decidió en 1.9 (entrada anterior): una batalla Finished cuenta como victoria para su ganador y como derrota para el otro participante; Pending, InArbitration y Cancelled no cuentan. No se duplica estado en `User` ni hace falta una migración.
 - **Pertenencia (2).** `tournamentId` decide quiénes aparecen; el ELO es uno solo por jugador (no hay ELO por torneo) y mezclarlo con estadísticas parciales daría una fila incoherente. Las ganadas y perdidas siguen siendo globales.
-- **Inscripción histórica (3).** Un jugador eliminado o que canceló sigue siendo parte de la historia del torneo; por eso cancelar es `PATCH` y no `DELETE` (entrada del 2026-10-04). Varias inscripciones del mismo jugador dan una sola fila.
+- **Inscripción histórica (3).** Un jugador eliminado o que canceló sigue siendo parte de la historia del torneo; por eso cancelar es `PATCH` y no `DELETE` (entrada del 2026-10-04). Varias inscripciones del mismo jugador dan una sola fila. **Corregido el 2026-10-07:** la aclaración del foro del 18/09 deja afuera a la inscripción Cancelada (entran Accepted y Eliminated); ver la entrada "Reglas de la letra que faltaban" de ese día.
 - **Una pasada (4).** `IRankingStatisticsProvider.GetByPlayerIds` recorre las batallas una vez y devuelve las estadísticas de todo el top; con una consulta por jugador, un `top` grande recorría todas las batallas una vez por jugador.
 - Solo usuarios con rol actual Player y sin baja lógica. Empate de ELO: `Id` ascendente, para que el orden sea determinístico. `top` ≤ 0 es 400 (`Validation`); torneo inexistente, 404 (`TournamentNotFound`). Endpoint público, sin `AuthenticationFilter`.
 - El filtro de jugadores se arma como expresión para `IUserRepository.GetAll`; `RankingQueryTranslationTests` verifica que EF Core lo traduce a SQL (Sqlite y SQL Server), igual que los filtros de usuarios y torneos.
@@ -686,3 +686,32 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí (OpenCode propuso la estructura `SelectMany` + `IsInScope` + `MatchesFilter`).
 **Aceptado/Rechazado:** aceptado.
+
+## 2026-10-07 — Reglas de la letra que faltaban: cascada de la cancelación, ganador en el cuadro, turno actual, ranking sin Canceladas y ELO previo al fallo
+
+**Problema:** al contrastar `develop` con la letra y el foro antes de armar los datos de prueba aparecieron cinco desvíos que los tests no detectaban porque ninguno los pedía:
+1. 2.3: "al cancelarse, sus batallas no Finalizadas pasan a Cancelada". `Tournament.Cancel()` solo cancelaba las inscripciones (un comentario lo dejaba "para 2.5") y `Battle` no tenía forma de cancelarse. En un torneo cancelado se podía seguir lanzando y fallando (con cambio de ELO y eliminación de una inscripción ya Cancelada), y sus jugadores no se podían dar de baja nunca porque `HasUnresolvedBattles` seguía viendo batallas Pending.
+2. 1.3: el cuadro del detalle debe mostrar las batallas "con ambos jugadores y el ganador si lo hubiera"; `BattleResponse` no tenía ganador.
+3. 1.7: la salida del listado incluye el "jugador al que le toca el turno"; `BattleSummaryResponse` no lo tenía.
+4. 2.6: el foro (18/09) deja afuera del ranking por torneo a la inscripción Cancelada, y la entrada del 2026-10-06 la incluía.
+5. 1.7/1.10: `EloBefore` se guardaba al crear la batalla, pero el cálculo usa el ELO al fallar. Si entre medio el jugador falló otra batalla en otro torneo, `eloDelta` sumaba las dos.
+
+**Alternativas:**
+1. Cancelación: que `TournamentService` recorra las batallas y las cancele, o que la cascada viva en `Tournament.Cancel()` con un `Battle.Cancel()` público o `internal`.
+2. Ganador en el cuadro: el participante ganador completo o solo su id.
+3. Turno actual: derivarlo en el cliente de `playsFirst` y la cantidad de turnos (el listado no trae turnos) o exponerlo en la respuesta.
+4. ELO previo: guardar un tercer valor (`EloAtVerdict`) o reemplazar `EloBefore` al fallar.
+
+**Decisión y justificación:**
+- **Cascada en el agregado con `Battle.Cancel()` `internal` (1).** El torneo es la raíz de inscripciones y batallas: la regla "cancelar el torneo cancela lo no resuelto" es suya, igual que ya hacía con las inscripciones, y se persiste con el mismo `Update` del agregado. `internal` porque la letra dice que cancelar el torneo "es el único caso en que una batalla se cancela": ningún servicio puede cancelar una batalla suelta, y por eso tampoco hace falta validar el estado dentro de `Battle.Cancel()` (el torneo solo le pasa las Pending e InArbitration). `HasUnresolvedBattles` y la cascada comparten la propiedad privada `UnresolvedBattles`.
+- **`winnerId` (2).** Los participantes ya vienen completos en la misma batalla; repetir uno sería redundante. Null hasta el fallo.
+- **`currentPlayerId` en listado y detalle (3).** La letra lo pide como salida y el turno ya se deriva en `Battle.CurrentParticipant` (entrada del 2026-10-06 de EF): el DTO solo lo expone, null fuera de Pending, igual que `nextPlayerId` en 1.8.
+- **Filtro `Status != Cancelled` en `RankingService` (4).** Es la aclaración del foro, que es parte de la letra.
+- **Reemplazar `EloBefore` al fallar (5).** Un tercer valor agregaría una columna y una migración para un dato que nadie más usa; quién empieza la batalla se decide con el ELO al crearla en `BattleFactory` y no necesita guardarse. `BattleParticipant.UpdateElo` toma el ELO actual del jugador antes de sobrescribirlo, así `eloAfter − eloBefore` es lo ganado o perdido en esa batalla.
+
+**Conceptos del curso:** agregados (la raíz mantiene las invariantes de sus partes), encapsulamiento (`internal` para una transición que solo dispara la raíz), datos derivados frente a redundantes, TDD (un ciclo rojo/verde por regla).
+
+**Evidencia:** rama `fix/reglas-de-la-letra`: `Tournament.Cancel`, `Battle.Cancel`, `BattleParticipant.UpdateElo`, `RankingService`, `BattleResponse.WinnerId`, `BattleSummaryResponse.CurrentPlayerId` y `BattleDetailResponse.CurrentPlayerId`. Tests: `TournamentRoundTests.CancellingTournamentCancelsItsUnresolvedBattles`, `BattleVerdictTests.EloBeforeIsTheEloAtTheVerdictNotAtTheCreation`, `RankingServiceTests.CancelledRegistrationDoesNotEnterTheTournamentRanking` (el test que exigía lo contrario quedó solo con Accepted y Eliminated), `BattleModelsTests` (2 ciclos) y `TournamentRepositoryTests.CancelledTournamentIsReadBackWithItsBattlesCancelled`, que verifica la cascada contra la base. Postman: la carpeta nueva `battles/06 Cancelación de un torneo En curso` genera la segunda ronda con los ganadores, cancela el torneo y verifica que la batalla Pending queda Cancelled, que las Finished no cambian y que lanzar (409 `BattleNotPending`) y fallar (409 `BattleNotResolvable`) se rechazan; `battles/02` y `battles/05` validan `currentPlayerId` (el del que empieza mientras está Pending, null en las Finished); el detalle del torneo en `battles/04` valida `winnerId`; `ranking/02` arma un torneo cuya única inscripción está Cancelled y verifica que el ranking por torneo sale vacío. Contra SQL Server Express, con una base recién migrada, la colección completa pasa con newman (477 requests, 1061 aserciones).
+
+**Propuesto por IA:** sí. Claude Code encontró los cinco desvíos al contrastar el código con la letra y el foro, y propuso la cascada en el agregado con `Battle.Cancel()` `internal`, exponer `winnerId` y `currentPlayerId` y reemplazar `EloBefore` al fallar.
+**Aceptado/Rechazado:** [COMPLETAR: Manuel confirma las decisiones aceptadas; Rodríguez y Ciapessoni revisan los cambios en `Tournament` y `RankingService`.]

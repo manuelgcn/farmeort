@@ -170,6 +170,25 @@ public sealed class TournamentRepositoryTests
     }
 
     [TestMethod]
+    public void CancelledTournamentIsReadBackWithItsBattlesCancelled()
+    {
+        using var database = new RepositoryDatabase();
+        SaveStartedTournament(database);
+        using (var context = database.NewContext())
+        {
+            var repository = new TournamentRepository(context);
+            var tournament = repository.GetById(1)!;
+            tournament.Cancel();
+            repository.Update(tournament);
+        }
+
+        using var read = database.NewContext();
+        var saved = new TournamentRepository(read).GetById(1)!;
+        Assert.IsTrue(saved.GetRounds().SelectMany(round => round.Battles)
+            .All(battle => battle.Status == BattleStatus.Cancelled));
+    }
+
+    [TestMethod]
     public void ResolvedBattleIsReadBackWithItsWinnerVerdictAndElo()
     {
         using var database = new RepositoryDatabase();

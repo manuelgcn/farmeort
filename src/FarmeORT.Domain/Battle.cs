@@ -77,6 +77,9 @@ public sealed class Battle
         Status = BattleStatus.Finished;
     }
 
+    // Solo la cancelación del torneo cancela una batalla (2.3).
+    internal void Cancel() => Status = BattleStatus.Cancelled;
+
     private void EnsureIsResolvable()
     {
         if (Status is BattleStatus.Finished or BattleStatus.Cancelled)
