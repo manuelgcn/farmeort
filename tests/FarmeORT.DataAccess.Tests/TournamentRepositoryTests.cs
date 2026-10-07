@@ -74,4 +74,28 @@ public sealed class TournamentRepositoryTests
         Assert.IsFalse(repository.ExistsByCode("AURA2026", tournament.Id));
         Assert.IsFalse(repository.ExistsByCode("OTRO2026"));
     }
+
+    [TestMethod]
+    public void GetAllListsEveryTournamentOrOnlyThoseMatchingATranslatedFilter()
+    {
+        using var database = new RepositoryDatabase();
+        using (var context = database.NewContext())
+        {
+            var organizer = RepositoryDatabase.Organizer();
+            context.Add(organizer);
+            context.SaveChanges();
+            var repository = new TournamentRepository(context);
+            var withSkill = RepositoryDatabase.Tournament(organizer.Id);
+            withSkill.RequiredSkillIds = [7];
+            repository.Add(withSkill);
+            repository.Add(RepositoryDatabase.Tournament(organizer.Id, "OTRO2026"));
+        }
+
+        using var read = database.NewContext();
+        var queries = new TournamentRepository(read);
+        Assert.HasCount(2, queries.GetAll());
+        var filtered = queries.GetAll(tournament =>
+            tournament.RequiredSkillIds.Contains(7) && tournament.Name.ToUpper().Contains("AURA")).ToList();
+        Assert.AreEqual("AURA2026", filtered.Single().Code);
+    }
 }
