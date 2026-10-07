@@ -320,6 +320,37 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 ---
 
+## 2026-10-01 — Mantenimiento de usuarios: baja lógica, restricciones por compromisos activos y revocación de sesiones
+
+**Problema:** 2.1 exige que el Administrador pueda crear, modificar, eliminar y consultar usuarios. Había que decidir si la eliminación era física o lógica, qué ocurría con las sesiones de un usuario eliminado, cómo tratar el cambio de rol cuando el usuario ya participa de otras funcionalidades del sistema y qué estado inicial debía tener un jugador creado por un Administrador.
+
+**Alternativas:**
+1. Eliminar físicamente la fila de `User`, o realizar una baja lógica conservando el usuario y su historia.
+2. Mantener las sesiones activas después de la baja, o invalidarlas inmediatamente.
+3. Permitir cualquier cambio de rol y dejar que las demás funcionalidades fallen después, o impedir cambios que contradigan compromisos activos del usuario.
+4. Asignar ELO únicamente en el autorregistro de jugadores, o garantizar el mismo ELO inicial para cualquier usuario que sea creado con rol `Player`.
+
+**Decisión y justificación:**
+- **Baja lógica (1).** `User` no se elimina físicamente: se marca como eliminado. Las consultas y el login normales excluyen usuarios dados de baja, pero la información histórica puede seguir siendo referenciada por torneos, inscripciones, batallas y otras entidades que ya existían antes de la baja. Esto evita romper integridad referencial o perder historia.
+- **Revocación de sesiones (2).** Al eliminar un usuario se eliminan también sus sesiones activas. Una baja no debe dejar tokens todavía utilizables: desde ese momento el usuario no puede continuar operando con una sesión emitida previamente.
+- **Compromisos activos (3).** No se permite eliminar ni cambiar de rol a un usuario cuando ese cambio dejaría inconsistente una responsabilidad activa del sistema. En particular, un jugador con batallas sin resolver no puede darse de baja, y un organizador con torneos todavía activos no puede eliminarse. La misma idea se aplica a los cambios de rol: no se permite quitar un rol si el usuario todavía mantiene compromisos que dependen de él.
+- Las restricciones se verifican antes de mutar la entidad. Si alguna falla, el `User` almacenado permanece sin cambios, manteniendo la atomicidad de la operación aun cuando el repositorio en memoria conserve referencias a la misma instancia.
+- **ELO inicial de Player (4).** Todo usuario creado con rol `Player`, ya sea mediante autorregistro o por el Administrador, comienza con ELO 1200. El valor inicial depende del rol del usuario y no del endpoint por el que fue creado.
+- La creación administrativa permite los roles `Player`, `Organizer` y `Administrator`. El autorregistro sigue siendo un caso separado y siempre fuerza `Player`, por lo que no se reutiliza el endpoint administrativo para registrar jugadores anónimos.
+- Email y nickname mantienen sus reglas de unicidad al crear y modificar. En una modificación, conservar los valores actuales del propio usuario no produce conflicto; el chequeo excluye al usuario que se está editando.
+- La baja es idempotente desde la perspectiva del recurso: una vez que el usuario quedó eliminado deja de aparecer en las consultas normales y una operación posterior sobre ese usuario se trata como recurso inexistente.
+- La autorización general se mantiene fuera del servicio mediante los filtros: todos los endpoints de `/users` requieren autenticación y rol `Administrator`. Las reglas que dependen del usuario concreto o de su estado se resuelven en la lógica de negocio.
+
+**Conceptos del curso:** baja lógica e integridad referencial, consistencia entre agregados, autorización por rol frente a reglas de negocio, atomicidad de las operaciones, separación de responsabilidades, TDD e inyección por interfaces.
+
+**Evidencia:** rama de mantenimiento de usuarios (OD2-20). `UserService` implementa alta, modificación, baja y consulta; `User.MarkDeleted()` representa la baja lógica; los repositorios excluyen usuarios eliminados de las consultas normales. La baja revoca las sesiones del usuario y valida previamente que no tenga batallas sin resolver ni torneos activos que dependan de su rol. Los tests cubren alta administrativa, filtros de consulta, modificación, unicidad, restricciones de cambio de rol, baja lógica, revocación de sesiones y rechazo cuando existen compromisos activos. La WebApi expone `GET /users`, `GET /users/{id}`, `POST /users`, `PUT /users/{id}` y `DELETE /users/{id}`, todos restringidos al Administrador.
+
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de ChatGPT/Codex en el análisis de las reglas, ciclos TDD, revisión de atomicidad y tratamiento de la baja lógica.
+
+**Aceptado/Rechazado:** aceptado. Se eligió baja lógica con revocación de sesiones y protección de compromisos activos en lugar de borrado físico o cambios de rol que pudieran dejar referencias inconsistentes.
+
+---
+
 ## 2026-10-03 — Torneos: cancelar con `PATCH` de estado, fechas `DateOnly` validadas juntas y transiciones en la entidad
 
 **Problema:** 2.3 pide alta, modificación y cancelación de torneos. El ticket OD2-23 dejaba abierto cómo exponer la cancelación ("`DELETE` o `PATCH` de estado, decidir junto con *finalizar* de 2.5"). Además había que decidir el tipo de las fechas, dónde validar "fin posterior a inicio" (una regla que relaciona dos atributos), dónde viven las reglas de estado (solo se modifica Abierto, solo se cancela Abierto o En curso, cascada a inscripciones) y cómo responder los rechazos del organizador.
