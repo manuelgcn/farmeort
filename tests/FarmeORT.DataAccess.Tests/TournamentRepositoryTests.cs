@@ -193,7 +193,7 @@ public sealed class TournamentRepositoryTests
     }
 
     // Guarda un torneo iniciado con dos batallas (Player0 contra Player1, que abre, y Player2 contra Player3) y las skills dadas.
-    private static Skill[] SaveStartedTournament(RepositoryDatabase database, params string[] skillCodes)
+    internal static Skill[] SaveStartedTournament(RepositoryDatabase database, params string[] skillCodes)
     {
         using var context = database.NewContext();
         var skills = skillCodes.Select(RepositoryDatabase.Skill).ToArray();
@@ -209,11 +209,11 @@ public sealed class TournamentRepositoryTests
         return skills;
     }
 
-    private static Battle BattleOf(Tournament tournament, string nickname) => tournament.GetRounds()
+    internal static Battle BattleOf(Tournament tournament, string nickname) => tournament.GetRounds()
         .SelectMany(round => round.Battles)
         .Single(battle => battle.Participants.Any(participant => participant.Registration.Player.Nickname == nickname));
 
-    private static int PlayerId(Battle battle, string nickname) => battle.Participants
+    internal static int PlayerId(Battle battle, string nickname) => battle.Participants
         .Single(participant => participant.Registration.Player.Nickname == nickname).Registration.Player.Id;
 
     // Torneo de cupo 4 con sus cuatro jugadores inscriptos (Player0 a Player3).
