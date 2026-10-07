@@ -19,10 +19,10 @@ public sealed class UsersControllerTests
     {
         var user = User();
         var service = new Mock<IUserService>(MockBehavior.Strict);
-        service.Setup(s => s.Create(It.Is<User>(u =>
+        service.Setup(s => s.Create(It.Is<UserCreation>(u =>
             u.Name == user.Name && u.LastName == user.LastName && u.Email == user.Email &&
             u.Nickname == user.Nickname && u.Password == user.Password && u.BirthDate == user.BirthDate &&
-            u.Role == user.Role && u.Id == 0 && u.Elo == 1200))).Returns(user);
+            u.Role == user.Role))).Returns(user);
         var controller = new UsersController(service.Object);
 
         var result = (CreatedAtActionResult)controller.Create(new CreateUserRequest(

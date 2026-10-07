@@ -11,10 +11,10 @@ public sealed class UserModelsTests
     [DataRow(Role.Player)]
     [DataRow(Role.Organizer)]
     [DataRow(Role.Administrator)]
-    public void CreateRequest_MapsEditableFieldsThroughDomain(Role role)
+    public void CreateRequest_MapsEditableFieldsToCreationInput(Role role)
     {
         var request = Request(role);
-        var user = request.ToEntity();
+        var user = request.ToCreation();
         Assert.AreEqual(request.Name, user.Name);
         Assert.AreEqual(request.LastName, user.LastName);
         Assert.AreEqual(request.Email, user.Email);
@@ -22,7 +22,7 @@ public sealed class UserModelsTests
         Assert.AreEqual(request.Password, user.Password);
         Assert.AreEqual(request.BirthDate, user.BirthDate);
         Assert.AreEqual(role, user.Role);
-        Assert.AreEqual(0, user.Id);
+        Assert.IsNull(user.GetType().GetProperty("Id"));
         foreach (var field in new[] { "Id", "Elo", "Skills" })
         {
             Assert.IsNull(typeof(CreateUserRequest).GetProperty(field));
@@ -30,17 +30,18 @@ public sealed class UserModelsTests
     }
 
     [TestMethod]
-    public void CreateRequest_RequiresRoleAndUsesDomainValidation()
+    public void CreateRequest_RequiresRoleAndLeavesAttributeValidationToService()
     {
-        Assert.ThrowsExactly<ValidationException>(() => Request(null).ToEntity());
-        Assert.ThrowsExactly<ValidationException>(() => Request((Role)99).ToEntity());
-        Assert.ThrowsExactly<ValidationException>(() => (Request(Role.Player) with { Name = " " }).ToEntity());
+        Assert.ThrowsExactly<ValidationException>(() => Request(null).ToCreation());
+        Assert.AreEqual((Role)99, Request((Role)99).ToCreation().Role);
+        Assert.AreEqual(" ", (Request(Role.Player) with { Name = " " }).ToCreation().Name);
     }
 
     [TestMethod]
     public void Response_MapsAllPublicFieldsWithoutPassword()
     {
-        var user = Request(Role.Organizer).ToEntity();
+        var input = Request(Role.Organizer).ToCreation();
+        var user = new User(input.Name, input.LastName, input.Email, input.Nickname, input.Password, input.BirthDate, input.Role);
         user.Id = 17;
         user.Elo = 1450;
         var response = UserResponse.FromEntity(user);

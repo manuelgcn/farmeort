@@ -23,15 +23,17 @@ public sealed class UserService : IUserService
         this.sessions = sessions;
     }
 
-    public User Create(User user)
+    public User Create(UserCreation input)
     {
+        var user = new User(input.Name, input.LastName, input.Email, input.Nickname,
+            input.Password, input.BirthDate, input.Role);
         EnsureUnique(user);
         user.Elo = User.InitialElo;
         _repository.Add(user);
         return user;
     }
 
-    public User Register(User user) => Create(user);
+    public User Register(UserCreation input) => Create(input with { Role = Role.Player });
 
     public User Update(User currentAdmin, int targetUserId, UserUpdate changes)
     {

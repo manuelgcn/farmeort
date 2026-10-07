@@ -20,5 +20,5 @@ public sealed class PlayersController : ControllerBase
     [HttpPost]
     [AllowAnonymous]
     public IActionResult Register(RegisterPlayerRequest request) =>
-        StatusCode(StatusCodes.Status201Created, PlayerResponse.FromEntity(_userService.Register(request.ToEntity())));
+        StatusCode(StatusCodes.Status201Created, PlayerResponse.FromEntity(_userService.Register(request.ToCreation())));
 }

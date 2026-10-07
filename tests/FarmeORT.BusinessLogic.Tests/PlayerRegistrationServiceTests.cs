@@ -1,6 +1,7 @@
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IDataAccess;
+using FarmeORT.IBusinessLogic;
 
 using Moq;
 
@@ -172,9 +173,6 @@ public sealed class PlayerRegistrationServiceTests
         repository.Verify(r => r.Add(It.IsAny<User>()), Times.Never);
     }
 
-    private static User ValidPlayer() => new(
-        "Juan", "Ciapessoni", "juan@example.com", "Chopa123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player)
-    {
-        Elo = User.InitialElo,
-    };
+    private static UserCreation ValidPlayer() => new(
+        "Juan", "Ciapessoni", "juan@example.com", "Chopa123", "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player);
 }
