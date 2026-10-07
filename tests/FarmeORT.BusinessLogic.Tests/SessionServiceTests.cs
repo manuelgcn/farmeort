@@ -139,6 +139,20 @@ public sealed class SessionServiceTests
         Assert.ThrowsExactly<UnauthorizedException>(() => service.GetUserByToken("unknown"));
     }
 
+    [TestMethod]
+    public void LoginVerifiesOriginalPlaintextAgainstStoredHash()
+    {
+        var user = CreateUser();
+        user.PasswordHash = new IdentityPasswordHasher().Hash("ValidPassword#123");
+        var users = new Mock<IUserRepository>();
+        var sessions = new Mock<ISessionRepository>();
+        users.Setup(r => r.GetByEmail(user.Email)).Returns(user);
+        var service = new SessionService(users.Object, sessions.Object);
+
+        Assert.AreSame(user, service.Login(user.Email, "ValidPassword#123").User);
+        sessions.Verify(r => r.Add(It.IsAny<Session>()), Times.Once);
+    }
+
     private static User CreateUser() => new("Juan", "Perez", "Juan@example.com", "Juan123",
         "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player);
 }
