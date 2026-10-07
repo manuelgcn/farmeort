@@ -89,9 +89,9 @@ public sealed class InMemoryTournamentRepositoryTests
     {
         var aura = repository.Add(new Tournament { Code = "AURA2026", Capacity = 4 });
         var mewing = repository.Add(new Tournament { Code = "MEWING2026", Capacity = 4 });
-        var first = aura.Register(Player(1), []);
+        var first = aura.Register(Player(1), [], DateOnly.FromDateTime(DateTime.Today));
         repository.Update(aura);
-        var second = mewing.Register(Player(2), []);
+        var second = mewing.Register(Player(2), [], DateOnly.FromDateTime(DateTime.Today));
         repository.Update(mewing);
         repository.Update(aura);
 
@@ -109,8 +109,8 @@ public sealed class InMemoryTournamentRepositoryTests
         {
             if (tournament.Registrations.Count == 0)
             {
-                tournament.Register(Player(1), []);
-                tournament.Register(Player(2), []);
+                tournament.Register(Player(1), [], DateOnly.FromDateTime(DateTime.Today));
+                tournament.Register(Player(2), [], DateOnly.FromDateTime(DateTime.Today));
             }
             var round = tournament.AddRound([new Battle(tournament.Registrations[0], tournament.Registrations[1], true)]);
             repository.Update(tournament);
@@ -133,8 +133,8 @@ public sealed class InMemoryTournamentRepositoryTests
     public void AddPreservesExistingIdsAndAssignsNewIdsWithoutCollisions()
     {
         var tournament = new Tournament { Capacity = 4 };
-        var first = tournament.Register(Player(1), []);
-        var second = tournament.Register(Player(2), []);
+        var first = tournament.Register(Player(1), [], DateOnly.FromDateTime(DateTime.Today));
+        var second = tournament.Register(Player(2), [], DateOnly.FromDateTime(DateTime.Today));
         var existing = tournament.AddRound([new Battle(first, second, true) { Id = 1 }]);
         existing.Id = 1;
         var added = tournament.AddRound([new Battle(first, second, true)]);
@@ -155,7 +155,7 @@ public sealed class InMemoryTournamentRepositoryTests
     {
         repository.Add(TournamentWithCode("AURA2026"));
         var tournament = new Tournament { Capacity = 4 };
-        var battle = new Battle(tournament.Register(Player(1), []), tournament.Register(Player(2), []), true);
+        var battle = new Battle(tournament.Register(Player(1), [], DateOnly.FromDateTime(DateTime.Today)), tournament.Register(Player(2), [], DateOnly.FromDateTime(DateTime.Today)), true);
         tournament.AddRound([battle]);
         repository.Add(tournament);
 
