@@ -25,7 +25,11 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
     public IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate) =>
         throw new NotImplementedException();
 
-    public void Update(Tournament tournament) => throw new NotImplementedException();
+    public void Update(Tournament tournament)
+    {
+        context.Tournaments.Update(tournament);
+        context.SaveChanges();
+    }
 
     public bool ExistsByCode(string code, int? excludeTournamentId = null) => throw new NotImplementedException();
 
