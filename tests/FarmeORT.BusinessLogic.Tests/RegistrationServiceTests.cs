@@ -201,6 +201,18 @@ public sealed class RegistrationServiceTests
     }
 
     [TestMethod]
+    public void GetAllAsOrganizerOfAnotherTournamentThrows()
+    {
+        var organizer = UserWithRole(7, Role.Organizer);
+        var tournament = GivenTournamentWith(Player(10));
+        tournament.OrganizerId = 8;
+        tournaments.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(() =>
+            service.GetAll(new RegistrationFilter(TournamentId: tournament.Id), organizer));
+    }
+
+    [TestMethod]
     public void GetAllWithFromAfterToThrows()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
