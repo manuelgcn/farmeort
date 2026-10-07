@@ -24,6 +24,7 @@ public sealed class TournamentQueryTests
     {
         service = new TournamentService(tournaments.Object, users.Object, skills.Object, Mock.Of<IPlayerSkillRepository>());
         users.Setup(r => r.GetById(OrganizerId)).Returns(organizer);
+        users.Setup(r => r.GetByIdIncludingDeleted(OrganizerId)).Returns(organizer);
     }
 
     [TestMethod]
@@ -35,6 +36,19 @@ public sealed class TournamentQueryTests
         var summary = service.GetAll(new TournamentFilter(), viewer: null).Single();
 
         Assert.AreSame(spring, summary.Tournament);
+        Assert.AreSame(organizer, summary.Organizer);
+    }
+
+    [TestMethod]
+    public void GetAllShowsTournamentsWhoseOrganizerWasDeleted()
+    {
+        organizer.MarkDeleted();
+        users.Setup(r => r.GetById(OrganizerId)).Returns((User?)null);
+        users.Setup(r => r.GetByIdIncludingDeleted(OrganizerId)).Returns(organizer);
+        StubTournaments(CancelledTournament());
+
+        var summary = service.GetAll(new TournamentFilter(), organizer).Single();
+
         Assert.AreSame(organizer, summary.Organizer);
     }
 
@@ -157,6 +171,18 @@ public sealed class TournamentQueryTests
         Assert.AreSame(spring, detail.Tournament);
         Assert.AreSame(organizer, detail.Organizer);
         CollectionAssert.AreEqual(new[] { 3, 5 }, detail.MandatorySkills.Select(skill => skill.Id).ToArray());
+    }
+
+    [TestMethod]
+    public void GetDetailShowsTournamentWhoseOrganizerWasDeleted()
+    {
+        organizer.MarkDeleted();
+        users.Setup(r => r.GetById(OrganizerId)).Returns((User?)null);
+        tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
+
+        var detail = service.GetDetail(1, viewer: null);
+
+        Assert.AreSame(organizer, detail.Organizer);
     }
 
     [TestMethod]

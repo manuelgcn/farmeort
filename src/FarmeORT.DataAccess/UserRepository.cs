@@ -22,6 +22,8 @@ public sealed class UserRepository(FarmeORTContext context) : IUserRepository
     public User? GetById(int id) =>
         context.Users.FirstOrDefault(user => !user.IsDeleted && user.Id == id);
 
+    public User? GetByIdIncludingDeleted(int id) => context.Users.Find(id);
+
     public IEnumerable<User> GetAll(Expression<Func<User, bool>> predicate) =>
         context.Users.Where(user => !user.IsDeleted).Where(predicate).ToList();
 
