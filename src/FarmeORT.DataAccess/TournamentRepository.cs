@@ -1,0 +1,34 @@
+using System.Linq.Expressions;
+
+using FarmeORT.Domain;
+using FarmeORT.IDataAccess;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace FarmeORT.DataAccess;
+
+public sealed class TournamentRepository(FarmeORTContext context) : ITournamentRepository
+{
+    public Tournament Add(Tournament tournament)
+    {
+        context.Tournaments.Add(tournament);
+        context.SaveChanges();
+        return tournament;
+    }
+
+    public Tournament? GetById(int id) => WithAggregate().FirstOrDefault(tournament => tournament.Id == id);
+
+    public Tournament? GetByBattleId(int battleId) => throw new NotImplementedException();
+
+    public IEnumerable<Tournament> GetAll() => throw new NotImplementedException();
+
+    public IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate) =>
+        throw new NotImplementedException();
+
+    public void Update(Tournament tournament) => throw new NotImplementedException();
+
+    public bool ExistsByCode(string code, int? excludeTournamentId = null) => throw new NotImplementedException();
+
+    private IQueryable<Tournament> WithAggregate() =>
+        context.Tournaments.Include(tournament => tournament.Registrations).ThenInclude(registration => registration.Player);
+}
