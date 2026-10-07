@@ -182,6 +182,26 @@ public sealed class TournamentRepositoryTests
         Assert.AreEqual(RegistrationStatus.Eliminated, loser.Registration.Status);
     }
 
+    [TestMethod]
+    public void GetByBattleIdReturnsTheTournamentThatContainsTheBattle()
+    {
+        using var database = new RepositoryDatabase();
+        SaveStartedTournament(database);
+        using (var context = database.NewContext())
+        {
+            context.Add(RepositoryDatabase.Tournament(context.Users.First().Id, "OTRO2026"));
+            context.SaveChanges();
+        }
+
+        using var read = database.NewContext();
+        var queries = new TournamentRepository(read);
+        var battleId = BattleOf(queries.GetById(1)!, "Player2").Id;
+        var found = queries.GetByBattleId(battleId)!;
+        Assert.AreEqual("AURA2026", found.Code);
+        Assert.HasCount(2, found.GetRounds().Single().Battles);
+        Assert.IsNull(queries.GetByBattleId(int.MaxValue));
+    }
+
     // Guarda un torneo iniciado con dos batallas (Player0 contra Player1, que abre, y Player2 contra Player3) y las skills dadas.
     private static Skill[] SaveStartedTournament(RepositoryDatabase database, params string[] skillCodes)
     {
