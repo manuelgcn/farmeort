@@ -43,6 +43,8 @@ public sealed class RegistrationService(
     {
         EnsureDateRangeIsValid(filter);
 
+        var tournamentFilter = filter.TournamentId is null ? null : GetTournament(filter.TournamentId.Value);
+
         return tournaments.GetAll()
             .SelectMany(tournament => tournament.Registrations.Select(registration => new RegistrationEntry(tournament, registration)))
             .Where(entry => IsInScope(entry, viewer))

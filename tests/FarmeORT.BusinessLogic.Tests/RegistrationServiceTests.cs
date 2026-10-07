@@ -126,6 +126,7 @@ public sealed class RegistrationServiceTests
         var second = new Tournament { Id = 2, Capacity = 4, Status = TournamentStatus.Open };
         second.Registrations.Add(new Registration(Player(11)));
         StubTournaments(first, second);
+        tournaments.Setup(r => r.GetById(2)).Returns(second);
 
         var entries = service.GetAll(new RegistrationFilter(TournamentId: 2), admin);
 
@@ -181,6 +182,7 @@ public sealed class RegistrationServiceTests
         tournament.Registrations[0].RegisteredAt = new DateOnly(2026, 10, 5);
         tournament.Registrations[1].RegisteredAt = new DateOnly(2026, 10, 5);
         StubTournaments(tournament);
+        tournaments.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
 
         var entries = service.GetAll(new RegistrationFilter(TournamentId: tournament.Id, Status: RegistrationStatus.Accepted, From: new DateOnly(2026, 9, 28)), player);
 
