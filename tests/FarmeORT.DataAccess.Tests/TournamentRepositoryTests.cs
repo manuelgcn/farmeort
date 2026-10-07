@@ -16,7 +16,7 @@ public sealed class TournamentRepositoryTests
             context.AddRange(organizer, player);
             context.SaveChanges();
             var tournament = RepositoryDatabase.Tournament(organizer.Id);
-            tournament.Register(player, []);
+            tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today));
             Assert.AreSame(tournament, new TournamentRepository(context).Add(tournament));
         }
 
@@ -39,7 +39,7 @@ public sealed class TournamentRepositoryTests
             context.AddRange(organizer, player, other);
             context.SaveChanges();
             var tournament = RepositoryDatabase.Tournament(organizer.Id);
-            tournament.Register(player, []);
+            tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today));
             new TournamentRepository(context).Add(tournament);
         }
 
@@ -48,7 +48,7 @@ public sealed class TournamentRepositoryTests
             var repository = new TournamentRepository(context);
             var tournament = repository.GetById(1)!;
             tournament.CancelRegistration(tournament.Registrations.Single().Id, player);
-            tournament.Register(context.Users.Single(user => user.Id == other.Id), []);
+            tournament.Register(context.Users.Single(user => user.Id == other.Id), [], DateOnly.FromDateTime(DateTime.Today));
             repository.Update(tournament);
         }
 
@@ -251,7 +251,7 @@ public sealed class TournamentRepositoryTests
         context.AddRange(players);
         context.SaveChanges();
         var tournament = RepositoryDatabase.Tournament(organizer.Id);
-        players.ForEach(player => tournament.Register(player, []));
+        players.ForEach(player => tournament.Register(player, [], DateOnly.FromDateTime(DateTime.Today)));
         return tournament;
     }
 }
