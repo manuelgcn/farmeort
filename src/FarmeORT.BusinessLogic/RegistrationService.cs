@@ -45,6 +45,11 @@ public sealed class RegistrationService(
 
         var tournamentFilter = filter.TournamentId is null ? null : GetTournament(filter.TournamentId.Value);
 
+        if (tournamentFilter is not null && viewer.Role == Role.Organizer)
+        {
+            tournamentFilter.EnsureOrganizedBy(viewer.Id);
+        }
+
         return tournaments.GetAll()
             .SelectMany(tournament => tournament.Registrations.Select(registration => new RegistrationEntry(tournament, registration)))
             .Where(entry => IsInScope(entry, viewer))
