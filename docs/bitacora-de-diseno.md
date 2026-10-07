@@ -482,6 +482,38 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 **Propuesto por IA:** sí. Claude Code propuso `ToUpper()` en el filtro y diferir los repositorios de batallas a las historias que crean esas entidades.
 **Aceptado/Rechazado:** pendiente de revisión de Manuel.
 
+## 2026-10-06 — Generación de rondas y finalización: estrategia de emparejamiento e invariantes en `Tournament`
+
+**Problema:** 2.5 exige que el Organizador genere las rondas de su torneo y lo finalice proclamando al campeón. La primera ronda solo puede generarse cuando el torneo está Abierto y las inscripciones Aceptadas completan exactamente el cupo; las siguientes requieren que no queden batallas sin resolver. También había que decidir cómo emparejar jugadores, quién comienza cada batalla, dónde viven las invariantes de las rondas y si finalizar el torneo debía ser una operación separada o reutilizar el `PATCH` de estado definido para la cancelación.
+
+**Alternativas:**
+1. Emparejamiento implementado directamente en `RoundService`, o encapsulado detrás de una estrategia `IPairingStrategy`.
+2. Ante ELO iguales, mantener el orden de entrada, ordenar por identificador o desempatar al azar.
+3. Elegir al jugador inicial dentro del servicio de rondas, o delegarlo a una fábrica de batallas.
+4. Finalización mediante un endpoint de acción (`POST /tournaments/{id}/finish`) o mediante el mismo `PATCH /tournaments/{id}` usado para las transiciones de estado.
+5. Reglas de cupo, propiedad, rondas sin resolver y supervivientes en los servicios, o centralizadas en el agregado `Tournament`.
+
+**Decisión y justificación:**
+- **Emparejamiento mediante Strategy (1).** `IPairingStrategy` desacopla la regla de emparejamiento de la generación de rondas. La implementación utilizada ordena por ELO descendente y, ante empate, por `Player.Id` ascendente para obtener un orden estable; luego enfrenta extremos: primero contra último, segundo contra penúltimo, etc. Esto deja abierta la posibilidad de cambiar la estrategia sin modificar `RoundService`.
+- **Desempate determinístico para ordenar (2).** El `Id` solo rompe empates en el orden del pairing. No introduce azar en la formación de las parejas y permite repetir los tests con el mismo resultado.
+- **Inicio de batalla mediante `BattleFactory` (3).** Empieza quien tenga mayor ELO al crear la batalla. Si ambos tienen el mismo ELO se utiliza `IRandomChoice`, inyectable y testeable, y la elección queda registrada mediante `PlaysFirst`. El azar queda aislado de la estrategia de pairing.
+- **Primera ronda atómica.** Solo se genera con el torneo `Open` y `AcceptedRegistrationsCount == Capacity`. La creación de las batallas y el cambio a `InProgress` se realizan como una única transición del agregado: si alguna validación falla, el torneo no queda iniciado parcialmente.
+- **Rondas posteriores.** Solo se generan con el torneo `InProgress` y sin batallas `Pending` ni `InArbitration`. Participan las inscripciones que continúan `Accepted`; las `Eliminated` y `Cancelled` no vuelven a entrar al cuadro. Si queda un único participante Aceptado, no se intenta crear una ronda vacía: se responde 409 indicando que corresponde finalizar el torneo.
+- **Invariantes en el dominio (5).** `Tournament` centraliza conceptos compartidos como `EnsureOrganizedBy`, `IsFull`, detección de batallas sin resolver y la incorporación consecutiva de rondas. La unicidad de participantes dentro de una ronda también se protege en el dominio, de forma que una estrategia defectuosa no pueda agregar al mismo jugador a dos batallas de la ronda.
+- **Un solo camino de finalización (4).** Finalizar reutiliza `PATCH /tournaments/{id}` con `{ "status": "Finished" }`, igual que la cancelación usa `{ "status": "Cancelled" }`. Se eliminó un camino duplicado `RoundService.Finish`: la operación real pasa por `TournamentService.SetStatus(..., actor)` y delega las invariantes en `Tournament.Finish()`.
+- **Autorización de las transiciones.** El Administrador puede cancelar pero no finalizar; únicamente el Organizador dueño puede finalizar su torneo. Se eliminó la sobrecarga pública de `SetStatus` que no recibía al actor, para que ninguna transición pueda saltarse la validación de rol o propiedad.
+- **Campeón.** Para finalizar, el torneo debe estar `InProgress`, no puede haber batallas sin resolver y debe existir exactamente una inscripción `Accepted`. Ese jugador pasa a `ChampionId` y el torneo a `Finished`. Las inscripciones `Eliminated` y `Cancelled` quedan como historia.
+- Los identificadores de `Round` y `Battle` se asignan también en el repositorio en memoria, reproduciendo el comportamiento de las identities de persistencia y evitando devolver recursos con `id = 0` desde la API.
+- No se agregó una validación global entre torneos que impida que un jugador tenga simultáneamente una batalla abierta en dos torneos distintos: durante esta historia se garantizó la unicidad dentro del cuadro generado y se dejó la restricción global fuera de alcance por no estar definida de forma inequívoca en el ticket.
+
+**Conceptos del curso:** Strategy y principio abierto/cerrado (`IPairingStrategy`), inversión de dependencias (`IRandomChoice`), agregados e invariantes (`Tournament` como raíz de rondas y batallas), modelo de dominio rico, REST (`POST` para crear rondas y `PATCH` para una transición de estado), autorización por recurso, TDD.
+
+**Evidencia:** rama `feature/rondas` (OD2-29). `EloPairingStrategy`, `BattleFactory`, `RoundService`, `Tournament.Start`, `Tournament.AddRound` y `Tournament.Finish`; endpoints de generación de rondas y finalización; tests de pairing con 4 y 8 jugadores, elección del jugador inicial, generación de primera y posteriores rondas, rechazos por estado/cupo/batallas sin resolver, finalización y autorización. Durante la revisión del PR se agregó la asignación estable de ids de `Round`/`Battle`, se eliminó el camino duplicado de finalización y la sobrecarga de `SetStatus` sin actor, y se centralizaron en `Tournament` las reglas compartidas. La verificación final pasó la suite completa, Release build y formato.
+
+**Propuesto por IA:** sí. Ciapessoni desarrolló la historia con apoyo de ChatGPT/Codex en el análisis de la letra y del estado previo del repositorio, diseño de `IPairingStrategy`/`BattleFactory`, ciclos TDD y resolución de las observaciones del review.
+
+**Aceptado/Rechazado:** aceptado. Las observaciones del review se incorporaron antes del merge.
+
 ## 2026-10-06 — Lanzar una skill: las reglas del turno viven en `Battle`
 
 **Problema:** 1.8 exige rechazar el lanzamiento, indicando el motivo, cuando la batalla no está Pendiente, cuando no es el turno de quien invoca, cuando el jugador no participa o cuando la skill incumple una regla (repertorio, repetida, obligatorias). Hay que decidir dónde viven esas reglas, cómo llega la batalla al servicio (las batallas son parte del agregado `Tournament`, dentro de sus rondas) y cómo se garantiza que cada jugador lance todas las obligatorias del torneo.
