@@ -111,6 +111,35 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 ---
 
+## 2026-09-12 — Registro de jugador: endpoint propio, rol fijo y validaciones en `User`
+
+**Problema:** 1.2 permite que una persona se registre como Jugador sin autenticación. Había que decidir si el registro reutilizaba el mantenimiento administrativo de usuarios, dónde vivirían las validaciones de los datos personales, qué rol y ELO recibiría el nuevo usuario y cómo resolver la unicidad de email y nickname.
+
+**Alternativas:**
+1. Reutilizar `POST /users` para todos los tipos de alta, permitiendo que el cliente indique el rol, o exponer un endpoint específico `POST /players` para el autorregistro.
+2. Validar nombre, apellido, email, nickname, contraseña y fecha de nacimiento en los DTOs, en el servicio o en la entidad `User`.
+3. Recibir `role` y `elo` desde el request, o fijarlos desde la lógica de negocio para el autorregistro.
+4. Confiar únicamente en restricciones de base de datos para email y nickname, o comprobar la unicidad explícitamente antes de persistir.
+
+**Decisión y justificación:**
+- **Endpoint específico `/players` (1).** El autorregistro tiene reglas distintas del mantenimiento administrativo: es público, siempre crea un Jugador y no permite elegir el rol. Mantenerlo separado de `/users` evita condicionales de autorización y comportamiento según el origen del alta.
+- **Validaciones en `User` (2).** Las reglas que determinan si un usuario puede existir pertenecen al dominio y se aplican independientemente de que el alta venga del autorregistro, de un Administrador o de un test. El servicio coordina las comprobaciones que necesitan consultar otros usuarios.
+- `Name` no puede quedar vacío; `LastName` debe tener entre 3 y 25 caracteres; el email debe tener formato válido; `Nickname` debe tener entre 3 y 20 caracteres y ser alfanumérico; la contraseña debe cumplir la política definida para usuarios; y la fecha de nacimiento debe corresponder a una persona de al menos 13 años, teniendo en cuenta si ya cumplió años en el año actual.
+- **Rol y ELO impuestos por el caso de uso (3).** El autorregistro siempre crea `Role.Player` y comienza con ELO 1200. Ninguno de esos valores se recibe desde el cliente, porque no son decisiones del usuario que se registra.
+- **Unicidad explícita (4).** Antes de persistir, el servicio comprueba que no exista otro usuario con el mismo email o nickname. Los conflictos se informan como 409 (`EmailAlreadyInUse` o `NicknameAlreadyInUse`) en lugar de depender de que falle una restricción de infraestructura.
+- El controller se limita a traducir el request al dato de entrada correspondiente y delegar en el servicio. La lógica de registro no depende de HTTP ni de EF.
+- El alta se considera completa únicamente después de que todas las validaciones y comprobaciones de unicidad pasaron; un rechazo no agrega parcialmente al usuario al repositorio.
+
+**Conceptos del curso:** encapsulamiento e invariantes de dominio, separación de responsabilidades, GRASP Information Expert, inversión de dependencias mediante repositorios, REST (recurso específico según el caso de uso), frontera 400/409 y TDD.
+
+**Evidencia:** rama `feature/player-registration`. `User` concentra las validaciones de los datos del usuario y `PlayerRegistrationService` coordina el autorregistro, fuerza `Role.Player`, inicializa el ELO en 1200 y persiste una única vez si no existen conflictos. `PlayersController` expone `POST /api/v1/players`. Los tests de dominio cubren nombre, apellido, email, nickname, contraseña y mayoría mínima; los tests de negocio verifican rol, ELO, unicidad y persistencia; los tests HTTP verifican el contrato del endpoint y los códigos de error.
+
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de ChatGPT/Codex para organizar los ciclos TDD, definir los casos límite de las validaciones y separar las reglas del dominio de las comprobaciones de unicidad.
+
+**Aceptado/Rechazado:** aceptado. Se mantuvo un endpoint de autorregistro separado, con rol `Player` y ELO 1200 impuestos por la lógica, validaciones en el dominio y unicidad controlada antes de persistir.
+
+---
+
 ## 2026-09-15 — Excepciones de dominio mapeadas a HTTP en un filtro global
 
 **Problema:** los controllers no pueden tener `try/catch` (lo pide la clase y la rúbrica), pero las reglas de negocio tienen que llegar al cliente como el código HTTP correcto y con "el motivo" del rechazo que exigen 1.5, 1.8, 1.9, 2.4 y 2.5. Hace falta un único lugar donde una excepción de dominio se convierta en respuesta HTTP, y ese lugar tiene que existir antes que cualquier otra historia porque todas dependen de él.
