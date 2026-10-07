@@ -15,7 +15,9 @@ public sealed class RankingService(
         EnsureValidTop(top);
 
         var registeredPlayerIds = tournamentId.HasValue
-            ? GetTournament(tournamentId.Value).Registrations.Select(registration => registration.Player.Id).ToHashSet()
+            ? GetTournament(tournamentId.Value).Registrations
+                .Where(registration => registration.Status != RegistrationStatus.Cancelled)
+                .Select(registration => registration.Player.Id).ToHashSet()
             : null;
 
         var players = users.GetAll(user => user.Role == Role.Player &&
