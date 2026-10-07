@@ -6,7 +6,14 @@ namespace FarmeORT.DataAccess;
 
 public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) : DbContext(options)
 {
+    // Tournament expone sus rondas por método (GetRounds), así que EF las mapea por el campo.
+    public const string RoundsField = "rounds";
+
+    private const string BattleIdColumn = "BattleId";
+    private const string IdColumn = "Id";
     private const string PlayerIdColumn = "PlayerId";
+    private const string RegistrationIdColumn = "RegistrationId";
+    private const string RoundIdColumn = "RoundId";
     private const string SkillIdColumn = "SkillId";
     private const string TournamentIdColumn = "TournamentId";
     private const string UserIdColumn = "UserId";
@@ -24,6 +31,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
         configurationBuilder.Properties<SkillCategory>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<TournamentStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<RegistrationStatus>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<BattleStatus>().HaveConversion<string>().HaveMaxLength(20);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -73,11 +81,32 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
             tournament.HasOne<User>().WithMany().HasForeignKey(t => t.OrganizerId).OnDelete(DeleteBehavior.Restrict);
             tournament.HasOne<User>().WithMany().HasForeignKey(t => t.ChampionId).OnDelete(DeleteBehavior.Restrict);
             tournament.HasMany(t => t.Registrations).WithOne().HasForeignKey(TournamentIdColumn).OnDelete(DeleteBehavior.Cascade);
+            tournament.HasMany<Round>(RoundsField).WithOne().HasForeignKey(TournamentIdColumn).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Registration>(registration =>
         {
             registration.HasOne(r => r.Player).WithMany().HasForeignKey(PlayerIdColumn).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Round>(round =>
+        {
+            round.HasMany(r => r.Battles).WithOne().HasForeignKey(RoundIdColumn).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Battle>(battle =>
+        {
+            battle.Ignore(b => b.Turns);
+            battle.Ignore(b => b.Winner);
+            battle.HasMany(b => b.Participants).WithOne().HasForeignKey(BattleIdColumn).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Los participantes no tienen identidad en el dominio: la clave es una propiedad sombra.
+        modelBuilder.Entity<BattleParticipant>(participant =>
+        {
+            participant.Property<int>(IdColumn);
+            participant.HasKey(IdColumn);
+            participant.HasOne(p => p.Registration).WithMany().HasForeignKey(RegistrationIdColumn).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

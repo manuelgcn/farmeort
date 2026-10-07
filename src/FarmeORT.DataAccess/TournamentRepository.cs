@@ -38,6 +38,9 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
             tournament.Id != excludeTournamentId && tournament.Code.ToUpper() == normalizedCode);
     }
 
-    private IQueryable<Tournament> WithAggregate() =>
-        context.Tournaments.Include(tournament => tournament.Registrations).ThenInclude(registration => registration.Player);
+    private const string BattlesPath = $"{FarmeORTContext.RoundsField}.{nameof(Round.Battles)}";
+
+    private IQueryable<Tournament> WithAggregate() => context.Tournaments
+        .Include(tournament => tournament.Registrations).ThenInclude(registration => registration.Player)
+        .Include($"{BattlesPath}.{nameof(Battle.Participants)}.{nameof(BattleParticipant.Registration)}");
 }
