@@ -1,6 +1,6 @@
 using FarmeORT.Domain;
-using FarmeORT.IBusinessLogic;
 using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
 
 namespace FarmeORT.Models.Users;
 

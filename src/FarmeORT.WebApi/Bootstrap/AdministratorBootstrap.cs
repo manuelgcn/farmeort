@@ -1,6 +1,5 @@
 using FarmeORT.Domain;
 using FarmeORT.IBusinessLogic;
-using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
 namespace FarmeORT.WebApi.Bootstrap;

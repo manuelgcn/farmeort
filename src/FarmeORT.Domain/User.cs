@@ -89,7 +89,7 @@ public sealed class User
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                throw new ValidationException("El hash de contrase?a es requerido.");
+                throw new ValidationException("El hash de contraseña es requerido.");
             }
             passwordHash = value;
         }
