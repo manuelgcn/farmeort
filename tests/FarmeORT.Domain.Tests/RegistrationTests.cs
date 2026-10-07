@@ -1,5 +1,3 @@
-using FarmeORT.Exceptions;
-
 namespace FarmeORT.Domain.Tests;
 
 [TestClass]
