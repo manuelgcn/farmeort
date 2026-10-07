@@ -27,4 +27,15 @@ public sealed class Registration(User player)
     }
 
     public void Eliminate() => Status = RegistrationStatus.Eliminated;
+    
+    public DateOnly RegisteredAt { get; private set; }
+
+    public void setDate(DateOnly date)
+    {
+        if (date > DateOnly.FromDateTime(DateTime.Now))
+        {
+            throw new ValidationException("La fecha de inscripción no puede ser futura.");
+        }
+        RegisteredAt = date;
+    }
 }
