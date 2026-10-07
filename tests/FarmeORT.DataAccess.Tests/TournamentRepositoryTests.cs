@@ -153,6 +153,35 @@ public sealed class TournamentRepositoryTests
         Assert.AreEqual("Player0", saved.CurrentParticipant.Registration.Player.Nickname);
     }
 
+    [TestMethod]
+    public void ResolvedBattleIsReadBackWithItsWinnerVerdictAndElo()
+    {
+        using var database = new RepositoryDatabase();
+        SaveStartedTournament(database);
+        int winnerId;
+        using (var context = database.NewContext())
+        {
+            var repository = new TournamentRepository(context);
+            var tournament = repository.GetById(1)!;
+            var battle = BattleOf(tournament, "Player0");
+            winnerId = PlayerId(battle, "Player0");
+            battle.Resolve(winnerId, "Ganó por más aura.", (winner, loser) => (winner + 16, loser - 16));
+            repository.Update(tournament);
+        }
+
+        using var read = database.NewContext();
+        var saved = BattleOf(new TournamentRepository(read).GetById(1)!, "Player0");
+        Assert.AreEqual(BattleStatus.Finished, saved.Status);
+        Assert.AreEqual(winnerId, saved.Winner!.Registration.Player.Id);
+        Assert.AreEqual(User.InitialElo + 16, saved.Winner.EloAfter);
+        Assert.AreEqual(User.InitialElo + 16, saved.Winner.Registration.Player.Elo);
+        Assert.AreEqual("Ganó por más aura.", saved.VerdictComment);
+        Assert.IsNotNull(saved.FinishedAt);
+        var loser = saved.Participants.Single(participant => participant != saved.Winner);
+        Assert.AreEqual(User.InitialElo - 16, loser.EloAfter);
+        Assert.AreEqual(RegistrationStatus.Eliminated, loser.Registration.Status);
+    }
+
     // Guarda un torneo iniciado con dos batallas (Player0 contra Player1, que abre, y Player2 contra Player3) y las skills dadas.
     private static Skill[] SaveStartedTournament(RepositoryDatabase database, params string[] skillCodes)
     {
