@@ -245,6 +245,7 @@ public sealed class Tournament
         }
 
         var registration = new Registration(player);
+        registration.setDate(DateOnly.FromDateTime(DateTime.Now));
         Registrations.Add(registration);
 
         return registration;
