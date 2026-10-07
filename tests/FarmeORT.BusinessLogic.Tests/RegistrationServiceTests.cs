@@ -81,6 +81,22 @@ public sealed class RegistrationServiceTests
 
 
     [TestMethod]
+    public void GetAllCombinesScopeAndFilters()
+    {
+        var player = Player(10);
+        var tournament = GivenTournamentWith(player, Player(11));
+        tournament.Registrations[0].setDate(new DateOnly(2026, 10, 5));
+        tournament.Registrations[1].setDate(new DateOnly(2026, 10, 5));
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(TournamentId: tournament.Id, Status: RegistrationStatus.Accepted, From: new DateOnly(2026, 9, 28)), player);
+
+        var entry = entries.Single();
+        Assert.AreEqual(player.Id, entry.Registration.Player.Id);
+        Assert.AreSame(tournament, entry.Tournament);
+    }
+
+    [TestMethod]
     public void GetAllWithFromAfterToThrows()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
