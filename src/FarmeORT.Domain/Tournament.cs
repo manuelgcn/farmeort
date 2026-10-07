@@ -120,8 +120,10 @@ public sealed class Tournament
 
     public bool IsFull => AcceptedRegistrationsCount == Capacity;
 
-    public bool HasUnresolvedBattles => rounds.SelectMany(round => round.Battles)
-        .Any(battle => battle.Status is BattleStatus.Pending or BattleStatus.InArbitration);
+    public bool HasUnresolvedBattles => UnresolvedBattles.Any();
+
+    private IEnumerable<Battle> UnresolvedBattles => rounds.SelectMany(round => round.Battles)
+        .Where(battle => battle.Status is BattleStatus.Pending or BattleStatus.InArbitration);
 
     public void EnsureOrganizedBy(int userId)
     {
@@ -213,10 +215,15 @@ public sealed class Tournament
 
         Status = TournamentStatus.Cancelled;
 
-        // Las Eliminadas quedan como historia; las batallas se cancelan en 2.5, cuando existan.
+        // Las Eliminadas y las batallas Finalizadas quedan como historia.
         foreach (var registration in Registrations.Where(r => r.Status == RegistrationStatus.Accepted))
         {
             registration.Cancel();
+        }
+
+        foreach (var battle in UnresolvedBattles)
+        {
+            battle.Cancel();
         }
     }
 
