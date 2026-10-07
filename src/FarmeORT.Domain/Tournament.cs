@@ -244,11 +244,11 @@ public sealed class Tournament
             throw new TournamentCapacityReachedException($"El torneo ya tiene cubierto su cupo de {Capacity} jugadores.");
         }
 
-        if(date > DateOnly.FromDateTime(DateTime.Now))
+        if (date > DateOnly.FromDateTime(DateTime.Now))
         {
             throw new TournamentRegistrationDateException("La fecha de inscripción no puede ser futura.");
         }
-        
+
         var registration = new Registration(player);
         registration.setDate(date);
         Registrations.Add(registration);
