@@ -18,7 +18,9 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
 
     public Tournament? GetById(int id) => WithAggregate().FirstOrDefault(tournament => tournament.Id == id);
 
-    public Tournament? GetByBattleId(int battleId) => throw new NotImplementedException();
+    public Tournament? GetByBattleId(int battleId) => WithAggregate().FirstOrDefault(tournament =>
+        EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField)
+            .Any(round => round.Battles.Any(battle => battle.Id == battleId)));
 
     public IEnumerable<Tournament> GetAll() => WithAggregate().ToList();
 
