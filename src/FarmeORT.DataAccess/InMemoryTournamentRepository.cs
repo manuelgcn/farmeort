@@ -5,8 +5,7 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.DataAccess;
 
-// Temporal hasta los repositorios con EF Core (OD2-35): Singleton para que los datos sobrevivan
-// entre requests de Postman, igual que InMemorySkillRepository.
+// La API usa TournamentRepository (EF Core); este reemplaza a ese en los tests de integración (InMemoryApiFactory).
 public sealed class InMemoryTournamentRepository : ITournamentRepository
 {
     private readonly List<Tournament> tournaments = [];

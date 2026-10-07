@@ -1,0 +1,55 @@
+using System.Linq.Expressions;
+
+using FarmeORT.Domain;
+using FarmeORT.IDataAccess;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace FarmeORT.DataAccess;
+
+public sealed class TournamentRepository(FarmeORTContext context) : ITournamentRepository
+{
+    public Tournament Add(Tournament tournament)
+    {
+        context.Tournaments.Add(tournament);
+        context.SaveChanges();
+        return tournament;
+    }
+
+    public Tournament? GetById(int id) => WithAggregate().FirstOrDefault(tournament => tournament.Id == id);
+
+    public Tournament? GetByBattleId(int battleId) => WithAggregate().FirstOrDefault(tournament =>
+        EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField)
+            .Any(round => round.Battles.Any(battle => battle.Id == battleId)));
+
+    public IEnumerable<Tournament> GetAll() => WithAggregate().ToList();
+
+    public IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate) =>
+        WithAggregate().Where(predicate).ToList();
+
+    public void Update(Tournament tournament)
+    {
+        context.Tournaments.Update(tournament);
+        context.SaveChanges();
+    }
+
+    public bool ExistsByCode(string code, int? excludeTournamentId = null)
+    {
+        var normalizedCode = code.ToUpperInvariant();
+        return context.Tournaments.Any(tournament =>
+            tournament.Id != excludeTournamentId && tournament.Code.ToUpper() == normalizedCode);
+    }
+
+    // Los turnos se ordenan al cargarlos: la base no garantiza el orden en que se insertaron.
+    private IQueryable<Tournament> WithAggregate() => context.Tournaments
+        .Include(tournament => tournament.Registrations).ThenInclude(registration => registration.Player)
+        .Include(tournament => EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField))
+            .ThenInclude(round => round.Battles).ThenInclude(battle => battle.Participants)
+            .ThenInclude(participant => participant.Registration)
+        .Include(tournament => EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField))
+            .ThenInclude(round => round.Battles).ThenInclude(battle => battle.Turns.OrderBy(turn => turn.Number))
+            .ThenInclude(turn => turn.Player)
+        .Include(tournament => EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField))
+            .ThenInclude(round => round.Battles).ThenInclude(battle => battle.Turns.OrderBy(turn => turn.Number))
+            .ThenInclude(turn => turn.Skill);
+}

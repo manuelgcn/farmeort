@@ -581,6 +581,31 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 **Propuesto por IA:** sí. Claude Code propuso armar `BattleDetail` en el servicio en lugar de referencias inversas, filtrar el listado del jugador y responder 403 en el detalle ajeno, derivar `eloDelta` y que `BattleTurn` registre su fecha.
 **Aceptado/Rechazado:** [COMPLETAR: Manuel confirma las decisiones aceptadas.]
 
+## 2026-10-06 — Torneos y batallas con EF Core: el agregado `Tournament` se persiste entero
+
+**Problema:** OD2-73 pedía un `BattleRepository` EF para rondas, batallas, participantes y turnos, con los filtros de 1.7 resueltos ahí. Desde 1.8, sin embargo, las batallas son parte del agregado `Tournament` (entradas de 1.8 y 1.7): se guardan con `ITournamentRepository.Update` y se buscan con `GetByBattleId`, y `IBattleRepository` solo responde `HasUnresolvedBattles` para 2.1. Además, el repositorio de torneos seguía en memoria (OD2-35, sin asignar), así que mapear solo las batallas no las llevaba a la base. El dominio tampoco era materializable por EF: `Battle`, `Round`, `BattleParticipant` y `BattleTurn` reciben navegaciones por constructor y tienen colecciones de solo lectura, y `Battle.CurrentParticipant` era una referencia a uno de sus propios participantes.
+
+**Alternativas:**
+1. Alcance: OD2-73 tal como estaba (un repositorio de batallas aparte) o juntar OD2-35 y OD2-73 en un `TournamentRepository` EF que guarde el agregado completo.
+2. Rondas de `Tournament`: pasar `GetRounds()` a una propiedad `Rounds` (y cambiar a todos sus llamadores) o mapear el campo privado `rounds` como navegación sin propiedad.
+3. Turno actual: guardar `CurrentParticipant` como clave foránea a un participante (una referencia circular entre `Battle` y `BattleParticipant`) o derivarlo de los turnos lanzados.
+4. Orden de los turnos al leer: confiar en el orden de inserción o cargarlos ordenados por `Number`.
+
+**Decisión y justificación:**
+- **El agregado entero con un repositorio (1).** Un repositorio de batallas aparte guardaría lo mismo que `Tournament` por dos caminos, lo que la entrada de 1.5 ya descartó para las inscripciones. `TournamentRepository` carga el torneo con inscripciones, rondas, batallas, participantes, turnos y ganador. `Update` guarda los cambios del grafo en un solo `SaveChanges`, así que una ronda nueva, un turno o un fallo (con el ELO y la eliminación del perdedor) quedan en la misma transacción. `BattleRepository` mantiene solo `HasUnresolvedBattles`, que se traduce a una consulta. Los filtros de 1.7 siguen en el servicio, sobre el agregado ya cargado.
+- **Navegación por el campo `rounds` (2).** `HasMany<Round>("rounds")` y `EF.Property` en los `Include` y en `GetByBattleId` evitan tocar `Tournament` (de Rodríguez) y a los llamadores de `GetRounds()`. El costo es que el nombre del campo queda como texto, en la constante `FarmeORTContext.RoundsField`.
+- **Turno actual derivado (3).** Los turnos alternan desde quien abre: con una cantidad par de turnos juega el que tiene `PlaysFirst`. Calcularlo elimina un dato que podía quedar desincronizado y la referencia circular. El ganador sí se guarda (`WinnerParticipantId`), porque no se puede derivar. Se refactorizó con los 200 tests del dominio en verde.
+- **Turnos ordenados al cargar (4).** La base no garantiza el orden de inserción: el `Include` filtrado `Turns.OrderBy(turn => turn.Number)` mantiene la secuencia que muestran 1.7 y 1.8.
+- Para EF, el dominio suma constructores privados sin parámetros y colecciones con campo de respaldo (`participants`, `battles`), igual que `Registration`. Participantes y turnos no tienen identidad en el dominio: su clave es una propiedad sombra `Id`. Las claves foráneas al padre son requeridas y en cascada; las que apuntan a inscripciones, usuarios y skills son `Restrict`, para no abrir varios caminos de borrado en cascada en SQL Server.
+- Los repositorios EF se registran como Scoped; `InMemoryApiFactory` los reemplaza por los en memoria en los tests de integración, igual que a los demás repositorios.
+
+**Conceptos del curso:** agregados y consistencia (un repositorio por raíz), ORM y Code First (Fluent API, propiedades sombra, campos de respaldo, navegaciones sin propiedad, `Include` filtrado), datos derivados frente a datos redundantes, inyección por interfaz (la implementación cambia solo en `Program.cs`), tests de persistencia con Sqlite en memoria, TDD.
+
+**Evidencia:** rama `feature/ef-repos-torneos-batallas` (OD2-35 y OD2-73); `TournamentRepository`, `BattleRepository`, el mapeo en `FarmeORTContext` y las migraciones `PersistRoundsAndBattles` y `PersistBattleTurnCastAt` (la segunda agrega la fecha de los turnos de 1.7, al integrar `develop`). Tests: `TournamentRepositoryTests` (8 ciclos rojo/verde: alta, actualización, código repetido, listado con filtro traducido, ronda con batallas, turnos ordenados, fallo con ELO y búsqueda por batalla, más un test de que `CastAt` se conserva al releer) y `BattleRepositoryTests` (1 ciclo), con 100 % de líneas y ramas en los dos repositorios. Contra SQL Server Express, las carpetas `sessions`, `players`, `users`, `skills`, `registrations`, `rounds`, `battles` y `ranking` de Postman pasan enteras con newman. En `tournaments` fallan dos requests por causas previas a este cambio: `pastDate` se calcula en UTC y después de las 21:00 coincide con la fecha local, y el listado responde 404 cuando el organizador de un torneo Cancelado tiene baja lógica (tarea aparte).
+
+**Propuesto por IA:** sí. Claude Code detectó que el ticket contradecía el diseño del agregado y propuso juntar OD2-35 con OD2-73, mapear el campo `rounds` sin tocar `Tournament`, derivar el turno actual y ordenar los turnos al cargarlos.
+**Aceptado/Rechazado:** Manuel aceptó todas las propuestas: juntar OD2-35 y OD2-73, mapear el campo `rounds` sin tocar `Tournament`, derivar el turno actual y ordenar los turnos al cargarlos.
+
 ## 2026-10-07 — Consulta de inscripciones (1.6): alcance por rol, filtros en memoria y controller dedicado
 
 **Problema:** 1.6 exige `GET /registrations` con filtros opcionales (`tournamentId`, `status`, `from`, `to`) y alcance según el rol del que consulta: Jugador ve solo sus inscripciones, Organizador las de sus torneos y Administrador todas. Las inscripciones no tienen repositorio propio: cuelgan del agregado `Tournament.Registrations`.
