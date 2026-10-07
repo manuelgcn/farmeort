@@ -605,3 +605,21 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Claude Code detectó que el ticket contradecía el diseño del agregado y propuso juntar OD2-35 con OD2-73, mapear el campo `rounds` sin tocar `Tournament`, derivar el turno actual y ordenar los turnos al cargarlos.
 **Aceptado/Rechazado:** Manuel aceptó todas las propuestas: juntar OD2-35 y OD2-73, mapear el campo `rounds` sin tocar `Tournament`, derivar el turno actual y ordenar los turnos al cargarlos.
+
+## 2026-10-07 — Torneos de un organizador dado de baja y baja de jugadores con batallas abiertas
+
+**Problema:** OD2-74 atribuía al `playerToken` de Postman las dos fallas de `tournaments` cuando antes se corría `users`. La causa era otra: `users` da de baja al organizador de un torneo Cancelado, y desde entonces `GET /tournaments` y `GET /tournaments/{id}` respondían 404 `UserNotFound` a cualquiera que viera ese torneo, porque `TournamentService` buscaba al organizador con `IUserRepository.GetById`, que oculta a los usuarios con baja lógica. Como 2.1 permite dar de baja a un organizador cuyos torneos están Cancelados o Finalizados, el listado público podía quedar roto para todos. OD2-75, por su parte, ya estaba resuelto en código por el `BattleRepository` EF (entrada anterior), pero Postman seguía salteando la baja con batalla sin resolver porque dependía del repositorio falso.
+
+**Alternativas:**
+1. Mostrar los torneos sin datos del organizador eliminado (nombre vacío o `null`).
+2. Agregar navegación `Organizer` a `Tournament` y cargarla con el agregado.
+3. Sumar `IUserRepository.GetByIdIncludingDeleted` y usarlo solo en las consultas de torneos.
+
+**Decisión y justificación:** la 3. La baja lógica existe justamente para conservar la historia (ver 2.1), así que el torneo sigue mostrando quién lo organizó. La 2 tocaba el dominio y el mapeo de `Tournament` para un solo dato de lectura, y la 1 cambiaba el contrato de la respuesta. El alta de un torneo sigue usando `GetById`: no se puede asignar un organizador dado de baja. En Postman, la baja de un jugador con batalla Pendiente se prueba de verdad en la carpeta `rounds`, después de generar la primera ronda, y se quitó el request de `users` que dependía del repositorio falso.
+
+**Conceptos del curso:** baja lógica, separación entre consultas y comandos en el repositorio, inyección por interfaz, TDD, pruebas de API con Postman y newman.
+
+**Evidencia:** rama `fix/organizador-eliminado-y-batallas-sin-resolver` (OD2-74 y OD2-75). Tests: `TournamentQueryTests` (2 ciclos rojo/verde: listado y detalle con organizador eliminado), `UserRepositoryTests` e `InMemoryUserRepositoryTests` (búsqueda de un usuario dado de baja). Contra SQL Server Express, la colección completa de Postman pasa con newman (777 aserciones), y `tournaments` también pasa después de correr `users`.
+
+**Propuesto por IA:** sí. Claude Code reprodujo la falla con newman, encontró que la causa no era el token sino la búsqueda del organizador y propuso la alternativa 3 y el caso de Postman en `rounds`.
+**Aceptado/Rechazado:** Manuel aceptó la propuesta.
