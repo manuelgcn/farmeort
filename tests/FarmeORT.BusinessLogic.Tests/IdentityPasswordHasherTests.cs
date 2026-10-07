@@ -15,4 +15,15 @@ public sealed class IdentityPasswordHasherTests
         Assert.AreNotEqual(hash, hasher.Hash(plaintext));
         Assert.IsTrue(hasher.Verify(plaintext, hash));
     }
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow("not-a-hash")]
+    [DataRow("ValidPassword#123")]
+    [DataRow("AQ==")]
+    [DataRow("/w==")]
+    public void MalformedStoredHashFailsSafely(string? storedHash)
+    {
+        Assert.IsFalse(new IdentityPasswordHasher().Verify("ValidPassword#123", storedHash!));
+    }
 }
