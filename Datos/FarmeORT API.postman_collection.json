@@ -3247,6 +3247,165 @@
           ]
         },
         {
+          "name": "Password null conserva login",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ply{{usersSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modificar con nueva contraseña",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{usersPlayerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Modificado\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"ply{{usersSuffix}}@example.com\",\n  \"nickname\": \"ply{{usersSuffix}}\",\n  \"birthDate\": \"2000-01-01\",\n  \"role\": \"Player\",\n  \"password\": \"NewPassword#12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();",
+                  "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
+                  "pm.test(\"Conserva identidad y ELO\",()=>{pm.expect(usersResponse.id).to.eql(Number(pm.collectionVariables.get(\"usersPlayerId\")));pm.expect(usersResponse.elo).to.eql(1200);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Contraseña anterior rechazada tras el cambio",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ply{{usersSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Credenciales inválidas\", () => pm.expect(pm.response.json().message).to.eql(\"Credenciales inválidas.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nueva contraseña permite login",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ply{{usersSuffix}}@example.com\",\n  \"password\": \"NewPassword#12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var usersResponse = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Rechazar password vacío",
           "request": {
             "method": "PUT",
@@ -18298,7 +18457,20 @@
         "packages": {},
         "requests": {},
         "exec": [
-          ""
+          "if (pm.response.code >= 200 && pm.response.code < 300 && pm.response.text()) {",
+          "    pm.test(\"Las respuestas no exponen password ni passwordHash\", () => {",
+          "        const inspect = value => {",
+          "            if (Array.isArray(value)) return value.forEach(inspect);",
+          "            if (value && typeof value === \"object\") {",
+          "                Object.entries(value).forEach(([key, nested]) => {",
+          "                    pm.expect([\"password\", \"passwordhash\"]).not.to.include(key.toLowerCase());",
+          "                    inspect(nested);",
+          "                });",
+          "            }",
+          "        };",
+          "        inspect(pm.response.json());",
+          "    });",
+          "}"
         ]
       }
     }

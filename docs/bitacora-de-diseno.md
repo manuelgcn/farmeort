@@ -605,3 +605,38 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí. Claude Code detectó que el ticket contradecía el diseño del agregado y propuso juntar OD2-35 con OD2-73, mapear el campo `rounds` sin tocar `Tournament`, derivar el turno actual y ordenar los turnos al cargarlos.
 **Aceptado/Rechazado:** Manuel aceptó todas las propuestas: juntar OD2-35 y OD2-73, mapear el campo `rounds` sin tocar `Tournament`, derivar el turno actual y ordenar los turnos al cargarlos.
+
+## 2026-10-07 — Hash seguro de contraseñas
+
+**Problema:** las contraseñas se persistían en texto plano en `User.Password` y en `Users.Password nvarchar(25)`. El alta, la modificación, el bootstrap y el login dependían de esa representación. Una lectura de la base exponía las credenciales originales; cambiar únicamente el nombre del atributo no resolvía el problema.
+
+**Alternativas:**
+1. Mantener texto plano: descartado porque expone directamente las credenciales.
+2. Aplicar un hash de propósito general directamente: descartado porque no aporta por sí solo el esquema de derivación, sal y formato versionado necesario para contraseñas.
+3. Usar `PasswordHasher` de ASP.NET Core Identity detrás de una abstracción propia: elegida por su hashing salado y verificación encapsulada, sin acoplar dominio ni contratos HTTP a Identity.
+
+**Decisión y justificación:**
+- `PasswordPolicy` es la única fuente de las reglas del texto plano: entre 15 y 25 caracteres inclusive, al menos un `char.IsUpper`, un `char.IsLower`, un `char.IsDigit` y un `char.IsPunctuation` o `char.IsSymbol`. Se conservan los mensajes de `ValidationException`; no se recorta ni normaliza el texto y los espacios son significativos.
+- `UserCreation` y `UserUpdate.Password` transportan el texto plano solo como entrada transitoria. Los DTOs no construyen un `User` con esa contraseña. `UserService` valida el texto mediante la política y llama a `IPasswordHasher.Hash` antes de almacenarlo en la entidad.
+- `User` conserva únicamente `PasswordHash`, sin atributo `Password`. El constructor recibe el hash y no lo somete a reglas del texto plano, lo que permite materializarlo con EF. El hash es opaco para el dominio; el formato criptográfico corresponde al adaptador.
+- `IPasswordHasher` pertenece al proyecto y `IdentityPasswordHasher` usa ASP.NET Core Identity. Se inyecta por interfaz. Hashes malformados fallan la autenticación sin filtrar excepciones de formato; `SuccessRehashNeeded` se acepta como verificación correcta. No se implementa rehash automático.
+- Al modificar, `password` omitido o nulo conserva el hash exacto y no llama al hasher. Una contraseña nueva se valida y hashea una sola vez; cadena vacía sigue siendo inválida. Validaciones, unicidad, compromisos activos y hashing terminan antes de mutar el usuario guardado.
+- El login compara mediante `Verify(textoPlano, hashGuardado)`, nunca mediante igualdad ni fallback a texto plano. Email desconocido, contraseña incorrecta o hash malformado producen 401 con «Credenciales inválidas.». Se crea la sesión solo después de verificar y se conserva el comportamiento de los tokens.
+- `AdministratorBootstrap` delega en `IUserService.Create`; mantiene las cuentas, roles y credenciales iniciales, la idempotencia y las identidades existentes o dadas de baja. No implementa hashing propio.
+- EF mapea `Users.PasswordHash` como `nvarchar(512) NOT NULL`. La nueva migración `20261007165114_StorePasswordHash` elimina `Password` y agrega `PasswordHash`; las migraciones históricas no se modifican. No convierte ni recupera las contraseñas antiguas. **Las bases académicas/de desarrollo son descartables y se reiniciarán y sembrarán después del merge**; aplicar solamente esta migración a datos antiguos no genera credenciales utilizables. Durante esta tarea no se reinició, eliminó ni migró ninguna base real.
+- HTTP y Postman siguen recibiendo `password`. Las respuestas no exponen ni `password` ni `passwordHash`.
+
+**Conceptos del curso:** separación de responsabilidades; inversión de dependencias e inyección por interfaz; almacenamiento seguro de credenciales; una fuente de verdad para la política; hashing de contraseñas salado y no reversible; persistencia y materialización independientes de la validación de entrada; TDD y atomicidad de las validaciones.
+
+**Evidencia:** rama `fix/password-hashing`. El RED interrumpido `5216903` quedó GREEN al enmendar el checkpoint como `0024d7d`. Ciclos posteriores: actualización `c684439` → `23ab7b6`, login `1a46f02` → `50bc460`, bootstrap `b267971` → `a1ac981` y mapeo EF `26b10fe` → `9ce347f`.
+- Suite completa con `dotnet test FarmeORT.slnx --settings .runsettings --collect:"XPlat Code Coverage"`: **881 tests correctos**, sin fallos ni omitidos (205 Domain, 303 BusinessLogic, 81 DataAccess y 292 WebApi).
+- Cobertura combinada por archivo/línea: **1810/1813 líneas, 99,83 %**. `PasswordPolicy`, `IdentityPasswordHasher`, `UserService`, `SessionService` y `AdministratorBootstrap` tienen **100 % de líneas y ramas**; `User` tiene 100 % de líneas.
+- Cobertura de persistencia: hash Identity de 84 caracteres, rechazo de ese mismo valor por la política de texto plano y recarga idéntica desde otro `DbContext`; columna requerida, nombre y máximo de 512. Cobertura de actualización: hash exacto al omitir contraseña, hasher no invocado, una invocación al cambiarla y estado intacto ante rechazos o fallo del hasher.
+- HTTP: registro y alta administrativa permiten login con el texto original; cambiar la contraseña invalida el texto anterior y acepta el nuevo; omisión y nulo conservan el login y el hash. Se comprueba que no se serialicen credenciales.
+- Newman 6.2.2: carpetas completas `sessions`, `players` y `users`, **95 requests y 215 aserciones, cero fallos**, contra Kestrel con los repositorios en memoria de integración. Se mantienen los dos casos preexistentes que requieren fixture y se omiten desde sus scripts. No se usó SQL Server para esta ejecución.
+- `dotnet build FarmeORT.slnx -c Release`: correcto, **0 advertencias y 0 errores**. `dotnet format FarmeORT.slnx --verify-no-changes` y `git diff --check`: correctos.
+- `dotnet ef migrations add StorePasswordHash`, `migrations has-pending-model-changes` (sin diferencias) y generación del script SQL desde `PersistBattleTurnCastAt`: correctos. El script confirma `PasswordHash nvarchar(512) NOT NULL`; se generó y revisó sin ejecutarlo contra una base.
+
+**Propuesto por IA:** sí. ChatGPT/Codex asistió en el diseño, los ciclos TDD, la continuación del GREEN interrumpido, la adaptación de fixtures, la migración, Postman y las verificaciones.
+
+**Aceptado/Rechazado:** el equipo aprobó este cambio antes de implementarlo, incluida la decisión de reiniciar y sembrar las bases de desarrollo después del merge. Se aceptó Identity detrás de la abstracción propia; se rechazaron texto plano, hash general directo, compatibilidad dual y conversión perezosa durante el login.
