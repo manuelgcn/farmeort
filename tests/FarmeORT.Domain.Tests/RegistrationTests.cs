@@ -1,3 +1,5 @@
+using FarmeORT.Exceptions;
+
 namespace FarmeORT.Domain.Tests;
 
 [TestClass]
@@ -42,4 +44,14 @@ public sealed class RegistrationTests
 
     private static User Player() =>
         new("Pedro", "Perez", "pepe@farmeort.uy", "pepe", "PepePassword#12345", new DateTime(2000, 1, 1), Role.Player);
+    
+    [TestMethod]
+    public void FutureRegistrationDateThrows()
+    {
+        var registration = new Registration(Player());
+
+        DateOnly date = DateOnly.FromDateTime(DateTime.Now.AddDays(1));
+        
+        Assert.ThrowsExactly<ValidationException>(() => registration.setDate(date));
+    }
 }
