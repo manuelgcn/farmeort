@@ -87,19 +87,7 @@ public sealed class User
         get => password;
         set
         {
-            if (value is null || value.Length < 15 || value.Length > 25)
-            {
-                throw new ValidationException("La contraseña debe tener entre 15 y 25 caracteres.");
-            }
-
-            if (!value.Any(char.IsUpper) ||
-                !value.Any(char.IsLower) ||
-                !value.Any(char.IsDigit) ||
-                !value.Any(c => char.IsPunctuation(c) || char.IsSymbol(c)))
-            {
-                throw new ValidationException("La contraseña debe contener al menos una mayúscula, una minúscula, un número y un símbolo.");
-            }
-
+            PasswordPolicy.Validate(value);
             password = value;
         }
     }
