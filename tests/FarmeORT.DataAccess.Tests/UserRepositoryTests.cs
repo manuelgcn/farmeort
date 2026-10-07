@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using Microsoft.EntityFrameworkCore;
 
 namespace FarmeORT.DataAccess.Tests;
 
@@ -129,5 +130,19 @@ public sealed class UserRepositoryTests
         Assert.IsFalse(queries.ExistsByNickname(deleted.Nickname, deleted.Id));
         Assert.IsFalse(queries.ExistsByEmail("unknown@example.com"));
         Assert.IsFalse(queries.ExistsByNickname("Unknown"));
+    }
+
+    [TestMethod]
+    public void PasswordHashMappingIsRequiredAndSupportsIdentityHashes()
+    {
+        using var database = new RepositoryDatabase();
+        using var context = database.NewContext();
+        var entity = context.Model.FindEntityType(typeof(User))!;
+        var hash = entity.FindProperty(nameof(User.PasswordHash))!;
+
+        Assert.AreEqual(512, hash.GetMaxLength());
+        Assert.IsFalse(hash.IsNullable);
+        Assert.AreEqual("PasswordHash", hash.GetColumnName());
+        Assert.IsNull(entity.FindProperty("Password"));
     }
 }
