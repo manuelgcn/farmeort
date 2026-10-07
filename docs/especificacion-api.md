@@ -75,15 +75,19 @@ Se siguen las prácticas de la Clase 1 [6] y de Microsoft [2]: **sustantivos en 
 
 ### 2.1 Mecanismo de autenticación
 
-El login es la creación de un recurso Session y el logout su eliminación, para que el verbo quede en el método HTTP y no en la URI:
+El login se modela como la creación de una sesión y el logout como su eliminación, utilizando rutas basadas en recursos en lugar de verbos:
 
-- POST /api/v1/sessions con { "email", "password" } → 201 + { "token", "userId", "nickname", "role" } **[COMPLETAR: confirmar campos]**. Credenciales incorrectas → 401 con mensaje genérico (nunca se informa si el email existe).
-- El cliente envía el token en cada request en el header Authorization **[PENDIENTE: `Authorization: Bearer <token>` (RFC 6750) o `Authorization: <token>`; idéntico en filtro, documento y Postman]**.
-- DELETE /api/v1/sessions → 204; el token queda inválido y cualquier request posterior con él responde 401.
+- `POST /api/v1/sessions` recibe `{ "email", "password" }` y responde `200 OK` con `{ "token": "..." }`. Las credenciales incorrectas producen 401 con el mensaje genérico «Credenciales inválidas.», sin revelar si el email existe.
+- El token se envía en el header `Authorization: <token>`, directamente y sin prefijo `Bearer`. Un valor con ese prefijo no coincide con una sesión almacenada y produce 401.
+- `DELETE /api/v1/sessions` responde `204 No Content` e invalida únicamente la sesión correspondiente al token utilizado.
 
-El token es opaco (GUID) y se persiste en la entidad Session. Se eligió frente a JWT porque el logout es real (borrar la fila invalida el token de inmediato, mientras que un JWT sigue vigente hasta expirar salvo lista de revocación), no requiere librerías ni claves de firma, y el costo de resolverlo en cada request es despreciable para este volumen. No expira en esta entrega **[PENDIENTE: confirmar]**.
+**Token opaco.** Se genera mediante `RandomNumberGenerator`, utilizando 32 bytes aleatorios criptográficamente seguros, representados como 64 caracteres hexadecimales. No es un GUID ni un JWT. El servidor almacena el token asociado al usuario y lo consulta en cada solicitud autenticada.
 
-**Autorización.** Un filtro de la WebApi **[COMPLETAR: nombre de la clase]** lee el header, resuelve el token a un usuario y verifica que su rol esté habilitado para el endpoint: sin token o inválido → 401; rol no habilitado → 403. Las reglas que dependen del recurso concreto (el organizador solo gestiona **sus** torneos, el jugador solo cancela **su** inscripción y solo lanza en batallas en las que participa) se verifican en la lógica de negocio y responden 403 **[PENDIENTE: alternativa `404` para no revelar la existencia del recurso]**. Los roles habilitados se indican en cada endpoint del capítulo 3.
+Se eligió este mecanismo frente a JWT porque permite invalidar inmediatamente una sesión al cerrar sesión, sin listas adicionales de revocación. Cada login crea una sesión independiente; se permiten varias sesiones simultáneas por usuario y no existe expiración automática en esta entrega. Las sesiones se persisten mediante EF Core.
+
+**Autorización.** `[AuthenticationFilter]` obtiene el token del header, resuelve la sesión y coloca el usuario autenticado en `HttpContext.Items`. Si el token falta o es inválido, responde 401. `[AuthorizationFilter]` comprueba que el usuario tenga alguno de los roles permitidos para el endpoint y responde 403 cuando no corresponde.
+
+Ambos filtros son reutilizables y se ejecutan en el orden necesario para autenticar antes de autorizar. Las reglas sobre recursos concretos, como gestionar únicamente torneos propios o participar únicamente en batallas propias, se comprueban en la lógica de negocio y producen 403 cuando el recurso es ajeno.
 
 **Almacenamiento de contraseñas (2026-10-07).** El contrato recibe `password` en texto plano; nunca recibe hashes. Alta y cambio validan primero con `PasswordPolicy` (15–25 caracteres, mayúscula, minúscula, dígito y puntuación o símbolo), sin recortar espacios ni normalizar. `IPasswordHasher` usa ASP.NET Core Identity y solo se persiste `User.PasswordHash` en `nvarchar(512) NOT NULL`. Login verifica el texto recibido contra el hash; no admite el hash como contraseña ni fallback a texto plano. En PUT de usuarios, `password` omitido o nulo conserva el hash exacto; vacío responde 400. Las respuestas nunca incluyen `password` ni `passwordHash`. El bootstrap usa el mismo servicio de alta.
 
@@ -95,7 +99,7 @@ De las cinco familias de códigos de HTTP [5] la API usa tres. **1xx** no se usa
 
 | **Código** | **Cuándo se emite en FarmeORT** | **Ejemplo** |
 |---|---|---|
-| 200 OK | GET, PUT y PATCH exitosos; acciones que devuelven el estado resultante. | GET /tournaments, POST /battles/{id}/verdict |
+| 200 OK | Lecturas, modificaciones exitosas y operaciones que devuelven una representación o resultado, incluido el login. | GET /tournaments, POST /sessions, POST /battles/{id}/verdict |
 | 201 Created | Creación de un recurso o sub-recurso; header Location y representación en el cuerpo. | POST /players, POST /battles/{id}/turns |
 | 204 No Content | Baja o acción exitosa sin cuerpo. | DELETE /sessions |
 | 400 Bad Request | Body ausente, vacío o mal formado; campos faltantes o de tipo incorrecto; validaciones del atributo en sí (largo, rango, formato); query params inválidos. | Contraseña de 10 caracteres; capacity: 10 |
@@ -122,7 +126,7 @@ URIs relativas a /api/v1. Para cada recurso: Resource, Description y una tabla c
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
 |---|---|
 | **POST** /sessions — Inicia sesión y devuelve el token. **Roles:** Anónimo |
-| Headers: Content-Type: application/json<br>Body: { "email": string (obligatorio), "password": string (obligatorio) } | 201 Created Credenciales válidas. { "token", "userId", "nickname", "role" } [COMPLETAR: confirmar campos]<br>400 Body vacío, campos faltantes o con tipo incorrecto<br>401 Email o contraseña incorrectos. Mensaje genérico ("credenciales inválidas"): nunca se informa si el email existe<br>500 error no previsto |
+| Headers: Content-Type: application/json<br>Body: { "email": string (obligatorio), "password": string (obligatorio) } | 200 OK Credenciales válidas. { "token": string }<br>400 Body vacío, campos faltantes o con tipo incorrecto<br>401 Email o contraseña incorrectos. Mensaje genérico «Credenciales inválidas.»<br>500 Error no previsto |
 | **DELETE** /sessions — Cierra la sesión actual (invalida el token). **Roles:** Jugador, Organizador, Administrador |
 | Headers: Authorization | 204 No Content Sesión eliminada. Sin cuerpo<br>401 sin token o token inválido · 500 error no previsto |
 | **Ejemplo real:** **[COMPLETAR: request y response de Postman de un endpoint del recurso.]** |
