@@ -109,7 +109,7 @@ public sealed class TournamentService(
 
         return new TournamentDetail(
             tournament,
-            GetOrganizer(tournament.OrganizerId),
+            GetOrganizerEvenIfDeleted(tournament.OrganizerId),
             tournament.RequiredSkillIds.Select(GetSkill).ToList(),
             PlayersInBracket(tournament));
     }
