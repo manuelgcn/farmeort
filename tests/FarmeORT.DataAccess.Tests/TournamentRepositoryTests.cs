@@ -58,4 +58,20 @@ public sealed class TournamentRepositoryTests
         Assert.AreEqual(RegistrationStatus.Cancelled, registrations.Single(r => r.Player.Id == player.Id).Status);
         Assert.AreEqual(RegistrationStatus.Accepted, registrations.Single(r => r.Player.Id == other.Id).Status);
     }
+
+    [TestMethod]
+    public void ExistsByCodeIgnoresCaseAndTheExcludedTournament()
+    {
+        using var database = new RepositoryDatabase();
+        using var context = database.NewContext();
+        var organizer = RepositoryDatabase.Organizer();
+        context.Add(organizer);
+        context.SaveChanges();
+        var repository = new TournamentRepository(context);
+        var tournament = repository.Add(RepositoryDatabase.Tournament(organizer.Id));
+
+        Assert.IsTrue(repository.ExistsByCode("aura2026"));
+        Assert.IsFalse(repository.ExistsByCode("AURA2026", tournament.Id));
+        Assert.IsFalse(repository.ExistsByCode("OTRO2026"));
+    }
 }
