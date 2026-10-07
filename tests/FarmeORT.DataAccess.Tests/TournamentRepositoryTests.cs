@@ -128,6 +128,55 @@ public sealed class TournamentRepositoryTests
         Assert.IsTrue(battle.Participants.All(p => saved.Registrations.Contains(p.Registration)));
     }
 
+    [TestMethod]
+    public void CastTurnsAreReadBackInOrderWithTheirPlayerAndSkill()
+    {
+        using var database = new RepositoryDatabase();
+        var skills = SaveStartedTournament(database, "AURA01", "AURA02");
+        using (var context = database.NewContext())
+        {
+            var repository = new TournamentRepository(context);
+            var tournament = repository.GetById(1)!;
+            var battle = BattleOf(tournament, "Player0");
+            var repertoire = context.Skills.ToList();
+            battle.Cast(PlayerId(battle, "Player1"), skills[0].Id, repertoire, []);
+            battle.Cast(PlayerId(battle, "Player0"), skills[0].Id, repertoire, []);
+            battle.Cast(PlayerId(battle, "Player1"), skills[1].Id, repertoire, []);
+            repository.Update(tournament);
+        }
+
+        using var read = database.NewContext();
+        var saved = BattleOf(new TournamentRepository(read).GetById(1)!, "Player0");
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, saved.Turns.Select(turn => turn.Number).ToArray());
+        CollectionAssert.AreEqual(new[] { "Player1", "Player0", "Player1" }, saved.Turns.Select(turn => turn.Player.Nickname).ToArray());
+        CollectionAssert.AreEqual(new[] { "AURA01", "AURA01", "AURA02" }, saved.Turns.Select(turn => turn.Skill.Code).ToArray());
+        Assert.AreEqual("Player0", saved.CurrentParticipant.Registration.Player.Nickname);
+    }
+
+    // Guarda un torneo iniciado con dos batallas (Player0 contra Player1, que abre, y Player2 contra Player3) y las skills dadas.
+    private static Skill[] SaveStartedTournament(RepositoryDatabase database, params string[] skillCodes)
+    {
+        using var context = database.NewContext();
+        var skills = skillCodes.Select(RepositoryDatabase.Skill).ToArray();
+        context.AddRange(skills);
+        var repository = new TournamentRepository(context);
+        var tournament = repository.Add(FullTournament(context));
+        var registrations = tournament.Registrations;
+        tournament.Start([
+            new Battle(registrations[0], registrations[1], firstPlaysFirst: false),
+            new Battle(registrations[2], registrations[3], firstPlaysFirst: true),
+        ]);
+        repository.Update(tournament);
+        return skills;
+    }
+
+    private static Battle BattleOf(Tournament tournament, string nickname) => tournament.GetRounds()
+        .SelectMany(round => round.Battles)
+        .Single(battle => battle.Participants.Any(participant => participant.Registration.Player.Nickname == nickname));
+
+    private static int PlayerId(Battle battle, string nickname) => battle.Participants
+        .Single(participant => participant.Registration.Player.Nickname == nickname).Registration.Player.Id;
+
     // Torneo de cupo 4 con sus cuatro jugadores inscriptos (Player0 a Player3).
     private static Tournament FullTournament(FarmeORTContext context)
     {
