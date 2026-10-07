@@ -29,6 +29,7 @@ builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IBattleRepository, BattleRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 builder.Services.AddScoped<ISessionRepository, SessionRepository>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<ITournamentRepository, TournamentRepository>();
@@ -46,7 +47,7 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    AdministratorBootstrap.Seed(scope.ServiceProvider.GetRequiredService<IUserRepository>());
+    AdministratorBootstrap.Seed(scope.ServiceProvider.GetRequiredService<IUserRepository>(), scope.ServiceProvider.GetRequiredService<IUserService>());
 }
 
 // Configure the HTTP request pipeline.

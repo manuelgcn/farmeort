@@ -13,25 +13,30 @@ public sealed class UserService : IUserService
     private readonly IBattleRepository battles;
     private readonly ITournamentRepository tournaments;
     private readonly ISessionRepository sessions;
+    private readonly IPasswordHasher passwordHasher;
 
     public UserService(IUserRepository repository, IBattleRepository battles, ITournamentRepository tournaments,
-        ISessionRepository sessions)
+        ISessionRepository sessions, IPasswordHasher passwordHasher)
     {
         _repository = repository;
         this.battles = battles;
         this.tournaments = tournaments;
         this.sessions = sessions;
+        this.passwordHasher = passwordHasher;
     }
 
-    public User Create(User user)
+    public User Create(UserCreation input)
     {
+        PasswordPolicy.Validate(input.Password);
+        var user = new User(input.Name, input.LastName, input.Email, input.Nickname,
+            passwordHasher.Hash(input.Password), input.BirthDate, input.Role);
         EnsureUnique(user);
         user.Elo = User.InitialElo;
         _repository.Add(user);
         return user;
     }
 
-    public User Register(User user) => Create(user);
+    public User Register(UserCreation input) => Create(input with { Role = Role.Player });
 
     public User Update(User currentAdmin, int targetUserId, UserUpdate changes)
     {
@@ -41,20 +46,30 @@ public sealed class UserService : IUserService
             throw new SelfModificationException("No puede modificarse a sí mismo.");
         }
 
+        if (changes.Password is not null)
+        {
+            PasswordPolicy.Validate(changes.Password);
+        }
+
         // Validar el estado completo fuera de la referencia compartida antes de modificarla.
         var candidate = new User(changes.Name, changes.LastName, changes.Email, changes.Nickname,
-            changes.Password ?? target.Password, changes.BirthDate, changes.Role);
+            target.PasswordHash, changes.BirthDate, changes.Role);
         EnsureUnique(candidate, target.Id);
         if (candidate.Role != target.Role)
         {
             EnsureNoActiveTournamentCommitments(target.Id);
         }
 
+        if (changes.Password is not null)
+        {
+            candidate.PasswordHash = passwordHasher.Hash(changes.Password);
+        }
+
         target.Name = candidate.Name;
         target.LastName = candidate.LastName;
         target.Email = candidate.Email;
         target.Nickname = candidate.Nickname;
-        target.Password = candidate.Password;
+        target.PasswordHash = candidate.PasswordHash;
         target.BirthDate = candidate.BirthDate;
         target.Role = candidate.Role;
         _repository.Update(target);

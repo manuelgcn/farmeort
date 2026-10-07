@@ -7,6 +7,8 @@ namespace FarmeORT.DataAccess.Tests;
 
 internal sealed class RepositoryDatabase : IDisposable
 {
+    public const string TestPasswordHash = "AQAAAAIAAYagAAAAEAsIbSAa99ytI1j89J2N6h8WJd4VUaySfjWgnBcqEl0AgEluxwwxcZKRGQfnAEDD0Q==";
+
     private readonly SqliteConnection connection = new("DataSource=:memory:");
 
     public RepositoryDatabase()
@@ -22,7 +24,7 @@ internal sealed class RepositoryDatabase : IDisposable
     public void Dispose() => connection.Dispose();
 
     public static User Player(string nickname = "PlayerOne") =>
-        new("Juan", "Ciapessoni", $"{nickname}@example.com", nickname, "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player);
+        new("Juan", "Ciapessoni", $"{nickname}@example.com", nickname, TestPasswordHash, new DateTime(2000, 1, 1), Role.Player);
 
     public static Skill Skill(string code = "AURA01") => new()
     {
@@ -34,7 +36,7 @@ internal sealed class RepositoryDatabase : IDisposable
     };
 
     public static User Organizer() =>
-        new("Ana", "Organiza", "ana@example.com", "Organizer", "OrganizerPassword#1", new DateTime(1990, 1, 1), Role.Organizer);
+        new("Ana", "Organiza", "ana@example.com", "Organizer", TestPasswordHash, new DateTime(1990, 1, 1), Role.Organizer);
 
     public static Tournament Tournament(int organizerId, string code = "AURA2026")
     {

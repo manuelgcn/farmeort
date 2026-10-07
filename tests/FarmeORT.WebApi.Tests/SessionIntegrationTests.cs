@@ -179,7 +179,7 @@ public sealed class SessionIntegrationTests
         using var factory = CreateFactory();
         using var client = CreateClient(factory);
         factory.Services.GetRequiredService<IUserRepository>().Add(new User("Juan", "Perez", "Juan@example.com",
-            "Juan123", "ValidPassword#123", new DateTime(2000, 1, 1), role));
+            "Juan123", TestCredentials.PasswordHash, new DateTime(2000, 1, 1), role));
         var token = await Login(client);
 
         using var response = await Send(client, HttpMethod.Get, "/__tests/session-probe/administrator", token);

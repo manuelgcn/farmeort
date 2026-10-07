@@ -48,15 +48,14 @@ public sealed class PlayersControllerTests
         };
 
         _userService = new Mock<IUserService>(MockBehavior.Strict);
-        _userService.Setup(service => service.Register(It.Is<User>(user =>
+        _userService.Setup(service => service.Register(It.Is<UserCreation>(user =>
             user.Name == _request.Name &&
             user.LastName == _request.LastName &&
             user.Email == _request.Email &&
             user.Nickname == _request.Nickname &&
             user.Password == _request.Password &&
             user.BirthDate == _request.BirthDate &&
-            user.Role == Role.Player &&
-            user.Elo == 1200)))
+            user.Role == Role.Player)))
             .Returns(_createdUser);
 
         _controller = new PlayersController(_userService.Object);
@@ -81,15 +80,14 @@ public sealed class PlayersControllerTests
     {
         _controller.Register(_request);
 
-        _userService.Verify(service => service.Register(It.Is<User>(user =>
+        _userService.Verify(service => service.Register(It.Is<UserCreation>(user =>
             user.Name == _request.Name &&
             user.LastName == _request.LastName &&
             user.Email == _request.Email &&
             user.Nickname == _request.Nickname &&
             user.Password == _request.Password &&
             user.BirthDate == _request.BirthDate &&
-            user.Role == Role.Player &&
-            user.Elo == 1200)), Times.Once);
+            user.Role == Role.Player)), Times.Once);
         _userService.VerifyNoOtherCalls();
     }
 

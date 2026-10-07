@@ -110,7 +110,7 @@ public sealed class UserCommitmentTests
             users.Setup(r => r.ExistsByNickname(target.Nickname, 7)).Returns(false);
             battles.Setup(r => r.HasUnresolvedBattles(7)).Returns(true);
         }
-        return new UserService(users.Object, battles.Object, tournaments.Object, sessions.Object);
+        return new UserService(users.Object, battles.Object, tournaments.Object, sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
     }
 
     private void Act(UserService service, bool delete)

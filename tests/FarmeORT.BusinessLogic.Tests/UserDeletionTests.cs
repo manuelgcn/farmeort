@@ -28,7 +28,7 @@ public sealed class UserDeletionTests
         target = CreateUser(7, Role.Organizer);
         admin = CreateUser(1, Role.Administrator);
         users.Setup(r => r.GetById(7)).Returns(target);
-        service = new UserService(users.Object, battles.Object, tournaments.Object, sessions.Object);
+        service = new UserService(users.Object, battles.Object, tournaments.Object, sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
     }
 
     [TestMethod]

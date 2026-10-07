@@ -41,7 +41,7 @@ public sealed class UserQueryTranslationTests
                 return context.Users.Where(predicate).ToArray();
             });
         var service = new UserService(users.Object, new Mock<IBattleRepository>(MockBehavior.Strict).Object,
-            new Mock<ITournamentRepository>(MockBehavior.Strict).Object, new Mock<ISessionRepository>(MockBehavior.Strict).Object);
+            new Mock<ITournamentRepository>(MockBehavior.Strict).Object, new Mock<ISessionRepository>(MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
 
         Assert.HasCount(count, service.GetAll(new UserFilter(name, lastName, nickname)).ToArray());
         Assert.IsNotNull(captured);

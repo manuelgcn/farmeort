@@ -208,6 +208,7 @@ public sealed class InMemoryUserRepositoryTests
         Assert.IsTrue(user.IsDeleted);
         Assert.AreSame(user, registration.Player);
         Assert.IsNull(repository.GetById(user.Id));
+        Assert.AreSame(user, repository.GetByIdIncludingDeleted(user.Id));
         Assert.IsNull(repository.GetByEmail(user.Email));
         Assert.HasCount(0, repository.GetAll(u => true).ToArray());
         Assert.IsTrue(repository.ExistsByEmail(user.Email.ToUpperInvariant()));
@@ -223,7 +224,7 @@ public sealed class InMemoryUserRepositoryTests
             lastName: "Ciapessoni",
             email: email,
             nickname: nickname,
-            password: "ValidPassword#123",
+            passwordHash: "ValidPassword#123",
             birthDate: new DateTime(2000, 1, 1),
             role: Role.Player);
     }
