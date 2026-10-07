@@ -213,6 +213,19 @@ public sealed class RegistrationServiceTests
     }
 
     [TestMethod]
+    public void GetAllAsPlayerWithTournamentIdReturnsOnlyOwn()
+    {
+        var player = Player(10);
+        var tournament = GivenTournamentWith(player, Player(11));
+        tournaments.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(TournamentId: tournament.Id), player);
+
+        Assert.AreEqual(player.Id, entries.Single().Registration.Player.Id);
+    }
+
+    [TestMethod]
     public void GetAllWithFromAfterToThrows()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
