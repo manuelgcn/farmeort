@@ -41,18 +41,34 @@ public sealed class RegistrationService(
 
     public IEnumerable<RegistrationEntry> GetAll(RegistrationFilter filter, User viewer)
     {
+        EnsureDateRangeIsValid(filter);
+
+        return tournaments.GetAll()
+            .SelectMany(tournament => tournament.Registrations.Select(registration => new RegistrationEntry(tournament, registration)))
+            .Where(entry => IsInScope(entry, viewer))
+            .Where(entry => MatchesFilter(entry, filter))
+            .ToList();
+    }
+
+    private static void EnsureDateRangeIsValid(RegistrationFilter filter)
+    {
         if (filter.From > filter.To)
         {
             throw new ValidationException("La fecha 'from' del filtro no puede ser posterior a la fecha 'to'.");
         }
-        
-        return tournaments.GetAll()
-            .SelectMany(t => t.Registrations.Select(r => new RegistrationEntry(t, r)))
-            .Where(entry => viewer.Role == Role.Administrator || 
-                            (viewer.Role == Role.Organizer && entry.Tournament.OrganizerId == viewer.Id) ||
-                            entry.Registration.Player.Id == viewer.Id)
-            .Where(entry => filter.Status is null || entry.Registration.Status == filter.Status)
-            .ToList();
     }
-    
+
+    // Alcance por rol: el jugador ve las propias, el organizador las de sus torneos y el administrador todas.
+    private static bool IsInScope(RegistrationEntry entry, User viewer) => viewer.Role switch
+    {
+        Role.Administrator => true,
+        Role.Organizer => entry.Tournament.OrganizerId == viewer.Id,
+        _ => entry.Registration.Player.Id == viewer.Id,
+    };
+
+    private static bool MatchesFilter(RegistrationEntry entry, RegistrationFilter filter) =>
+        (filter.TournamentId is null || entry.Tournament.Id == filter.TournamentId) &&
+        (filter.Status is null || entry.Registration.Status == filter.Status) &&
+        (filter.From is null || entry.Registration.RegisteredAt >= filter.From) &&
+        (filter.To is null || entry.Registration.RegisteredAt <= filter.To);
 }

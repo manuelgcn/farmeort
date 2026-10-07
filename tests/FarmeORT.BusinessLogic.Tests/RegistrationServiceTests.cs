@@ -108,6 +108,72 @@ public sealed class RegistrationServiceTests
     }
 
     [TestMethod]
+    public void GetAllAsAdministratorReturnsAllRegistrations()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        StubTournaments(GivenTournamentWith(Player(10)), GivenTournamentWith(Player(11), Player(12)));
+
+        var entries = service.GetAll(new RegistrationFilter(), admin);
+
+        Assert.HasCount(3, entries.ToList());
+    }
+
+    [TestMethod]
+    public void GetAllFiltersByTournamentId()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var first = GivenTournamentWith(Player(10));
+        var second = new Tournament { Id = 2, Capacity = 4, Status = TournamentStatus.Open };
+        second.Registrations.Add(new Registration(Player(11)));
+        StubTournaments(first, second);
+
+        var entries = service.GetAll(new RegistrationFilter(TournamentId: 2), admin);
+
+        Assert.AreSame(second, entries.Single().Tournament);
+    }
+
+    [TestMethod]
+    public void GetAllFiltersByStatus()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var tournament = GivenTournamentWith(Player(10), Player(11));
+        tournament.Registrations[1].Cancel();
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(Status: RegistrationStatus.Cancelled), admin);
+
+        Assert.AreEqual(RegistrationStatus.Cancelled, entries.Single().Registration.Status);
+    }
+
+    [TestMethod]
+    public void GetAllFromDateReturnsRegistrationsOnOrAfterIt()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var tournament = GivenTournamentWith(Player(10), Player(11));
+        tournament.Registrations[0].setDate(new DateOnly(2026, 10, 1));
+        tournament.Registrations[1].setDate(new DateOnly(2026, 10, 5));
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(From: new DateOnly(2026, 10, 3)), admin);
+
+        Assert.AreEqual(new DateOnly(2026, 10, 5), entries.Single().Registration.RegisteredAt);
+    }
+
+    [TestMethod]
+    public void GetAllToDateReturnsRegistrationsOnOrBeforeIt()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var tournament = GivenTournamentWith(Player(10), Player(11));
+        tournament.Registrations[0].setDate(new DateOnly(2026, 10, 1));
+        tournament.Registrations[1].setDate(new DateOnly(2026, 10, 5));
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(To: new DateOnly(2026, 10, 3)), admin);
+
+        Assert.AreEqual(new DateOnly(2026, 10, 1), entries.Single().Registration.RegisteredAt);
+    }
+
+    [TestMethod]
     public void GetAllCombinesScopeAndFilters()
     {
         var player = Player(10);
