@@ -95,7 +95,60 @@ public sealed class RegistrationQueryIntegrationTests
         Assert.HasCount(2, entries!);
     }
 
+    [TestMethod]
+    public async Task InvalidStatusReturnsBadRequest()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var adminToken = await Login(client, "admin@farmeort.local", "AdminPassword#123");
 
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/registrations?status=Foo");
+        request.Headers.TryAddWithoutValidation("Authorization", adminToken);
+        using var response = await client.SendAsync(request);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task FromAfterToReturnsBadRequest()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var adminToken = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/registrations?from=2026-10-07&to=2026-10-01");
+        request.Headers.TryAddWithoutValidation("Authorization", adminToken);
+        using var response = await client.SendAsync(request);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task StatusFilterReturnsOnlyMatchingRegistrations()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var adminToken = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+        var tournamentUrl = await CreateTournament(client, adminToken);
+        var playerToken = await RegisterAndLoginPlayer(client, "juan@farmeort.com", "Juan123");
+        using var reg = new HttpRequestMessage(HttpMethod.Post, tournamentUrl + "/registrations");
+        reg.Headers.TryAddWithoutValidation("Authorization", playerToken);
+        var registered = await client.SendAsync(reg);
+        var created = await registered.Content.ReadFromJsonAsync<JsonElement>();
+        var cancel = new HttpRequestMessage(HttpMethod.Patch, $"{tournamentUrl}/registrations/{created.GetProperty("id").GetInt32()}");
+        cancel.Headers.TryAddWithoutValidation("Authorization", playerToken);
+        cancel.Content = JsonContent.Create(new { status = "Cancelled" });
+        await client.SendAsync(cancel);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/registrations?status=Cancelled");
+        request.Headers.TryAddWithoutValidation("Authorization", adminToken);
+        using var response = await client.SendAsync(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var entries = await response.Content.ReadFromJsonAsync<JsonElement[]>();
+        Assert.HasCount(1, entries!);
+        Assert.AreEqual("Cancelled", entries[0].GetProperty("status").GetString());
+    }
 
     private static async Task<string> CreateTournament(HttpClient client, string adminToken)
     {
