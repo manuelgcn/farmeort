@@ -46,13 +46,23 @@ public sealed class UserService : IUserService
             throw new SelfModificationException("No puede modificarse a sí mismo.");
         }
 
+        if (changes.Password is not null)
+        {
+            PasswordPolicy.Validate(changes.Password);
+        }
+
         // Validar el estado completo fuera de la referencia compartida antes de modificarla.
         var candidate = new User(changes.Name, changes.LastName, changes.Email, changes.Nickname,
-            changes.Password ?? target.PasswordHash, changes.BirthDate, changes.Role);
+            target.PasswordHash, changes.BirthDate, changes.Role);
         EnsureUnique(candidate, target.Id);
         if (candidate.Role != target.Role)
         {
             EnsureNoActiveTournamentCommitments(target.Id);
+        }
+
+        if (changes.Password is not null)
+        {
+            candidate.PasswordHash = passwordHasher.Hash(changes.Password);
         }
 
         target.Name = candidate.Name;

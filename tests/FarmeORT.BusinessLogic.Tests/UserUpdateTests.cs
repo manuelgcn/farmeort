@@ -56,7 +56,7 @@ public sealed class UserUpdateTests
         Assert.AreEqual(changes.LastName, result.LastName);
         Assert.AreEqual(changes.Email, result.Email);
         Assert.AreEqual(changes.Nickname, result.Nickname);
-        Assert.AreEqual(changes.Password, result.PasswordHash);
+        Assert.IsTrue(new IdentityPasswordHasher().Verify(changes.Password!, result.PasswordHash));
         Assert.AreEqual(changes.BirthDate, result.BirthDate);
         Assert.AreEqual(newRole, result.Role);
         repository.Verify(r => r.Update(target), Times.Once);
