@@ -174,6 +174,18 @@ public sealed class TournamentQueryTests
     }
 
     [TestMethod]
+    public void GetDetailShowsTournamentWhoseOrganizerWasDeleted()
+    {
+        organizer.MarkDeleted();
+        users.Setup(r => r.GetById(OrganizerId)).Returns((User?)null);
+        tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
+
+        var detail = service.GetDetail(1, viewer: null);
+
+        Assert.AreSame(organizer, detail.Organizer);
+    }
+
+    [TestMethod]
     public void GetDetailListsAcceptedAndEliminatedPlayersButNotCancelledOnes()
     {
         var spring = SpringTournament();
