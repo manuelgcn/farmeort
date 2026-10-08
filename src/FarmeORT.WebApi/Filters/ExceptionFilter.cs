@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace FarmeORT.WebApi.Filters;
 
-public sealed class ExceptionFilter : IExceptionFilter
+public sealed class ExceptionFilter(ILogger<ExceptionFilter> logger) : IExceptionFilter
 {
     private const string GenericServerErrorMessage = "Ocurrió un error inesperado.";
 
@@ -21,6 +21,11 @@ public sealed class ExceptionFilter : IExceptionFilter
             BusinessRuleException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError,
         };
+
+        if (statusCode == StatusCodes.Status500InternalServerError)
+        {
+            logger.LogError(context.Exception, "Excepción no controlada.");
+        }
 
         var errorResponse = statusCode == StatusCodes.Status500InternalServerError
             ? new ErrorResponse(statusCode, "InternalServerError", GenericServerErrorMessage, [])

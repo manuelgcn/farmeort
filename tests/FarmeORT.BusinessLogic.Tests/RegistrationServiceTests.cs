@@ -14,11 +14,15 @@ public sealed class RegistrationServiceTests
 
     private readonly Mock<ITournamentRepository> tournaments = new();
     private readonly Mock<IPlayerSkillRepository> repertoire = new();
+    private readonly Mock<TimeProvider> clock = new();
     private readonly RegistrationService service;
 
+    // La zona del servidor queda fija en la de Montevideo (UTC-3, sin horario de verano) para no depender del runner.
     public RegistrationServiceTests()
     {
-        service = new RegistrationService(tournaments.Object, repertoire.Object);
+        clock.Setup(c => c.LocalTimeZone).Returns(
+            TimeZoneInfo.CreateCustomTimeZone("Montevideo", TimeSpan.FromHours(-3), "Montevideo", "Montevideo"));
+        service = new RegistrationService(tournaments.Object, repertoire.Object, clock.Object);
     }
 
     [TestMethod]
@@ -180,6 +184,20 @@ public sealed class RegistrationServiceTests
         var admin = UserWithRole(1, Role.Administrator);
         var tournament = GivenTournamentWith(Player(10));
         tournament.Registrations[0].RegisteredAt = new DateTime(2026, 10, 3, 23, 59, 0, DateTimeKind.Utc);
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(To: new DateOnly(2026, 10, 3)), admin);
+
+        Assert.HasCount(1, entries);
+    }
+
+    // En Montevideo las 22:30 del 3 se guardan como 01:30 UTC del 4: el día del filtro es el local.
+    [TestMethod]
+    public void GetAllToDateUsesTheLocalDayOfRegistrationsStoredInUtc()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var tournament = GivenTournamentWith(Player(10));
+        tournament.Registrations[0].RegisteredAt = new DateTime(2026, 10, 4, 1, 30, 0, DateTimeKind.Utc);
         StubTournaments(tournament);
 
         var entries = service.GetAll(new RegistrationFilter(To: new DateOnly(2026, 10, 3)), admin);

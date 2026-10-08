@@ -217,6 +217,30 @@ public sealed class TournamentRepositoryTests
         Assert.AreEqual(RegistrationStatus.Eliminated, loser.Registration.Status);
     }
 
+    // La base guarda datetime2 sin zona: sin marcarlas, la API las devolvería sin la Z que avisa que son UTC.
+    [TestMethod]
+    public void DatesWithTimeAreReadBackAsUtc()
+    {
+        using var database = new RepositoryDatabase();
+        var skills = SaveStartedTournament(database, "AURA01");
+        using (var context = database.NewContext())
+        {
+            var repository = new TournamentRepository(context);
+            var tournament = repository.GetById(1)!;
+            var battle = BattleOf(tournament, "Player0");
+            battle.Cast(PlayerId(battle, "Player1"), skills[0].Id, context.Skills.ToList(), []);
+            battle.Resolve(PlayerId(battle, "Player1"), "Ganó por más aura.", (winner, loser) => (winner + 16, loser - 16));
+            repository.Update(tournament);
+        }
+
+        using var read = database.NewContext();
+        var saved = new TournamentRepository(read).GetById(1)!;
+        var savedBattle = BattleOf(saved, "Player0");
+        Assert.AreEqual(DateTimeKind.Utc, saved.Registrations[0].RegisteredAt.Kind);
+        Assert.AreEqual(DateTimeKind.Utc, savedBattle.Turns.Single().CastAt.Kind);
+        Assert.AreEqual(DateTimeKind.Utc, savedBattle.FinishedAt!.Value.Kind);
+    }
+
     [TestMethod]
     public void GetByBattleIdReturnsTheTournamentThatContainsTheBattle()
     {
