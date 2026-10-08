@@ -244,6 +244,20 @@ public sealed class RegistrationServiceTests
     }
 
     [TestMethod]
+    public void GetAllAsOrganizerWithOwnTournamentIdReturnsItsRegistrations()
+    {
+        var organizer = UserWithRole(7, Role.Organizer);
+        var tournament = GivenTournamentWith(Player(10), Player(11));
+        tournament.OrganizerId = organizer.Id;
+        tournaments.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(TournamentId: tournament.Id), organizer);
+
+        Assert.HasCount(2, entries);
+    }
+
+    [TestMethod]
     public void GetAllAsPlayerWithTournamentIdReturnsOnlyOwn()
     {
         var player = Player(10);
