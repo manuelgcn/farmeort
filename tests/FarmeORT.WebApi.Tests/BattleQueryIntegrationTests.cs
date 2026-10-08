@@ -19,18 +19,18 @@ public sealed class BattleQueryIntegrationTests
     private const int OutsiderId = 12;
 
     [TestMethod]
-    public async Task PlayerListsOnlyTheirBattlesOfTheTournament()
+    public async Task PlayerListsEveryBattleOfTheirTournament()
     {
         using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
-        var (tournament, battle) = SeedTournament(factory);
+        var (tournament, _) = SeedTournament(factory);
         Authenticate(factory, client, Role.Player, StarterId);
 
         using var response = await client.GetAsync($"/api/v1/battles?tournamentId={tournament.Id}&round=1");
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         var battles = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.AreEqual(battle.Id, battles.EnumerateArray().Single().GetProperty("id").GetInt32());
+        Assert.AreEqual(2, battles.GetArrayLength());
     }
 
     [TestMethod]
