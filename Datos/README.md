@@ -70,7 +70,7 @@ npx --yes newman run 'Datos/FarmeORT API.postman_collection.json' -e Datos/Farme
 
 En Postman importar ambos JSON, seleccionar `FarmeORT local` y ejecutar **toda** la colección en orden. El environment ya trae `baseUrl` y las carpetas preparan sus identidades, códigos y tokens. No editar IDs ni tokens manualmente. La colección agrega sus propios datos; para volver al escenario inicial restaurar en otra base nueva. Para un puerto alternativo agregar a Newman `--env-var baseUrl=http://localhost:5198/api/v1`.
 
-La primera carpeta, `Demo video (OD2-48)`, es el recorrido corto del video: 45 pasos numerados que van del login al ranking, con al menos dos rechazos de cada funcionalidad `*`. Necesita el seed de `FarmeORT-datos.sql` (usa las skills 1–4 y los jugadores `jugador5`–`jugador8`) y se puede repetir sobre la misma base.
+La primera carpeta, `Demo video (OD2-48)`, es el recorrido corto del video: 45 pasos numerados que van del login al ranking, con al menos dos rechazos de cada funcionalidad `*`. Necesita el seed de `FarmeORT-datos.sql` (usa las skills 1–4 y los jugadores `jugador5`–`jugador8`) y se puede repetir sobre la misma base. Para dejar todo listo con un doble clic está `Datos/levantar-api-demo.cmd`: borra y vuelve a cargar la base `FarmeORTVideo` (nunca toca `FarmeORT`) y levanta la API publicada en `http://localhost:5193`.
 
 ## Regeneración
 
