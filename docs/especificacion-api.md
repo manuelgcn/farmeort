@@ -69,7 +69,7 @@ REST es un estilo arquitectónico definido por un conjunto de restricciones [1].
 
 ### 1.3 Buenas prácticas de diseño de endpoints
 
-Se siguen las prácticas de la Clase 1 [6] y de Microsoft [2]: **sustantivos en plural, sin verbos en la URI** (/tournaments, nunca /getTournaments); **anidamiento máximo de dos niveles** (las batallas van en /battles?tournamentId= y no en /tournaments/{id}/rounds/{n}/battles); **filtros y parámetros opcionales en la query string** (/tournaments?status=Open&name=aura); **verbos HTTP con su semántica**: GET lectura, POST creación y acciones no idempotentes, PUT reemplazo completo, PATCH actualización parcial sobre un atributo individual (como la habilitación o inhabilitación de una habilidad, véase 3.5), DELETE baja (un segundo DELETE responde 404); **manejo de errores** con la familia correcta y un cuerpo único (cap. 2); **acciones que no son CRUD como creación de un sub-recurso**: lanzar una skill es POST /battles/{id}/turns, fallar es POST /battles/{id}/verdict, generar ronda es POST /tournaments/{id}/rounds. No se implementan paginación ni respuestas parciales: los volúmenes son acotados y el detalle de torneo debe devolverse completo (1.3).
+Se siguen las prácticas de la Clase 1 [6] y de Microsoft [2]: **sustantivos en plural, sin verbos en la URI** (/tournaments, nunca /getTournaments); **anidamiento máximo de dos niveles** (las batallas van en /battles?tournamentId= y no en /tournaments/{id}/rounds/{n}/battles); **filtros y parámetros opcionales en la query string** (/tournaments?status=Open&name=aura); **verbos HTTP con su semántica**: GET lectura, POST creación y acciones no idempotentes, PUT reemplazo completo, PATCH actualización parcial sobre un atributo individual (como la habilitación o inhabilitación de una habilidad, véase 3.5), DELETE para la eliminación de recursos o sesiones. La repetición de un DELETE no garantiza el mismo código de respuesta: eliminar nuevamente un usuario ya dado de baja devuelve 404, mientras que repetir el logout con un token previamente revocado devuelve 401. Esto no contradice la idempotencia del método, porque el estado final del recurso no cambia.; **manejo de errores** con la familia correcta y un cuerpo único (cap. 2); **acciones que no son CRUD como creación de un sub-recurso**: lanzar una skill es POST /battles/{id}/turns, fallar es POST /battles/{id}/verdict, generar ronda es POST /tournaments/{id}/rounds. No se implementan paginación ni respuestas parciales: los volúmenes son acotados y el detalle de torneo debe devolverse completo (1.3).
 
 ## 2. Autenticación, autorización y códigos de retorno
 
@@ -126,10 +126,13 @@ URIs relativas a /api/v1. Para cada recurso: Resource, Description y una tabla c
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
 |---|---|
 | **POST** /sessions — Inicia sesión y devuelve el token. **Roles:** Anónimo |
-| Headers: Content-Type: application/json<br>Body: { "email": string (obligatorio), "password": string (obligatorio) } | 200 OK Credenciales válidas. { "token": string }<br>400 Body vacío, campos faltantes o con tipo incorrecto<br>401 Email o contraseña incorrectos. Mensaje genérico «Credenciales inválidas.»<br>500 Error no previsto |
-| **DELETE** /sessions — Cierra la sesión actual (invalida el token). **Roles:** Jugador, Organizador, Administrador |
-| Headers: Authorization | 204 No Content Sesión eliminada. Sin cuerpo<br>401 sin token o token inválido · 500 error no previsto |
-| **Ejemplo real:** **[COMPLETAR: request y response de Postman de un endpoint del recurso.]** |
+| Headers: Content-Type: application/json<br>Body: { "email": string (obligatorio), "password": string (obligatorio) } | 200 OK Credenciales válidas. { "token": string }<br>400 Body vacío, campos faltantes, nulos o con tipo incorrecto<br>401 Credenciales inválidas (email desconocido, contraseña incorrecta o hash almacenado inválido). Mensaje genérico «Credenciales inválidas.»<br>500 Error no previsto |
+| **DELETE** /sessions — Cierra la sesión actual. **Roles:** cualquier usuario autenticado |
+| Headers: Authorization: token de sesión (sin Bearer)<br>Body: — | 204 No Content. Se invalida únicamente la sesión identificada por el token enviado; las demás sesiones del usuario permanecen activas. Sin cuerpo.<br>401 Token ausente, inválido o revocado. Repetir el logout con el mismo token devuelve 401, no 404.<br>500 Error no previsto |
+| **Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/sessions, Content-Type: application/json, Body: { "email": "{{sessionEmail}}", "password": "{{sessionPassword}}" }.<br>Response: 200 OK, Body: { "token": "[OCULTO]" }.<br>Resultado: 3/3 tests de Postman correctos. El token se ocultó por seguridad. |
+
+**Comportamiento de la sesión:** cada login exitoso crea una sesión independiente. El logout revoca únicamente el token enviado en el header `Authorization`, sin afectar las demás sesiones del usuario. Si se intenta reutilizar el token revocado, la API responde 401 Unauthorized con el error `Unauthorized` y el mensaje «La sesión es inválida.». El logout no tiene una restricción adicional de rol: cualquier usuario con una sesión válida puede cerrarla.      
+
 
 ### 3.2 Jugadores (registro)
 
