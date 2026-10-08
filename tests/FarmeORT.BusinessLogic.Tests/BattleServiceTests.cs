@@ -178,6 +178,16 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
+    public void PlayerListsNoBattlesOfATournamentWhereTheyDoNotParticipate()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId), Player(5));
+
+        Assert.IsEmpty(battles);
+    }
+
+    [TestMethod]
     public void OrganizerOfAnotherTournamentCannotListItsBattles()
     {
         GivenTournamentWithTwoRounds();
