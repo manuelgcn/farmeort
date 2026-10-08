@@ -270,17 +270,35 @@ Los datos textuales se almacenan removiendo espacios sobrantes en las extremidad
 
 ### 3.9 Rondas
 
-**Resource:** /tournaments/{tournamentId}/rounds — **Description:** Generación de la siguiente ronda por el organizador y consulta de las rondas de un torneo. La primera exige el torneo Open con inscriptos Accepted == cupo y lo pasa a InProgress; las siguientes exigen el torneo InProgress y todas las batallas anteriores resueltas, y emparejan solo a los Accepted (fallar una batalla elimina la inscripción del perdedor, 3.13). Si queda un único Accepted no hay otra ronda: corresponde finalizar (3.10). Emparejamiento determinístico por ELO descendente, desempate por id de jugador (1.º vs. último, 2.º vs. anteúltimo); empieza el de mayor ELO (empate al azar). No es un CRUD sobre torneo: crea entidades (Round y sus Battle), así que es POST sobre la colección de rondas, la opción de la Clase 1 para acciones que no son un recurso [6]. Se descartó POST /tournaments/{id}/generate-round por llevar un verbo.
+**Resource:** /tournaments/{tournamentId}/rounds — **Description:** Generación y consulta de las rondas de un torneo. La primera ronda requiere que el torneo esté Open y que las inscripciones Accepted completen exactamente el cupo; al generarse, el torneo pasa a InProgress. Las rondas posteriores requieren que todas las batallas anteriores estén resueltas y que queden al menos dos inscripciones Accepted. Cuando sobrevive un único jugador corresponde finalizar el torneo (3.10).
+
+El emparejamiento ordena a los jugadores por ELO descendente, desempata por identificador ascendente y enfrenta extremos (primero contra último, segundo contra penúltimo). Comienza cada batalla el jugador con mayor ELO; si ambos tienen el mismo, se decide al azar.
+
+Se utiliza POST sobre la colección de rondas porque la operación crea un nuevo recurso Round junto con sus batallas. Se descartó una ruta con verbos como `/generate-round`.
 
 **Tabla 3-9.** Recurso Rondas: endpoints, parámetros y responses
 
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
 |---|---|
-| **POST** /tournaments/{tournamentId}/rounds — Genera la siguiente ronda. **Roles:** Organizador (del torneo) |
-| Headers: Authorization<br>Path: tournamentId (int, obligatorio; si no es entero la ruta no existe y responde 404 sin cuerpo)<br>Body: — | 201 Created Ronda generada. Body: { "id", "number", "battles": [ { "id", "status": "Pending", "participants": [ { "registrationId", "playerId", "nickname", "eloBefore", "playsFirst" } ], "winnerId": null } ] }. winnerId es el id del jugador ganador y queda en null hasta el fallo (3.13); con esta representación el detalle del torneo (3.6) dibuja el cuadro. Sin header Location: no hay GET de ronda individual; las rondas se consultan con el GET de esta tabla (mismo criterio que 3.8)<br>403 No es Organizer \| NotTournamentOrganizer: es Organizer, pero de otro torneo<br>404 TournamentNotFound: el torneo no existe<br>409, en este orden: TournamentNotInProgress (ya tiene rondas y no está InProgress) \| TournamentNotOpen (primera ronda con el torneo fuera de Open) \| TournamentCapacityNotFilled (primera ronda: inscriptos Accepted ≠ cupo) \| TournamentHasUnresolvedBattles (hay batallas Pending o InArbitration) \| NotEnoughRoundParticipants (queda menos de dos Accepted: corresponde finalizar). Si se rechaza, no se crea la ronda ni cambia el torneo<br>401 sin token o token inválido · 500 error no previsto |
-| **GET** /tournaments/{tournamentId}/rounds — Lista las rondas del torneo. **Roles:** Anónimo, Jugador, Organizador, Administrador |
-| Headers: —<br>Path: tournamentId (int, obligatorio) | 200 OK Listado con una entrada por ronda generada (vacío si el torneo no empezó); cada una trae su number. [ { "id", "number", "battles": [ ... ] } ], con la misma representación que el 201 y winnerId cargado en las batallas falladas<br>404 TournamentNotFound: el torneo no existe<br>500 error no previsto |
-| **Ejemplo real:** **[COMPLETAR: request y response de Postman de un endpoint del recurso.]** |
+| **POST** /tournaments/{tournamentId}/rounds — Genera la siguiente ronda. **Roles:** Organizador dueño del torneo. |
+| Headers: Authorization (token sin Bearer).<br>Path: tournamentId (int, obligatorio).<br>Body: — | **201 Created:** ronda generada. Body: { "id": int, "number": int, "battles": array }. Cada batalla incluye `id`, `status`, `participants` y `winnerId`. Cada participante incluye `registrationId`, `playerId`, `nickname`, `eloBefore` y `playsFirst`. Las batallas nuevas tienen status Pending y winnerId null. No se emite Location.<br>**401:** token ausente o inválido.<br>**403 Forbidden / NotTournamentOrganizer:** rol incorrecto o el Organizador no es dueño del torneo.<br>**404 TournamentNotFound:** torneo inexistente.<br>**409**, según la precondición incumplida: `TournamentNotInProgress`, `TournamentNotOpen`, `TournamentCapacityNotFilled`, `TournamentHasUnresolvedBattles` o `NotEnoughRoundParticipants`. Los rechazos por estas validaciones no generan rondas parciales ni cambian el estado del torneo.<br>**500:** error no previsto. |
+| **GET** /tournaments/{tournamentId}/rounds — Consulta las rondas generadas. **Roles:** Público, sin autenticación. |
+| Headers: —.<br>Path: tournamentId (int, obligatorio).<br>Body: — | **200 OK:** array de rondas con la misma estructura del POST. Puede estar vacío si el torneo todavía no comenzó. Las batallas reflejan su estado actual y el winnerId del jugador ganador cuando existe. No se garantiza un orden específico de presentación de las colecciones.<br>**404 TournamentNotFound:** torneo inexistente.<br>**500:** error no previsto. |
+
+**Ejemplo real (Postman, 2026-10-08).**
+
+Request: `POST {{baseUrl}}/tournaments/9/rounds`, con `Authorization: [OCULTO]` del Organizador dueño. Sin body.
+
+Response: **201 Created**, sin header Location.
+
+Resultado obtenido:
+- Ronda: `id = 5`, `number = 1`.
+- Batallas: `id = 8` e `id = 9`, ambas con `status = "Pending"` y `winnerId = null`.
+- Primera batalla: jugadores 36 y 39; el 36 comienza (`playsFirst = true`).
+- Segunda batalla: jugadores 37 y 38; el 37 comienza (`playsFirst = true`).
+- Cada batalla contiene dos participantes con `registrationId`, `playerId`, `nickname`, `eloBefore` y `playsFirst`.
+
+La ejecución de Postman confirmó la creación de una ronda con dos batallas y cuatro jugadores distintos. Las tres aserciones de esta solicitud finalizaron correctamente.       
 
 ### 3.10 Finalización del torneo
 
