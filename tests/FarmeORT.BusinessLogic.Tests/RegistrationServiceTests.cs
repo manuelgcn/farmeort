@@ -175,6 +175,19 @@ public sealed class RegistrationServiceTests
     }
 
     [TestMethod]
+    public void GetAllToDateIncludesRegistrationsMadeLaterThatDay()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var tournament = GivenTournamentWith(Player(10));
+        tournament.Registrations[0].RegisteredAt = new DateTime(2026, 10, 3, 23, 59, 0, DateTimeKind.Utc);
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(To: new DateOnly(2026, 10, 3)), admin);
+
+        Assert.HasCount(1, entries);
+    }
+
+    [TestMethod]
     public void GetAllCombinesScopeAndFilters()
     {
         var player = Player(10);
