@@ -16,7 +16,7 @@ public sealed class BattleQueryIntegrationTests
     private const int OrganizerId = 2;
     private const int StarterId = 10;
     private const int RivalId = 11;
-    private const int OutsiderId = 12;
+    private const int OutsiderId = 20;
 
     [TestMethod]
     public async Task PlayerListsEveryBattleOfTheirTournament()

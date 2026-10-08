@@ -60,9 +60,9 @@ public sealed class BattleService(
     {
         var (tournament, detail) = FindDetail(battleId);
         EnsureOrganizerOwns(tournament, viewer);
-        if (viewer.Role == Role.Player && !Plays(detail.Battle, viewer.Id))
+        if (viewer.Role == Role.Player && !ParticipatesIn(tournament, viewer.Id))
         {
-            throw new NotBattleParticipantException($"El jugador {viewer.Id} no participa de la batalla {battleId}.");
+            throw new NotBattleParticipantException($"El jugador {viewer.Id} no participa del torneo de la batalla {battleId}.");
         }
 
         return detail;
