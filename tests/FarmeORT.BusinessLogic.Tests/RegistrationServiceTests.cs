@@ -151,13 +151,13 @@ public sealed class RegistrationServiceTests
     {
         var admin = UserWithRole(1, Role.Administrator);
         var tournament = GivenTournamentWith(Player(10), Player(11));
-        tournament.Registrations[0].RegisteredAt = new DateOnly(2026, 10, 1);
-        tournament.Registrations[1].RegisteredAt = new DateOnly(2026, 10, 5);
+        tournament.Registrations[0].RegisteredAt = new DateTime(2026, 10, 1, 18, 30, 0, DateTimeKind.Utc);
+        tournament.Registrations[1].RegisteredAt = new DateTime(2026, 10, 5, 18, 30, 0, DateTimeKind.Utc);
         StubTournaments(tournament);
 
         var entries = service.GetAll(new RegistrationFilter(From: new DateOnly(2026, 10, 3)), admin);
 
-        Assert.AreEqual(new DateOnly(2026, 10, 5), entries.Single().Registration.RegisteredAt);
+        Assert.AreEqual(new DateTime(2026, 10, 5, 18, 30, 0, DateTimeKind.Utc), entries.Single().Registration.RegisteredAt);
     }
 
     [TestMethod]
@@ -165,13 +165,26 @@ public sealed class RegistrationServiceTests
     {
         var admin = UserWithRole(1, Role.Administrator);
         var tournament = GivenTournamentWith(Player(10), Player(11));
-        tournament.Registrations[0].RegisteredAt = new DateOnly(2026, 10, 1);
-        tournament.Registrations[1].RegisteredAt = new DateOnly(2026, 10, 5);
+        tournament.Registrations[0].RegisteredAt = new DateTime(2026, 10, 1, 18, 30, 0, DateTimeKind.Utc);
+        tournament.Registrations[1].RegisteredAt = new DateTime(2026, 10, 5, 18, 30, 0, DateTimeKind.Utc);
         StubTournaments(tournament);
 
         var entries = service.GetAll(new RegistrationFilter(To: new DateOnly(2026, 10, 3)), admin);
 
-        Assert.AreEqual(new DateOnly(2026, 10, 1), entries.Single().Registration.RegisteredAt);
+        Assert.AreEqual(new DateTime(2026, 10, 1, 18, 30, 0, DateTimeKind.Utc), entries.Single().Registration.RegisteredAt);
+    }
+
+    [TestMethod]
+    public void GetAllToDateIncludesRegistrationsMadeLaterThatDay()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var tournament = GivenTournamentWith(Player(10));
+        tournament.Registrations[0].RegisteredAt = new DateTime(2026, 10, 3, 23, 59, 0, DateTimeKind.Utc);
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(To: new DateOnly(2026, 10, 3)), admin);
+
+        Assert.HasCount(1, entries);
     }
 
     [TestMethod]
@@ -179,8 +192,8 @@ public sealed class RegistrationServiceTests
     {
         var player = Player(10);
         var tournament = GivenTournamentWith(player, Player(11));
-        tournament.Registrations[0].RegisteredAt = new DateOnly(2026, 10, 5);
-        tournament.Registrations[1].RegisteredAt = new DateOnly(2026, 10, 5);
+        tournament.Registrations[0].RegisteredAt = new DateTime(2026, 10, 5, 18, 30, 0, DateTimeKind.Utc);
+        tournament.Registrations[1].RegisteredAt = new DateTime(2026, 10, 5, 18, 30, 0, DateTimeKind.Utc);
         StubTournaments(tournament);
         tournaments.Setup(r => r.GetById(tournament.Id)).Returns(tournament);
 

@@ -33,6 +33,17 @@ public sealed class RegistrationTests
     }
 
     [TestMethod]
+    public void NewRegistrationRecordsTheDateAndTimeInUtc()
+    {
+        var before = DateTime.UtcNow;
+
+        var registeredAt = new Registration(Player()).RegisteredAt;
+
+        Assert.AreEqual(DateTimeKind.Utc, registeredAt.Kind);
+        Assert.IsTrue(registeredAt >= before && registeredAt <= DateTime.UtcNow);
+    }
+
+    [TestMethod]
     public void RegistrationKeepsItsPlayer()
     {
         var player = Player();

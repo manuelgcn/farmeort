@@ -37,7 +37,7 @@ public sealed class RegistrationsQueryControllerTests
     {
         var tournament = new Tournament { Id = 3, Code = "AURA2026" };
         var registration = new Registration(player) { Id = 7 };
-        registration.RegisteredAt = new DateOnly(2026, 10, 1);
+        registration.RegisteredAt = new DateTime(2026, 10, 1, 18, 30, 0, DateTimeKind.Utc);
         service.Setup(s => s.GetAll(It.IsAny<RegistrationFilter>(), player))
             .Returns([new RegistrationEntry(tournament, registration)]);
 
@@ -46,7 +46,7 @@ public sealed class RegistrationsQueryControllerTests
         Assert.IsInstanceOfType<OkObjectResult>(result);
         var response = ((OkObjectResult)result).Value as IEnumerable<RegistrationQueryResponse>;
         Assert.AreEqual(
-            new RegistrationQueryResponse(7, 3, "AURA2026", 10, "pepe", 1200, RegistrationStatus.Accepted, new DateOnly(2026, 10, 1)),
+            new RegistrationQueryResponse(7, 3, "AURA2026", 10, "pepe", 1200, RegistrationStatus.Accepted, new DateTime(2026, 10, 1, 18, 30, 0, DateTimeKind.Utc)),
             response!.Single());
     }
 

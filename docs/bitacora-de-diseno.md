@@ -735,7 +735,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Decisión y justificación:**
 - **Detalle armado en el servicio (1).** `Tournament` es la raíz de rondas y batallas, y el servicio ya llega a la batalla a través de él (`GetByBattleId`). Las referencias inversas agregarían ciclos al modelo y a la futura configuración de EF Core (OD2-73) solo para leer dos números. `BattleDetail` vive en `IBusinessLogic`, igual que `TournamentDetail`, y sirve al listado y al detalle.
-- **Jugador: el listado filtra, el detalle da 403 (2).** El listado de un jugador son "sus batallas del torneo": filtrar es la respuesta correcta y coincide con `/registrations` (1.6). Pedir por id una batalla ajena es un recurso ajeno, que en toda la API es 403 (`NotBattleParticipant`, la misma excepción de 1.8). No se usa 404 porque los ids son globales y no hay nada que ocultar. El Organizador de otro torneo recibe 403 `NotTournamentOrganizer` en los dos, con el `EnsureOrganizedBy` de `Tournament`, como en 1.9 y 2.5.
+- **Jugador: el listado filtra, el detalle da 403 (2).** El listado de un jugador son "sus batallas del torneo": filtrar es la respuesta correcta y coincide con `/registrations` (1.6). Pedir por id una batalla ajena es un recurso ajeno, que en toda la API es 403 (`NotBattleParticipant`, la misma excepción de 1.8). No se usa 404 porque los ids son globales y no hay nada que ocultar. El Organizador de otro torneo recibe 403 `NotTournamentOrganizer` en los dos, con el `EnsureOrganizedBy` de `Tournament`, como en 1.9 y 2.5. Corregido el 2026-10-08: la letra dice "los torneos en los que participa", así que el Jugador ve todas las batallas de esos torneos y el 403 queda para quien no tiene inscripción (entrada "Revisión final contra la letra").
 - **ELO derivado (3).** `BattleParticipant` ya guarda `EloBefore` y `EloAfter` (entrada de 1.9); `eloDelta` es una resta en `BattlePlayerResponse`, sin datos redundantes. Es null hasta el fallo.
 - **`BattleTurn.CastAt` (4).** El turno es un hecho que nace en `Battle.Cast`; que registre su propia fecha (UTC) no cambia la firma de `Cast` ni de los servicios de 1.8. Al implementar la consulta las batallas seguían en memoria; OD2-73 persiste la fecha con la migración `PersistBattleTurnCastAt` (entrada siguiente).
 - `tournamentId` faltante es 400 `Validation` en el servicio (lo exige la regla de 1.7, no el formato del request); un `status` desconocido lo rechaza el model binding con 400. Los endpoints solo piden autenticación: el alcance lo aplica el servicio para los tres roles.
@@ -761,7 +761,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 4. Orden de los turnos al leer: confiar en el orden de inserción o cargarlos ordenados por `Number`.
 
 **Decisión y justificación:**
-- **El agregado entero con un repositorio (1).** Un repositorio de batallas aparte guardaría lo mismo que `Tournament` por dos caminos, lo que la entrada de 1.5 ya descartó para las inscripciones. `TournamentRepository` carga el torneo con inscripciones, rondas, batallas, participantes, turnos y ganador. `Update` guarda los cambios del grafo en un solo `SaveChanges`, así que una ronda nueva, un turno o un fallo (con el ELO y la eliminación del perdedor) quedan en la misma transacción. `BattleRepository` mantiene solo `HasUnresolvedBattles`, que se traduce a una consulta. Los filtros de 1.7 siguen en el servicio, sobre el agregado ya cargado.
+- **El agregado entero con un repositorio (1).** Un repositorio de batallas aparte guardaría lo mismo que `Tournament` por dos caminos, lo que la entrada de 1.5 ya descartó para las inscripciones. `TournamentRepository` carga el torneo con inscripciones, rondas, batallas, participantes, turnos y ganador. `Update` guarda los cambios del grafo en un solo `SaveChanges`, así que una ronda nueva o un turno quedan en una transacción. En el fallo, `BattleService` llama antes a `IUserRepository.Update` por cada jugador; como los repositorios comparten el `FarmeORTContext` del request y los jugadores se cargan con el agregado, el primer `SaveChanges` ya guarda juntos, en una transacción, el ELO de ambos, la eliminación del perdedor y el estado de la batalla. `BattleRepository` mantiene solo `HasUnresolvedBattles`, que se traduce a una consulta. Los filtros de 1.7 siguen en el servicio, sobre el agregado ya cargado.
 - **Navegación por el campo `rounds` (2).** `HasMany<Round>("rounds")` y `EF.Property` en los `Include` y en `GetByBattleId` evitan tocar `Tournament` (de Rodríguez) y a los llamadores de `GetRounds()`. El costo es que el nombre del campo queda como texto, en la constante `FarmeORTContext.RoundsField`.
 - **Turno actual derivado (3).** Los turnos alternan desde quien abre: con una cantidad par de turnos juega el que tiene `PlaysFirst`. Calcularlo elimina un dato que podía quedar desincronizado y la referencia circular. El ganador sí se guarda (`WinnerParticipantId`), porque no se puede derivar. Se refactorizó con los 200 tests del dominio en verde.
 - **Turnos ordenados al cargar (4).** La base no garantiza el orden de inserción: el `Include` filtrado `Turns.OrderBy(turn => turn.Number)` mantiene la secuencia que muestran 1.7 y 1.8.
@@ -855,7 +855,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Alcance con tournamentId y respuestas 403/404:** con `tournamentId` el servicio valida que el torneo exista (de lo contrario 404 `TournamentNotFound`, igual criterio que en los torneos) y, para el rol Organizador, que sea suyo (de lo contrario 403 `NotTournamentOrganizer`, con `Tournament.EnsureOrganizedBy`, el mismo chequeo que usa la gestión de skills obligatorias). El rol Jugador no recibe 403: pedir un torneo ajeno simplemente no le devuelve inscripciones ajenas (su alcance es por inscripción, no por torneo); solo limita sus propias.
 
-**`RegisteredAt` propio:** la fecha de inscripción la pone la propia `Registration` al crearse (valor por defecto `DateOnly.FromDateTime(DateTime.Today)`), con el setter público para tests y EF, igual que `BattleTurn.CastAt` en 1.7. No se pasan fechas desde servicios ni se validan fechas "futuras": la fecha nace con la inscripción y el filtro `from`/`to` filtra sobre ella.
+**`RegisteredAt` propio:** la fecha de inscripción la pone la propia `Registration` al crearse (valor por defecto `DateOnly.FromDateTime(DateTime.Today)`; desde el 2026-10-08 es `DateTime.UtcNow`, ver "Revisión final contra la letra"), con el setter público para tests y EF, igual que `BattleTurn.CastAt` en 1.7. No se pasan fechas desde servicios ni se validan fechas "futuras": la fecha nace con la inscripción y el filtro `from`/`to` filtra sobre ella.
 
 **Migración:** `PersistRegistrationRegisteredAt` agrega la columna `RegisteredAt` (date, not null) a `Registrations`.
 
@@ -896,3 +896,33 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 **Propuesto por IA:** sí. Claude Code encontró los cinco desvíos al contrastar el código con la letra y el foro, y propuso la cascada en el agregado con `Battle.Cancel()` `internal`, exponer `winnerId` y `currentPlayerId` y reemplazar `EloBefore` al fallar.
 
 **Aceptado/Rechazado:** Manuel aceptó todas las propuestas; Rodríguez, responsable de `Tournament`, aprobó el PR #30.
+
+---
+
+## 2026-10-08 — Revisión final contra la letra: alcance del Jugador en 1.7 y fecha y hora en 1.5
+
+**Problema:** una revisión del PDF de diseño antes de la entrega señaló dos desvíos que el código, los tests y Postman tenían en común, porque todos seguían la misma lectura:
+1. 1.7: "Un Jugador solo ve las batallas de los torneos en los que participa". `BattleService` solo le mostraba las batallas que juega, y el detalle de cualquier otra era 403.
+2. 1.5: "La inscripción se crea Aceptada, registrando jugador, torneo y fecha/hora". `Registration.RegisteredAt` era `DateOnly`, sin la hora.
+
+**Alternativas:**
+1. Qué es "participa": tener una inscripción Aceptada, una no Cancelada o una en cualquier estado.
+2. Jugador sin inscripción en el torneo: 403 en el listado o listado vacío.
+3. Hora: `DateTime` en UTC, como `BattleTurn.CastAt`, u hora local.
+4. Filtros `from`/`to` de 1.6: pasarlos a fecha y hora o seguir con fechas y compararlas con el día de la inscripción.
+
+**Decisión y justificación:**
+- **Inscripción en cualquier estado (1).** Cancelar el torneo cancela las inscripciones Aceptadas; con "no Cancelada", los jugadores de un torneo cancelado dejarían de ver las batallas que jugaron. Un Eliminado sigue participando del torneo.
+- **Listado vacío y 403 en el detalle (2)**, como ya hacían el listado y el detalle (entrada de 1.7): el listado filtra y pedir por id un recurso ajeno es 403 `NotBattleParticipant`.
+- **UTC (3)**, igual que `castAt`: un solo criterio para las fechas con hora de la API. La migración `StoreRegistrationTime` pasa la columna de `date` a `datetime2` sin perder datos.
+- **Filtros por día (4).** La letra habla de un rango de fechas; `DateOnly.FromDateTime(RegisteredAt)` mantiene el contrato de 1.6 y una inscripción hecha a las 23:59 del día `to` sigue entrando.
+
+La misma revisión corrigió la redacción del PDF y de esta bitácora sobre la transacción del fallo (entrada de EF del 2026-10-06): el resultado era atómico, pero por el contexto compartido y no por el `SaveChanges` de `TournamentRepository`.
+
+**Conceptos del curso:** TDD (ciclos rojo/verde), migraciones Code First, mínimo privilegio aplicado a la letra.
+
+**Evidencia:** rama `fix/letra-batallas-e-inscripcion`: `BattleService.ParticipatesIn`, `Registration.RegisteredAt`, `RegistrationService.MatchesFilter`, `RegistrationQueryResponse` y la migración `StoreRegistrationTime`. Tests: `BattleServiceTests` (2 ciclos rojo/verde y 2 de cobertura), `RegistrationTests.NewRegistrationRecordsTheDateAndTimeInUtc`, `RegistrationServiceTests.GetAllToDateIncludesRegistrationsMadeLaterThatDay` y los de integración de `BattleQueryIntegrationTests`. Postman: `battles/05` registra un jugador sin inscripción (listado vacío y 403 en el detalle) y verifica que un jugador del torneo ve todas sus batallas; la consulta de inscripciones verifica que `registeredAt` traiga la hora. Colección completa con newman: 1071 aserciones, 0 fallas. `modelo-base-de-datos.asta` muestra `RegisteredAt : datetime2`.
+
+**Propuesto por IA:** sí. Una revisión del PDF con ChatGPT señaló los dos desvíos y las imprecisiones de redacción; Claude Code los verificó contra la letra y el código, descartó las observaciones que no se confirmaban (`IPasswordHasher` sí es Singleton y hay siete migraciones) e implementó las correcciones.
+
+**Aceptado/Rechazado:** Manuel aceptó las correcciones; el PR queda para la aprobación de Rodríguez o Ciapessoni.

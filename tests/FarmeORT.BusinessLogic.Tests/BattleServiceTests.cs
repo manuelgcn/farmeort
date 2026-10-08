@@ -168,13 +168,23 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
-    public void PlayerOnlyListsTheBattlesWhereTheyPlay()
+    public void PlayerListsEveryBattleOfATournamentWhereTheyParticipate()
     {
         GivenTournamentWithTwoRounds();
 
         var battles = service.GetAll(new BattleFilter(TournamentId), Player(3));
 
-        CollectionAssert.AreEqual(new[] { (2, 1), (3, 2) }, IdsAndRounds(battles));
+        CollectionAssert.AreEqual(new[] { (1, 1), (2, 1), (3, 2) }, IdsAndRounds(battles));
+    }
+
+    [TestMethod]
+    public void PlayerListsNoBattlesOfATournamentWhereTheyDoNotParticipate()
+    {
+        GivenTournamentWithTwoRounds();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId), Player(5));
+
+        Assert.IsEmpty(battles);
     }
 
     [TestMethod]
@@ -207,11 +217,21 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
-    public void PlayerCannotSeeTheDetailOfABattleWhereTheyDoNotPlay()
+    public void PlayerSeesTheDetailOfABattleOfTheirTournamentWhereTheyDoNotPlay()
     {
         GivenTournamentWithTwoRounds();
 
-        Assert.ThrowsExactly<NotBattleParticipantException>(() => service.GetDetail(1, Player(3)));
+        var detail = service.GetDetail(1, Player(3));
+
+        Assert.AreEqual(1, detail.Battle.Id);
+    }
+
+    [TestMethod]
+    public void PlayerCannotSeeTheDetailOfABattleOfATournamentWhereTheyDoNotParticipate()
+    {
+        GivenTournamentWithTwoRounds();
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(() => service.GetDetail(1, Player(5)));
     }
 
     [TestMethod]

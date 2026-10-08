@@ -52,7 +52,7 @@ public sealed class BattleService(
             .Where(detail => filter.Status == null || detail.Battle.Status == filter.Status)
             .Where(detail => filter.Round == null || detail.Round == filter.Round)
             .Where(detail => filter.PlayerId == null || Plays(detail.Battle, filter.PlayerId.Value))
-            .Where(detail => viewer.Role != Role.Player || Plays(detail.Battle, viewer.Id))
+            .Where(_ => viewer.Role != Role.Player || ParticipatesIn(tournament, viewer.Id))
             .ToList();
     }
 
@@ -60,15 +60,15 @@ public sealed class BattleService(
     {
         var (tournament, detail) = FindDetail(battleId);
         EnsureOrganizerOwns(tournament, viewer);
-        if (viewer.Role == Role.Player && !Plays(detail.Battle, viewer.Id))
+        if (viewer.Role == Role.Player && !ParticipatesIn(tournament, viewer.Id))
         {
-            throw new NotBattleParticipantException($"El jugador {viewer.Id} no participa de la batalla {battleId}.");
+            throw new NotBattleParticipantException($"El jugador {viewer.Id} no participa del torneo de la batalla {battleId}.");
         }
 
         return detail;
     }
 
-    // Alcance por rol: el Administrador ve todo, el Organizador solo sus torneos y el Jugador solo sus batallas.
+    // Alcance por rol: el Administrador ve todo, el Organizador solo sus torneos y el Jugador los torneos en los que participa.
     private static void EnsureOrganizerOwns(Tournament tournament, User viewer)
     {
         if (viewer.Role == Role.Organizer)
@@ -82,6 +82,11 @@ public sealed class BattleService(
 
     private static bool Plays(Battle battle, int playerId) =>
         battle.Participants.Any(participant => participant.Registration.Player.Id == playerId);
+
+    // Participa quien tiene una inscripción en cualquier estado: cancelar el torneo cancela las inscripciones,
+    // y sus jugadores siguen viendo las batallas que jugaron.
+    private static bool ParticipatesIn(Tournament tournament, int playerId) =>
+        tournament.Registrations.Any(registration => registration.Player.Id == playerId);
 
     private (Tournament Tournament, Battle Battle) FindBattle(int battleId)
     {

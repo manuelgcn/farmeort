@@ -75,6 +75,6 @@ public sealed class RegistrationService(
     private static bool MatchesFilter(RegistrationEntry entry, RegistrationFilter filter) =>
         (filter.TournamentId is null || entry.Tournament.Id == filter.TournamentId) &&
         (filter.Status is null || entry.Registration.Status == filter.Status) &&
-        (filter.From is null || entry.Registration.RegisteredAt >= filter.From) &&
-        (filter.To is null || entry.Registration.RegisteredAt <= filter.To);
+        (filter.From is null || DateOnly.FromDateTime(entry.Registration.RegisteredAt) >= filter.From) &&
+        (filter.To is null || DateOnly.FromDateTime(entry.Registration.RegisteredAt) <= filter.To);
 }
