@@ -62,7 +62,7 @@ Esos comandos son exactamente lo que ejecuta el runner: si pasan localmente, el 
 
 ```bash
 dotnet run --project src/FarmeORT.WebApi --launch-profile http        # http://localhost:5193
-npx --yes newman run "Datos/FarmeORT API.postman_collection.json" -e Datos/FarmeORT.postman_environment.json --folder tournaments
+npx --yes newman run "Datos/postman/FarmeORT API.postman_collection.json" -e Datos/postman/FarmeORT.postman_environment.json --folder tournaments
 ```
 
 Usuarios y sesiones ya se guardan con EF Core, así que la API necesita la base migrada (`dotnet ef database update`, ver abajo) antes de arrancar. Al arrancar, `AdministratorBootstrap` siembra, si no existen, `admin@farmeort.local` / `AdminPassword#123` (Administrador) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador). Cada carpeta de la colección se corre completa y en orden (prepara sus datos y guarda ids en variables); se puede repetir sin reiniciar la API porque genera códigos y emails aleatorios.
@@ -148,7 +148,7 @@ GitFlow: las ramas de historia salen de `develop` y vuelven por PR; `release/1.0
 
 Cada decisión de diseño con impacto se registra el mismo día en `docs/bitacora-de-diseno.md` (problema / alternativas / decisión y justificación / conceptos del curso / evidencia), marcando si la propuso una IA y qué se aceptó o rechazó. Este archivo y `CLAUDE.md` cuentan como evidencia de uso de IA en la entrega.
 
-La colección Postman (`FarmeORT API` + environment con `baseUrl`, `token`, `adminToken`, `organizerToken`, `playerToken`) se actualiza en el mismo PR que agrega endpoints, con el camino feliz y cada rechazo, se exporta a `Datos/` y se verifica con newman antes de commitear.
+La colección Postman (`FarmeORT API` + environment con `baseUrl`, `token`, `adminToken`, `organizerToken`, `playerToken`) se actualiza en el mismo PR que agrega endpoints, con el camino feliz y cada rechazo, se exporta a `Datos/postman/` y se verifica con newman antes de commitear.
 
 **Documentos de `docs/`:** se actualizan en el mismo PR que el cambio que documentan (una historia nueva suma su entrada de bitácora y su sección de la especificación), igual que Postman. Los marcadores `[COMPLETAR …]` y `[PENDIENTE …]` señalan lo que falta y no pueden quedar en la entrega. Los documentos finales (PDF con portada, índice y formato de la cátedra) se arman a partir de estos Markdown recién al cierre; las versiones que hay en Google Drive (cuenta `manu10.garciaconde@gmail.com`) quedaron congeladas al 2026-10-04 y no se actualizan más.
 

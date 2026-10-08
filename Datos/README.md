@@ -1,42 +1,45 @@
-# Instalación y datos de prueba — OD2-45
+# Datos: base de datos, API y Postman
 
-## Requisitos
+## Qué hay en esta carpeta
 
-SQL Server 2016 o superior (compatibilidad 130 o superior para las consultas JSON de EF), `sqlcmd` y ASP.NET Core Runtime 10 para ejecutar la API publicada. Para compilar desde fuentes: SDK .NET 10. Para Newman: Node.js y npm. Los comandos siguientes usan PowerShell desde la raíz del repositorio y autenticación integrada de Windows.
+| Archivo | Para qué |
+|---|---|
+| `cargar-con-datos.cmd` | Doble clic: deja la base `FarmeORT` con el esquema y los datos de prueba. |
+| `cargar-vacia.cmd` | Doble clic: deja la base `FarmeORT` con el esquema y sin datos. |
+| `levantar-api.cmd` | Doble clic: levanta la API publicada (`Aplicación/`) en `http://localhost:5193/api/v1` sobre la base `FarmeORT`, sin tocar los datos. |
+| `postman/` | Colección `FarmeORT API` y environment `FarmeORT local`. |
+| `sql/` | Scripts `FarmeORT-datos.sql` y `FarmeORT-vacia.sql`, el generador de esos scripts y `recrear-base.cmd`, que usan los dos `cargar-*.cmd`. |
 
-## Crear la base desde cero
+## Uso rápido
 
-Elegir **uno** de los scripts. Ambos crean una base nueva y aplican todas las migraciones; `FarmeORT-datos.sql` incluye además el seed. No ejecutar uno después del otro sobre la misma base. Si el nombre ya existe, el script se detiene sin borrarla ni modificarla. Se necesita permiso para crear bases. Usar un nombre simple de letras, números y guiones bajos en `DatabaseName`.
+1. Doble clic en **`cargar-con-datos.cmd`** (o en **`cargar-vacia.cmd`**). Pide confirmación, **borra** la base `FarmeORT` si existe y la vuelve a crear. Al terminar pregunta si levantar la API.
+2. Si no se levantó en el paso anterior, doble clic en **`levantar-api.cmd`**. La ventana queda abierta con la API corriendo; cerrarla la frena.
+3. En Postman importar los dos JSON de `postman/` y elegir el environment `FarmeORT local`.
+
+Para volver a empezar de cero: cerrar la ventana de la API y repetir el paso 1. Cerrar la API antes de recargar la base.
+
+Requisitos: SQL Server Express en `.SQLEXPRESS` (2016 o superior), `sqlcmd` y el ASP.NET Core Runtime 10. Con otra instancia o nombre de base, definir antes las variables `SERVER` y `DB` en la consola y ejecutar los `.cmd` desde ella; por ejemplo `set SERVER=(localdb)MSSQLLocalDB`.
+
+La base vacía no tiene usuarios hasta que arranca la API: el bootstrap crea el administrador y el primer organizador. Sobre la base con datos conserva esas identidades sin duplicarlas.
+
+## Sin los .cmd
+
+Desde la raíz del repo, en PowerShell. Los scripts SQL crean una base **nueva**: si el nombre ya existe, se detienen sin tocarla.
 
 ```powershell
-# Opción recomendada: esquema y datos de demostración.
-sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -v DatabaseName=FarmeORT -i Datos/FarmeORT-datos.sql
+sqlcmd -S '.SQLEXPRESS' -E -C -b -f 65001 -v DatabaseName=FarmeORT -i Datos/sql/FarmeORT-datos.sql
+# o, sin datos:
+sqlcmd -S '.SQLEXPRESS' -E -C -b -f 65001 -v DatabaseName=FarmeORT -i Datos/sql/FarmeORT-vacia.sql
 
-# Alternativa: solamente esquema vacío, en otra base.
-sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -v DatabaseName=FarmeORTVacia -i Datos/FarmeORT-vacia.sql
-```
-
-Sustituir la instancia si corresponde, por ejemplo `(localdb)\MSSQLLocalDB`. En SSMS activar **Consulta → Modo SQLCMD** y definir `:setvar DatabaseName "FarmeORT"` antes de ejecutar el archivo. Los archivos son UTF-8 con BOM; `-f 65001` conserva los acentos. `-b` y `:On Error exit` detienen la ejecución ante errores. El seed se inserta en una transacción. No son scripts de actualización de una base existente; las actualizaciones se realizan con las migraciones de EF.
-
-## Levantar la API
-
-La variable de entorno evita editar `appsettings.json`:
-
-```powershell
-$env:ConnectionStrings__FarmeORT='Server=.\SQLEXPRESS;Database=FarmeORT;Trusted_Connection=True;TrustServerCertificate=True'
-
-# Desde fuentes:
+$env:ConnectionStrings__FarmeORT='Server=.SQLEXPRESS;Database=FarmeORT;Trusted_Connection=True;TrustServerCertificate=True'
+dotnet Aplicación/FarmeORT.WebApi.dll --urls http://localhost:5193
+# o, desde fuentes:
 dotnet run --project src/FarmeORT.WebApi --launch-profile http
-
-# O bien, desde el directorio Aplicación/ de la entrega publicada:
-dotnet FarmeORT.WebApi.dll --urls http://localhost:5193
 ```
 
-Ejecutar solo una de las alternativas. Base de la API: `http://localhost:5193/api/v1`. `Aplicación/` es la publicación de la entrega y se regenera con `dotnet publish src/FarmeORT.WebApi -c Release -r win-x64 --self-contained false -p:DebugType=none -o Aplicación`. Ya trae el `web.config` sin WebDAV (IIS no bloquea PUT ni DELETE) y no incluye `appsettings.Development.json`.
+En SSMS: **Consulta → Modo SQLCMD** y `:setvar DatabaseName "FarmeORT"` antes de ejecutar el archivo. Los scripts son UTF-8 con BOM; `-f 65001` conserva los acentos. El seed se inserta en una transacción.
 
-En IIS: instalar el ASP.NET Core Hosting Bundle 10, copiar `Aplicación/` a `C:\inetpub\wwwroot`, crear el sitio con un application pool en **Sin código administrado** y dar acceso a la base al login `IIS APPPOOL\<pool>`. La connection string de `Aplicación/appsettings.json` apunta a `.\SQLEXPRESS` y a la base `FarmeORT`; si el motor o el nombre de la base son otros, editar ese archivo.
-
-La base vacía no contiene usuarios hasta iniciar la API: el bootstrap crea el administrador y el primer organizador. Sobre la base con datos, conserva esas identidades sin duplicarlas. Las sesiones se crean al iniciar sesión; el SQL no incluye tokens.
+`Aplicación/` es la publicación de la entrega: `dotnet publish src/FarmeORT.WebApi -c Release -r win-x64 --self-contained false -p:DebugType=none -o Aplicación`. Trae el `web.config` sin WebDAV y no incluye `appsettings.Development.json`. En IIS: instalar el ASP.NET Core Hosting Bundle 10, copiar `Aplicación/` a `C:inetpubwwwroot`, crear el sitio con un application pool en **Sin código administrado** y dar acceso a la base al login `IIS APPPOOL<pool>`. La connection string de `Aplicación/appsettings.json` apunta a `.SQLEXPRESS` y a la base `FarmeORT`.
 
 ## Usuarios de demostración
 
@@ -60,25 +63,25 @@ Son credenciales públicas de prueba. En la base solo se almacenan hashes compat
 
 La primera ronda está jugada pero tiene dos fallos pendientes: aún no se puede generar la segunda. Fechas y horas se calculan al restaurar (UTC), por lo que el ejemplo abierto sigue siendo futuro. Consultas iniciales: `GET /tournaments/1`, `GET /tournaments/2`; las consultas autenticadas de batallas usan las credenciales del participante o del organizador correspondiente.
 
-## Colección completa
+## Postman
 
-Con la API iniciada, ejecutar desde la raíz del repositorio:
-
-```powershell
-npx --yes newman run 'Datos/FarmeORT API.postman_collection.json' -e Datos/FarmeORT.postman_environment.json
-```
-
-En Postman importar ambos JSON, seleccionar `FarmeORT local` y ejecutar **toda** la colección en orden. El environment ya trae `baseUrl` y las carpetas preparan sus identidades, códigos y tokens. No editar IDs ni tokens manualmente. La colección agrega sus propios datos; para volver al escenario inicial restaurar en otra base nueva. Para un puerto alternativo agregar a Newman `--env-var baseUrl=http://localhost:5198/api/v1`.
-
-La primera carpeta, `Demo video (OD2-48)`, es el recorrido corto del video: 45 pasos numerados que van del login al ranking, con al menos dos rechazos de cada funcionalidad `*`. Necesita el seed de `FarmeORT-datos.sql` (usa las skills 1–4 y los jugadores `jugador5`–`jugador8`) y se puede repetir sobre la misma base. Para dejar todo listo con un doble clic está `Datos/levantar-api-demo.cmd`: borra y vuelve a cargar la base `FarmeORTVideo` (nunca toca `FarmeORT`) y levanta la API publicada en `http://localhost:5193`.
-
-## Regeneración
+Con la API levantada, en Postman ejecutar **toda** la colección en orden con el Runner, o desde la raíz del repo:
 
 ```powershell
-node Datos/generar-scripts.cjs
+npx --yes newman run 'Datos/postman/FarmeORT API.postman_collection.json' -e Datos/postman/FarmeORT.postman_environment.json
 ```
 
-El generador ejecuta `dotnet ef migrations script`, añade la creación protegida de la base y construye el segundo archivo con el mismo esquema más el seed. Requiere las herramientas EF del proyecto y genera nuevos salts cada vez. Regenerar después de cambiar migraciones y repetir la restauración y la colección completa. No modifica entidades ni agrega un seed automático al arranque.
+Las carpetas preparan sus propios usuarios, códigos y tokens: no editar IDs ni tokens a mano. Se puede repetir sin recargar la base. Para otro puerto: `--env-var baseUrl=http://localhost:5198/api/v1`.
+
+La primera carpeta, `Demo video (OD2-48)`, es el recorrido corto del video: 45 pasos numerados que van del login al ranking, con al menos dos rechazos de cada funcionalidad `*`. Necesita la base con datos (usa las skills 1–4 y los jugadores `jugador5`–`jugador8`).
+
+## Regenerar los scripts SQL
+
+```powershell
+node Datos/sql/generar-scripts.cjs
+```
+
+Ejecuta `dotnet ef migrations script`, agrega la creación protegida de la base y arma el script con datos con el mismo esquema más el seed. Requiere las herramientas de EF y genera salts nuevos cada vez. Regenerar después de cambiar migraciones y volver a correr la colección completa.
 
 ## Validación realizada el 08/10/2026
 
@@ -87,5 +90,6 @@ El generador ejecuta `dotnet ef migrations script`, añade la creación protegid
 - Login HTTP de los 11 usuarios: 200. Lectura del torneo con ronda, ganadores y eliminados: correcta. Acentos UTF-8 conservados.
 - Newman, colección completa sobre el seed restaurado: **557 requests y 1.242 assertions, cero fallos, sin requests omitidos**, contra la API publicada de `Aplicación/`. Se usó el environment entregado, cambiando únicamente el puerto a 5199 para no interferir con otra API local. El log local está en `Datos/validacion-newman.log` (ignorado por Git).
 - Reejecución sobre una base existente: rechazada antes de modificarla; la base vacía conservó cero usuarios y ocho migraciones.
+- `cargar-vacia.cmd`, `cargar-con-datos.cmd` y de nuevo `cargar-vacia.cmd` sobre la misma base: 0, 11 y 0 usuarios, con ocho migraciones. Responder N a la confirmación no toca la base. `levantar-api.cmd` sobre la base con datos y la carpeta demo de Postman: 0 fallos.
 
 Pendiente para el criterio de aceptación de Jira: que otro integrante repita la instalación y la colección en su propia máquina. Esta validación local no sustituye esa comprobación independiente.

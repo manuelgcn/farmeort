@@ -1,4 +1,4 @@
-// Ejecutar desde cualquier directorio: node Datos/generar-scripts.cjs
+// Ejecutar desde cualquier directorio: node Datos/sql/generar-scripts.cjs
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -7,7 +7,7 @@ const { spawnSync } = require('node:child_process');
 const schemaPath = path.join(__dirname, 'FarmeORT-vacia.sql');
 const result = spawnSync('dotnet', ['ef', 'migrations', 'script',
   '--project', 'src/FarmeORT.DataAccess', '--startup-project', 'src/FarmeORT.WebApi',
-  '--output', schemaPath], { cwd: path.dirname(__dirname), stdio: 'inherit' });
+  '--output', schemaPath], { cwd: path.resolve(__dirname, '..', '..'), stdio: 'inherit' });
 if (result.status !== 0) process.exit(result.status || 1);
 
 const header = `-- OD2-45. Base NUEVA; no ejecutar ambos scripts sobre la misma base.
