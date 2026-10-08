@@ -70,6 +70,8 @@ npx --yes newman run 'Datos/FarmeORT API.postman_collection.json' -e Datos/Farme
 
 En Postman importar ambos JSON, seleccionar `FarmeORT local` y ejecutar **toda** la colección en orden. El environment ya trae `baseUrl` y las carpetas preparan sus identidades, códigos y tokens. No editar IDs ni tokens manualmente. La colección agrega sus propios datos; para volver al escenario inicial restaurar en otra base nueva. Para un puerto alternativo agregar a Newman `--env-var baseUrl=http://localhost:5198/api/v1`.
 
+La primera carpeta, `Demo video (OD2-48)`, es el recorrido corto del video: 45 pasos numerados que van del login al ranking, con al menos dos rechazos de cada funcionalidad `*`. Necesita el seed de `FarmeORT-datos.sql` (usa las skills 1–4 y los jugadores `jugador5`–`jugador8`) y se puede repetir sobre la misma base.
+
 ## Regeneración
 
 ```powershell
@@ -83,7 +85,7 @@ El generador ejecuta `dotnet ef migrations script`, añade la creación protegid
 - Restauración de ambos scripts desde cero en bases independientes de SQL Server Express: correcta, con ocho migraciones aplicadas. La base vacía mantiene cero usuarios antes del arranque de la API.
 - Seed: 11 usuarios, seis skills (dos inactivas), 32 declaraciones, dos torneos, 16 inscripciones, una ronda, cuatro batallas, ocho participantes y 32 turnos.
 - Login HTTP de los 11 usuarios: 200. Lectura del torneo con ronda, ganadores y eliminados: correcta. Acentos UTF-8 conservados.
-- Newman, colección completa sobre el seed restaurado: **508 requests y 1.127 assertions, cero fallos, sin requests omitidos**; una segunda corrida sobre la misma base dio igual. Se usó el environment entregado, cambiando únicamente el puerto a 5199 para no interferir con otra API local. El log local está en `Datos/validacion-newman.log` (ignorado por Git).
+- Newman, colección completa sobre el seed restaurado: **557 requests y 1.242 assertions, cero fallos, sin requests omitidos**, contra la API publicada de `Aplicación/`. Se usó el environment entregado, cambiando únicamente el puerto a 5199 para no interferir con otra API local. El log local está en `Datos/validacion-newman.log` (ignorado por Git).
 - Reejecución sobre una base existente: rechazada antes de modificarla; la base vacía conservó cero usuarios y ocho migraciones.
 
 Pendiente para el criterio de aceptación de Jira: que otro integrante repita la instalación y la colección en su propia máquina. Esta validación local no sustituye esa comprobación independiente.
