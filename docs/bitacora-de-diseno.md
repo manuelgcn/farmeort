@@ -915,7 +915,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 - **Inscripción en cualquier estado (1).** Cancelar el torneo cancela las inscripciones Aceptadas; con "no Cancelada", los jugadores de un torneo cancelado dejarían de ver las batallas que jugaron. Un Eliminado sigue participando del torneo.
 - **Listado vacío y 403 en el detalle (2)**, como ya hacían el listado y el detalle (entrada de 1.7): el listado filtra y pedir por id un recurso ajeno es 403 `NotBattleParticipant`.
 - **UTC (3)**, igual que `castAt`: un solo criterio para las fechas con hora de la API. La migración `StoreRegistrationTime` pasa la columna de `date` a `datetime2` sin perder datos.
-- **Filtros por día (4).** La letra habla de un rango de fechas; `DateOnly.FromDateTime(RegisteredAt)` mantiene el contrato de 1.6 y una inscripción hecha a las 23:59 del día `to` sigue entrando.
+- **Filtros por día (4).** La letra habla de un rango de fechas; `DateOnly.FromDateTime(RegisteredAt)` mantiene el contrato de 1.6 y una inscripción hecha a las 23:59 del día `to` sigue entrando (eso era cierto solo en UTC; desde la entrada siguiente se compara el día local).
 
 La misma revisión corrigió la redacción del PDF y de esta bitácora sobre la transacción del fallo (entrada de EF del 2026-10-06): el resultado era atómico, pero por el contexto compartido y no por el `SaveChanges` de `TournamentRepository`.
 
@@ -926,3 +926,47 @@ La misma revisión corrigió la redacción del PDF y de esta bitácora sobre la 
 **Propuesto por IA:** sí. Una revisión del PDF con ChatGPT señaló los dos desvíos y las imprecisiones de redacción; Claude Code los verificó contra la letra y el código, descartó las observaciones que no se confirmaban (`IPasswordHasher` sí es Singleton y hay siete migraciones) e implementó las correcciones.
 
 **Aceptado/Rechazado:** Manuel aceptó las correcciones; el PR queda para la aprobación de Rodríguez o Ciapessoni.
+
+---
+
+## 2026-10-08 — Revisión antes de la entrega: día local en 1.6, fechas UTC al leer, consultas divididas, log de errores y límites conocidos
+
+**Problema:** una auditoría del repositorio completo antes de la entrega encontró ocho puntos. Cuatro eran defectos con un caso concreto:
+1. 1.6: el filtro `from`/`to` comparaba el día UTC de `RegisteredAt`. En Montevideo (UTC−3), una inscripción de las 22:30 del día 3 se guarda como 01:30 UTC del día 4 y `to` = día 3 no la devolvía, al revés de lo que dice la entrada anterior.
+2. `registeredAt`, `castAt` y `finishedAt` volvían de la base sin zona (`datetime2` no la guarda): el `POST` del fallo respondía `finishedAt` con `Z` y el `GET` de la misma batalla sin ella, aunque la especificación los declara UTC.
+3. `TournamentRepository` cargaba el agregado en una sola consulta, donde las colecciones hermanas (inscripciones y rondas; participantes y turnos) se multiplican: un torneo de 64 terminado son 64 × 63 × 2 × 8 = 64.512 filas por lectura. El ranking, la consulta de inscripciones y la baja de usuarios leen todos los torneos así. EF lo advertía en el log (`MultipleCollectionIncludeWarning`).
+4. `ExceptionFilter` respondía 500 con un mensaje genérico pero no registraba la excepción, aunque la especificación (sección 2) dice "detalle en el log".
+
+Y cuatro que se analizaron sin cambiar código:
+5. Concurrencia: "es tu turno" y "queda cupo" se verifican en memoria y se guardan sin control. Dos requests simultáneos pueden darle dos turnos seguidos al mismo jugador o dejar un torneo con más inscriptos que el cupo.
+6. Al cancelar un torneo En curso, sus inscripciones Aceptadas pasan a Canceladas y el ranking por torneo y la lista de jugadores del detalle las excluyen: quedan solo los Eliminados.
+7. Para el anónimo un torneo Cancelado da 404 en el detalle, pero `GET /tournaments/{id}/rounds` y `/mandatory-skills` del mismo torneo responden 200.
+8. Los repositorios en memoria viven en `FarmeORT.DataAccess` aunque solo los usan los tests de integración.
+
+**Alternativas:**
+1. Día del filtro: el UTC (como estaba), el local del servidor, o recibir la zona del cliente.
+2. Fechas sin zona: convertirlas en cada DTO, un convertidor para todo `DateTime`, o un convertidor solo en las tres propiedades con hora.
+3. Agregado: consultas divididas en `WithAggregate`, configurarlas globalmente en `Program.cs`, o consultas propias para el ranking y los listados.
+4. Errores: loguear toda excepción o solo las que terminan en 500.
+5. Concurrencia: token de concurrencia (`rowversion`) en `Tournament` con una migración, o dejarlo como límite conocido.
+6. Torneo cancelado: contar la inscripción Cancelada que jugó al menos una batalla, o mantener la lectura literal.
+7. Rondas y skills obligatorias: ocultarlas al anónimo si el torneo está Cancelado, o mantenerlas públicas.
+8. Repositorios en memoria: moverlos al proyecto de tests ahora o después de la entrega.
+
+**Decisión y justificación:**
+- **Día local del servidor (1).** Es el mismo reloj que ya usan `Tournament.SetDates` y `PlayerSkill` para "hoy". Fijar Uruguay solo en este filtro dejaría dos relojes en la API, y la API corre en Uruguay de todos modos. Se sigue guardando en UTC y se compara el día en la zona de un `TimeProvider` inyectado: en producción `TimeProvider.System` (la zona del servidor) y en los tests uno con la zona de Montevideo, así el caso de las 22:30 se verifica también en el runner, que corre en UTC. Recibir la zona del cliente agregaría un parámetro que la letra no pide.
+- **Convertidor en las tres propiedades (2).** Uno para todo `DateTime` marcaría como UTC también `BirthDate`, que es una fecha de calendario. No cambia la columna, así que no requiere migración (`dotnet ef migrations has-pending-model-changes` lo confirma).
+- **`AsSplitQuery()` en `WithAggregate` (3).** Una línea en el único lugar que arma el agregado, y las filas pasan de un producto a una suma. Las consultas propias ahorrarían más, pero son código nuevo el día de la entrega.
+- **Solo los 500 (4).** Un 4xx es una respuesta esperada; un 500 es lo que hay que poder diagnosticar.
+- **Límite conocido (5).** El token exige una migración y regenerar la base de prueba el día de la entrega, y con la carga esperada (corrección y demo) dos requests simultáneos sobre el mismo torneo son improbables. Queda para el Obligatorio 2: `rowversion` como propiedad sombra de `Tournament` y `DbUpdateConcurrencyException` traducida a 409. Alcanza con eso porque cada escritura pasa por `Tournaments.Update`, que actualiza la fila del torneo.
+- **Lectura literal (6).** La letra (2.3) cancela las inscripciones junto con el torneo y el foro (18/09) deja afuera del ranking a las Canceladas; las rondas del detalle siguen mostrando quién jugó cada batalla. Distinguirlas exigiría una regla que ni la letra ni el foro piden.
+- **Públicas (7).** La especificación las declara para el anónimo y no exponen datos de ningún usuario; ocultarlas exigiría cambiar las firmas de `IRoundService` y `ITournamentService`.
+- **Después de la entrega (8).** Moverlos obliga a actualizar el diagrama de DataAccess.
+
+**Conceptos del curso:** TDD (ciclos rojo/verde), consultas de EF Core (una sola consulta frente a consultas divididas), value converters, manejo centralizado de errores, deuda técnica explícita.
+
+**Evidencia:** rama `fix/auditoria-entrega` (PR #34): `RegistrationService.LocalDayOf`, `FarmeORTContext.UtcDateTime`, `TournamentRepository.WithAggregate`, `ExceptionFilter` y el registro de `TimeProvider.System` en `Program.cs`. Tests: `RegistrationServiceTests.GetAllToDateUsesTheLocalDayOfRegistrationsStoredInUtc`, `TournamentRepositoryTests.DatesWithTimeAreReadBackAsUtc` y `ExceptionFilterTests.UnknownExceptionIsLoggedAsError` (3 ciclos rojo/verde), `ExceptionFilterTests.DomainExceptionIsNotLogged` y el refactor que fija la zona de Montevideo en `RegistrationServiceTests`. Colección completa con newman contra SQL Server Express: 1071 aserciones, 0 fallas, sin la advertencia de EF y con `registeredAt` terminado en `Z`.
+
+**Propuesto por IA:** sí. Claude Code auditó el repositorio completo, propuso los ocho puntos y separó los que valía la pena cambiar el día de la entrega de los que quedan documentados.
+
+**Aceptado/Rechazado:** Manuel pidió aplicar los que valieran la pena: se aplicaron 1 a 4 y 5 a 8 quedan documentados. En la revisión del PR, Ciapessoni señaló que con `ToLocalTime()` el test de las 22:30 no probaba nada en el runner (UTC) y preguntó si la zona era la del servidor o la de Uruguay, y que el ejemplo de `registeredAt` de la especificación seguía sin `Z`. Se aceptaron las dos observaciones: se inyectó `TimeProvider` y se corrigió el ejemplo.
