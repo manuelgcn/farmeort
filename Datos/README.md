@@ -18,7 +18,7 @@
 
 Para volver a empezar de cero: cerrar la ventana de la API y repetir el paso 1. Cerrar la API antes de recargar la base.
 
-Requisitos: SQL Server Express en `.SQLEXPRESS` (2016 o superior), `sqlcmd` y el ASP.NET Core Runtime 10. Con otra instancia o nombre de base, definir antes las variables `SERVER` y `DB` en la consola y ejecutar los `.cmd` desde ella; por ejemplo `set SERVER=(localdb)MSSQLLocalDB`.
+Requisitos: SQL Server Express en `.\SQLEXPRESS` (probado con SQL Server Express 2025), `sqlcmd` y el ASP.NET Core Runtime 10. Con otra instancia o nombre de base, definir antes las variables `SERVER` y `DB` en la consola y ejecutar los `.cmd` desde ella; por ejemplo `set SERVER=(localdb)\MSSQLLocalDB`.
 
 La base vacía no tiene usuarios hasta que arranca la API: el bootstrap crea el administrador y el primer organizador. Sobre la base con datos conserva esas identidades sin duplicarlas.
 
@@ -27,11 +27,11 @@ La base vacía no tiene usuarios hasta que arranca la API: el bootstrap crea el 
 Desde la raíz del repo, en PowerShell. Los scripts SQL crean una base **nueva**: si el nombre ya existe, se detienen sin tocarla.
 
 ```powershell
-sqlcmd -S '.SQLEXPRESS' -E -C -b -f 65001 -v DatabaseName=FarmeORT -i Datos/sql/FarmeORT-datos.sql
+sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -v DatabaseName=FarmeORT -i Datos/sql/FarmeORT-datos.sql
 # o, sin datos:
-sqlcmd -S '.SQLEXPRESS' -E -C -b -f 65001 -v DatabaseName=FarmeORT -i Datos/sql/FarmeORT-vacia.sql
+sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -v DatabaseName=FarmeORT -i Datos/sql/FarmeORT-vacia.sql
 
-$env:ConnectionStrings__FarmeORT='Server=.SQLEXPRESS;Database=FarmeORT;Trusted_Connection=True;TrustServerCertificate=True'
+$env:ConnectionStrings__FarmeORT='Server=.\SQLEXPRESS;Database=FarmeORT;Trusted_Connection=True;TrustServerCertificate=True'
 dotnet Aplicación/FarmeORT.WebApi.dll --urls http://localhost:5193
 # o, desde fuentes:
 dotnet run --project src/FarmeORT.WebApi --launch-profile http
@@ -39,7 +39,7 @@ dotnet run --project src/FarmeORT.WebApi --launch-profile http
 
 En SSMS: **Consulta → Modo SQLCMD** y `:setvar DatabaseName "FarmeORT"` antes de ejecutar el archivo. Los scripts son UTF-8 con BOM; `-f 65001` conserva los acentos. El seed se inserta en una transacción.
 
-`Aplicación/` es la publicación de la entrega: `dotnet publish src/FarmeORT.WebApi -c Release -r win-x64 --self-contained false -p:DebugType=none -o Aplicación`. Trae el `web.config` sin WebDAV y no incluye `appsettings.Development.json`. En IIS: instalar el ASP.NET Core Hosting Bundle 10, copiar `Aplicación/` a `C:inetpubwwwroot`, crear el sitio con un application pool en **Sin código administrado** y dar acceso a la base al login `IIS APPPOOL<pool>`. La connection string de `Aplicación/appsettings.json` apunta a `.SQLEXPRESS` y a la base `FarmeORT`.
+`Aplicación/` es la publicación de la entrega: `dotnet publish src/FarmeORT.WebApi -c Release -r win-x64 --self-contained false -p:DebugType=none -o Aplicación`. Trae el `web.config` sin WebDAV y no incluye `appsettings.Development.json`. En IIS: instalar el ASP.NET Core Hosting Bundle 10, copiar `Aplicación/` a `C:\inetpub\wwwroot`, crear el sitio con un application pool en **Sin código administrado** y dar acceso a la base al login `IIS APPPOOL\<pool>`. La connection string de `Aplicación/appsettings.json` apunta a `.\SQLEXPRESS` y a la base `FarmeORT`.
 
 ## Usuarios de demostración
 
