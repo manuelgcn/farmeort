@@ -14,7 +14,7 @@ Este resumen reúne las ocho decisiones con más impacto en la estructura, la ma
 
 **Conceptos del curso.** Inversión de dependencias (DIP), inyección por interfaz, independencia de librerías.
 
-**Evidencia.** PR #1; diagramas de paquetes y de componentes; `InMemoryApiFactory`, que en los tests de integración cambia los repositorios EF por los en memoria sin tocar otra clase.
+**Evidencia.** PR #1; diagramas de paquetes y de componentes; `InMemoryApiFactory`, que en los tests de integración cambia los repositorios EF por los en memoria.
 
 **Uso de IA.** Claude Code propuso esta división y armó el esqueleto. El equipo lo aceptó sin cambios.
 
@@ -30,9 +30,9 @@ Este resumen reúne las ocho decisiones con más impacto en la estructura, la ma
 
 **Conceptos del curso.** Agregados y consistencia, modelo rico frente a anémico, Information Expert (GRASP), encapsulamiento.
 
-**Evidencia.** Modelo de dominio; diagramas de secuencia de inscripción, rondas, lanzar skill y fallar batalla, con cada regla como fragmento `break`; `TournamentRegistrationTests`, `TournamentRoundTests`, `BattleCastTests` y `BattleVerdictTests`.
+**Evidencia.** Modelo de dominio y diagramas de secuencia de inscripción, rondas, lanzar skill y fallar batalla; `TournamentRegistrationTests`, `TournamentRoundTests`, `BattleCastTests` y `BattleVerdictTests`.
 
-**Uso de IA.** Claude Code generó el modelo inicial, y el equipo propuso `Registration` como clase de asociación. En 1.5, Claude propuso descartar el repositorio paralelo y llevar las reglas al agregado. Luego, decidir que reinscribirse crea una inscripción nueva obligó a modificar el modelo: `Registration` dejó de ser clase de asociación, que admite una sola instancia por par jugador–torneo. Antes de la entrega, Claude contrastó el código con la letra y detectó que cancelar un torneo no cancelaba sus batallas; la corrección quedó en el agregado.
+**Uso de IA.** Claude Code generó el modelo inicial, y el equipo propuso `Registration` como clase de asociación. En 1.5, Claude propuso descartar el repositorio paralelo y llevar las reglas al agregado; luego, que reinscribirse cree una inscripción nueva obligó a quitar la clase de asociación, que admite una sola instancia por par jugador–torneo. Antes de la entrega, Claude detectó que cancelar un torneo no cancelaba sus batallas; la corrección quedó en el agregado.
 
 ---
 
@@ -58,13 +58,13 @@ Este resumen reúne las ocho decisiones con más impacto en la estructura, la ma
 
 **Alternativas.** (a) Cada controller captura y arma la respuesta. (b) Cinco excepciones base, una por código, y un `IExceptionFilter` global que las traduce. Sobre (b): pasar el código `error` como texto o derivarlo del nombre de la clase.
 
-**Decisión y justificación.** (b), con el código derivado del nombre de la clase. Las bases son `ValidationException` (400), `UnauthorizedException` (401), `ForbiddenException` (403), `NotFoundException` (404) y `BusinessRuleException` (409). El filtro hace pattern matching por tipo, que también reconoce las subclases. Así, una regla nueva es una clase de tres líneas (`TournamentNotOpenException : BusinessRuleException`) que sale como 409 con `error = "TournamentNotOpen"`, sin tocar el filtro ni arriesgar errores de tipeo. El 500 nunca devuelve el mensaje ni la traza. Los errores de binding y de JSON usan el mismo cuerpo `{ status, error, message, details }`. Un request mal formado es 400; uno bien formado que choca con el estado del sistema es 409.
+**Decisión y justificación.** (b), con el código derivado del nombre de la clase. Hay una base por código (400, 401, 403, 404 y 409), y el filtro hace pattern matching por tipo, que también reconoce las subclases. Así, una regla nueva es una clase de tres líneas (`TournamentNotOpenException : BusinessRuleException`) que sale como 409 con `error = "TournamentNotOpen"`, sin tocar el filtro ni arriesgar errores de tipeo. El 500 nunca devuelve el mensaje ni la traza. Los errores de binding y de JSON usan el mismo cuerpo `{ status, error, message, details }`.
 
 **Conceptos del curso.** OCP, polimorfismo, separación de responsabilidades, contrato de API consistente.
 
 **Evidencia.** PR #2; `ExceptionFilter` y sus 6 tests, uno por código más el 500 sin filtrar el mensaje original; `InvalidModelStateResponse`; diagrama de clases de WebApi.
 
-**Uso de IA.** Claude Code detectó que el plan interno usaba un cuerpo simplificado (`{ message }`) que contradecía la especificación, y propuso derivar el código del nombre de la clase. El equipo eligió el contrato completo. Claude también detectó que tres casos de Postman (tipo erróneo, body vacío, JSON inválido) rompían el contrato por la respuesta automática de `[ApiController]`. Limitación conocida: una ruta con un id de tipo inválido o un verbo no soportado responden con el cuerpo vacío.
+**Uso de IA.** Claude Code detectó que el plan interno usaba un cuerpo simplificado (`{ message }`) que contradecía la especificación, y propuso derivar el código del nombre de la clase. El equipo eligió el contrato completo. Claude también detectó que tres casos de Postman (tipo erróneo, body vacío, JSON inválido) rompían el contrato por la respuesta automática de `[ApiController]`.
 
 ---
 
@@ -80,7 +80,7 @@ Este resumen reúne las ocho decisiones con más impacto en la estructura, la ma
 
 **Evidencia.** PR #7; diagrama de clases de WebApi; `AuthenticationFilterTests`, `AuthorizationFilterTests` y `SessionIntegrationTests`; migración `StorePasswordHash`, verificada contra SQL Server sin contraseñas en texto plano.
 
-**Uso de IA.** Las sesiones se implementaron con ChatGPT/Codex. En la revisión, Claude Code señaló que faltaba proteger las escrituras de skills, que sin un administrador inicial quedaban inaccesibles, que un campo faltante debía ser 400 y no 401, y que no había que rechazar `Bearer` de forma especial. Todo se incorporó antes del merge. El hash se diseñó con ChatGPT/Codex. Se rechazaron el texto plano, el hash general y mantener compatibilidad con las contraseñas viejas.
+**Uso de IA.** Las sesiones se implementaron con ChatGPT/Codex. En la revisión, Claude Code señaló que faltaba proteger las escrituras de skills, que sin un administrador inicial quedaban inaccesibles, que un campo faltante debía ser 400 y no 401, y que no había que rechazar `Bearer` de forma especial. Todo se incorporó antes del merge. El hash se diseñó con ChatGPT/Codex; se descartó mantener compatibilidad con las contraseñas viejas.
 
 ---
 
@@ -90,7 +90,7 @@ Este resumen reúne las ocho decisiones con más impacto en la estructura, la ma
 
 **Alternativas.** (a) Un `IRepository<T>` genérico o interfaces específicas. (b) Filtros como `Func` o como `Expression`. (c) Un repositorio por entidad, como pedía el ticket de batallas, o uno por raíz de agregado. (d) Ids y setters públicos en el dominio, o constructores privados y propiedades sombra.
 
-**Decisión y justificación.** Interfaces específicas: `ExistsByCode(code, excludeSkillId)` deja escrita en el contrato una regla que un genérico escondería en un predicado suelto. `Expression`, porque EF Core la traduce a SQL sin cambiar la firma, y en los tests con Moq el predicado capturado se aplica a una lista. Un repositorio por raíz: `TournamentRepository` carga el torneo con inscripciones, rondas, batallas y turnos, y lo guarda en un solo `SaveChanges`. Así, un fallo queda en una transacción junto con el cambio de ELO y la eliminación del perdedor. Code First con migraciones, enums como texto e ids identity. La interfaz pública del dominio no cambió, y el turno actual se deriva de los turnos lanzados en lugar de guardarse como referencia circular.
+**Decisión y justificación.** Interfaces específicas: `ExistsByCode(code, excludeSkillId)` deja escrita en el contrato una regla que un genérico escondería en un predicado suelto. `Expression`, porque EF Core la traduce a SQL sin cambiar la firma, y en los tests con Moq el predicado capturado se aplica a una lista. Un repositorio por raíz: `TournamentRepository` carga el torneo con inscripciones, rondas, batallas y turnos, y lo guarda en un solo `SaveChanges`. Así, un fallo queda en una transacción junto con el cambio de ELO y la eliminación del perdedor. La interfaz pública del dominio no cambió, y el turno actual se deriva de los turnos lanzados en lugar de guardarse como referencia circular.
 
 **Conceptos del curso.** Repository, ISP, DIP, ORM Code First, Fluent API, un repositorio por raíz de agregado.
 
@@ -102,7 +102,7 @@ Este resumen reúne las ocho decisiones con más impacto en la estructura, la ma
 
 ## 7. Validación en las entidades, DTOs nullables y mapeo en `Models`
 
-**Problema.** Había que decidir dónde viven las reglas de cada atributo (por ejemplo, el código de skill de 5 a 20 caracteres alfanuméricos), de dónde sale el mensaje que ve el cliente y dónde se convierte el JSON en entidad.
+**Problema.** Había que decidir dónde viven las reglas de cada atributo, de dónde sale el mensaje que ve el cliente y dónde se convierte el JSON en entidad.
 
 **Alternativas.** Para validar: (a) data annotations en los DTOs; (b) validación en el servicio; (c) setters de la entidad que validan, con DTOs de propiedades nullables. Para el mapeo: el controller, el servicio, AutoMapper o métodos `ToEntity()`/`FromEntity()` en los records de `Models`.
 
