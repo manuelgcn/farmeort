@@ -168,13 +168,13 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
-    public void PlayerOnlyListsTheBattlesWhereTheyPlay()
+    public void PlayerListsEveryBattleOfATournamentWhereTheyParticipate()
     {
         GivenTournamentWithTwoRounds();
 
         var battles = service.GetAll(new BattleFilter(TournamentId), Player(3));
 
-        CollectionAssert.AreEqual(new[] { (2, 1), (3, 2) }, IdsAndRounds(battles));
+        CollectionAssert.AreEqual(new[] { (1, 1), (2, 1), (3, 2) }, IdsAndRounds(battles));
     }
 
     [TestMethod]
