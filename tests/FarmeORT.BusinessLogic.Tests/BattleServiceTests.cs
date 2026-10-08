@@ -217,11 +217,13 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
-    public void PlayerCannotSeeTheDetailOfABattleWhereTheyDoNotPlay()
+    public void PlayerSeesTheDetailOfABattleOfTheirTournamentWhereTheyDoNotPlay()
     {
         GivenTournamentWithTwoRounds();
 
-        Assert.ThrowsExactly<NotBattleParticipantException>(() => service.GetDetail(1, Player(3)));
+        var detail = service.GetDetail(1, Player(3));
+
+        Assert.AreEqual(1, detail.Battle.Id);
     }
 
     [TestMethod]
