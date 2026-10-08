@@ -187,6 +187,20 @@ public sealed class RegistrationServiceTests
         Assert.HasCount(1, entries);
     }
 
+    // En Montevideo (UTC-3) las 22:30 del 3 se guardan como 01:30 UTC del 4: el día del filtro es el local.
+    [TestMethod]
+    public void GetAllToDateUsesTheLocalDayOfRegistrationsStoredInUtc()
+    {
+        var admin = UserWithRole(1, Role.Administrator);
+        var tournament = GivenTournamentWith(Player(10));
+        tournament.Registrations[0].RegisteredAt = new DateTime(2026, 10, 3, 22, 30, 0, DateTimeKind.Local).ToUniversalTime();
+        StubTournaments(tournament);
+
+        var entries = service.GetAll(new RegistrationFilter(To: new DateOnly(2026, 10, 3)), admin);
+
+        Assert.HasCount(1, entries);
+    }
+
     [TestMethod]
     public void GetAllCombinesScopeAndFilters()
     {
