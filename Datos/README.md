@@ -32,7 +32,9 @@ dotnet run --project src/FarmeORT.WebApi --launch-profile http
 dotnet FarmeORT.WebApi.dll --urls http://localhost:5193
 ```
 
-Ejecutar solo una de las alternativas. Base de la API: `http://localhost:5193/api/v1`. Para generar una publicación local: `dotnet publish src/FarmeORT.WebApi -c Release -o Aplicación`. El empaquetado/IIS de la entrega corresponde a OD2-46. En IIS, configurar la connection string para la identidad del application pool; el usuario que ejecuta la API necesita acceso a la base.
+Ejecutar solo una de las alternativas. Base de la API: `http://localhost:5193/api/v1`. `Aplicación/` es la publicación de la entrega y se regenera con `dotnet publish src/FarmeORT.WebApi -c Release -r win-x64 --self-contained false -p:DebugType=none -o Aplicación`. Ya trae el `web.config` sin WebDAV (IIS no bloquea PUT ni DELETE) y no incluye `appsettings.Development.json`.
+
+En IIS: instalar el ASP.NET Core Hosting Bundle 10, copiar `Aplicación/` a `C:\inetpub\wwwroot`, crear el sitio con un application pool en **Sin código administrado** y dar acceso a la base al login `IIS APPPOOL\<pool>`. La connection string de `Aplicación/appsettings.json` apunta a `.\SQLEXPRESS` y a la base `FarmeORT`; si el motor o el nombre de la base son otros, editar ese archivo.
 
 La base vacía no contiene usuarios hasta iniciar la API: el bootstrap crea el administrador y el primer organizador. Sobre la base con datos, conserva esas identidades sin duplicarlas. Las sesiones se crean al iniciar sesión; el SQL no incluye tokens.
 
