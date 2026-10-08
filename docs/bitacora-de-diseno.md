@@ -104,7 +104,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 - `PlayerSkill` y `Registration` como **clases de asociación** (UML): ambas son relaciones con atributos entre dos entidades, y la notación impone a lo sumo una instancia por par. En `PlayerSkill` eso es literalmente la regla "no declarar dos veces la misma skill". En `Registration` implica que si un jugador cancela y se reinscribe (torneo Open) se reutiliza la misma inscripción (vuelve a Accepted, se actualiza `registeredAt`) en lugar de crear otra; se pierde el historial de cancelaciones, que la letra no pide. En código no cambia nada (entidad con dos FKs e índice único compuesto).
 - ELO y emparejamiento como Strategy: 1.10 exige explícitamente que una regla nueva de ELO no modifique el código que finaliza la batalla; 2.5 pide un emparejamiento determinístico y documentado. Ambos quedan como interfaces inyectadas (regla nueva = clase nueva + registro en DI).
 
-**Pendiente (foro):** rol como enum en `User` vs. herencia `User` ← `Player` / `Organizer` / `Administrator`. La herencia es el modelo más honesto (solo `Player` tiene ELO y repertorio, y `Tournament.organizer : Organizer` hace la regla de rol un tipo), pero si 2.1 permite cambiar el rol de un usuario existente, cambiar de subtipo no lo soportan ni C# ni EF (TPH) sin borrar y recrear la fila. Se consulta si el rol es fijo desde el alta; con esa respuesta se cierra la decisión.
+**Roles:** rol como enum en `User` vs. herencia `User` ← `Player` / `Organizer` / `Administrator`. La herencia es el modelo más honesto (solo `Player` tiene ELO y repertorio, y `Tournament.organizer : Organizer` hace la regla de rol un tipo), pero si 2.1 permite cambiar el rol de un usuario existente, cambiar de subtipo no lo soportan ni C# ni EF (TPH) sin borrar y recrear la fila. La decisión se cerró con la implementación de 2.1 (entrada del 2026-10-01): el Administrador puede cambiar el rol de un usuario existente, así que se eligió el enum `Role`. Las reglas que la herencia expresaba como tipos se validan en el dominio y en los servicios: el organizador de un torneo debe tener rol Organizador (409 `OrganizerRoleRequired`), y solo el rol Jugador tiene repertorio y se inscribe en torneos.
 
 **Conceptos del curso:** Strategy, OCP/DIP (puntos de extensión inyectados), LSP y herencia vs. composición, agregados y consistencia (Tournament como raíz de inscripciones y rondas).
 
@@ -112,7 +112,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Propuesto por IA:** sí (Claude generó el modelo inicial y el diagrama; la discusión enum vs. herencia la planteó el equipo).
 
-**Aceptado/Rechazado:** aceptadas las opciones de `BattleParticipant → Registration`, `Round` como entidad, clases de asociación para `PlayerSkill`/`Registration` (planteado por el equipo) y Strategy para ELO/emparejamiento; la decisión sobre roles queda abierta hasta la respuesta del foro.
+**Aceptado/Rechazado:** aceptadas las opciones de `BattleParticipant → Registration`, `Round` como entidad, clases de asociación para `PlayerSkill`/`Registration` (planteado por el equipo) y Strategy para ELO/emparejamiento. Para los roles se eligió el enum `Role` (ver "Roles").
 
 ---
 
@@ -519,7 +519,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso enums como texto, el token como clave, ids identity, los constructores privados con propiedades sombra, las reglas de borrado y diferir las entidades de batallas a OD2-36.
 
-**Aceptado/Rechazado:** pendiente de revisión de Manuel.
+**Aceptado/Rechazado:** aceptado por Manuel; Ciapessoni aprobó el PR #12. Las entidades de batallas no se mapearon en OD2-36 como se preveía, sino en OD2-35 y OD2-73, cuando su dominio ya existía (entrada del 2026-10-06 "Torneos y batallas con EF Core").
 
 ---
 
@@ -578,7 +578,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso descartar el repositorio paralelo y llevar las reglas al agregado, `PATCH` en lugar del `DELETE` del ticket, la inscripción nueva al reinscribirse y el orden de validaciones; de la rama anterior se conservaron los nombres de excepciones y los escenarios de test.
 
-**Aceptado/Rechazado:** pendiente de revisión de Manuel y Rodríguez.
+**Aceptado/Rechazado:** aceptado por Manuel; Rodríguez y Ciapessoni aprobaron el PR #17.
 
 ---
 
@@ -601,7 +601,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso `ToUpper()` en el filtro y diferir los repositorios de batallas a las historias que crean esas entidades.
 
-**Aceptado/Rechazado:** pendiente de revisión de Manuel.
+**Aceptado/Rechazado:** aceptado por Manuel; Ciapessoni aprobó el PR #18.
 
 ---
 
@@ -663,7 +663,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso la firma de `Battle.Cast`, `GetByBattleId` en el repositorio de torneos y el 403 para el no participante.
 
-**Aceptado/Rechazado:** pendiente de revisión de Manuel.
+**Aceptado/Rechazado:** aceptado por Manuel; Ciapessoni aprobó el PR #20.
 
 ---
 
@@ -691,7 +691,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso pasar el cálculo como función a `Battle.Resolve`, derivar las ganadas y perdidas de las batallas y el 409 para el ganador que no participa.
 
-**Aceptado/Rechazado:** Manuel aceptó derivar las ganadas y perdidas de las batallas en lugar de guardarlas en `User`. El resto, pendiente de revisión.
+**Aceptado/Rechazado:** Manuel aceptó derivar las ganadas y perdidas de las batallas en lugar de guardarlas en `User`, y también la función de cálculo en `Battle.Resolve` y el 409 `WinnerNotAParticipant`; Ciapessoni aprobó el PR #21. Después, `EloBefore` pasó a tomarse al fallar y no al crear la batalla (entrada del 2026-10-07 "Reglas de la letra que faltaban").
 
 ---
 
@@ -746,7 +746,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso armar `BattleDetail` en el servicio en lugar de referencias inversas, filtrar el listado del jugador y responder 403 en el detalle ajeno, derivar `eloDelta` y que `BattleTurn` registre su fecha.
 
-**Aceptado/Rechazado:** [COMPLETAR: Manuel confirma las decisiones aceptadas.]
+**Aceptado/Rechazado:** Manuel aceptó las cinco propuestas; Ciapessoni aprobó el PR #24.
 
 ---
 
@@ -895,4 +895,4 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code encontró los cinco desvíos al contrastar el código con la letra y el foro, y propuso la cascada en el agregado con `Battle.Cancel()` `internal`, exponer `winnerId` y `currentPlayerId` y reemplazar `EloBefore` al fallar.
 
-**Aceptado/Rechazado:** [COMPLETAR: Manuel confirma las decisiones aceptadas; Rodríguez y Ciapessoni revisan los cambios en `Tournament` y `RankingService`.]
+**Aceptado/Rechazado:** Manuel aceptó todas las propuestas; Rodríguez, responsable de `Tournament`, aprobó el PR #30.
