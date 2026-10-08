@@ -1,5 +1,5 @@
 ﻿-- OD2-45. Base NUEVA; no ejecutar ambos scripts sobre la misma base.
--- sqlcmd -S .\SQLEXPRESS -E -C -b -v DatabaseName=FarmeORT -i <este archivo>
+-- sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -v DatabaseName=FarmeORT -i <este archivo>
 :On Error exit
 USE [master];
 GO
