@@ -42,6 +42,7 @@ builder.Services.AddScoped<IRankingStatisticsProvider, RankingStatisticsProvider
 builder.Services.AddSingleton<IPairingStrategy, EloPairingStrategy>();
 builder.Services.AddSingleton<IBattleFactory, BattleFactory>();
 builder.Services.AddSingleton<IRandomChoice, RandomChoice>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();
 

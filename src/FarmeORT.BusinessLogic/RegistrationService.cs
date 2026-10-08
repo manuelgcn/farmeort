@@ -7,7 +7,8 @@ namespace FarmeORT.BusinessLogic;
 
 public sealed class RegistrationService(
     ITournamentRepository tournaments,
-    IPlayerSkillRepository repertoire) : IRegistrationService
+    IPlayerSkillRepository repertoire,
+    TimeProvider clock) : IRegistrationService
 {
     public Registration Register(int tournamentId, User player)
     {
@@ -72,9 +73,14 @@ public sealed class RegistrationService(
         _ => entry.Registration.Player.Id == viewer.Id,
     };
 
-    private static bool MatchesFilter(RegistrationEntry entry, RegistrationFilter filter) =>
+    private bool MatchesFilter(RegistrationEntry entry, RegistrationFilter filter) =>
         (filter.TournamentId is null || entry.Tournament.Id == filter.TournamentId) &&
         (filter.Status is null || entry.Registration.Status == filter.Status) &&
-        (filter.From is null || DateOnly.FromDateTime(entry.Registration.RegisteredAt.ToLocalTime()) >= filter.From) &&
-        (filter.To is null || DateOnly.FromDateTime(entry.Registration.RegisteredAt.ToLocalTime()) <= filter.To);
+        (filter.From is null || LocalDayOf(entry.Registration) >= filter.From) &&
+        (filter.To is null || LocalDayOf(entry.Registration) <= filter.To);
+
+    // RegisteredAt se guarda en UTC; el rango de fechas se compara con el día en la zona del servidor,
+    // el mismo reloj que usan las demás reglas de "hoy". TimeProvider permite fijar la zona en los tests.
+    private DateOnly LocalDayOf(Registration registration) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(registration.RegisteredAt, clock.LocalTimeZone));
 }
