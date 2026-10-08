@@ -139,7 +139,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Evidencia:** rama `feature/player-registration`. `User` concentra las validaciones de los datos del usuario y `UserService.Register` coordina el autorregistro: reutiliza `UserService.Create` forzando `Role.Player`, que inicializa el ELO en 1200 y persiste una única vez si no existen conflictos. `PlayersController` expone `POST /api/v1/players`. Los tests de dominio cubren nombre, apellido, email, nickname, contraseña y mayoría mínima; los tests de negocio verifican rol, ELO, unicidad y persistencia; los tests HTTP verifican el contrato del endpoint y los códigos de error.
 
-**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de ChatGPT/Codex para organizar los ciclos TDD, definir los casos límite de las validaciones y separar las reglas del dominio de las comprobaciones de unicidad.
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de Codex para organizar los ciclos TDD, definir los casos límite de las validaciones y separar las reglas del dominio de las comprobaciones de unicidad.
 
 **Aceptado/Rechazado:** aceptado. Se mantuvo un endpoint de autorregistro separado, con rol `Player` y ELO 1200 impuestos por la lógica, validaciones en el dominio y unicidad controlada antes de persistir.
 
@@ -368,7 +368,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Evidencia:** PR #7 (`feature/login-auth` → `develop`, mergeado el 2026-09-30); `src/FarmeORT.BusinessLogic/SessionService.cs`, `src/FarmeORT.WebApi/Filters/AuthenticationFilter.cs`, `AuthorizationFilter.cs`, `InvalidSessionResponse.cs`, `src/FarmeORT.WebApi/Bootstrap/InMemoryAdministratorBootstrap.cs`, `SkillsController` con los dos filtros en `POST`, `PUT` y `PATCH`; tests en `SessionServiceTests`, `AuthenticationFilterTests`, `AuthorizationFilterTests` y `SessionIntegrationTests`; carpeta `sessions` y request "Login admin" de la colección de Postman.
 
-**Propuesto por IA:** sí. La implementación se hizo con apoyo de ChatGPT/Codex (según la descripción del PR #7). En la revisión, Claude Code señaló que faltaba proteger las escrituras de skills, pidió 400 en lugar de 401 para campos faltantes y quitar el rechazo explícito de `Bearer`, y detectó que sin un Administrador inicial esas escrituras quedaban inaccesibles y la carpeta `skills` de Postman se rompía.
+**Propuesto por IA:** sí. La implementación se hizo con apoyo de Codex (según la descripción del PR #7). En la revisión, Claude Code señaló que faltaba proteger las escrituras de skills, pidió 400 en lugar de 401 para campos faltantes y quitar el rechazo explícito de `Bearer`, y detectó que sin un Administrador inicial esas escrituras quedaban inaccesibles y la carpeta `skills` de Postman se rompía.
 
 **Aceptado/Rechazado:** aceptado; todos los cambios de la revisión se incorporaron antes del merge.
 
@@ -399,7 +399,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Evidencia:** rama de mantenimiento de usuarios (OD2-20). `UserService` implementa alta, modificación, baja y consulta; `User.MarkDeleted()` representa la baja lógica; los repositorios excluyen usuarios eliminados de las consultas normales. La baja revoca las sesiones del usuario y valida previamente que no sea el propio Administrador y que no tenga batallas sin resolver, inscripciones aceptadas en torneos activos ni torneos activos que dependan de su rol. Los tests cubren alta administrativa, filtros de consulta, modificación, unicidad, restricciones de cambio de rol, baja lógica, revocación de sesiones y rechazo cuando existen compromisos activos. La WebApi expone `GET /users`, `GET /users/{id}`, `POST /users`, `PUT /users/{id}` y `DELETE /users/{id}`, todos restringidos al Administrador.
 
-**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de ChatGPT/Codex en el análisis de las reglas, ciclos TDD, revisión de atomicidad y tratamiento de la baja lógica.
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de Codex en el análisis de las reglas, ciclos TDD, revisión de atomicidad y tratamiento de la baja lógica.
 
 **Aceptado/Rechazado:** aceptado. Se eligió baja lógica con revocación de sesiones y protección de compromisos activos en lugar de borrado físico o cambios de rol que pudieran dejar referencias inconsistentes.
 
@@ -429,7 +429,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Evidencia:** rama `feature/repertorio` (OD2-19). `PlayerSkill` representa la declaración de una skill por un jugador; el servicio de repertorio utiliza los repositorios de usuarios, skills y repertorio para consultar, declarar y quitar skills. La WebApi expone `GET`, `POST` y `DELETE` bajo `/api/v1/players/me/skills`. Los tests cubren nivel de dominio, skill inexistente, skill inactiva, declaración duplicada, consulta del repertorio y rechazo de la baja cuando la skill es obligatoria en un torneo activo. La colección de Postman mantiene los mismos escenarios de éxito y rechazo.
 
-**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de ChatGPT/Codex en el análisis del modelo, diseño del servicio, TDD y revisión de las reglas de declaración y eliminación.
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de Codex en el análisis del modelo, diseño del servicio, TDD y revisión de las reglas de declaración y eliminación.
 
 **Aceptado/Rechazado:** aceptado. Se eligió `PlayerSkill` como relación con atributos, `/players/me/skills` para operar exclusivamente sobre el repertorio propio y la protección de skills obligatorias mientras exista una participación activa que dependa de ellas.
 
@@ -633,7 +633,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Evidencia:** rama `feature/rondas` (OD2-29). `EloPairingStrategy`, `BattleFactory`, `RoundService`, `Tournament.Start`, `Tournament.AddRound` y `Tournament.Finish`; endpoints de generación de rondas y finalización; tests de pairing con 4 y 8 jugadores, elección del jugador inicial, generación de primera y posteriores rondas, rechazos por estado/cupo/batallas sin resolver, finalización y autorización. Durante la revisión del PR se agregó la asignación estable de ids de `Round`/`Battle`, se eliminó el camino duplicado de finalización y la sobrecarga de `SetStatus` sin actor, y se centralizaron en `Tournament` las reglas compartidas. La verificación final pasó la suite completa, Release build y formato. Diagramas de secuencia en `docs/diagramas/secuencia-rondas.asta` (exportados a `secuencia-rondas-generar.png`, `-addround.png` y `-finalizar.png`, 2026-10-07): la generación muestra las dos ramas (`Start` para la primera ronda, `AddRound` para las siguientes) con un `ref` al detalle de `Tournament.AddRound`, donde se ve que `RoundService.CreateBattles` es un iterador diferido (`yield return`) cuyas validaciones corren recién cuando el constructor de `Round` lo recorre; la finalización muestra cada rechazo de `Tournament.Finish` como fragmento `break` con su código HTTP.
 
-**Propuesto por IA:** sí. Ciapessoni desarrolló la historia con apoyo de ChatGPT/Codex en el análisis de la letra y del estado previo del repositorio, diseño de `IPairingStrategy`/`BattleFactory`, ciclos TDD y resolución de las observaciones del review.
+**Propuesto por IA:** sí. Ciapessoni desarrolló la historia con apoyo de Codex en el análisis de la letra y del estado previo del repositorio, diseño de `IPairingStrategy`/`BattleFactory`, ciclos TDD y resolución de las observaciones del review.
 
 **Aceptado/Rechazado:** aceptado. Las observaciones del review se incorporaron antes del merge.
 
@@ -717,7 +717,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Evidencia:** rama `feature/ranking` (OD2-21): `RankingService`, `RankingStatisticsProvider`, `RankingController`, `RankingResponse`. Tests: `RankingServiceTests`, `RankingStatisticsProviderTests`, `RankingControllerTests`, `RankingIntegrationTests` y `RankingQueryTranslationTests`. Postman: carpeta `ranking` (preparación con una batalla fallada, ranking global, `top`, por torneo, torneo inexistente y `top` inválido), verificada con newman.
 
-**Propuesto por IA:** sí. Ciapessoni lo desarrolló con apoyo de ChatGPT/Codex (análisis, diseño, TDD y revisión). En la revisión del PR, Claude Code propuso calcular las estadísticas en una sola pasada y agregar el test de traducción de la consulta.
+**Propuesto por IA:** sí. Ciapessoni lo desarrolló con apoyo de Codex (análisis, diseño, TDD y revisión). En la revisión del PR, Claude Code propuso calcular las estadísticas en una sola pasada y agregar el test de traducción de la consulta.
 
 **Aceptado/Rechazado:** aceptado por Ciapessoni. Se mantuvo el ranking como una vista calculada: las victorias y derrotas se derivan de las batallas `Finished`, `tournamentId` filtra qué jugadores pertenecen al ranking pero no convierte el ELO ni las estadísticas en valores por torneo, y los empates de ELO se resuelven por `Player.Id` para mantener un orden determinístico. La inclusión inicialmente considerada de inscripciones `Cancelled` fue posteriormente corregida según la aclaración del foro del 18/09: para el ranking por torneo se consideran únicamente `Accepted` y `Eliminated`.
 
@@ -830,7 +830,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 - `dotnet build FarmeORT.slnx -c Release`: correcto, **0 advertencias y 0 errores**. `dotnet format FarmeORT.slnx --verify-no-changes` y `git diff --check`: correctos.
 - `dotnet ef migrations add StorePasswordHash`, `migrations has-pending-model-changes` (sin diferencias) y generación del script SQL desde `PersistBattleTurnCastAt`: correctos. El script confirma `PasswordHash nvarchar(512) NOT NULL`; se generó y revisó sin ejecutarlo contra una base.
 
-**Propuesto por IA:** sí. ChatGPT/Codex asistió en el diseño, los ciclos TDD, la continuación del GREEN interrumpido, la adaptación de fixtures, la migración, Postman y las verificaciones.
+**Propuesto por IA:** sí. Codex asistió en el diseño, los ciclos TDD, la continuación del GREEN interrumpido, la adaptación de fixtures, la migración, Postman y las verificaciones.
 
 **Aceptado/Rechazado:** el equipo aprobó este cambio antes de implementarlo, incluida la decisión de reiniciar y sembrar las bases de desarrollo después del merge. Se aceptó Identity detrás de la abstracción propia; se rechazaron texto plano, hash general directo, compatibilidad dual y conversión perezosa durante el login.
 

@@ -48,7 +48,7 @@ Este resumen reúne las ocho decisiones con más impacto en la estructura, la ma
 
 **Evidencia.** Diagrama de clases de los puntos de extensión; `BattleServiceTests`, que verifica con `IEloCalculator` mockeado que el cálculo recibe los ELO previos; tests de emparejamiento con 4 y 8 jugadores.
 
-**Uso de IA.** Claude Code propuso pasar el cálculo como función y derivar las ganadas y perdidas, y Manuel aceptó esto último en lugar de agregar contadores. Ciapessoni diseñó el emparejamiento y la fábrica con ChatGPT/Codex; la revisión eliminó un camino duplicado de finalización. Claude propuso calcular las estadísticas del ranking en una sola pasada y detectó que `EloBefore` se guardaba al crear la batalla, así que la diferencia de ELO podía sumar otro fallo intermedio. Ahora se toma al fallar.
+**Uso de IA.** Claude Code propuso pasar el cálculo como función y derivar las ganadas y perdidas, y Manuel aceptó esto último en lugar de agregar contadores. Ciapessoni diseñó el emparejamiento y la fábrica con Codex; la revisión eliminó un camino duplicado de finalización. Claude propuso calcular las estadísticas del ranking en una sola pasada y detectó que `EloBefore` se guardaba al crear la batalla, así que la diferencia de ELO podía sumar otro fallo intermedio. Ahora se toma al fallar.
 
 ---
 
@@ -80,7 +80,7 @@ Este resumen reúne las ocho decisiones con más impacto en la estructura, la ma
 
 **Evidencia.** PR #7; diagrama de clases de WebApi; `AuthenticationFilterTests`, `AuthorizationFilterTests` y `SessionIntegrationTests`; migración `StorePasswordHash`, verificada contra SQL Server sin contraseñas en texto plano.
 
-**Uso de IA.** Las sesiones se implementaron con ChatGPT/Codex. En la revisión, Claude Code señaló que faltaba proteger las escrituras de skills, que sin un administrador inicial quedaban inaccesibles, que un campo faltante debía ser 400 y no 401, y que no había que rechazar `Bearer` de forma especial. Todo se incorporó antes del merge. El hash se diseñó con ChatGPT/Codex; se descartó mantener compatibilidad con las contraseñas viejas.
+**Uso de IA.** Las sesiones se implementaron con Codex. En la revisión, Claude Code señaló que faltaba proteger las escrituras de skills, que sin un administrador inicial quedaban inaccesibles, que un campo faltante debía ser 400 y no 401, y que no había que rechazar `Bearer` de forma especial. Todo se incorporó antes del merge. El hash se diseñó con Codex; se descartó mantener compatibilidad con las contraseñas viejas.
 
 ---
 
@@ -112,7 +112,7 @@ Este resumen reúne las ocho decisiones con más impacto en la estructura, la ma
 
 **Evidencia.** PR #4; `Skill` y sus 30 tests, con el historial rojo/verde/refactor; 100 % de líneas y ramas en `Domain`. Los tests de valores límite se validaron con una mutación de las guardas (`<` por `<=`) que los tests anteriores no detectaban. Diagramas de secuencia del catálogo de skills.
 
-**Uso de IA.** Claude Code propuso los setters que validan, los DTOs nullables y el mapeo en `Models`. El plan tenía dos requests para alta y modificación, y durante la implementación Claude propuso unificarlos porque reciben los mismos atributos. Las validaciones de `User` se definieron con ChatGPT/Codex. Se descartaron las anotaciones y AutoMapper, que sería una dependencia nueva para conversiones triviales.
+**Uso de IA.** Claude Code propuso los setters que validan, los DTOs nullables y el mapeo en `Models`. El plan tenía dos requests para alta y modificación, y durante la implementación Claude propuso unificarlos porque reciben los mismos atributos. Las validaciones de `User` se definieron con Codex. Se descartaron las anotaciones y AutoMapper, que sería una dependencia nueva para conversiones triviales.
 
 ---
 
