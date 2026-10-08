@@ -1,0 +1,972 @@
+# Bitácora de diseño — FarmeORT (Obligatorio 1 DA2)
+
+Registro de decisiones de diseño e infraestructura con impacto: problema, alternativas consideradas, decisión y justificación, conceptos del curso involucrados, y evidencia. Se indica si la decisión la propuso una IA (Claude Code) y qué se aceptó o rechazó.
+
+---
+
+## 2026-09-09 — Estructura en capas (assemblies)
+
+**Problema:** la letra exige independencia de librerías: un assembly por paquete lógico, con las implementaciones ocultas detrás de interfaces.
+
+**Alternativas:**
+1. Un solo proyecto WebApi con carpetas por capa (Domain/, BusinessLogic/, DataAccess/ como namespaces, no assemblies separados).
+2. Un assembly por capa lógica (`Domain`, `IBusinessLogic`/`BusinessLogic`, `IDataAccess`/`DataAccess`, `Models`, `Exceptions`, `WebApi`), con dirección de dependencias fija.
+
+**Decisión y justificación:** opción 2. La WebApi solo referencia interfaces (`IBusinessLogic`, `Models`, `Exceptions`) y agrega `BusinessLogic`/`DataAccess` únicamente para registrarlos en `Program.cs` (DI); nadie referencia a la WebApi. Esto hace explícita la independencia de librerías y facilita testear con Moq sin levantar infraestructura real.
+
+**Conceptos del curso:** inversión de dependencias (DIP), inyección por interfaz, independencia de capas.
+
+**Evidencia:** PR #1 (`feature/solution-skeleton` → `develop`), 12 proyectos en `src/`/`tests/`.
+
+**Propuesto por IA:** sí (Claude Code armó el esqueleto completo).
+
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-09 — Formato de solución `.slnx` en vez de `.sln`
+
+**Problema:** la guía de la cátedra y los workflows de CI referencian `FarmeORT.sln`, pero el SDK .NET 10 instalado (`10.0.400`) genera por defecto el nuevo formato `.slnx` al correr `dotnet new sln`.
+
+**Alternativas:**
+1. Forzar el formato legado con `dotnet new sln -f sln` para no desviarse del texto de la guía.
+2. Adoptar `.slnx` (el formato actual que da el SDK) y actualizar toda referencia a `.sln` en workflows, README y comandos.
+
+**Decisión y justificación:** opción 2, por decisión explícita del equipo. La guía quedó desactualizada por una actualización del SDK ocurrida este año; no tiene sentido forzar un formato que el propio SDK considera legado. Se actualizaron `.github/workflows/build-test.yml`, `.github/workflows/code-analysis.yml` y `README.md` para usar `FarmeORT.slnx`.
+
+**Conceptos del curso:** no aplica (decisión de tooling), pero condiciona la reproducibilidad del build en CI para todo el equipo.
+
+**Evidencia:** PR #1, `FarmeORT.slnx`, `.github/workflows/*.yml` con `solution-name: 'FarmeORT.slnx'`.
+
+**Propuesto por IA:** Claude Code propuso inicialmente `-f sln` para alinearse con la guía; el equipo lo corrigió pidiendo mantener `.slnx`.
+
+**Aceptado/Rechazado:** se rechazó la propuesta inicial de la IA (`.sln`); se aceptó `.slnx`.
+
+---
+
+## 2026-09-09 — Actualización de versión del runner self-hosted
+
+**Problema:** el runner Docker de un integrante (`manuelgcn`) aparecía **offline** en GitHub y los checks del PR #1 quedaban en "pending" indefinidamente, pese a que el contenedor logueaba "Listening for Jobs" localmente. Los logs mostraban conflictos repetidos de sesión ("A session for this runner already exists").
+
+**Alternativas:**
+1. Reiniciar el contenedor repetidamente esperando que reconecte.
+2. Investigar la causa raíz revisando el log completo de registro del runner.
+
+**Decisión y justificación:** se detectó el error real al recrear el contenedor: `ERROR: Your runner version is out of date and can no longer register with GitHub` — GitHub exige desde febrero 2026 una versión mínima de runner (2.329.0) y la imagen tenía pineada la 2.323.0 en `RUNNER_VERSION` (Dockerfile del runner, fuera del repo git). Se actualizó a `2.337.0` (última release de `actions/runner` al momento), se reconstruyó la imagen sin caché (`docker compose build --no-cache`) y se recreó el contenedor. El runner volvió a quedar Idle/Online y tomó los tres jobs correctamente.
+
+**Conceptos del curso:** no aplica a diseño de software, pero es infraestructura de CI/CD compartida por el equipo (pool de runners) — se documenta para que no lo repitan los otros dos integrantes si sus imágenes tienen la misma versión pineada.
+
+**Evidencia:** `255503-302873-308985-self-hosted-runner/Dockerfile` (fuera del repo, nunca se commitea), logs del contenedor `da2-self-hosted-runner`, PR #1 con los tres checks en verde tras el fix.
+
+**Propuesto por IA:** sí, diagnóstico y fix completo por Claude Code.
+
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-09 — Exclusión de `Program.cs` de la cobertura de código
+
+**Problema:** el check `Test` del workflow reusable exige un mínimo de 90% de cobertura (línea y rama) por assembly. `FarmeORT.WebApi` medía 12.50% de línea porque el bootstrap de `Program.cs` (top-level statements: `WebApplication.CreateBuilder`, `AddControllers`, `MapControllers`, `Run`) no es alcanzable por tests unitarios y solo `HealthController.Get()` estaba cubierto.
+
+**Alternativas:**
+1. Escribir un test de integración con `WebApplicationFactory` que levante toda la app solo para subir el número de cobertura.
+2. Excluir explícitamente de la medición de cobertura la clase `Program` generada por los top-level statements — patrón estándar en proyectos ASP.NET Core con coverlet.
+
+**Decisión y justificación:** opción 2. Se agregó al final de `Program.cs`:
+```csharp
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+public partial class Program;
+```
+Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverageAttribute`. Un test de integración solo para inflar el número (opción 1) sería una prueba sin valor real de comportamiento, contrario a "no diseñar para métricas".
+
+**Conceptos del curso:** separación entre código de arranque/infraestructura (no testeable de forma significativa con unit tests) y lógica de negocio testeable.
+
+**Evidencia:** commit `fix: exclude Program.cs bootstrap from code coverage` en PR #1; reporte de cobertura del check `Test` (100% línea y rama en `FarmeORT.WebApi` tras el fix).
+
+**Propuesto por IA:** sí.
+
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-11 — Modelo de dominio: entidades y relaciones
+
+**Problema:** definir las clases del dominio (`FarmeORT.Domain`) y sus relaciones a partir de la letra, antes de escribir código, para que las reglas de 1.5, 1.8, 1.9 y 2.5 tengan un lugar claro y testeable.
+
+**Alternativas:**
+1. Modelo mínimo con `Battle.player1 / player2 / winner / startingPlayer` apuntando a `User`, ronda como `int` en `Battle`, y ELO calculado dentro del servicio que falla la batalla.
+2. `BattleParticipant` (2 por batalla) apuntando a `Registration` en vez de a `User`, con `playsFirst`, `isWinner`, `eloBefore`, `eloAfter`; `Round` como entidad; `IEloCalculator` e `IPairingStrategy` como Strategy inyectadas.
+
+**Decisión y justificación:** opción 2.
+- Quien participa en una batalla es siempre un inscripto del torneo, así que referenciar la `Registration` es más preciso que referenciar al `User`: eliminar al perdedor es `registration.eliminate()` y el ranking por torneo (2.6) sale de las inscripciones sin joins extra.
+- Guardar `eloBefore`/`eloAfter` por participante deja el "ELO ganado o perdido por cada jugador" del detalle 1.7 en su lugar natural, y `isWinner`/`playsFirst` evitan dos referencias más desde `Battle`.
+- `Round` como entidad: el detalle del torneo (1.3) devuelve rondas → batallas en una sola llamada y la regla "no generar ronda si la anterior tiene batallas sin resolver" se expresa en `Round.isResolved()`.
+- `PlayerSkill` y `Registration` como **clases de asociación** (UML): ambas son relaciones con atributos entre dos entidades, y la notación impone a lo sumo una instancia por par. En `PlayerSkill` eso es literalmente la regla "no declarar dos veces la misma skill". En `Registration` implica que si un jugador cancela y se reinscribe (torneo Open) se reutiliza la misma inscripción (vuelve a Accepted, se actualiza `registeredAt`) en lugar de crear otra; se pierde el historial de cancelaciones, que la letra no pide. En código no cambia nada (entidad con dos FKs e índice único compuesto).
+- ELO y emparejamiento como Strategy: 1.10 exige explícitamente que una regla nueva de ELO no modifique el código que finaliza la batalla; 2.5 pide un emparejamiento determinístico y documentado. Ambos quedan como interfaces inyectadas (regla nueva = clase nueva + registro en DI).
+
+**Roles:** rol como enum en `User` vs. herencia `User` ← `Player` / `Organizer` / `Administrator`. La herencia es el modelo más honesto (solo `Player` tiene ELO y repertorio, y `Tournament.organizer : Organizer` hace la regla de rol un tipo), pero si 2.1 permite cambiar el rol de un usuario existente, cambiar de subtipo no lo soportan ni C# ni EF (TPH) sin borrar y recrear la fila. La decisión se cerró con la implementación de 2.1 (entrada del 2026-10-01): el Administrador puede cambiar el rol de un usuario existente, así que se eligió el enum `Role`. Las reglas que la herencia expresaba como tipos se validan en el dominio y en los servicios: el organizador de un torneo debe tener rol Organizador (409 `OrganizerRoleRequired`), y solo el rol Jugador tiene repertorio y se inscribe en torneos.
+
+**Conceptos del curso:** Strategy, OCP/DIP (puntos de extensión inyectados), LSP y herencia vs. composición, agregados y consistencia (Tournament como raíz de inscripciones y rondas).
+
+**Evidencia:** `docs/diagramas/Modelo de Dominio FarmeORT.asta` (diagrama de clases del dominio en Astah, exportado a `Modelo de Dominio FarmeORT.png`); doc `modelo-dominio-uml.md` en el proyecto de Claude. El 2026-10-05 se dejó de mantener la versión PlantUML (`.puml`/`.svg`) y el modelo de Astah se alineó con el código: `User.isDeleted` y `markDeleted()` (baja lógica de 2.1), `Session` sin `createdAt`, `PlayerSkill.level`/`declarationDate`, el campeón del torneo como `User` (no como `Registration`), y las operaciones reales de `Tournament` (`register`, `cancelRegistration`, `ensureIsOpen`, `setDates`, `cancel`). `Round`, `Battle`, `BattleParticipant` y `BattleTurn` quedaron como diseño de 2.5, 1.8 y 1.9 hasta que se implementaron; el 2026-10-07 el modelo se volvió a alinear con el código: `User.passwordHash`, `Registration.registeredAt`, las operaciones reales de `Tournament` (`start`, `addRound`, `getRounds`, `ensureOrganizedBy`, `finish(): void`) y de `Battle` (`cast`, `resolve` con el cálculo de ELO como función, `cancel` interno), `isFull`, `hasUnresolvedBattles` y `currentParticipant` como derivadas, `BattleParticipant.updateElo` sin `isWinner` (el ganador es la asociación `winner` de `Battle`), `BattleTurn` asociado al `User` que lanzó (`player`) en lugar del participante, y las multiplicidades `Round` 1 — `1..*` `Battle` y `Registration` 1 — `0..*` `BattleParticipant`. `Registration` dejó de ser clase de asociación: 1.5 decidió que reinscribirse crea una inscripción nueva (entrada del 2026-10-04), lo que contradice la restricción de "a lo sumo una por par" de esa notación. Ahora es una clase común, parte del agregado del torneo (`Tournament` ◆— `0..*` `Registration`, borrado en cascada) y con su jugador (`Registration` `0..*` → `1` `User`, `player`), como en el código. `PlayerSkill` sigue como clase de asociación, porque ahí la unicidad por par sí es la regla.
+
+**Propuesto por IA:** sí (Claude generó el modelo inicial y el diagrama; la discusión enum vs. herencia la planteó el equipo).
+
+**Aceptado/Rechazado:** aceptadas las opciones de `BattleParticipant → Registration`, `Round` como entidad, clases de asociación para `PlayerSkill`/`Registration` (planteado por el equipo) y Strategy para ELO/emparejamiento. Para los roles se eligió el enum `Role` (ver "Roles").
+
+---
+
+## 2026-09-12 — Registro de jugador: endpoint propio, rol fijo y validaciones en `User`
+
+**Problema:** 1.2 permite que una persona se registre como Jugador sin autenticación. Había que decidir si el registro reutilizaba el mantenimiento administrativo de usuarios, dónde vivirían las validaciones de los datos personales, qué rol y ELO recibiría el nuevo usuario y cómo resolver la unicidad de email y nickname.
+
+**Alternativas:**
+1. Reutilizar `POST /users` para todos los tipos de alta, permitiendo que el cliente indique el rol, o exponer un endpoint específico `POST /players` para el autorregistro.
+2. Validar nombre, apellido, email, nickname, contraseña y fecha de nacimiento en los DTOs, en el servicio o en la entidad `User`.
+3. Recibir `role` y `elo` desde el request, o fijarlos desde la lógica de negocio para el autorregistro.
+4. Confiar únicamente en restricciones de base de datos para email y nickname, o comprobar la unicidad explícitamente antes de persistir.
+
+**Decisión y justificación:**
+- **Endpoint específico `/players` (1).** El autorregistro tiene reglas distintas del mantenimiento administrativo: es público, siempre crea un Jugador y no permite elegir el rol. Mantenerlo separado de `/users` evita condicionales de autorización y comportamiento según el origen del alta.
+- **Validaciones en `User` (2).** Las reglas que determinan si un usuario puede existir pertenecen al dominio y se aplican independientemente de que el alta venga del autorregistro, de un Administrador o de un test. El servicio coordina las comprobaciones que necesitan consultar otros usuarios.
+- `Name` no puede quedar vacío; `LastName` debe tener entre 3 y 25 caracteres; el email debe tener formato válido; `Nickname` debe tener entre 3 y 20 caracteres y ser alfanumérico; la contraseña debe cumplir la política definida para usuarios; y la fecha de nacimiento debe corresponder a una persona de al menos 13 años, teniendo en cuenta si ya cumplió años en el año actual.
+- **Rol y ELO impuestos por el caso de uso (3).** El autorregistro siempre crea `Role.Player` y comienza con ELO 1200. Ninguno de esos valores se recibe desde el cliente, porque no son decisiones del usuario que se registra.
+- **Unicidad explícita (4).** Antes de persistir, el servicio comprueba que no exista otro usuario con el mismo email o nickname. Los conflictos se informan como 409 (`EmailAlreadyInUse` o `NicknameAlreadyInUse`) en lugar de depender de que falle una restricción de infraestructura.
+- El controller se limita a traducir el request al dato de entrada correspondiente y delegar en el servicio. La lógica de registro no depende de HTTP ni de EF.
+- El alta se considera completa únicamente después de que todas las validaciones y comprobaciones de unicidad pasaron; un rechazo no agrega parcialmente al usuario al repositorio.
+
+**Conceptos del curso:** encapsulamiento e invariantes de dominio, separación de responsabilidades, GRASP Information Expert, inversión de dependencias mediante repositorios, REST (recurso específico según el caso de uso), frontera 400/409 y TDD.
+
+**Evidencia:** rama `feature/player-registration`. `User` concentra las validaciones de los datos del usuario y `UserService.Register` coordina el autorregistro: reutiliza `UserService.Create` forzando `Role.Player`, que inicializa el ELO en 1200 y persiste una única vez si no existen conflictos. `PlayersController` expone `POST /api/v1/players`. Los tests de dominio cubren nombre, apellido, email, nickname, contraseña y mayoría mínima; los tests de negocio verifican rol, ELO, unicidad y persistencia; los tests HTTP verifican el contrato del endpoint y los códigos de error.
+
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de Codex para organizar los ciclos TDD, definir los casos límite de las validaciones y separar las reglas del dominio de las comprobaciones de unicidad.
+
+**Aceptado/Rechazado:** aceptado. Se mantuvo un endpoint de autorregistro separado, con rol `Player` y ELO 1200 impuestos por la lógica, validaciones en el dominio y unicidad controlada antes de persistir.
+
+---
+
+## 2026-09-15 — Excepciones de dominio mapeadas a HTTP en un filtro global
+
+**Problema:** los controllers no pueden tener `try/catch` (lo pide la clase y la rúbrica), pero las reglas de negocio tienen que llegar al cliente como el código HTTP correcto y con "el motivo" del rechazo que exigen 1.5, 1.8, 1.9, 2.4 y 2.5. Hace falta un único lugar donde una excepción de dominio se convierta en respuesta HTTP, y ese lugar tiene que existir antes que cualquier otra historia porque todas dependen de él.
+
+**Alternativas:**
+1. Cada controller captura sus excepciones y arma la respuesta.
+2. Cinco excepciones base (una por código: 400/401/403/404/409) y un `IExceptionFilter` global que las traduce; cualquier otra excepción es 500 genérico.
+3. Sobre la 2, dos sub-decisiones: (a) cuerpo de error simplificado `{ "message": "..." }` vs. el contrato completo `{ status, error, message, details }`; (b) código de `error` pasado como parámetro al constructor de la excepción vs. derivado del nombre de la clase.
+
+**Decisión y justificación:** opción 2, con el cuerpo completo y el código derivado del nombre de la clase.
+
+- El filtro global es la única forma de cumplir "sin `try/catch` en controllers" sin duplicar el mapeo en cada uno.
+- **Cuerpo completo.** El plan interno del equipo arrancó con `{ "message": "..." }`, pero el capítulo de códigos de retorno del documento de especificación fija el cuerpo único `{ status, error, message, details }`, donde `error` es el código estable que el cliente interpreta por programa. Implementarlo recortado habría obligado a reabrir este PR y todos los tests de error del resto del equipo en cuanto la primera historia necesitara distinguir `TournamentNotOpen` de `AlreadyRegistered`.
+- **`error` derivado del nombre de la clase** (`GetType().Name` sin el sufijo `Exception`). Como el `switch` del filtro hace pattern matching por tipo, también matchea subclases: una regla nueva es una subclase de una de las cinco (`TournamentNotOpenException : BusinessRuleException`) y queda mapeada al 409 con `error = "TournamentNotOpen"` sin tocar el filtro. Es el mismo criterio de extensión que la letra exige para `IEloCalculator` en 1.10: regla nueva = clase nueva, código existente cerrado. La alternativa de pasar el código como string al constructor deja el código estable expuesto a typos y no aporta nada a cambio.
+- `details` queda en `[]`: el contrato lo marca opcional y hoy ninguna funcionalidad acumula varias validaciones en un mismo request (el patrón acordado es una regla, una excepción, un test). Se agrega la sobrecarga el día que una historia lo necesite, no antes.
+- El 500 nunca devuelve `exception.Message` ni stack trace, solo un mensaje genérico fijo.
+
+**Conceptos del curso:** OCP (el filtro queda cerrado a modificación y las excepciones abiertas a extensión), polimorfismo en el pattern matching por tipo, separación de responsabilidades (el controller no sabe de HTTP-de-error), contrato consistente para test-first.
+
+**Evidencia:** PR #2 (`feature/exceptions-http-filter` → `develop`); `src/FarmeORT.Exceptions/*.cs`, `src/FarmeORT.WebApi/Filters/ExceptionFilter.cs`, `src/FarmeORT.Models/ErrorResponse.cs`; 6 tests en `tests/FarmeORT.WebApi.Tests/Filters/ExceptionFilterTests.cs`, uno por código más el 500 (que además verifica que no se filtre el mensaje original).
+
+**Propuesto por IA:** sí (Claude detectó la contradicción entre el cuerpo simplificado del plan interno y el contrato del documento de especificación, y propuso derivar el código del nombre de la clase).
+
+**Aceptado/Rechazado:** aceptado; el equipo eligió explícitamente el contrato completo por sobre el cuerpo simplificado del plan interno.
+
+---
+
+## 2026-09-17 — Catálogo de skills: desactivación como baja lógica con `PATCH`, sin `DELETE`
+
+**Problema:** 2.2 pide alta, modificación y consulta de skills, y define que una skill puede estar activa o inactiva. Una skill inactiva no se puede declarar en un repertorio ni asociar como obligatoria, pero desactivarla no tiene efecto retroactivo: los repertorios, torneos y batallas que ya la usan siguen funcionando. Había que decidir cómo exponer el cambio de estado en la API y si existe una baja.
+
+**Alternativas:**
+1. `DELETE /skills/{id}` con borrado físico.
+2. `DELETE /skills/{id}` como borrado lógico (marca la skill inactiva).
+3. Endpoints de acción `POST /skills/{id}/activate` y `POST /skills/{id}/deactivate`.
+4. `PUT /skills/{id}` con los seis atributos, incluido `isActive`.
+5. `PATCH /skills/{id}` con `{ "isActive": bool }`, un `PUT` que reemplaza solo los cinco atributos descriptivos y ningún `DELETE`.
+
+**Decisión y justificación:** opción 5.
+- La letra no pide baja. Cuando la quiere la enumera: "eliminación" para usuarios (2.1) y "cancelación" para torneos (2.3). Para skills solo pide alta, modificación y consulta, y la desactivación cumple el rol de baja lógica.
+- El borrado físico (1) rompe la no retroactividad. `PlayerSkill`, las skills obligatorias de un torneo y los lanzamientos de las batallas referencian la skill: o la clave foránea impide borrarla, o el borrado en cascada destruye historia, como la secuencia de skills lanzadas que muestra el detalle de una batalla (1.7).
+- El `DELETE` lógico (2) contradice la semántica de HTTP. Después de un `DELETE` exitoso el recurso no debería existir, pero la skill inactiva se sigue consultando (`GET /skills/{id}` responde `isActive: false`) y se puede reactivar, algo que un `DELETE` no permite expresar.
+- Los endpoints de acción (3) son estilo RPC: ponen verbos en la URI en lugar de representar un cambio de estado del recurso.
+- `PATCH` es el verbo de la modificación parcial: cambia solo `isActive`, repetirlo deja el mismo estado y es reversible. Separarlo del `PUT` (4) evita que modificar el nombre de una skill la reactive o la desactive por accidente.
+- La no retroactividad queda en el código y en los tests: el servicio solo cambia el estado y persiste, y el test del servicio verifica con `VerifyNoOtherCalls()` que no se dispara ninguna otra escritura. Las historias que consumen el catálogo (OD2-19, OD2-24) consultan `IsActive` en el momento de declarar o asociar una skill.
+
+**Conceptos del curso:** REST (interfaz uniforme, semántica de los verbos HTTP, recursos en lugar de acciones), baja lógica, integridad referencial, TDD (el test del servicio como especificación de "sin efecto retroactivo").
+
+**Evidencia:** PR #4; `SkillsController.SetActive` (`[HttpPatch("{id:int}")]`), `SkillService.SetActive`, test `DeactivatingSkillOnlyChangesItsState`; un `DELETE /api/v1/skills/{id}` responde 405; subcarpeta `skills / Activacion (PATCH)` de la colección de Postman.
+
+**Propuesto por IA:** sí (Claude Code recomendó `PATCH` y no exponer `DELETE` al planificar OD2-22).
+
+**Aceptado/Rechazado:** aceptado por el equipo al cerrar las decisiones de contrato de OD2-22.
+
+---
+
+## 2026-09-17 — Catálogo de skills: lectura pública, escrituras de Administrador y autorización diferida a OD2-18
+
+**Problema:** 2.2 asigna la gestión del catálogo al Administrador, pero la consulta la necesitan también los jugadores (para elegir skills de su repertorio, 1.4) y los organizadores (para las obligatorias, 2.4). Además, el filtro de autenticación y autorización (OD2-18) todavía no existe.
+
+**Alternativas:**
+1. Todas las operaciones solo para Administrador.
+2. Consulta para cualquier usuario autenticado y escrituras para Administrador.
+3. Consulta anónima y escrituras para Administrador.
+4. Sobre la autorización: esperar a OD2-18 para cerrar OD2-22, o cerrar OD2-22 con el punto de integración marcado y que OD2-18 lo conecte.
+
+**Decisión y justificación:** opción 3, y cerrar OD2-22 sin esperar a OD2-18.
+- El catálogo no tiene datos privados, y el detalle de un torneo (1.3), que es anónimo, ya expone sus skills obligatorias. Pedir autenticación para leerlo no protege nada.
+- `POST`, `PUT` y `PATCH` llevan `// TODO auth: rol Administrador (OD2-18)`, como indica la definición de terminado de la guía del equipo para las historias que avanzan antes del filtro.
+- El 2026-09-23 el equipo decidió cerrar OD2-22 y que OD2-18 se haga cargo de conectar el filtro en esos tres endpoints, sumar los tests de 401 y 403 y agregar los casos de Postman correspondientes (sin token y con token de Jugador). La autorización es transversal: resolverla en un filtro común evita que cada historia implemente su propia versión.
+- Cerrado el 2026-09-30 en el PR #7: los tres endpoints llevan los filtros de autenticación y de rol Administrador (ver la entrada de ese día).
+
+**Conceptos del curso:** mínimo privilegio, separación de aspectos transversales (la autorización en un filtro y no dentro de cada acción), REST (recursos de solo lectura públicos).
+
+**Evidencia:** `SkillsController` (tres `// TODO auth`), carpeta `skills` de Postman sin token, comentario en OD2-18 con lo que queda pendiente.
+
+**Propuesto por IA:** Claude Code propuso la lectura pública; diferir la autorización a OD2-18 fue decisión del equipo.
+
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-17 — Validación de `Skill` en la entidad y DTOs con propiedades nullables
+
+**Problema:** decidir dónde viven las reglas de 2.2 (código alfanumérico de 5 a 20 caracteres, nombre de 3 a 40, descripción de 20 a 300, categoría requerida, dificultad de 1 a 5) y de dónde sale el mensaje de error que ve el cliente.
+
+**Alternativas:**
+1. Data annotations en los DTOs (`[Required]`, `[StringLength]`), validadas automáticamente por `[ApiController]`.
+2. Validación en el servicio.
+3. Entidad con un constructor que valida y un método `Update()`.
+4. Entidad con setters que validan, y DTOs con todas sus propiedades nullables que le pasan el valor tal cual al dominio.
+
+**Decisión y justificación:** opción 4.
+- Las reglas son del dominio. Con anotaciones (1) la regla queda en la capa de presentación y la entidad acepta estados inválidos por cualquier otro camino. Además `[ApiController]` respondería con su propio `ValidationProblemDetails` y rompería el cuerpo de error único `{ status, error, message, details }`.
+- Los setters que validan dan el ciclo de TDD más limpio (un test rojo, una guarda en un setter) y funcionan con el inicializador de objetos que usa `ToEntity()`. En OD2-33 EF Core se configura con `PropertyAccessMode.Field` para no revalidar al cargar desde la base.
+- Con los DTOs nullables, un campo faltante llega como `null` al setter, que lo rechaza con el mensaje del dominio: todo mensaje de validación sale de un único lugar, `Skill`.
+- `SkillCategory` arranca en 1, así que el valor 0 (categoría ausente en el JSON) queda fuera del enum y "categoría requerida" se valida con `Enum.IsDefined`.
+- El texto se recorta antes de validarlo, para que `"   "` no pase como un nombre de 3 caracteres.
+
+**Conceptos del curso:** Information Expert (GRASP), encapsulamiento e invariantes de la entidad, TDD con triangulación, DRY (la guarda `TrimmedWithLengthBetween` surgió de un refactor al aparecer la duplicación entre código, nombre y descripción).
+
+**Evidencia:** `src/FarmeORT.Domain/Skill.cs` y `SkillCategory.cs`; 30 tests en `tests/FarmeORT.Domain.Tests/SkillTests.cs` con su historial rojo/verde/refactor en el PR #4; 100 % de líneas y ramas de `Domain`; los tests de valores límite aceptados se validaron con una mutación de las guardas (`<` por `<=`), que ninguno de los tests anteriores detectaba. Diagramas de secuencia de alta, modificación y activación en `docs/diagramas/secuencia-catalogo-skills.asta` (exportados a `secuencia-catalogo-skills-alta.png`, `-modificacion.png` y `-activacion.png`): cada setter de `Skill` valida su atributo en un fragmento `break` con su 400, y el servicio controla código duplicado (409) y skill inexistente (404) antes de modificar.
+
+**Propuesto por IA:** sí (Claude Code propuso los setters que validan y los DTOs nullables al planificar OD2-22).
+
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-17 — Mapeo DTO ↔ entidad en `Models` y un único `SkillRequest`
+
+**Problema:** decidir dónde se convierte el JSON en entidad y la entidad en JSON sin poner lógica en el controller ni hacer que el servicio conozca los DTOs.
+
+**Alternativas:**
+1. Mapeo dentro del controller.
+2. Servicio que recibe y devuelve DTOs.
+3. Una clase mapper aparte, o AutoMapper.
+4. Métodos `ToEntity()` / `FromEntity()` en los records de `FarmeORT.Models`, que pasa a referenciar `Domain`.
+5. Sobre la 4: un request por operación (`CreateSkillRequest` y `UpdateSkillRequest`) o uno compartido.
+
+**Decisión y justificación:** opción 4 con un único `SkillRequest`.
+- El servicio trabaja con entidades: si cambia el JSON no se tocan ni `SkillService` ni sus tests, y otras historias pueden reutilizarlo sin pasar por HTTP.
+- El controller queda en una línea por endpoint, sin lógica.
+- AutoMapper sería una dependencia nueva para tres conversiones triviales, y una clase mapper por DTO no aporta nada sobre un método en el propio record.
+- El `PUT` reemplaza exactamente los mismos cinco atributos que el alta, así que dos records idénticos con el mismo `ToEntity()` eran duplicación. Si algún día divergen, se separan.
+
+**Conceptos del curso:** separación de responsabilidades por capa, dirección de dependencias (`Models` depende de `Domain`, nunca al revés), DRY, YAGNI.
+
+**Evidencia:** `src/FarmeORT.Models/Skills/*.cs`; commit `refactor: renombrar CreateSkillRequest a SkillRequest [refactor]` en el PR #4.
+
+**Propuesto por IA:** sí. Claude Code propuso el mapeo en `Models` al planificar; el plan original tenía dos requests, y durante la implementación Claude propuso unificarlos con un refactor preparatorio y lo informó al equipo.
+
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-17 — `ISkillRepository` específico, predicado como `Expression` y repositorio in-memory temporal
+
+**Problema:** definir el contrato de acceso a datos del catálogo antes de tener EF Core (OD2-33 y OD2-36), con dos reglas que tocan datos: la unicidad del código (también al modificar una skill) y los filtros del listado.
+
+**Alternativas:**
+1. Un `IRepository<T>` genérico.
+2. Una interfaz específica con `ExistsByCode(code, excludeSkillId)` y `GetAll(Expression<Func<Skill, bool>>)`.
+3. `GetAll(Func<Skill, bool>)`, o un método por combinación de filtros.
+
+**Decisión y justificación:** opción 2.
+- El genérico escondería la regla de unicidad del `PUT` detrás de un predicado suelto; con `excludeSkillId` la regla queda escrita en el contrato.
+- `Expression` y no `Func`, por dos motivos. En OD2-36 EF Core la traduce a SQL sin cambiar la firma. Y en los tests con Moq el predicado capturado se compila y se aplica a una lista, así que los filtros se prueban de verdad. Ojo: el filtro por nombre usa `Contains(..., OrdinalIgnoreCase)`, que EF Core no traduce; en OD2-36 alcanza con `Contains`, porque la collation por defecto de SQL Server no distingue mayúsculas.
+- La unicidad del código no distingue mayúsculas (`AURA01` y `aura01` son el mismo código), igual que con esa collation, para que el comportamiento no cambie al pasar a EF Core.
+- `InMemorySkillRepository` se registra como Singleton y es temporal hasta OD2-36; permite ejercitar la API con Postman. Se escribió con TDD para que `DataAccess` no quede sin cobertura.
+
+**Conceptos del curso:** ISP (una interfaz a medida de su cliente), DIP, patrón Repository, test doubles con Moq.
+
+**Evidencia:** `src/FarmeORT.IDataAccess/ISkillRepository.cs`, `src/FarmeORT.DataAccess/InMemorySkillRepository.cs` y sus 7 tests, `SkillServiceTests.StubCatalog`, commit `refactor: ExistsByCode admite excluir una skill del chequeo [refactor]` en el PR #4.
+
+**Propuesto por IA:** sí. La interfaz específica y el `Expression` se propusieron al planificar; la unicidad sin distinguir mayúsculas la propuso Claude Code durante la implementación y la informó al equipo.
+
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-23 — Errores de binding y de JSON con el cuerpo de error único, y enums como texto
+
+**Problema:** ante un JSON malformado, un body vacío o un tipo erróneo (`"difficulty": "cinco"`), `[ApiController]` responde por su cuenta con un `ValidationProblemDetails` y rompe el cuerpo único `{ status, error, message, details }`. Son tres de los casos que la letra exige en las pruebas elaboradas de Postman. Además, `SkillCategory` es el primer enum que cruza la API y por defecto viaja como número.
+
+**Alternativas:**
+1. Dejar el comportamiento por defecto.
+2. Desactivar el filtro automático (`SuppressModelStateInvalidFilter`) y revisar `ModelState` en cada acción.
+3. Una `InvalidModelStateResponseFactory` global que arme el `ErrorResponse`.
+4. Sobre los enums: número o `JsonStringEnumConverter`.
+
+**Decisión y justificación:** opción 3 y enums como texto.
+- Un único lugar, análogo al `ExceptionFilter`, sin lógica en los controllers y testeable por separado (`InvalidModelStateResponse`). El mensaje es genérico, en español, y las fallas concretas del binding van en `details`: es el primer uso de `details`, como se había previsto en la entrada del 2026-09-15.
+- La categoría viaja como `"Gestual"` y no como `1`: se lee en Postman y en la documentación, y el contrato no depende del orden de los valores del enum.
+- Limitación conocida: una ruta que no cumple la restricción de tipo (`GET /api/v1/skills/abc`) o un verbo no soportado responden 404 o 405 con el body vacío, no con `ErrorResponse`.
+
+**Conceptos del curso:** contrato de API consistente (REST), separación de responsabilidades, OCP (aplica a todos los controllers futuros sin tocarlos).
+
+**Evidencia:** `src/FarmeORT.WebApi/Filters/InvalidModelStateResponse.cs` y su test, `src/FarmeORT.WebApi/Program.cs`, casos "Tipo erroneo", "Vacio - body {}" y "Formato invalido" de la colección de Postman (60 de 60 en verde el 2026-09-23).
+
+**Propuesto por IA:** sí (Claude Code detectó que esos tres casos de Postman romperían el contrato del cuerpo de error).
+
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-09-30 — Sesiones con token opaco, filtros de autenticación y de rol, y administrador inicial temporal
+
+**Problema:** 1.1 pide login y logout, y casi todas las funcionalidades dependen del rol del usuario autenticado. Había que decidir el formato del token, cómo viaja en el request, cuánto dura una sesión, dónde se resuelven la autenticación y la autorización, y cómo se consigue un Administrador cuando el registro solo crea jugadores.
+
+**Alternativas:**
+1. JWT firmado, autocontenido, que el servidor valida sin guardar estado.
+2. Token opaco aleatorio que el servidor guarda asociado al usuario.
+3. Sobre el header: `Authorization: Bearer <token>` o `Authorization: <token>`.
+4. Sobre la duración: sesiones con expiración, o válidas hasta el logout.
+5. Sobre la autorización: chequear el rol dentro de cada acción, o filtros reutilizables por atributo.
+6. Sobre el Administrador: esperar al seed de datos de prueba (OD2-45), o precargar uno en memoria al arrancar.
+
+**Decisión y justificación:** token opaco, `Authorization: <token>` sin esquema, sesiones sin expiración, dos filtros por atributo y un administrador precargado en memoria.
+- **Token opaco (2).** Un JWT no se puede invalidar antes de que venza sin guardar una lista de tokens revocados, y 1.1 pide un logout que invalide la sesión. Con el token opaco, `DELETE /api/v1/sessions` borra la sesión del repositorio y el token deja de servir en el request siguiente. Son 32 bytes de `RandomNumberGenerator` en hexadecimal, sin información del usuario adentro.
+- **Header sin `Bearer`.** El plan del equipo ya había fijado `Authorization: <token>`. No hay rechazo especial para `Bearer <token>`: como el valor completo no coincide con ninguna sesión, responde 401 igual que un token desconocido.
+- **Sin expiración y con varias sesiones por usuario.** La letra no pide expiración, y cada login crea una sesión nueva sin cerrar las anteriores (por ejemplo, Postman y otro cliente a la vez). El logout revoca solo el token con el que se hace. Si hiciera falta expiración, se agrega una fecha en `Session` y un chequeo en `SessionService.GetUserByToken`, sin tocar los filtros.
+- **Credenciales.** El email no distingue mayúsculas y la contraseña se compara exacta. Email inexistente y contraseña incorrecta devuelven el mismo 401 con el mismo mensaje, para no revelar qué emails están registrados. Si falta el email o la contraseña es un request mal formado y responde 400, consistente con la frontera 400/409.
+- **Dos filtros (5).** `[AuthenticationFilter]` resuelve el token, guarda el `User` en `HttpContext.Items` y responde 401 si no hay sesión. `[AuthorizationFilter(Role.X)]` lee ese usuario y responde 403 si el rol no coincide. El `Order` de los atributos garantiza que la autenticación corra antes que el rol sin importar en qué orden se escriban, y el filtro de rol responde 401 si no encuentra usuario (falla cerrado). El filtro de autenticación captura `UnauthorizedException` porque el `ExceptionFilter` global no atrapa lo que se lanza en un filtro de autorización; la regla de no usar `try/catch` sigue valiendo para los controllers. Con los filtros se protegieron las escrituras de skills, que habían quedado pendientes en la entrada del 2026-09-17.
+- **Administrador inicial (6).** Sin un Administrador, las escrituras de skills quedaban inaccesibles hasta el seed. `InMemoryAdministratorBootstrap` carga un administrador fijo (`admin@farmeort.local`) al arrancar la API, y la colección de Postman hace login con él en "Login admin" y guarda `{{adminToken}}`. Es temporal: se reemplaza por el seed persistente de EF Core.
+- `InMemorySessionRepository` es Singleton y temporal hasta EF Core, igual que los demás repositorios en memoria. Hereda la misma limitación: no soporta requests concurrentes.
+
+**Evolución del diseño (2026-10-07):**
+
+- **Persistencia de sesiones.** El repositorio temporal `InMemorySessionRepository` fue reemplazado por una implementación con EF Core. Las sesiones se almacenan en la base de datos y el repositorio utiliza un ciclo de vida Scoped. Se mantiene la decisión original de utilizar tokens opacos, permitir múltiples sesiones y no incorporar expiración automática.
+
+- **Verificación de credenciales.** La comparación directa entre la contraseña recibida y `User.Password` fue reemplazada por `IPasswordHasher.Verify`, utilizando el hash almacenado en `User.PasswordHash`. La contraseña original ya no se persiste. Se mantiene la distinción entre mayúsculas, minúsculas y espacios, así como la respuesta 401 con el mismo mensaje genérico ante credenciales inválidas. No existe compatibilidad con contraseñas antiguas en texto plano.
+
+- **Bootstrap persistente.** El bootstrap temporal en memoria fue reemplazado por `AdministratorBootstrap`, que crea las cuentas iniciales de Administrador y Organizador mediante `IUserService.Create`. De esta forma, ambas utilizan la misma validación y generación de hashes que el resto de los usuarios. El bootstrap conserva su comportamiento idempotente y no reemplaza identidades ya existentes, incluso si tienen baja lógica.
+
+- **Contrato HTTP conservado.** El login continúa exponiéndose mediante `POST /api/v1/sessions`, con respuesta 200 y el token; el logout mantiene `DELETE /api/v1/sessions` con respuesta 204. El token continúa enviándose directamente en `Authorization`, sin el prefijo `Bearer`.
+
+Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas se documentan en la entrada «2026-10-07 — Hash seguro de contraseñas».
+
+**Conceptos del curso:** separación de aspectos transversales (autenticación y autorización en filtros y no en cada acción), mínimo privilegio y fallar cerrado, sesiones con estado en el servidor frente a tokens autocontenidos, inyección por interfaz (`ISessionService`, `ISessionRepository`), YAGNI (sin expiración mientras la letra no la pida).
+
+**Evidencia:** PR #7 (`feature/login-auth` → `develop`, mergeado el 2026-09-30); `src/FarmeORT.BusinessLogic/SessionService.cs`, `src/FarmeORT.WebApi/Filters/AuthenticationFilter.cs`, `AuthorizationFilter.cs`, `InvalidSessionResponse.cs`, `src/FarmeORT.WebApi/Bootstrap/InMemoryAdministratorBootstrap.cs`, `SkillsController` con los dos filtros en `POST`, `PUT` y `PATCH`; tests en `SessionServiceTests`, `AuthenticationFilterTests`, `AuthorizationFilterTests` y `SessionIntegrationTests`; carpeta `sessions` y request "Login admin" de la colección de Postman.
+
+**Propuesto por IA:** sí. La implementación se hizo con apoyo de Codex (según la descripción del PR #7). En la revisión, Claude Code señaló que faltaba proteger las escrituras de skills, pidió 400 en lugar de 401 para campos faltantes y quitar el rechazo explícito de `Bearer`, y detectó que sin un Administrador inicial esas escrituras quedaban inaccesibles y la carpeta `skills` de Postman se rompía.
+
+**Aceptado/Rechazado:** aceptado; todos los cambios de la revisión se incorporaron antes del merge.
+
+---
+
+## 2026-10-01 — Mantenimiento de usuarios: baja lógica, restricciones por compromisos activos y revocación de sesiones
+
+**Problema:** 2.1 exige que el Administrador pueda crear, modificar, eliminar y consultar usuarios. Había que decidir si la eliminación era física o lógica, qué ocurría con las sesiones de un usuario eliminado, cómo tratar el cambio de rol cuando el usuario ya participa de otras funcionalidades del sistema y qué estado inicial debía tener un jugador creado por un Administrador.
+
+**Alternativas:**
+1. Eliminar físicamente la fila de `User`, o realizar una baja lógica conservando el usuario y su historia.
+2. Mantener las sesiones activas después de la baja, o invalidarlas inmediatamente.
+3. Permitir cualquier cambio de rol y dejar que las demás funcionalidades fallen después, o impedir cambios que contradigan compromisos activos del usuario.
+4. Asignar ELO únicamente en el autorregistro de jugadores, o garantizar el mismo ELO inicial para cualquier usuario que sea creado con rol `Player`.
+
+**Decisión y justificación:**
+- **Baja lógica (1).** `User` no se elimina físicamente: se marca como eliminado. Las consultas y el login normales excluyen usuarios dados de baja, pero la información histórica puede seguir siendo referenciada por torneos, inscripciones, batallas y otras entidades que ya existían antes de la baja. Esto evita romper integridad referencial o perder historia.
+- **Revocación de sesiones (2).** Al eliminar un usuario se eliminan también sus sesiones activas. Una baja no debe dejar tokens todavía utilizables: desde ese momento el usuario no puede continuar operando con una sesión emitida previamente.
+- **Compromisos activos (3).** No se permite eliminar ni cambiar de rol a un usuario cuando ese cambio dejaría inconsistente una responsabilidad activa del sistema. En particular, no puede darse de baja un jugador con batallas sin resolver ni uno con una inscripción `Accepted` en un torneo no finalizado ni cancelado, y tampoco un organizador con torneos todavía activos. Además, el Administrador no puede eliminarse ni modificarse a sí mismo. La misma idea se aplica a los cambios de rol: no se permite quitar un rol si el usuario todavía mantiene compromisos que dependen de él.
+- Las restricciones se verifican antes de mutar la entidad. Si alguna falla, el `User` almacenado permanece sin cambios, manteniendo la atomicidad de la operación aun cuando el repositorio devuelva la misma instancia que se está modificando.
+- **ELO inicial (4).** Todo usuario, ya sea creado mediante autorregistro o por el Administrador, comienza con ELO 1200: `UserService.Create` asigna `User.InitialElo` sin distinguir rol ni endpoint. Para Organizadores y Administradores el valor no tiene uso, porque solo los jugadores participan en batallas y en el ranking.
+- La creación administrativa permite los roles `Player`, `Organizer` y `Administrator`. El autorregistro sigue siendo un caso separado y siempre fuerza `Player`, por lo que no se reutiliza el endpoint administrativo para registrar jugadores anónimos.
+- Email y nickname mantienen sus reglas de unicidad al crear y modificar. En una modificación, conservar los valores actuales del propio usuario no produce conflicto; el chequeo excluye al usuario que se está editando.
+- La baja es idempotente desde la perspectiva del recurso: una vez que el usuario quedó eliminado deja de aparecer en las consultas normales y una operación posterior sobre ese usuario se trata como recurso inexistente.
+- La autorización general se mantiene fuera del servicio mediante los filtros: todos los endpoints de `/users` requieren autenticación y rol `Administrator`. Las reglas que dependen del usuario concreto o de su estado se resuelven en la lógica de negocio.
+
+**Conceptos del curso:** baja lógica e integridad referencial, consistencia entre agregados, autorización por rol frente a reglas de negocio, atomicidad de las operaciones, separación de responsabilidades, TDD e inyección por interfaces.
+
+**Evidencia:** rama de mantenimiento de usuarios (OD2-20). `UserService` implementa alta, modificación, baja y consulta; `User.MarkDeleted()` representa la baja lógica; los repositorios excluyen usuarios eliminados de las consultas normales. La baja revoca las sesiones del usuario y valida previamente que no sea el propio Administrador y que no tenga batallas sin resolver, inscripciones aceptadas en torneos activos ni torneos activos que dependan de su rol. Los tests cubren alta administrativa, filtros de consulta, modificación, unicidad, restricciones de cambio de rol, baja lógica, revocación de sesiones y rechazo cuando existen compromisos activos. La WebApi expone `GET /users`, `GET /users/{id}`, `POST /users`, `PUT /users/{id}` y `DELETE /users/{id}`, todos restringidos al Administrador.
+
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de Codex en el análisis de las reglas, ciclos TDD, revisión de atomicidad y tratamiento de la baja lógica.
+
+**Aceptado/Rechazado:** aceptado. Se eligió baja lógica con revocación de sesiones y protección de compromisos activos en lugar de borrado físico o cambios de rol que pudieran dejar referencias inconsistentes.
+
+---
+
+## 2026-10-01 — Repertorio del jugador: sub-recurso propio, `PlayerSkill` como relación con atributos y baja protegida
+
+**Problema:** 1.4 permite que un Jugador consulte su repertorio, declare una skill indicando su nivel de dominio y quite una skill previamente declarada. Había que decidir cómo representar la relación jugador–skill, cómo identificar al jugador en la API, qué condiciones se validan al declarar una skill y qué ocurre si intenta quitar una skill que ya es obligatoria en un torneo en el que participa.
+
+**Alternativas:**
+1. Guardar en `User` una lista simple de ids de skills, o modelar una entidad `PlayerSkill` que represente la relación y sus propios atributos.
+2. Exponer `/players/{playerId}/skills` y comprobar que el id coincida con el usuario autenticado, o utilizar `/players/me/skills`.
+3. Permitir declarar cualquier skill existente, o exigir además que esté activa y que no haya sido declarada previamente.
+4. Permitir siempre quitar una skill del repertorio, o impedirlo cuando esa skill sea obligatoria en un torneo todavía relevante para el jugador.
+
+**Decisión y justificación:**
+- **`PlayerSkill` como relación con atributos (1).** El repertorio no es solo una colección de referencias a `Skill`: cada declaración tiene información propia, como `Level` y `DeclarationDate`. Por eso se modela explícitamente `PlayerSkill`, vinculando un jugador con una skill. La pareja jugador–skill es única: una misma skill no puede declararse dos veces en el repertorio del mismo jugador.
+- **`/players/me/skills` (2).** La letra solo permite al Jugador administrar su propio repertorio. Incluir `playerId` en la URI obligaría a aceptar un dato que siempre debe coincidir con el usuario autenticado y luego validarlo. `me` expresa directamente que el jugador se obtiene de la sesión y evita una autorización redundante sobre un id proporcionado por el cliente.
+- **Consulta y modificación separadas.** `GET /players/me/skills` devuelve el repertorio actual; `POST` sobre esa colección crea una nueva declaración y `DELETE /players/me/skills/{skillId}` elimina la relación. No se modifica el catálogo de skills: activar, desactivar o editar una `Skill` sigue siendo responsabilidad del Administrador.
+- **Declaración de una skill (3).** La skill debe existir, estar activa y no encontrarse ya declarada por el jugador. El nivel de dominio pertenece a la declaración y debe estar entre 1 y 5. Una skill inactiva no puede incorporarse a un repertorio nuevo, pero desactivarla posteriormente no elimina declaraciones históricas ya existentes.
+- **Fecha de declaración.** El cliente informa `declarationDate` al declarar la skill. Es obligatoria y `PlayerSkill` rechaza una fecha posterior al día actual con 400.
+- **Baja protegida (4).** Quitar una skill del repertorio se rechaza si esa skill es obligatoria en un torneo no finalizado ni cancelado en el que el jugador mantiene una inscripción `Accepted`. Permitir la baja dejaría al jugador incumpliendo una condición que ya era necesaria para participar en ese torneo. Una vez que el torneo deja de ser relevante por su estado, la restricción deja de aplicar.
+- La validación de existencia y estado de la skill se realiza a través del catálogo; la comprobación de si puede quitarse consulta los torneos/inscripciones correspondientes. El controller solo obtiene al usuario autenticado y delega la operación al servicio.
+- La API está restringida al rol `Player`. Un Administrador u Organizador no administra repertorios ajenos mediante estos endpoints.
+
+**Conceptos del curso:** clase de asociación y relaciones con atributos, encapsulamiento de invariantes, REST y sub-recursos, autorización basada en el usuario autenticado, integridad entre reglas de distintos agregados, inyección por interfaces y TDD.
+
+**Evidencia:** rama `feature/repertorio` (OD2-19). `PlayerSkill` representa la declaración de una skill por un jugador; el servicio de repertorio utiliza los repositorios de usuarios, skills y repertorio para consultar, declarar y quitar skills. La WebApi expone `GET`, `POST` y `DELETE` bajo `/api/v1/players/me/skills`. Los tests cubren nivel de dominio, skill inexistente, skill inactiva, declaración duplicada, consulta del repertorio y rechazo de la baja cuando la skill es obligatoria en un torneo activo. La colección de Postman mantiene los mismos escenarios de éxito y rechazo.
+
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de Codex en el análisis del modelo, diseño del servicio, TDD y revisión de las reglas de declaración y eliminación.
+
+**Aceptado/Rechazado:** aceptado. Se eligió `PlayerSkill` como relación con atributos, `/players/me/skills` para operar exclusivamente sobre el repertorio propio y la protección de skills obligatorias mientras exista una participación activa que dependa de ellas.
+
+---
+
+## 2026-10-03 — Torneos: cancelar con `PATCH` de estado, fechas `DateOnly` validadas juntas y transiciones en la entidad
+
+**Problema:** 2.3 pide alta, modificación y cancelación de torneos. El ticket OD2-23 dejaba abierto cómo exponer la cancelación ("`DELETE` o `PATCH` de estado, decidir junto con *finalizar* de 2.5"). Además había que decidir el tipo de las fechas, dónde validar "fin posterior a inicio" (una regla que relaciona dos atributos), dónde viven las reglas de estado (solo se modifica Abierto, solo se cancela Abierto o En curso, cascada a inscripciones) y cómo responder los rechazos del organizador.
+
+**Alternativas:**
+1. Cancelar con `DELETE /tournaments/{id}` y finalizar (2.5) con `POST /tournaments/{id}/finalization`.
+2. Endpoints de acción `POST /tournaments/{id}/cancel` y `POST /tournaments/{id}/finish`.
+3. `PATCH /tournaments/{id}` con `{ "status": "Cancelled" }`, y en 2.5 el mismo `PATCH` con `Finished`.
+4. Sobre las fechas: `DateTime` con setters independientes, o `DateOnly` con un método `SetDates(inicio, fin)` que valida las dos juntas.
+5. Sobre las reglas de estado: en `TournamentService`, o en métodos de `Tournament` (`EnsureIsOpen()`, `Cancel()`).
+
+**Decisión y justificación:** opciones 3, `DateOnly` con `SetDates` y transiciones en la entidad.
+- **`PATCH` de estado (3).** Es el mismo criterio que la entrada del 2026-09-17 para skills: un torneo cancelado sigue existiendo y se consulta (la letra en 1.3 solo lo oculta a los anónimos), así que un `DELETE` exitoso que deja el recurso consultable contradice la semántica de HTTP. Los endpoints de acción (2) son estilo RPC. Por ahora el `PATCH` solo acepta `Cancelled` (otro valor es 400); 2.5 agrega `Finished`, y pasar a En curso lo hace la generación de la primera ronda, no este endpoint.
+- **`DateOnly` y `SetDates`.** El modelo de dominio ya definía las fechas como `DateOnly`: un torneo dura días y "inicio ≥ hoy" se compara por día, sin horas ni zonas horarias. Con dos setters independientes, "fin > inicio" depende del orden de asignación (y una modificación que corre ambas fechas hacia adelante falla a la mitad), así que las dos fechas se asignan juntas en un método que valida ambas reglas.
+- **Transiciones en la entidad (5).** `Tournament.EnsureIsOpen()` y `Tournament.Cancel()` conocen el estado y la cascada (las inscripciones Aceptadas pasan a Canceladas; las Eliminadas quedan como historia), y se prueban en `Domain.Tests` sin mocks. El servicio orquesta: busca, valida contra los repositorios y persiste. La cascada a batallas se agrega en 2.5, cuando existan.
+- **Cupo al modificar.** Por la aclaración del foro (10/09), el cupo no puede bajar de las inscripciones Aceptadas (409). Lo valida el setter de `Capacity`, y el servicio lo asigna antes que el resto de los atributos para que un rechazo no deje el torneo modificado a medias (con el repositorio en memoria el torneo guardado es la misma instancia).
+- **Organizador.** Inexistente es 404 (`UserNotFound`); existente sin rol Organizador es 409 (`OrganizerRoleRequired`), porque el request está bien formado y choca con el estado del sistema (frontera 400/409). Si falta `organizerId` es 400. Para poder crear torneos desde Postman antes de 2.1, el bootstrap en memoria siembra también un organizador (`organizador@farmeort.local`, usuario 2), con la misma temporalidad que el administrador.
+
+**Conceptos del curso:** REST (semántica de los verbos, recursos en lugar de acciones), modelo de dominio rico frente a anémico (las transiciones de estado en la entidad), invariantes que involucran varios atributos, frontera 400/409, TDD (un test por commit rojo en cada capa).
+
+**Evidencia:** PR #9 (`feature-Torneo-JuanManuel` → `develop`); `Tournament.SetDates`, `EnsureIsOpen`, `Cancel` y el setter de `Capacity`; `TournamentService`, `TournamentsController` (`[HttpPatch("{id:int}")]`), `SetTournamentStatusRequest`; tests `TournamentTests`, `RegistrationTests`, `TournamentServiceTests` (`RejectedUpdateLeavesTournamentUnchanged`), `TournamentsControllerTests` y `TournamentIntegrationTests`; carpeta `tournaments` de la colección de Postman (38 requests, ejecutada con newman sin fallas).
+
+**Propuesto por IA:** sí. Claude Code propuso el `PATCH` de estado, `DateOnly` con `SetDates`, las transiciones en la entidad y el organizador sembrado, y detectó en TDD el caso de la modificación rechazada que dejaba el torneo a medias.
+
+**Aceptado/Rechazado:** aceptado por Manuel al planificar OD2-23 (el `PATCH` se eligió entre las dos opciones del ticket).
+
+---
+
+## 2026-10-03 — Skills obligatorias: sub-recurso con `PUT` del conjunto, propiedad del torneo en el servicio y chequeo del repertorio de los inscriptos
+
+**Problema:** 2.4 pide que el organizador defina hasta 2 skills obligatorias activas para su torneo Abierto, y que se rechace indicando qué jugadores no cumplen si algún inscripto no las tiene declaradas. Había que decidir el contrato del endpoint, si la consulta es pública, dónde se valida que el organizador sea el dueño del torneo (el filtro de rol solo sabe el rol), y cómo chequear el repertorio de los inscriptos cuando `Registration` no conocía a su jugador y el repertorio (1.4) estaba en una rama sin mergear.
+
+**Alternativas:**
+1. Endpoints por skill: `POST /tournaments/{id}/mandatory-skills/{skillId}` y `DELETE` para quitarla.
+2. `PUT /tournaments/{id}/mandatory-skills` con el conjunto completo (`{ "skillIds": [...] }`), que reemplaza al anterior.
+3. Incluir `mandatorySkillIds` en el `PUT /tournaments/{id}` de 2.3.
+4. Sobre la propiedad del torneo: un filtro nuevo que cargue el torneo, o una regla en el servicio que recibe al usuario autenticado.
+5. Sobre el repertorio: esperar a que se mergee 1.4, o traer a esta rama copias idénticas de `PlayerSkill`, `IPlayerSkillRepository` y su repositorio en memoria.
+
+**Decisión y justificación:** opciones 2, 4 en el servicio y 5 con copias idénticas.
+- **`PUT` del conjunto (2).** El límite de 2 y "sin repetidas" son reglas sobre el conjunto, no sobre cada skill: con `POST`/`DELETE` por skill (1) habría que validar contra el estado guardado en cada llamada y no se puede pasar de `{A, B}` a `{C, D}` sin un estado intermedio. Con `PUT` el request es idempotente y `[]` deja el torneo sin obligatorias. No va en el `PUT` del torneo (3) porque son de distinto actor: el torneo lo modifica el Administrador y las obligatorias el Organizador. La respuesta devuelve las skills completas, no solo los ids.
+- **Consulta pública.** `GET /tournaments/{id}/mandatory-skills` no pide token, con el mismo criterio que el catálogo (entrada del 2026-09-17): el detalle de torneo de 1.3 es anónimo y ya las expone.
+- **Propiedad en el servicio (4).** `[AuthorizationFilter(Role.Organizer)]` corta a los demás roles con 403; que sea el organizador de *ese* torneo depende del torneo guardado, así que lo valida `TournamentService` con `NotTournamentOrganizerException` (hereda de `ForbiddenException`, 403). Un filtro que cargue el torneo (4) duplicaría la búsqueda y movería una regla de negocio a la WebApi.
+- **Orden de las validaciones.** Torneo inexistente (404), organizador ajeno (403), torneo no Abierto (409, reusa `EnsureIsOpen()`), skill inexistente (404), inactiva (409, reusa `InactiveSkillException` de 1.4), inscriptos sin la skill (409) y recién al final la asignación, donde `Tournament.RequiredSkillIds` rechaza más de 2 o repetidas (400). Lo que choca con el estado guardado va antes de asignar, para no dejar el torneo modificado a medias.
+- **Inscriptos (5).** `Registration` ahora recibe su `User` en el constructor (es la clase de asociación jugador–torneo del modelo de dominio; 1.5 la completa). Solo se controlan las inscripciones Aceptadas, y el 409 `PlayersMissingMandatorySkill` lista los nicknames de todos los que no tienen alguna de las skills. Para no bloquearse con 1.4, los archivos del repertorio se copiaron idénticos de `feature/repertorio`, así el merge no genera conflicto. La descripción del PR se lo señala a Ciapessoni (repertorio) y a Rodríguez (`Registration`).
+
+**Conceptos del curso:** REST (sub-recursos, idempotencia de `PUT`), autorización por rol frente a autorización sobre el recurso, frontera 400/403/409, inyección por interfaz (`ISkillRepository`, `IPlayerSkillRepository` en `TournamentService`), TDD (un test por commit rojo).
+
+**Evidencia:** rama `feature/skills-obligatorias` (OD2-24); `TournamentService.SetMandatorySkills` y `GetMandatorySkills`, `TournamentsController` (`[HttpPut("{id:int}/mandatory-skills")]`, `[HttpGet("{id:int}/mandatory-skills")]`), `SetMandatorySkillsRequest`, `NotTournamentOrganizerException`, `PlayersMissingMandatorySkillException`, `Registration(User player)`; tests en `TournamentServiceTests`, `TournamentTests`, `RegistrationTests`, `TournamentsControllerTests` y `TournamentIntegrationTests`; subcarpeta "Skills obligatorias" de la carpeta `tournaments` de Postman (newman sin fallas).
+
+**Propuesto por IA:** sí. Claude Code propuso el `PUT` del conjunto con `skillIds`, la consulta pública, la validación de propiedad en el servicio, rechazar repetidas y el orden de validaciones; también detectó que `Registration` no conocía a su jugador y que el repertorio estaba sin mergear.
+
+**Aceptado/Rechazado:** aceptado por Manuel, que eligió traer las copias del repertorio y agregar el jugador a `Registration` en lugar de esperar a 1.4 y 1.5.
+
+---
+
+## 2026-10-03 — Persistencia con EF Core Code First: enums como texto, token como clave e ids identity
+
+**Problema:** OD2-33 pide pasar de repositorios en memoria a SQL Server con EF Core. Había que decidir cómo se genera el esquema, cómo se guardan los enums y la sesión, qué estrategia de ids usar, cómo mapear entidades que reciben sus navegaciones por constructor (`Session`, `Registration`, `PlayerSkill`) y las que no tienen id ni clave foránea propia, y qué hacer con `Round`, `Battle`, `BattleParticipant` y `BattleTurn`, que el ticket lista pero todavía no existen en el dominio.
+
+**Alternativas:**
+1. Esquema: Database First (crear tablas a mano y mapear) o Code First con migraciones.
+2. Enums: como `int` (default de EF) o como texto.
+3. Sesión: id numérico propio más token con índice único, o el token como clave primaria.
+4. Ids: `int` identity de SQL Server o `Guid` generados en la aplicación.
+5. Entidades con navegaciones por constructor: agregarles `Id`/FK públicos y setters, o un constructor privado sin parámetros y propiedades sombra (shadow) para lo que es de persistencia.
+6. Entidades de batallas: crearlas vacías para tener los `DbSet` o mapearlas cuando existan.
+
+**Decisión y justificación:**
+- **Code First (1).** El modelo nace del dominio y las migraciones versionan el esquema junto con el código; `dotnet ef database update` reproduce la base en cada máquina cambiando solo la connection string (variable de entorno `ConnectionStrings__FarmeORT` si la instancia no es `.\SQLEXPRESS`).
+- **Enums como texto (2)**, con `ConfigureConventions` (`nvarchar(20)`). La base se lee sin tabla de códigos, es coherente con la API que ya los expone como texto (entrada del 2026-09-23) y reordenar un enum no corrompe los datos guardados.
+- **Token como clave (3).** El token opaco ya es único y es lo único por lo que se busca una sesión; un id aparte no aporta nada. La sesión tiene borrado en cascada con su usuario.
+- **`int` identity (4)**, porque el dominio, los DTOs y las rutas (`/{id:int}`) ya usan `int` y los repositorios en memoria asignan ids consecutivos: el cambio a EF no altera el contrato.
+- **Constructor privado y propiedades sombra (5).** `Session`, `Registration` y `PlayerSkill` reciben un constructor privado sin parámetros (EF no puede pasar navegaciones por constructor); el dominio público sigue igual. La FK de `Registration` a su torneo, su id y la clave compuesta `(PlayerId, SkillId)` de `PlayerSkill` son sombra: son detalles de la base, no del dominio. `User` se materializa por su constructor y `Skill`/`Tournament` escriben en sus campos privados, así EF no repite las validaciones de los setters. `Tournament.RequiredSkillIds` se guarda como colección primitiva (JSON) porque el dominio guarda ids.
+- **Índices únicos** en email y nickname de usuario y en código de skill y de torneo, como red de seguridad de las reglas que ya validan los servicios (409).
+- **Borrado:** cascada de usuario a sesiones y repertorio y de torneo a inscripciones; `Restrict` en organizador, campeón, jugador inscripto y skill del repertorio, porque SQL Server rechaza múltiples caminos de cascada y borrar una skill o un jugador no debe llevarse historia de torneos.
+- **Batallas (6):** se mapean en OD2-36 al crear `Round`, `Battle`, `BattleParticipant` y `BattleTurn`, con su propia migración; crear clases vacías ahora sería diseñar el dominio desde la persistencia.
+
+**Conceptos del curso:** ORM y Code First, migraciones, Fluent API, propiedades sombra, independencia del dominio respecto de la persistencia, inyección del contexto con `AddDbContext`, tests de persistencia con Sqlite en memoria.
+
+**Evidencia:** rama `feature/ef-context` (OD2-33); `FarmeORTContext`, migración `Initial` en `src/FarmeORT.DataAccess/Migrations/`, `AddDbContext` en `Program.cs`, connection string `FarmeORT` en `appsettings.json`, constructores privados en `Session`, `Registration` y `PlayerSkill`; test `FarmeORTContextTests`; `database update` aplicado contra LocalDB.
+
+**Propuesto por IA:** sí. Claude Code propuso enums como texto, el token como clave, ids identity, los constructores privados con propiedades sombra, las reglas de borrado y diferir las entidades de batallas a OD2-36.
+
+**Aceptado/Rechazado:** aceptado por Manuel; Ciapessoni aprobó el PR #12. Las entidades de batallas no se mapearon en OD2-36 como se preveía, sino en OD2-35 y OD2-73, cuando su dominio ya existía (entrada del 2026-10-06 "Torneos y batallas con EF Core").
+
+---
+
+## 2026-10-04 — Consulta pública de torneos: autenticación opcional, filtros, detalle y caché
+
+**Problema:** 1.3 (OD2-25) pide listar torneos con filtros (estado, rango de fechas, nombre, skill obligatoria) y ver el detalle de uno en una sola llamada, para todos los roles incluido el anónimo. El anónimo no ve Cancelados y, según el foro (10/09), cualquier usuario autenticado sí. Había que decidir cómo distingue el endpoint a un anónimo de un autenticado, qué pasa con un token inválido, qué significa "rango de fechas", qué jugadores muestra el detalle (el foro todavía no respondió si "jugadores aceptados" incluye a los Eliminados, pregunta del 02/10), dónde se arma la respuesta y qué cabecera de caché lleva.
+
+**Alternativas:**
+1. Anónimo vs autenticado: dos endpoints (uno público y otro autenticado), leer el header a mano en el controller, o un modo opcional del `AuthenticationFilter` existente.
+2. Token inválido en un GET público: 401 o degradarlo en silencio a anónimo.
+3. Rango de fechas: torneos contenidos en `[from, to]` o torneos que se superponen con el rango.
+4. Jugadores del detalle: solo Aceptados (lectura literal) o Aceptados y Eliminados con su estado.
+5. Armado del detalle: el controller junta torneo, organizador y skills, o el servicio devuelve un objeto ya compuesto.
+6. Caché: sin cabecera, `max-age` corto con `Vary: Authorization`, o `no-store`.
+
+**Decisión y justificación:**
+- **Modo opcional del filtro (1):** `[AuthenticationFilter(optional: true)]`. Sin header, el request sigue como anónimo; con header, valida igual que siempre. Un solo endpoint por recurso, sin lógica de auth en el controller (que solo lee el usuario de `HttpContext.Items`, `null` si es anónimo) y sin duplicar el filtro.
+- **401 (2):** un token que no sirve es un error del cliente; tratarlo como anónimo le ocultaría los Cancelados sin avisar que su sesión está rota. Es consistente con el resto de la API.
+- **Superposición (3):** entra todo torneo con `fin >= from` e `inicio <= to` ("qué torneos hay en octubre"); `from > to` es un request mal formado y da 400.
+- **Aceptados y Eliminados con su estado (4):** sin los Eliminados no se puede dibujar quién jugó las rondas ya resueltas, que es el objetivo del detalle. Los Cancelados quedan afuera. Si el docente responde "solo Aceptados", es un filtro en `TournamentService.PlayersInBracket`.
+- **El servicio compone (5):** `GetAll` devuelve `TournamentSummary` (torneo + organizador, porque la salida pide el nombre del Organizador) y `GetDetail` devuelve `TournamentDetail` (además skills obligatorias y jugadores). Los records viven en `IBusinessLogic` y los DTOs de `Models` solo los traducen; el controller no junta nada (criterio del ticket). `rounds` va vacío hasta 2.5.
+- **Visibilidad en el servicio:** el anónimo no ve Cancelados en el listado (parte del predicado) y su detalle da 404 `TournamentNotFound` con el mismo mensaje que un id inexistente, para no revelar que existe.
+- **Filtros como `Expression`** que el repositorio aplica (`ITournamentRepository.GetAll(predicate)`), igual que skills y usuarios: con EF Core se traducen a SQL. Nombre con `ToUpper().Contains` (contiene, sin distinguir mayúsculas). Un test arma el predicado contra Sqlite y genera el SQL de SQL Server.
+- **`Cache-Control: no-store` (6):** la respuesta depende de quién pregunta (un caché compartido podría servirle a un anónimo lo que vio un administrador) y cambia con cada batalla; `max-age` daría cuadros viejos.
+
+**Conceptos del curso:** REST (un recurso, filtros como query string, 400 vs 404), autenticación por filtros de ASP.NET (`TypeFilterAttribute` con argumentos), separación servicio/DTO, LINQ to Entities con expresiones traducibles, caché HTTP, TDD (un test por commit rojo).
+
+**Evidencia:** rama `feature/consulta-torneos` (OD2-25); `TournamentService.GetAll`/`GetDetail`, `TournamentFilter`, `TournamentSummary`, `TournamentDetail`, `TournamentSummaryResponse`, `TournamentDetailResponse`, `TournamentPlayerResponse`, `AuthenticationFilter(optional)`, `ITournamentRepository.GetAll(predicate)`; tests `TournamentQueryTests`, `TournamentQueryTranslationTests`, `AuthenticationFilterTests`, `TournamentsControllerTests`, `TournamentIntegrationTests`; subcarpeta "Consulta publica (GET con filtros y detalle)" de la carpeta `tournaments` de Postman (newman sin fallas, dos corridas seguidas).
+
+**Propuesto por IA:** sí. Claude Code propuso el modo opcional del filtro, el 401 ante token inválido, la superposición de fechas, incluir Eliminados, los records compuestos en el servicio y `no-store`.
+
+**Aceptado/Rechazado:** Manuel eligió las cuatro opciones recomendadas (inscriptos, token inválido, rango de fechas y caché) antes de implementar.
+
+---
+
+## 2026-10-04 — Inscripción a torneos: reglas en el agregado `Tournament`, cancelación con `PATCH` y reinscripción como inscripción nueva
+
+**Problema:** 1.5 (OD2-26) pide que un Jugador se inscriba a un torneo (queda Aceptada) y pueda cancelar su inscripción, rechazando con motivo si el torneo no está Abierto, si ya tiene una Aceptada, si le falta alguna skill obligatoria en el repertorio o si el cupo está lleno; cancelar solo la propia y solo con el torneo Abierto. Había que decidir dónde viven esas reglas, si las inscripciones necesitan un repositorio propio, cómo se cancela por la API (el ticket decía `DELETE`), qué pasa al reinscribirse después de cancelar y en qué orden se valida. Un primer intento en `feature/1.5/InscripcionATorneo` no compilaba (constructor de `Registration` comentado), agregaba un `IRegistrationRepository` paralelo y tenía todos los tests en un solo commit, sin evidencia TDD.
+
+**Alternativas:**
+1. Reglas en un servicio con un `IRegistrationRepository` propio, o como métodos del agregado `Tournament` (`Register`, `CancelRegistration`) guardados con `ITournamentRepository`.
+2. Cancelación: `DELETE /tournaments/{id}/registrations/{registrationId}` (borra o marca), o `PATCH` del recurso con `{ "status": "Cancelled" }`.
+3. Reinscribirse después de cancelar: reactivar la inscripción Cancelada (200) o crear una nueva (201).
+4. Chequeo del repertorio: el dominio recibe los ids de skills declaradas del jugador, o el servicio consulta skill por skill.
+
+**Decisión y justificación:**
+- **Agregado `Tournament` (1).** Las inscripciones ya son parte del torneo (`Tournament.Registrations`, en cascada en EF), y el cupo, "ya inscripto" y "torneo Abierto" son reglas que relacionan al torneo con todas sus inscripciones: van en la entidad, testeables sin mocks. Un repositorio aparte guardaría lo mismo por dos caminos y podría dejarlos desincronizados. `RegistrationService` solo busca el torneo, le pasa el repertorio y lo guarda. `Registration.Id` pasa de propiedad sombra a pública porque ahora la API lo expone; el modelo de EF no cambia (verificado con `has-pending-model-changes`), y el repositorio en memoria numera las inscripciones nuevas al guardar, como la identity.
+- **`PATCH` (2).** Misma convención que skills y torneos (entradas del 2026-09-17 y 2026-10-03): cancelar es un cambio de estado, la inscripción se conserva como historia (cuenta para el ranking por torneo y para 1.6). Pasar a otro estado da 400; `Eliminated` lo pone el fallo de una batalla (1.9).
+- **Inscripción nueva (3).** Cada inscripción es un hecho con su estado; reactivar la vieja borraría que existió una cancelación. Solo una Aceptada bloquea reinscribirse.
+- **Ids declarados (4).** `Tournament.Register(player, declaredSkillIds)` calcula las faltantes y el 409 `MandatorySkillsNotDeclared` lista sus ids; así todas las reglas quedan en un único método del dominio, con un orden fijo.
+- **Orden y códigos.** Inscribirse: torneo inexistente (404), no Abierto (409 `TournamentNotOpen`), ya inscripto (409 `PlayerAlreadyRegistered`), faltan obligatorias (409 `MandatorySkillsNotDeclared`), cupo lleno (409 `TournamentCapacityReached`; las Canceladas no ocupan cupo). Cancelar: estado distinto de `Cancelled` o ausente (400), torneo o inscripción inexistentes (404), inscripción ajena (403 `NotRegistrationOwner`), torneo no Abierto (409), inscripción no Aceptada (409 `RegistrationCannotBeCancelled`, regla en `Registration.Cancel()`). Solo el rol Jugador llega al controller (`[AuthorizationFilter(Role.Player)]`, foro 07/09).
+
+**Conceptos del curso:** agregados y reglas en el dominio, REST (sub-recursos, `PATCH` para cambios de estado), frontera 400/403/404/409, inyección por interfaz (`IRegistrationService`, `ITournamentRepository`, `IPlayerSkillRepository`), TDD (un test por commit rojo, 44 commits rojo/verde/refactor).
+
+**Evidencia:** rama `feature/inscripcion` (OD2-26); `Tournament.Register`/`CancelRegistration`, `Registration.Cancel`, `RegistrationService`, `RegistrationsController`, `RegistrationResponse`, `SetRegistrationStatusRequest`, seis excepciones nuevas; tests `TournamentRegistrationTests`, `RegistrationServiceTests`, `InMemoryTournamentRepositoryTests`, `RegistrationsControllerTests`, `RegistrationIntegrationTests`; carpeta `registrations` de Postman (30 requests, 48 aserciones, newman sin fallas en dos corridas seguidas). Cobertura: `Tournament`, `RegistrationService`, controller y DTOs al 100 %. Diagramas de secuencia de inscribirse y cancelar en `docs/diagramas/secuencia-inscripcion.asta` (exportados a `secuencia-inscripcion-inscribirse.png` y `secuencia-inscripcion-cancelar.png`), con cada regla como fragmento `break` y su código HTTP.
+
+**Propuesto por IA:** sí. Claude Code propuso descartar el repositorio paralelo y llevar las reglas al agregado, `PATCH` en lugar del `DELETE` del ticket, la inscripción nueva al reinscribirse y el orden de validaciones; de la rama anterior se conservaron los nombres de excepciones y los escenarios de test.
+
+**Aceptado/Rechazado:** aceptado por Manuel; Rodríguez y Ciapessoni aprobaron el PR #17.
+
+---
+
+## 2026-10-05 — Skills con EF Core: filtro por nombre traducible y repositorios de batallas diferidos
+
+**Problema:** OD2-36 pide reemplazar los repositorios en memoria de la rebanada C por repositorios EF. Al correr la carpeta `skills` de Postman contra SQL Server, los filtros por nombre daban 500 porque EF Core no traduce `string.Contains(valor, StringComparison.OrdinalIgnoreCase)`. Además, `Round`, `Battle`, `BattleParticipant` y `BattleTurn` todavía no existen en el dominio.
+
+**Alternativas:**
+1. Filtro por nombre: `Contains(valor)` y depender de la collation case-insensitive de SQL Server, o `ToUpper()` de los dos lados.
+2. Batallas: crear las entidades y su mapeo ahora o hacerlo en las historias que las crean (2.5 rondas, 1.8 lanzar skill).
+
+**Decisión y justificación:**
+- **`ToUpper()` de los dos lados (1).** EF lo traduce a `UPPER(...) LIKE`, y el resultado no depende de la collation: da lo mismo en SQL Server, en Sqlite (case-sensitive, el de los tests) y en el repositorio en memoria. Es el mismo criterio que ya usan `UserRepository` y `SkillRepository.ExistsByCode`.
+- **Batallas en sus historias (2)**, siguiendo la entrada del 2026-10-03: el dominio de batallas se diseña con TDD en 2.5 y 1.8, y después OD2-73 agrega su mapeo, su migración y el repositorio EF. `IBattleRepository` sigue en memoria hasta entonces.
+- `SkillRepository` y `PlayerSkillRepository` se registran como Scoped (un contexto por request). Los tests de integración los reemplazan por los en memoria, igual que a usuarios y sesiones.
+
+**Conceptos del curso:** ORM y traducción de expresiones LINQ a SQL, inyección por interfaz (cambiar la implementación solo en `Program.cs`), tests de persistencia con Sqlite en memoria, TDD.
+
+**Evidencia:** rama `feature/ef-repos-batallas` (OD2-36); `SkillRepository` y `SkillRepositoryTests` (4 ciclos rojo/verde), `SkillService.MatchesFilter`, registros en `Program.cs` e `InMemoryApiFactory`; carpetas `skills`, `players`, `tournaments` y `registrations` de Postman sin fallas contra SQL Server LocalDB.
+
+**Propuesto por IA:** sí. Claude Code propuso `ToUpper()` en el filtro y diferir los repositorios de batallas a las historias que crean esas entidades.
+
+**Aceptado/Rechazado:** aceptado por Manuel; Ciapessoni aprobó el PR #18.
+
+---
+
+## 2026-10-06 — Generación de rondas y finalización: estrategia de emparejamiento e invariantes en `Tournament`
+
+**Problema:** 2.5 exige que el Organizador genere las rondas de su torneo y lo finalice proclamando al campeón. La primera ronda solo puede generarse cuando el torneo está Abierto y las inscripciones Aceptadas completan exactamente el cupo; las siguientes requieren que no queden batallas sin resolver. También había que decidir cómo emparejar jugadores, quién comienza cada batalla, dónde viven las invariantes de las rondas y si finalizar el torneo debía ser una operación separada o reutilizar el `PATCH` de estado definido para la cancelación.
+
+**Alternativas:**
+1. Emparejamiento implementado directamente en `RoundService`, o encapsulado detrás de una estrategia `IPairingStrategy`.
+2. Ante ELO iguales, mantener el orden de entrada, ordenar por identificador o desempatar al azar.
+3. Elegir al jugador inicial dentro del servicio de rondas, o delegarlo a una fábrica de batallas.
+4. Finalización mediante un endpoint de acción (`POST /tournaments/{id}/finish`) o mediante el mismo `PATCH /tournaments/{id}` usado para las transiciones de estado.
+5. Reglas de cupo, propiedad, rondas sin resolver y supervivientes en los servicios, o centralizadas en el agregado `Tournament`.
+
+**Decisión y justificación:**
+- **Emparejamiento mediante Strategy (1).** `IPairingStrategy` desacopla la regla de emparejamiento de la generación de rondas. La implementación utilizada ordena por ELO descendente y, ante empate, por `Player.Id` ascendente para obtener un orden estable; luego enfrenta extremos: primero contra último, segundo contra penúltimo, etc. Esto deja abierta la posibilidad de cambiar la estrategia sin modificar `RoundService`.
+- **Desempate determinístico para ordenar (2).** El `Id` solo rompe empates en el orden del pairing. No introduce azar en la formación de las parejas y permite repetir los tests con el mismo resultado.
+- **Inicio de batalla mediante `BattleFactory` (3).** Empieza quien tenga mayor ELO al crear la batalla. Si ambos tienen el mismo ELO se utiliza `IRandomChoice`, inyectable y testeable, y la elección queda registrada mediante `PlaysFirst`. El azar queda aislado de la estrategia de pairing.
+- **Primera ronda atómica.** Solo se genera con el torneo `Open` y `AcceptedRegistrationsCount == Capacity`. La creación de las batallas y el cambio a `InProgress` se realizan como una única transición del agregado: si alguna validación falla, el torneo no queda iniciado parcialmente.
+- **Rondas posteriores.** Solo se generan con el torneo `InProgress` y sin batallas `Pending` ni `InArbitration`. Participan las inscripciones que continúan `Accepted`; las `Eliminated` y `Cancelled` no vuelven a entrar al cuadro. Si queda un único participante Aceptado, no se intenta crear una ronda vacía: se responde 409 indicando que corresponde finalizar el torneo.
+- **Invariantes en el dominio (5).** `Tournament` centraliza conceptos compartidos como `EnsureOrganizedBy`, `IsFull`, detección de batallas sin resolver y la incorporación consecutiva de rondas. La unicidad de participantes dentro de una ronda también se protege en el dominio, de forma que una estrategia defectuosa no pueda agregar al mismo jugador a dos batallas de la ronda.
+- **Un solo camino de finalización (4).** Finalizar reutiliza `PATCH /tournaments/{id}` con `{ "status": "Finished" }`, igual que la cancelación usa `{ "status": "Cancelled" }`. Se eliminó un camino duplicado `RoundService.Finish`: la operación real pasa por `TournamentService.SetStatus(..., actor)` y delega las invariantes en `Tournament.Finish()`.
+- **Autorización de las transiciones.** El Administrador puede cancelar pero no finalizar; únicamente el Organizador dueño puede finalizar su torneo. Se eliminó la sobrecarga pública de `SetStatus` que no recibía al actor, para que ninguna transición pueda saltarse la validación de rol o propiedad.
+- **Campeón.** Para finalizar, el torneo debe estar `InProgress`, no puede haber batallas sin resolver y debe existir exactamente una inscripción `Accepted`. Ese jugador pasa a `ChampionId` y el torneo a `Finished`. Las inscripciones `Eliminated` y `Cancelled` quedan como historia.
+- Los identificadores de `Round` y `Battle` se asignan también en el repositorio en memoria, reproduciendo el comportamiento de las identities de persistencia y evitando devolver recursos con `id = 0` desde la API.
+- No se agregó una validación global entre torneos que impida que un jugador tenga simultáneamente una batalla abierta en dos torneos distintos: durante esta historia se garantizó la unicidad dentro del cuadro generado y se dejó la restricción global fuera de alcance por no estar definida de forma inequívoca en el ticket.
+
+**Conceptos del curso:** Strategy y principio abierto/cerrado (`IPairingStrategy`), inversión de dependencias (`IRandomChoice`), agregados e invariantes (`Tournament` como raíz de rondas y batallas), modelo de dominio rico, REST (`POST` para crear rondas y `PATCH` para una transición de estado), autorización por recurso, TDD.
+
+**Evidencia:** rama `feature/rondas` (OD2-29). `EloPairingStrategy`, `BattleFactory`, `RoundService`, `Tournament.Start`, `Tournament.AddRound` y `Tournament.Finish`; endpoints de generación de rondas y finalización; tests de pairing con 4 y 8 jugadores, elección del jugador inicial, generación de primera y posteriores rondas, rechazos por estado/cupo/batallas sin resolver, finalización y autorización. Durante la revisión del PR se agregó la asignación estable de ids de `Round`/`Battle`, se eliminó el camino duplicado de finalización y la sobrecarga de `SetStatus` sin actor, y se centralizaron en `Tournament` las reglas compartidas. La verificación final pasó la suite completa, Release build y formato. Diagramas de secuencia en `docs/diagramas/secuencia-rondas.asta` (exportados a `secuencia-rondas-generar.png`, `-addround.png` y `-finalizar.png`, 2026-10-07): la generación muestra las dos ramas (`Start` para la primera ronda, `AddRound` para las siguientes) con un `ref` al detalle de `Tournament.AddRound`, donde se ve que `RoundService.CreateBattles` es un iterador diferido (`yield return`) cuyas validaciones corren recién cuando el constructor de `Round` lo recorre; la finalización muestra cada rechazo de `Tournament.Finish` como fragmento `break` con su código HTTP.
+
+**Propuesto por IA:** sí. Ciapessoni desarrolló la historia con apoyo de Codex en el análisis de la letra y del estado previo del repositorio, diseño de `IPairingStrategy`/`BattleFactory`, ciclos TDD y resolución de las observaciones del review.
+
+**Aceptado/Rechazado:** aceptado. Las observaciones del review se incorporaron antes del merge.
+
+---
+
+## 2026-10-06 — Lanzar una skill: las reglas del turno viven en `Battle`
+
+**Problema:** 1.8 exige rechazar el lanzamiento, indicando el motivo, cuando la batalla no está Pendiente, cuando no es el turno de quien invoca, cuando el jugador no participa o cuando la skill incumple una regla (repertorio, repetida, obligatorias). Hay que decidir dónde viven esas reglas, cómo llega la batalla al servicio (las batallas son parte del agregado `Tournament`, dentro de sus rondas) y cómo se garantiza que cada jugador lance todas las obligatorias del torneo.
+
+**Alternativas:**
+1. Reglas en `BattleService` (el servicio consulta estado, turnos y repertorio) o en la entidad, con un método `Battle.Cast(...)` que recibe lo que no conoce: el repertorio del jugador y las obligatorias del torneo.
+2. Obligatorias: validar al final (que el jugador las haya lanzado todas) o forzarlas a medida que se juega.
+3. Buscar la batalla: un `IBattleRepository.GetById` propio o `ITournamentRepository.GetByBattleId`, que devuelve el agregado que la contiene.
+4. Jugador que no participa: 409 como el resto de los rechazos de 1.8 o 403 como recurso ajeno.
+
+**Decisión y justificación:**
+- **Reglas en la entidad (1).** `Battle.Cast(playerId, skillId, repertoire, mandatorySkillIds)` valida en el orden de la letra y recién después registra el `BattleTurn`, pasa el turno al rival y, en el 8.º, cambia a InArbitration. Un rechazo no deja la batalla a medias, y cada regla se prueba con un test de dominio sin mocks. El servicio solo busca la batalla, carga el repertorio (`IPlayerSkillRepository`) y las obligatorias del torneo, y guarda.
+- **Obligatorias forzadas (2)**, como dice la letra: si al jugador le quedan tantas obligatorias pendientes como turnos propios, cualquier otra skill se rechaza con `MandatorySkillRequired`. Validar al final no sirve: el 8.º turno ya no se puede deshacer.
+- **`GetByBattleId` (3).** La batalla no se guarda sola: es parte de `Tournament`, que es quien tiene las obligatorias y quien se persiste con `Update`. Un repositorio de batallas aparte duplicaría el agregado; `IBattleRepository` queda para la consulta de batallas (1.7) y su versión EF (OD2-73).
+- **403 `NotBattleParticipant` (4)**, siguiendo la regla de toda la API: 403 por rol insuficiente o recurso ajeno, 409 por choque con el estado. Se valida antes que el turno para que un ajeno no reciba `NotYourTurn`.
+- "No puede repetirse" es por jugador (foro, 18/09): el rival sí puede lanzar la misma skill. La letra no menciona skills inactivas en 1.8, así que no se agrega esa regla.
+- La respuesta es la salida que pide la letra: `turnNumber`, `battleStatus` y `nextPlayerId` (null al pasar a InArbitration), más `playerId` y `skillId`.
+
+**Conceptos del curso:** modelo de dominio rico vs. anémico, agregados y consistencia (`Tournament` como raíz de rondas y batallas), Information Expert (GRASP), inyección por interfaz, TDD.
+
+**Evidencia:** rama `feature/lanzar-skill` (OD2-30): `Battle.Cast`, `BattleTurn`, `BattleService`, `BattlesController`, `CastSkillRequest`, `TurnResponse`; `BattleCastTests` (8 ciclos rojo/verde), `BattleServiceTests` (3 ciclos), `BattlesControllerTests` (2 ciclos), cobertura 100 % de líneas y ramas en esas clases; carpeta `battles` de Postman (batalla completa de 8 turnos y cada rechazo, 90 aserciones con newman). Diagrama de secuencia en `docs/diagramas/secuencia-lanzar-skill.asta` (exportado a `secuencia-lanzar-skill.png`): cada regla de `Battle.Cast` es un fragmento `break` con su código HTTP, y el paso a InArbitration es un `opt` después de registrar el turno. El 2026-10-07 se quitó del diagrama el paso `CurrentParticipant = rival`: desde el refactor que preparó las batallas para EF, el turno actual se deriva de la cantidad de turnos lanzados y no se asigna.
+
+**Propuesto por IA:** sí. Claude Code propuso la firma de `Battle.Cast`, `GetByBattleId` en el repositorio de torneos y el 403 para el no participante.
+
+**Aceptado/Rechazado:** aceptado por Manuel; Ciapessoni aprobó el PR #20.
+
+---
+
+## 2026-10-06 — Fallar una batalla: `Battle.Resolve` recibe el cálculo de ELO y las ganadas/perdidas se derivan de las batallas
+
+**Problema:** 1.9 exige que el organizador del torneo falle una batalla Pendiente (abandono) o En arbitraje, con un comentario de 10 a 500 caracteres, y que eso actualice el ELO de ambos jugadores, finalice la batalla y elimine la inscripción del perdedor. 1.10 exige que el servicio que finaliza la batalla reciba el cálculo de ELO inyectado (`IEloCalculator`), para agregar reglas sin tocar ese código. Hay que decidir dónde viven las reglas del fallo, cómo llega el cálculo de ELO si las reglas están en el dominio, y dónde viven los contadores de batallas ganadas y perdidas que muestra el ranking (2.6).
+
+**Alternativas:**
+1. Reglas del fallo en `BattleService` o en la entidad, con un método `Battle.Resolve(...)` como `Battle.Cast` en 1.8.
+2. Cálculo de ELO con las reglas en la entidad: que `Domain` dependa de `IEloCalculator`, que el servicio calcule y le pase a la batalla los ELO nuevos ya calculados, o que la batalla reciba la función de cálculo (`Func<int, int, (int, int)>`) y el servicio le pase `IEloCalculator.Calculate`.
+3. Ganadas y perdidas: contadores `Wins`/`Losses` en `User`, persistidos con una migración, o derivados de las batallas Finished (el ganador está en `Battle.Winner`, el perdedor es el otro participante).
+4. Ganador que no participa de la batalla: 400 o 409.
+
+**Decisión y justificación:**
+- **Reglas en la entidad (1)**, con el mismo criterio que 1.8: `Battle.Resolve(winnerId, comment, calculateElo)` valida primero el estado, después el comentario y después el ganador, y recién entonces aplica los efectos. Un rechazo no deja la batalla a medias, y cada regla tiene su test de dominio sin mocks.
+- **Función de cálculo (2).** `IEloCalculator` vive en `IBusinessLogic`, y que `Domain` lo referencie rompería la dirección de dependencias. Calcular en el servicio y pasar los resultados obligaría al servicio a averiguar quién perdió antes de que la batalla valide al ganador, duplicando esa regla. Con la función, la batalla decide ganador y perdedor y pide el cálculo con los ELO previos de ambos; `BattleService` recibe `IEloCalculator` inyectado y le pasa `elo.Calculate`. El punto de extensión de 1.10 se mantiene: una regla nueva es una clase nueva registrada en `Program.cs`, sin tocar `Resolve`. `BattleParticipant` guarda `EloAfter` junto al `EloBefore` que ya tenía, para el detalle de la batalla (1.7).
+- **Ganadas y perdidas derivadas (3).** Guardarlas en `User` duplica lo que ya dicen las batallas, puede desincronizarse y no alcanza para el ranking por torneo, que necesita contar por torneo de todos modos. La especificación del ranking (3.14) ya lo plantea como una vista calculada a partir de usuarios y batallas. Además evita tocar `User` (clase de Ciapessoni) y agregar una migración a dos días de la entrega. Lo que 1.9 persiste es lo que el ranking necesita: el ganador y el estado Finished de la batalla.
+- **409 `WinnerNotAParticipant` (4).** El request está bien formado (winnerId es un entero válido), pero choca con el estado del sistema: ese jugador no juega esta batalla. Es la frontera 400/409 de toda la API. Un `winnerId` faltante, nulo o de otro tipo sí es 400, lo rechaza el DTO porque el dominio no puede distinguir un id ausente.
+- **Persistencia.** El servicio valida que quien falla organice el torneo (403 `NotTournamentOrganizer`, con el `EnsureOrganizedBy` de `Tournament`), llama a `Resolve`, persiste los dos jugadores con `IUserRepository.Update` (el ELO vive en `User`, que está en EF Core) y guarda el torneo. Si `Resolve` rechaza el fallo, no se persiste nada.
+- **Abandono:** se falla una batalla Pending igual que una InArbitration (foro, 18/09). Fallar una Finished o Cancelled da 409 `BattleNotResolvable`.
+
+**Conceptos del curso:** modelo de dominio rico, agregados (`Tournament` como raíz de rondas y batallas), inversión de dependencias, Strategy (`IEloCalculator`) y principio abierto/cerrado, datos derivados frente a datos redundantes, TDD con mocks (Moq) en la capa de servicio.
+
+**Evidencia:** rama `feature/fallar-batalla` (OD2-31): `Battle.Resolve`, `BattleParticipant.EloAfter`, `BattleService.Resolve`, `BattlesController.Resolve`, `ResolveBattleRequest`, `VerdictResponse`, `VerdictParticipantResponse`, `BattleNotResolvableException`, `WinnerNotAParticipantException`. Tests: `BattleVerdictTests` (7 ciclos rojo/verde y un refactor), `BattleServiceTests` (3 ciclos con `IEloCalculator` mockeado, verificando que se llama con los ELO previos y que se persisten ambos jugadores), `BattlesControllerTests` (2 ciclos) y `BattleVerdictIntegrationTests` (fallo exitoso, rechazos 401/403/404/409/400 y segundo fallo). Cobertura del 100 % de líneas y ramas en esas clases. Carpeta `battles/04 Fallo de la batalla` de Postman: 20 requests con el fallo, el abandono y cada rechazo; la carpeta `battles` completa pasa con newman (128 aserciones). Diagrama de secuencia en `docs/diagramas/secuencia-fallar-batalla.asta` (exportado a `secuencia-fallar-batalla.png`): cada rechazo es un fragmento `break` con su código HTTP (el de `ToWinnerId`, el de `GetByBattleId`, el de `EnsureOrganizedBy` y los tres de `Battle.Resolve`), los efectos (`Calculate`, `UpdateElo` de ambos, `Eliminate` del perdedor y el cambio de estado) van después de todas las validaciones, y la persistencia de los jugadores es un `loop` en el servicio.
+
+**Propuesto por IA:** sí. Claude Code propuso pasar el cálculo como función a `Battle.Resolve`, derivar las ganadas y perdidas de las batallas y el 409 para el ganador que no participa.
+
+**Aceptado/Rechazado:** Manuel aceptó derivar las ganadas y perdidas de las batallas en lugar de guardarlas en `User`, y también la función de cálculo en `Battle.Resolve` y el 409 `WinnerNotAParticipant`; Ciapessoni aprobó el PR #21. Después, `EloBefore` pasó a tomarse al fallar y no al crear la batalla (entrada del 2026-10-07 "Reglas de la letra que faltaban").
+
+---
+
+## 2026-10-06 — Ranking de jugadores: vista calculada, filtro por torneo como pertenencia y estadísticas en una pasada
+
+**Problema:** 2.6 pide un ranking por ELO descendente con posición, nickname, ELO actual, batallas ganadas y perdidas, para todos los roles incluido el anónimo, con la cantidad a mostrar (10 por defecto) y opcionalmente un torneo. La letra no dice qué significa "por torneo" (¿quiénes aparecen? ¿qué batallas cuentan?), cómo se desempatan dos jugadores con el mismo ELO, ni de dónde salen ganadas y perdidas, que `User` no guarda.
+
+**Alternativas:**
+1. Ganadas y perdidas: contadores en `User` actualizados al fallar cada batalla, o derivarlas de las batallas Finished.
+2. Filtro por torneo: que filtre solo qué jugadores aparecen (sus inscriptos, con ELO y estadísticas globales), o que además cuente solo las batallas de ese torneo.
+3. Quiénes son inscriptos: solo inscripciones Accepted, o cualquier inscripción histórica (también Cancelled y Eliminated).
+4. Cálculo de estadísticas: una consulta por jugador del ranking, o una sola pasada por las batallas para todos los jugadores del top.
+
+**Decisión y justificación:**
+- **Derivadas de las batallas (1)**, como ya se decidió en 1.9 (entrada anterior): una batalla Finished cuenta como victoria para su ganador y como derrota para el otro participante; Pending, InArbitration y Cancelled no cuentan. No se duplica estado en `User` ni hace falta una migración.
+- **Pertenencia (2).** `tournamentId` decide quiénes aparecen; el ELO es uno solo por jugador (no hay ELO por torneo) y mezclarlo con estadísticas parciales daría una fila incoherente. Las ganadas y perdidas siguen siendo globales.
+- **Inscripción histórica (3).** Un jugador eliminado o que canceló sigue siendo parte de la historia del torneo; por eso cancelar es `PATCH` y no `DELETE` (entrada del 2026-10-04). Varias inscripciones del mismo jugador dan una sola fila. **Corregido el 2026-10-07:** la aclaración del foro del 18/09 deja afuera a la inscripción Cancelada (entran Accepted y Eliminated); ver la entrada "Reglas de la letra que faltaban" de ese día.
+- **Una pasada (4).** `IRankingStatisticsProvider.GetByPlayerIds` recorre las batallas una vez y devuelve las estadísticas de todo el top; con una consulta por jugador, un `top` grande recorría todas las batallas una vez por jugador.
+- Solo usuarios con rol actual Player y sin baja lógica. Empate de ELO: `Id` ascendente, para que el orden sea determinístico. `top` ≤ 0 es 400 (`Validation`); torneo inexistente, 404 (`TournamentNotFound`). Endpoint público, sin `AuthenticationFilter`.
+- El filtro de jugadores se arma como expresión para `IUserRepository.GetAll`; `RankingQueryTranslationTests` verifica que EF Core lo traduce a SQL (Sqlite y SQL Server), igual que los filtros de usuarios y torneos.
+
+**Conceptos del curso:** datos derivados frente a datos redundantes, inversión de dependencias (`IRankingStatisticsProvider` separa el ranking del recorrido de batallas), consultas traducibles con EF Core, TDD con mocks.
+
+**Evidencia:** rama `feature/ranking` (OD2-21): `RankingService`, `RankingStatisticsProvider`, `RankingController`, `RankingResponse`. Tests: `RankingServiceTests`, `RankingStatisticsProviderTests`, `RankingControllerTests`, `RankingIntegrationTests` y `RankingQueryTranslationTests`. Postman: carpeta `ranking` (preparación con una batalla fallada, ranking global, `top`, por torneo, torneo inexistente y `top` inválido), verificada con newman.
+
+**Propuesto por IA:** sí. Ciapessoni lo desarrolló con apoyo de Codex (análisis, diseño, TDD y revisión). En la revisión del PR, Claude Code propuso calcular las estadísticas en una sola pasada y agregar el test de traducción de la consulta.
+
+**Aceptado/Rechazado:** aceptado por Ciapessoni. Se mantuvo el ranking como una vista calculada: las victorias y derrotas se derivan de las batallas `Finished`, `tournamentId` filtra qué jugadores pertenecen al ranking pero no convierte el ELO ni las estadísticas en valores por torneo, y los empates de ELO se resuelven por `Player.Id` para mantener un orden determinístico. La inclusión inicialmente considerada de inscripciones `Cancelled` fue posteriormente corregida según la aclaración del foro del 18/09: para el ranking por torneo se consideran únicamente `Accepted` y `Eliminated`.
+
+---
+
+## 2026-10-06 — Consulta de batallas: alcance por rol en el servicio y detalle armado desde el agregado `Tournament`
+
+**Problema:** 1.7 pide consultar las batallas de un torneo (filtros por estado, ronda y jugador) y el detalle de una batalla con los jugadores, el estado, la secuencia de turnos (orden, jugador, skill y fecha), el fallo y el ELO ganado o perdido por cada jugador. El alcance depende del rol: el Jugador ve las propias, el Organizador las de sus torneos y el Administrador todas. `Battle` no sabe a qué torneo ni a qué ronda pertenece, y `BattleTurn` no guardaba la fecha del lanzamiento.
+
+**Alternativas:**
+1. Torneo y ronda en el detalle: agregar referencias inversas `Battle.Round`/`Round.Tournament`, o que el servicio los agregue al recorrer el agregado (`BattleDetail(TournamentId, Round, Battle)`).
+2. Lo que no le corresponde al rol: en el listado, 403 o filtrar en silencio; en el detalle, 403 o 404.
+3. ELO ganado o perdido: guardarlo en `BattleParticipant` o derivarlo de `EloAfter − EloBefore` en el DTO.
+4. Fecha del turno: tomarla en el servicio y pasarla a `Battle.Cast`, o que `BattleTurn` la registre al crearse.
+
+**Decisión y justificación:**
+- **Detalle armado en el servicio (1).** `Tournament` es la raíz de rondas y batallas, y el servicio ya llega a la batalla a través de él (`GetByBattleId`). Las referencias inversas agregarían ciclos al modelo y a la futura configuración de EF Core (OD2-73) solo para leer dos números. `BattleDetail` vive en `IBusinessLogic`, igual que `TournamentDetail`, y sirve al listado y al detalle.
+- **Jugador: el listado filtra, el detalle da 403 (2).** El listado de un jugador son "sus batallas del torneo": filtrar es la respuesta correcta y coincide con `/registrations` (1.6). Pedir por id una batalla ajena es un recurso ajeno, que en toda la API es 403 (`NotBattleParticipant`, la misma excepción de 1.8). No se usa 404 porque los ids son globales y no hay nada que ocultar. El Organizador de otro torneo recibe 403 `NotTournamentOrganizer` en los dos, con el `EnsureOrganizedBy` de `Tournament`, como en 1.9 y 2.5. Corregido el 2026-10-08: la letra dice "los torneos en los que participa", así que el Jugador ve todas las batallas de esos torneos y el 403 queda para quien no tiene inscripción (entrada "Revisión final contra la letra").
+- **ELO derivado (3).** `BattleParticipant` ya guarda `EloBefore` y `EloAfter` (entrada de 1.9); `eloDelta` es una resta en `BattlePlayerResponse`, sin datos redundantes. Es null hasta el fallo.
+- **`BattleTurn.CastAt` (4).** El turno es un hecho que nace en `Battle.Cast`; que registre su propia fecha (UTC) no cambia la firma de `Cast` ni de los servicios de 1.8. Al implementar la consulta las batallas seguían en memoria; OD2-73 persiste la fecha con la migración `PersistBattleTurnCastAt` (entrada siguiente).
+- `tournamentId` faltante es 400 `Validation` en el servicio (lo exige la regla de 1.7, no el formato del request); un `status` desconocido lo rechaza el model binding con 400. Los endpoints solo piden autenticación: el alcance lo aplica el servicio para los tres roles.
+
+**Conceptos del curso:** agregados (`Tournament` como raíz), DTO de detalle armado en la capa de negocio, datos derivados frente a datos redundantes, autorización por recurso (403) frente a filtrado del alcance, TDD con mocks.
+
+**Evidencia:** rama `feature/consulta-batallas` (OD2-32): `BattleTurn.CastAt`, `BattleFilter`, `BattleDetail`, `BattleService.GetAll`/`GetDetail`, `BattlesController.GetAll`/`GetById`, `BattleSummaryResponse`, `BattleDetailResponse`, `BattlePlayerResponse`, `BattleTurnResponse`. Tests: `BattleCastTests` (1 ciclo), `BattleServiceTests` (10 ciclos rojo/verde, un refactor y 3 tests de cobertura: cada filtro y cada rol), `BattlesControllerTests` (2 ciclos) y `BattleQueryIntegrationTests` (listado y detalle por HTTP, rechazos 400/401/403/404). Cobertura del 100 % de líneas y ramas en las clases nuevas. Carpeta `battles/05 Consulta de batallas` de Postman: 18 requests con cada filtro, el alcance de cada rol y cada rechazo; la carpeta `battles` completa pasa con newman (164 aserciones).
+
+**Propuesto por IA:** sí. Claude Code propuso armar `BattleDetail` en el servicio en lugar de referencias inversas, filtrar el listado del jugador y responder 403 en el detalle ajeno, derivar `eloDelta` y que `BattleTurn` registre su fecha.
+
+**Aceptado/Rechazado:** Manuel aceptó las cinco propuestas; Ciapessoni aprobó el PR #24.
+
+---
+
+## 2026-10-06 — Torneos y batallas con EF Core: el agregado `Tournament` se persiste entero
+
+**Problema:** OD2-73 pedía un `BattleRepository` EF para rondas, batallas, participantes y turnos, con los filtros de 1.7 resueltos ahí. Desde 1.8, sin embargo, las batallas son parte del agregado `Tournament` (entradas de 1.8 y 1.7): se guardan con `ITournamentRepository.Update` y se buscan con `GetByBattleId`, y `IBattleRepository` solo responde `HasUnresolvedBattles` para 2.1. Además, el repositorio de torneos seguía en memoria (OD2-35, sin asignar), así que mapear solo las batallas no las llevaba a la base. El dominio tampoco era materializable por EF: `Battle`, `Round`, `BattleParticipant` y `BattleTurn` reciben navegaciones por constructor y tienen colecciones de solo lectura, y `Battle.CurrentParticipant` era una referencia a uno de sus propios participantes.
+
+**Alternativas:**
+1. Alcance: OD2-73 tal como estaba (un repositorio de batallas aparte) o juntar OD2-35 y OD2-73 en un `TournamentRepository` EF que guarde el agregado completo.
+2. Rondas de `Tournament`: pasar `GetRounds()` a una propiedad `Rounds` (y cambiar a todos sus llamadores) o mapear el campo privado `rounds` como navegación sin propiedad.
+3. Turno actual: guardar `CurrentParticipant` como clave foránea a un participante (una referencia circular entre `Battle` y `BattleParticipant`) o derivarlo de los turnos lanzados.
+4. Orden de los turnos al leer: confiar en el orden de inserción o cargarlos ordenados por `Number`.
+
+**Decisión y justificación:**
+- **El agregado entero con un repositorio (1).** Un repositorio de batallas aparte guardaría lo mismo que `Tournament` por dos caminos, lo que la entrada de 1.5 ya descartó para las inscripciones. `TournamentRepository` carga el torneo con inscripciones, rondas, batallas, participantes, turnos y ganador. `Update` guarda los cambios del grafo en un solo `SaveChanges`, así que una ronda nueva o un turno quedan en una transacción. En el fallo, `BattleService` llama antes a `IUserRepository.Update` por cada jugador; como los repositorios comparten el `FarmeORTContext` del request y los jugadores se cargan con el agregado, el primer `SaveChanges` ya guarda juntos, en una transacción, el ELO de ambos, la eliminación del perdedor y el estado de la batalla. `BattleRepository` mantiene solo `HasUnresolvedBattles`, que se traduce a una consulta. Los filtros de 1.7 siguen en el servicio, sobre el agregado ya cargado.
+- **Navegación por el campo `rounds` (2).** `HasMany<Round>("rounds")` y `EF.Property` en los `Include` y en `GetByBattleId` evitan tocar `Tournament` (de Rodríguez) y a los llamadores de `GetRounds()`. El costo es que el nombre del campo queda como texto, en la constante `FarmeORTContext.RoundsField`.
+- **Turno actual derivado (3).** Los turnos alternan desde quien abre: con una cantidad par de turnos juega el que tiene `PlaysFirst`. Calcularlo elimina un dato que podía quedar desincronizado y la referencia circular. El ganador sí se guarda (`WinnerParticipantId`), porque no se puede derivar. Se refactorizó con los 200 tests del dominio en verde.
+- **Turnos ordenados al cargar (4).** La base no garantiza el orden de inserción: el `Include` filtrado `Turns.OrderBy(turn => turn.Number)` mantiene la secuencia que muestran 1.7 y 1.8.
+- Para EF, el dominio suma constructores privados sin parámetros y colecciones con campo de respaldo (`participants`, `battles`), igual que `Registration`. Participantes y turnos no tienen identidad en el dominio: su clave es una propiedad sombra `Id`. Las claves foráneas al padre son requeridas y en cascada; las que apuntan a inscripciones, usuarios y skills son `Restrict`, para no abrir varios caminos de borrado en cascada en SQL Server.
+- Los repositorios EF se registran como Scoped; `InMemoryApiFactory` los reemplaza por los en memoria en los tests de integración, igual que a los demás repositorios.
+
+**Conceptos del curso:** agregados y consistencia (un repositorio por raíz), ORM y Code First (Fluent API, propiedades sombra, campos de respaldo, navegaciones sin propiedad, `Include` filtrado), datos derivados frente a datos redundantes, inyección por interfaz (la implementación cambia solo en `Program.cs`), tests de persistencia con Sqlite en memoria, TDD.
+
+**Evidencia:** rama `feature/ef-repos-torneos-batallas` (OD2-35 y OD2-73); `TournamentRepository`, `BattleRepository`, el mapeo en `FarmeORTContext` y las migraciones `PersistRoundsAndBattles` y `PersistBattleTurnCastAt` (la segunda agrega la fecha de los turnos de 1.7, al integrar `develop`). Tests: `TournamentRepositoryTests` (8 ciclos rojo/verde: alta, actualización, código repetido, listado con filtro traducido, ronda con batallas, turnos ordenados, fallo con ELO y búsqueda por batalla, más un test de que `CastAt` se conserva al releer) y `BattleRepositoryTests` (1 ciclo), con 100 % de líneas y ramas en los dos repositorios. Contra SQL Server Express, las carpetas `sessions`, `players`, `users`, `skills`, `registrations`, `rounds`, `battles` y `ranking` de Postman pasan enteras con newman. En `tournaments` fallan dos requests por causas previas a este cambio: `pastDate` se calcula en UTC y después de las 21:00 coincide con la fecha local, y el listado responde 404 cuando el organizador de un torneo Cancelado tiene baja lógica (tarea aparte).
+
+**Propuesto por IA:** sí. Claude Code detectó que el ticket contradecía el diseño del agregado y propuso juntar OD2-35 con OD2-73, mapear el campo `rounds` sin tocar `Tournament`, derivar el turno actual y ordenar los turnos al cargarlos.
+
+**Aceptado/Rechazado:** Manuel aceptó todas las propuestas: juntar OD2-35 y OD2-73, mapear el campo `rounds` sin tocar `Tournament`, derivar el turno actual y ordenar los turnos al cargarlos.
+
+---
+
+## 2026-10-07 — Torneos de un organizador dado de baja y baja de jugadores con batallas abiertas
+
+**Problema:** OD2-74 atribuía al `playerToken` de Postman las dos fallas de `tournaments` cuando antes se corría `users`. La causa era otra: `users` da de baja al organizador de un torneo Cancelado, y desde entonces `GET /tournaments` y `GET /tournaments/{id}` respondían 404 `UserNotFound` a cualquiera que viera ese torneo, porque `TournamentService` buscaba al organizador con `IUserRepository.GetById`, que oculta a los usuarios con baja lógica. Como 2.1 permite dar de baja a un organizador cuyos torneos están Cancelados o Finalizados, el listado público podía quedar roto para todos. OD2-75, por su parte, ya estaba resuelto en código por el `BattleRepository` EF (entrada anterior), pero Postman seguía salteando la baja con batalla sin resolver porque dependía del repositorio falso.
+
+**Alternativas:**
+1. Mostrar los torneos sin datos del organizador eliminado (nombre vacío o `null`).
+2. Agregar navegación `Organizer` a `Tournament` y cargarla con el agregado.
+3. Sumar `IUserRepository.GetByIdIncludingDeleted` y usarlo solo en las consultas de torneos.
+
+**Decisión y justificación:** la 3. La baja lógica existe justamente para conservar la historia (ver 2.1), así que el torneo sigue mostrando quién lo organizó. La 2 tocaba el dominio y el mapeo de `Tournament` para un solo dato de lectura, y la 1 cambiaba el contrato de la respuesta. El alta de un torneo sigue usando `GetById`: no se puede asignar un organizador dado de baja. En Postman, la baja de un jugador con batalla Pendiente se prueba de verdad en la carpeta `rounds`, después de generar la primera ronda, y se quitó el request de `users` que dependía del repositorio falso.
+
+**Conceptos del curso:** baja lógica, separación entre consultas y comandos en el repositorio, inyección por interfaz, TDD, pruebas de API con Postman y newman.
+
+**Evidencia:** rama `fix/organizador-eliminado-y-batallas-sin-resolver` (OD2-74 y OD2-75). Tests: `TournamentQueryTests` (2 ciclos rojo/verde: listado y detalle con organizador eliminado), `UserRepositoryTests` e `InMemoryUserRepositoryTests` (búsqueda de un usuario dado de baja). Contra SQL Server Express, la colección completa de Postman pasa con newman (777 aserciones), y `tournaments` también pasa después de correr `users`.
+
+**Propuesto por IA:** sí. Claude Code reprodujo la falla con newman, encontró que la causa no era el token sino la búsqueda del organizador y propuso la alternativa 3 y el caso de Postman en `rounds`.
+
+**Aceptado/Rechazado:** Manuel aceptó la propuesta.
+
+---
+
+## 2026-10-07 — Hash seguro de contraseñas
+
+**Problema:** las contraseñas se persistían en texto plano en `User.Password` y en `Users.Password nvarchar(25)`. El alta, la modificación, el bootstrap y el login dependían de esa representación. Una lectura de la base exponía las credenciales originales; cambiar únicamente el nombre del atributo no resolvía el problema.
+
+**Alternativas:**
+1. Mantener texto plano: descartado porque expone directamente las credenciales.
+2. Aplicar un hash de propósito general directamente: descartado porque no aporta por sí solo el esquema de derivación, sal y formato versionado necesario para contraseñas.
+3. Usar `PasswordHasher` de ASP.NET Core Identity detrás de una abstracción propia: elegida por su hashing salado y verificación encapsulada, sin acoplar dominio ni contratos HTTP a Identity.
+
+**Decisión y justificación:**
+- `PasswordPolicy` es la única fuente de las reglas del texto plano: entre 15 y 25 caracteres inclusive, al menos un `char.IsUpper`, un `char.IsLower`, un `char.IsDigit` y un `char.IsPunctuation` o `char.IsSymbol`. Se conservan los mensajes de `ValidationException`; no se recorta ni normaliza el texto y los espacios son significativos.
+- `UserCreation` y `UserUpdate.Password` transportan el texto plano solo como entrada transitoria. Los DTOs no construyen un `User` con esa contraseña. `UserService` valida el texto mediante la política y llama a `IPasswordHasher.Hash` antes de almacenarlo en la entidad.
+- `User` conserva únicamente `PasswordHash`, sin atributo `Password`. El constructor recibe el hash y no lo somete a reglas del texto plano, lo que permite materializarlo con EF. El hash es opaco para el dominio; el formato criptográfico corresponde al adaptador.
+- `IPasswordHasher` pertenece al proyecto y `IdentityPasswordHasher` usa ASP.NET Core Identity. Se inyecta por interfaz. Hashes malformados fallan la autenticación sin filtrar excepciones de formato; `SuccessRehashNeeded` se acepta como verificación correcta. No se implementa rehash automático.
+- Al modificar, `password` omitido o nulo conserva el hash exacto y no llama al hasher. Una contraseña nueva se valida y hashea una sola vez; cadena vacía sigue siendo inválida. Validaciones, unicidad, compromisos activos y hashing terminan antes de mutar el usuario guardado.
+- El login compara mediante `Verify(textoPlano, hashGuardado)`, nunca mediante igualdad ni fallback a texto plano. Email desconocido, contraseña incorrecta o hash malformado producen 401 con «Credenciales inválidas.». Se crea la sesión solo después de verificar y se conserva el comportamiento de los tokens.
+- `AdministratorBootstrap` delega en `IUserService.Create`; mantiene las cuentas, roles y credenciales iniciales, la idempotencia y las identidades existentes o dadas de baja. No implementa hashing propio.
+- EF mapea `Users.PasswordHash` como `nvarchar(512) NOT NULL`. La nueva migración `20261007165114_StorePasswordHash` elimina `Password` y agrega `PasswordHash`; las migraciones históricas no se modifican. No convierte ni recupera las contraseñas antiguas. **Las bases académicas/de desarrollo son descartables y se reiniciarán y sembrarán después del merge**; aplicar solamente esta migración a datos antiguos no genera credenciales utilizables. Durante esta tarea no se reinició, eliminó ni migró ninguna base real.
+- HTTP y Postman siguen recibiendo `password`. Las respuestas no exponen ni `password` ni `passwordHash`.
+
+**Conceptos del curso:** separación de responsabilidades; inversión de dependencias e inyección por interfaz; almacenamiento seguro de credenciales; una fuente de verdad para la política; hashing de contraseñas salado y no reversible; persistencia y materialización independientes de la validación de entrada; TDD y atomicidad de las validaciones.
+
+**Evidencia:** rama `fix/password-hashing`. El RED interrumpido `5216903` quedó GREEN al enmendar el checkpoint como `0024d7d`. Ciclos posteriores: actualización `c684439` → `23ab7b6`, login `1a46f02` → `50bc460`, bootstrap `b267971` → `a1ac981` y mapeo EF `26b10fe` → `9ce347f`.
+- Suite completa con `dotnet test FarmeORT.slnx --settings .runsettings --collect:"XPlat Code Coverage"`: **881 tests correctos**, sin fallos ni omitidos (205 Domain, 303 BusinessLogic, 81 DataAccess y 292 WebApi).
+- Cobertura combinada por archivo/línea: **1810/1813 líneas, 99,83 %**. `PasswordPolicy`, `IdentityPasswordHasher`, `UserService`, `SessionService` y `AdministratorBootstrap` tienen **100 % de líneas y ramas**; `User` tiene 100 % de líneas.
+- Cobertura de persistencia: hash Identity de 84 caracteres, rechazo de ese mismo valor por la política de texto plano y recarga idéntica desde otro `DbContext`; columna requerida, nombre y máximo de 512. Cobertura de actualización: hash exacto al omitir contraseña, hasher no invocado, una invocación al cambiarla y estado intacto ante rechazos o fallo del hasher.
+- HTTP: registro y alta administrativa permiten login con el texto original; cambiar la contraseña invalida el texto anterior y acepta el nuevo; omisión y nulo conservan el login y el hash. Se comprueba que no se serialicen credenciales.
+- Newman 6.2.2: carpetas completas `sessions`, `players` y `users`, **95 requests y 215 aserciones, cero fallos**, contra Kestrel con los repositorios en memoria de integración. En la revisión del PR (Manuel, con Claude Code) se repitió contra SQL Server Express sobre una base nueva migrada hasta `StorePasswordHash`: la colección completa pasa con **454 requests y 1008 aserciones, cero fallos**, y `Users.PasswordHash` guarda hashes Identity de 84 caracteres, sin contraseñas en texto plano.
+- `dotnet build FarmeORT.slnx -c Release`: correcto, **0 advertencias y 0 errores**. `dotnet format FarmeORT.slnx --verify-no-changes` y `git diff --check`: correctos.
+- `dotnet ef migrations add StorePasswordHash`, `migrations has-pending-model-changes` (sin diferencias) y generación del script SQL desde `PersistBattleTurnCastAt`: correctos. El script confirma `PasswordHash nvarchar(512) NOT NULL`; se generó y revisó sin ejecutarlo contra una base.
+
+**Propuesto por IA:** sí. Codex asistió en el diseño, los ciclos TDD, la continuación del GREEN interrumpido, la adaptación de fixtures, la migración, Postman y las verificaciones.
+
+**Aceptado/Rechazado:** el equipo aprobó este cambio antes de implementarlo, incluida la decisión de reiniciar y sembrar las bases de desarrollo después del merge. Se aceptó Identity detrás de la abstracción propia; se rechazaron texto plano, hash general directo, compatibilidad dual y conversión perezosa durante el login.
+
+---
+
+## 2026-10-07 — Consulta de inscripciones (1.6): alcance por rol, filtros en memoria y controller dedicado
+
+**Problema:** 1.6 exige `GET /registrations` con filtros opcionales (`tournamentId`, `status`, `from`, `to`) y alcance según el rol del que consulta: Jugador ve solo sus inscripciones, Organizador las de sus torneos y Administrador todas. Las inscripciones no tienen repositorio propio: cuelgan del agregado `Tournament.Registrations`.
+
+**Alternativas:**
+1. `IRegistrationRepository` con `GetAll(Expression<Func<Registration, bool>>)` para filtrar en SQL, como `ITournamentRepository`.
+2. Reutilizar `ITournamentRepository.GetAll(Expression)` filtrando torneos, y aplicar el filtro de inscripción en memoria.
+3. `ITournamentRepository.GetAll()` sin predicado + aplanar `Tournament.Registrations` y filtrar todo en memoria.
+
+**Decisión y justificación:** opción 3, más simple y consistente con lo ya existente. La opción 1 duplicaría el repositorio (las inscripciones ya viven en el agregado y EF las carga con el torneo); la 2 no expresa el alcance de Jugador (es por inscripción, no por torneo) sin traer todo igual. `RegistrationService.GetAll` aplana con `SelectMany`, aplica `IsInScope(entry, viewer)` (switch por rol: Admin todo, Organizador `entry.Tournament.OrganizerId == viewer.Id`, Jugador `entry.Registration.Player.Id == viewer.Id`) y después `MatchesFilter` (`TournamentId`, `Status`, `From`/`To` sobre `entry.Registration.RegisteredAt`). `from > to` da `ValidationException` (400), igual que los filtros de torneos. Los filtros de query inválidos (`status=Foo`, fecha mal formada) los rechaza el model binding con el `InvalidModelStateResponseFactory` ya configurado; no hace falta código extra.
+
+**Conceptos del curso:** TDD (ciclos rojo/verde por regla, un test por commit), agregados y navegación (`Tournament` → `Registrations` → `Player`), alcance por rol a nivel de consulta, records para filtros/resultados (`RegistrationFilter`, `RegistrationEntry`, `RegistrationQueryResponse`), repositorios detrás de interfaz.
+
+**Evidencia:** rama de la historia: `RegistrationService.GetAll`, `RegistrationsQueryController` (`api/v1/registrations`, `[AuthenticationFilter]` + `[AuthorizationFilter(Role.Player, Role.Organizer, Role.Administrator)]`, `ResponseCache no-store`), `RegistrationQueryResponse` en `FarmeORT.Models/Registrations`, `RegistrationServiceTests` (10 ciclos), `RegistrationsQueryControllerTests` (2), `RegistrationQueryIntegrationTests` (7: 401 sin token, alcance por rol, 400 por binding, `from > to`, filtro por status). Tests verdes y `dotnet format --verify-no-changes` en verde.
+
+**Infra (mismo día):** `dotnet format` reescribió los finales de línea de todo el repo (LF→CRLF) porque `.editorconfig` no fijaba `end_of_line`; se revirtió ese cambio masivo y se agregó `end_of_line = lf` a `.editorconfig` y `.gitattributes` para que no se repita.
+
+**Alcance con tournamentId y respuestas 403/404:** con `tournamentId` el servicio valida que el torneo exista (de lo contrario 404 `TournamentNotFound`, igual criterio que en los torneos) y, para el rol Organizador, que sea suyo (de lo contrario 403 `NotTournamentOrganizer`, con `Tournament.EnsureOrganizedBy`, el mismo chequeo que usa la gestión de skills obligatorias). El rol Jugador no recibe 403: pedir un torneo ajeno simplemente no le devuelve inscripciones ajenas (su alcance es por inscripción, no por torneo); solo limita sus propias.
+
+**`RegisteredAt` propio:** la fecha de inscripción la pone la propia `Registration` al crearse (valor por defecto `DateOnly.FromDateTime(DateTime.Today)`; desde el 2026-10-08 es `DateTime.UtcNow`, ver "Revisión final contra la letra"), con el setter público para tests y EF, igual que `BattleTurn.CastAt` en 1.7. No se pasan fechas desde servicios ni se validan fechas "futuras": la fecha nace con la inscripción y el filtro `from`/`to` filtra sobre ella.
+
+**Migración:** `PersistRegistrationRegisteredAt` agrega la columna `RegisteredAt` (date, not null) a `Registrations`.
+
+**Delimitación con el ticket:** el ticket OD2-27 mencionaba originalmente otros endpoints (listado por torneo, etc.); se mantuvo únicamente `GET /registrations` como recurso de primer nivel, con el alcance por rol, porque la letra pide filtrar por torneo, estado y rango de fechas en una misma consulta: un listado único con `tournamentId` opcional lo cubre, mientras que un endpoint por torneo no permite consultar entre torneos y uno por jugador no sirve al Organizador ni al Administrador. El ticket se actualizó el mismo día con este contrato.
+
+**Propuesto por IA:** sí (OpenCode propuso la estructura `SelectMany` + `IsInScope` + `MatchesFilter`).
+
+**Aceptado/Rechazado:** aceptado.
+
+---
+
+## 2026-10-07 — Reglas de la letra que faltaban: cascada de la cancelación, ganador en el cuadro, turno actual, ranking sin Canceladas y ELO previo al fallo
+
+**Problema:** al contrastar `develop` con la letra y el foro antes de armar los datos de prueba aparecieron cinco desvíos que los tests no detectaban porque ninguno los pedía:
+1. 2.3: "al cancelarse, sus batallas no Finalizadas pasan a Cancelada". `Tournament.Cancel()` solo cancelaba las inscripciones (un comentario lo dejaba "para 2.5") y `Battle` no tenía forma de cancelarse. En un torneo cancelado se podía seguir lanzando y fallando (con cambio de ELO y eliminación de una inscripción ya Cancelada), y sus jugadores no se podían dar de baja nunca porque `HasUnresolvedBattles` seguía viendo batallas Pending.
+2. 1.3: el cuadro del detalle debe mostrar las batallas "con ambos jugadores y el ganador si lo hubiera"; `BattleResponse` no tenía ganador.
+3. 1.7: la salida del listado incluye el "jugador al que le toca el turno"; `BattleSummaryResponse` no lo tenía.
+4. 2.6: el foro (18/09) deja afuera del ranking por torneo a la inscripción Cancelada, y la entrada del 2026-10-06 la incluía.
+5. 1.7/1.10: `EloBefore` se guardaba al crear la batalla, pero el cálculo usa el ELO al fallar. Si entre medio el jugador falló otra batalla en otro torneo, `eloDelta` sumaba las dos.
+
+**Alternativas:**
+1. Cancelación: que `TournamentService` recorra las batallas y las cancele, o que la cascada viva en `Tournament.Cancel()` con un `Battle.Cancel()` público o `internal`.
+2. Ganador en el cuadro: el participante ganador completo o solo su id.
+3. Turno actual: derivarlo en el cliente de `playsFirst` y la cantidad de turnos (el listado no trae turnos) o exponerlo en la respuesta.
+4. ELO previo: guardar un tercer valor (`EloAtVerdict`) o reemplazar `EloBefore` al fallar.
+
+**Decisión y justificación:**
+- **Cascada en el agregado con `Battle.Cancel()` `internal` (1).** El torneo es la raíz de inscripciones y batallas: la regla "cancelar el torneo cancela lo no resuelto" es suya, igual que ya hacía con las inscripciones, y se persiste con el mismo `Update` del agregado. `internal` porque la letra dice que cancelar el torneo "es el único caso en que una batalla se cancela": ningún servicio puede cancelar una batalla suelta, y por eso tampoco hace falta validar el estado dentro de `Battle.Cancel()` (el torneo solo le pasa las Pending e InArbitration). `HasUnresolvedBattles` y la cascada comparten la propiedad privada `UnresolvedBattles`.
+- **`winnerId` (2).** Los participantes ya vienen completos en la misma batalla; repetir uno sería redundante. Null hasta el fallo.
+- **`currentPlayerId` en listado y detalle (3).** La letra lo pide como salida y el turno ya se deriva en `Battle.CurrentParticipant` (entrada del 2026-10-06 de EF): el DTO solo lo expone, null fuera de Pending, igual que `nextPlayerId` en 1.8.
+- **Filtro `Status != Cancelled` en `RankingService` (4).** Es la aclaración del foro, que es parte de la letra.
+- **Reemplazar `EloBefore` al fallar (5).** Un tercer valor agregaría una columna y una migración para un dato que nadie más usa; quién empieza la batalla se decide con el ELO al crearla en `BattleFactory` y no necesita guardarse. `BattleParticipant.UpdateElo` toma el ELO actual del jugador antes de sobrescribirlo, así `eloAfter − eloBefore` es lo ganado o perdido en esa batalla.
+
+**Conceptos del curso:** agregados (la raíz mantiene las invariantes de sus partes), encapsulamiento (`internal` para una transición que solo dispara la raíz), datos derivados frente a redundantes, TDD (un ciclo rojo/verde por regla).
+
+**Evidencia:** rama `fix/reglas-de-la-letra`: `Tournament.Cancel`, `Battle.Cancel`, `BattleParticipant.UpdateElo`, `RankingService`, `BattleResponse.WinnerId`, `BattleSummaryResponse.CurrentPlayerId` y `BattleDetailResponse.CurrentPlayerId`. Tests: `TournamentRoundTests.CancellingTournamentCancelsItsUnresolvedBattles`, `BattleVerdictTests.EloBeforeIsTheEloAtTheVerdictNotAtTheCreation`, `RankingServiceTests.CancelledRegistrationDoesNotEnterTheTournamentRanking` (el test que exigía lo contrario quedó solo con Accepted y Eliminated), `BattleModelsTests` (2 ciclos) y `TournamentRepositoryTests.CancelledTournamentIsReadBackWithItsBattlesCancelled`, que verifica la cascada contra la base. Postman: la carpeta nueva `battles/06 Cancelación de un torneo En curso` genera la segunda ronda con los ganadores, cancela el torneo y verifica que la batalla Pending queda Cancelled, que las Finished no cambian y que lanzar (409 `BattleNotPending`) y fallar (409 `BattleNotResolvable`) se rechazan; `battles/02` y `battles/05` validan `currentPlayerId` (el del que empieza mientras está Pending, null en las Finished); el detalle del torneo en `battles/04` valida `winnerId`; `ranking/02` arma un torneo cuya única inscripción está Cancelled y verifica que el ranking por torneo sale vacío. Contra SQL Server Express, con una base recién migrada, la colección completa pasa con newman (477 requests, 1061 aserciones).
+
+**Propuesto por IA:** sí. Claude Code encontró los cinco desvíos al contrastar el código con la letra y el foro, y propuso la cascada en el agregado con `Battle.Cancel()` `internal`, exponer `winnerId` y `currentPlayerId` y reemplazar `EloBefore` al fallar.
+
+**Aceptado/Rechazado:** Manuel aceptó todas las propuestas; Rodríguez, responsable de `Tournament`, aprobó el PR #30.
+
+---
+
+## 2026-10-08 — Revisión final contra la letra: alcance del Jugador en 1.7 y fecha y hora en 1.5
+
+**Problema:** una revisión del PDF de diseño antes de la entrega señaló dos desvíos que el código, los tests y Postman tenían en común, porque todos seguían la misma lectura:
+1. 1.7: "Un Jugador solo ve las batallas de los torneos en los que participa". `BattleService` solo le mostraba las batallas que juega, y el detalle de cualquier otra era 403.
+2. 1.5: "La inscripción se crea Aceptada, registrando jugador, torneo y fecha/hora". `Registration.RegisteredAt` era `DateOnly`, sin la hora.
+
+**Alternativas:**
+1. Qué es "participa": tener una inscripción Aceptada, una no Cancelada o una en cualquier estado.
+2. Jugador sin inscripción en el torneo: 403 en el listado o listado vacío.
+3. Hora: `DateTime` en UTC, como `BattleTurn.CastAt`, u hora local.
+4. Filtros `from`/`to` de 1.6: pasarlos a fecha y hora o seguir con fechas y compararlas con el día de la inscripción.
+
+**Decisión y justificación:**
+- **Inscripción en cualquier estado (1).** Cancelar el torneo cancela las inscripciones Aceptadas; con "no Cancelada", los jugadores de un torneo cancelado dejarían de ver las batallas que jugaron. Un Eliminado sigue participando del torneo.
+- **Listado vacío y 403 en el detalle (2)**, como ya hacían el listado y el detalle (entrada de 1.7): el listado filtra y pedir por id un recurso ajeno es 403 `NotBattleParticipant`.
+- **UTC (3)**, igual que `castAt`: un solo criterio para las fechas con hora de la API. La migración `StoreRegistrationTime` pasa la columna de `date` a `datetime2` sin perder datos.
+- **Filtros por día (4).** La letra habla de un rango de fechas; `DateOnly.FromDateTime(RegisteredAt)` mantiene el contrato de 1.6 y una inscripción hecha a las 23:59 del día `to` sigue entrando (eso era cierto solo en UTC; desde la entrada siguiente se compara el día local).
+
+La misma revisión corrigió la redacción del PDF y de esta bitácora sobre la transacción del fallo (entrada de EF del 2026-10-06): el resultado era atómico, pero por el contexto compartido y no por el `SaveChanges` de `TournamentRepository`.
+
+**Conceptos del curso:** TDD (ciclos rojo/verde), migraciones Code First, mínimo privilegio aplicado a la letra.
+
+**Evidencia:** rama `fix/letra-batallas-e-inscripcion`: `BattleService.ParticipatesIn`, `Registration.RegisteredAt`, `RegistrationService.MatchesFilter`, `RegistrationQueryResponse` y la migración `StoreRegistrationTime`. Tests: `BattleServiceTests` (2 ciclos rojo/verde y 2 de cobertura), `RegistrationTests.NewRegistrationRecordsTheDateAndTimeInUtc`, `RegistrationServiceTests.GetAllToDateIncludesRegistrationsMadeLaterThatDay` y los de integración de `BattleQueryIntegrationTests`. Postman: `battles/05` registra un jugador sin inscripción (listado vacío y 403 en el detalle) y verifica que un jugador del torneo ve todas sus batallas; la consulta de inscripciones verifica que `registeredAt` traiga la hora. Colección completa con newman: 1071 aserciones, 0 fallas. `modelo-base-de-datos.asta` muestra `RegisteredAt : datetime2`.
+
+**Propuesto por IA:** sí. Una revisión del PDF con ChatGPT señaló los dos desvíos y las imprecisiones de redacción; Claude Code los verificó contra la letra y el código, descartó las observaciones que no se confirmaban (`IPasswordHasher` sí es Singleton y hay siete migraciones) e implementó las correcciones.
+
+**Aceptado/Rechazado:** Manuel aceptó las correcciones; el PR queda para la aprobación de Rodríguez o Ciapessoni.
+
+---
+
+## 2026-10-08 — Revisión antes de la entrega: día local en 1.6, fechas UTC al leer, consultas divididas, log de errores y límites conocidos
+
+**Problema:** una auditoría del repositorio completo antes de la entrega encontró ocho puntos. Cuatro eran defectos con un caso concreto:
+1. 1.6: el filtro `from`/`to` comparaba el día UTC de `RegisteredAt`. En Montevideo (UTC−3), una inscripción de las 22:30 del día 3 se guarda como 01:30 UTC del día 4 y `to` = día 3 no la devolvía, al revés de lo que dice la entrada anterior.
+2. `registeredAt`, `castAt` y `finishedAt` volvían de la base sin zona (`datetime2` no la guarda): el `POST` del fallo respondía `finishedAt` con `Z` y el `GET` de la misma batalla sin ella, aunque la especificación los declara UTC.
+3. `TournamentRepository` cargaba el agregado en una sola consulta, donde las colecciones hermanas (inscripciones y rondas; participantes y turnos) se multiplican: un torneo de 64 terminado son 64 × 63 × 2 × 8 = 64.512 filas por lectura. El ranking, la consulta de inscripciones y la baja de usuarios leen todos los torneos así. EF lo advertía en el log (`MultipleCollectionIncludeWarning`).
+4. `ExceptionFilter` respondía 500 con un mensaje genérico pero no registraba la excepción, aunque la especificación (sección 2) dice "detalle en el log".
+
+Y cuatro que se analizaron sin cambiar código:
+5. Concurrencia: "es tu turno" y "queda cupo" se verifican en memoria y se guardan sin control. Dos requests simultáneos pueden darle dos turnos seguidos al mismo jugador o dejar un torneo con más inscriptos que el cupo.
+6. Al cancelar un torneo En curso, sus inscripciones Aceptadas pasan a Canceladas y el ranking por torneo y la lista de jugadores del detalle las excluyen: quedan solo los Eliminados.
+7. Para el anónimo un torneo Cancelado da 404 en el detalle, pero `GET /tournaments/{id}/rounds` y `/mandatory-skills` del mismo torneo responden 200.
+8. Los repositorios en memoria viven en `FarmeORT.DataAccess` aunque solo los usan los tests de integración.
+
+**Alternativas:**
+1. Día del filtro: el UTC (como estaba), el local del servidor, o recibir la zona del cliente.
+2. Fechas sin zona: convertirlas en cada DTO, un convertidor para todo `DateTime`, o un convertidor solo en las tres propiedades con hora.
+3. Agregado: consultas divididas en `WithAggregate`, configurarlas globalmente en `Program.cs`, o consultas propias para el ranking y los listados.
+4. Errores: loguear toda excepción o solo las que terminan en 500.
+5. Concurrencia: token de concurrencia (`rowversion`) en `Tournament` con una migración, o dejarlo como límite conocido.
+6. Torneo cancelado: contar la inscripción Cancelada que jugó al menos una batalla, o mantener la lectura literal.
+7. Rondas y skills obligatorias: ocultarlas al anónimo si el torneo está Cancelado, o mantenerlas públicas.
+8. Repositorios en memoria: moverlos al proyecto de tests ahora o después de la entrega.
+
+**Decisión y justificación:**
+- **Día local del servidor (1).** Es el mismo reloj que ya usan `Tournament.SetDates` y `PlayerSkill` para "hoy". Fijar Uruguay solo en este filtro dejaría dos relojes en la API, y la API corre en Uruguay de todos modos. Se sigue guardando en UTC y se compara el día en la zona de un `TimeProvider` inyectado: en producción `TimeProvider.System` (la zona del servidor) y en los tests uno con la zona de Montevideo, así el caso de las 22:30 se verifica también en el runner, que corre en UTC. Recibir la zona del cliente agregaría un parámetro que la letra no pide.
+- **Convertidor en las tres propiedades (2).** Uno para todo `DateTime` marcaría como UTC también `BirthDate`, que es una fecha de calendario. No cambia la columna, así que no requiere migración (`dotnet ef migrations has-pending-model-changes` lo confirma).
+- **`AsSplitQuery()` en `WithAggregate` (3).** Una línea en el único lugar que arma el agregado, y las filas pasan de un producto a una suma. Las consultas propias ahorrarían más, pero son código nuevo el día de la entrega.
+- **Solo los 500 (4).** Un 4xx es una respuesta esperada; un 500 es lo que hay que poder diagnosticar.
+- **Límite conocido (5).** El token exige una migración y regenerar la base de prueba el día de la entrega, y con la carga esperada (corrección y demo) dos requests simultáneos sobre el mismo torneo son improbables. Queda para el Obligatorio 2: `rowversion` como propiedad sombra de `Tournament` y `DbUpdateConcurrencyException` traducida a 409. Alcanza con eso porque cada escritura pasa por `Tournaments.Update`, que actualiza la fila del torneo.
+- **Lectura literal (6).** La letra (2.3) cancela las inscripciones junto con el torneo y el foro (18/09) deja afuera del ranking a las Canceladas; las rondas del detalle siguen mostrando quién jugó cada batalla. Distinguirlas exigiría una regla que ni la letra ni el foro piden.
+- **Públicas (7).** La especificación las declara para el anónimo y no exponen datos de ningún usuario; ocultarlas exigiría cambiar las firmas de `IRoundService` y `ITournamentService`.
+- **Después de la entrega (8).** Moverlos obliga a actualizar el diagrama de DataAccess.
+
+**Conceptos del curso:** TDD (ciclos rojo/verde), consultas de EF Core (una sola consulta frente a consultas divididas), value converters, manejo centralizado de errores, deuda técnica explícita.
+
+**Evidencia:** rama `fix/auditoria-entrega` (PR #34): `RegistrationService.LocalDayOf`, `FarmeORTContext.UtcDateTime`, `TournamentRepository.WithAggregate`, `ExceptionFilter` y el registro de `TimeProvider.System` en `Program.cs`. Tests: `RegistrationServiceTests.GetAllToDateUsesTheLocalDayOfRegistrationsStoredInUtc`, `TournamentRepositoryTests.DatesWithTimeAreReadBackAsUtc` y `ExceptionFilterTests.UnknownExceptionIsLoggedAsError` (3 ciclos rojo/verde), `ExceptionFilterTests.DomainExceptionIsNotLogged` y el refactor que fija la zona de Montevideo en `RegistrationServiceTests`. Colección completa con newman contra SQL Server Express: 1071 aserciones, 0 fallas, sin la advertencia de EF y con `registeredAt` terminado en `Z`.
+
+**Propuesto por IA:** sí. Claude Code auditó el repositorio completo, propuso los ocho puntos y separó los que valía la pena cambiar el día de la entrega de los que quedan documentados.
+
+**Aceptado/Rechazado:** Manuel pidió aplicar los que valieran la pena: se aplicaron 1 a 4 y 5 a 8 quedan documentados. En la revisión del PR, Ciapessoni señaló que con `ToLocalTime()` el test de las 22:30 no probaba nada en el runner (UTC) y preguntó si la zona era la del servidor o la de Uruguay, y que el ejemplo de `registeredAt` de la especificación seguía sin `Z`. Se aceptaron las dos observaciones: se inyectó `TimeProvider` y se corrigió el ejemplo.

@@ -1,0 +1,237 @@
+using System.Linq.Expressions;
+
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.IDataAccess;
+
+using Moq;
+
+namespace FarmeORT.BusinessLogic.Tests;
+
+[TestClass]
+public sealed class SkillServiceTests
+{
+    private readonly Mock<ISkillRepository> repository = new();
+    private readonly SkillService service;
+
+    public SkillServiceTests()
+    {
+        service = new SkillService(repository.Object);
+    }
+
+    [TestMethod]
+    public void CreateAddsSkillToRepository()
+    {
+        var skill = AuraFarmingSkill();
+        repository.Setup(r => r.Add(skill)).Returns(skill);
+
+        var createdSkill = service.Create(skill);
+
+        Assert.AreSame(skill, createdSkill);
+        repository.Verify(r => r.Add(skill), Times.Once);
+    }
+
+    [TestMethod]
+    public void CreateWithDuplicateCodeThrows()
+    {
+        repository.Setup(r => r.ExistsByCode("AURA01", null)).Returns(true);
+
+        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(AuraFarmingSkill()));
+        repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void GetByIdReturnsStoredSkill()
+    {
+        var skill = AuraFarmingSkill();
+        repository.Setup(r => r.GetById(1)).Returns(skill);
+
+        var foundSkill = service.GetById(1);
+
+        Assert.AreSame(skill, foundSkill);
+    }
+
+    [TestMethod]
+    public void GetByIdOfMissingSkillThrows()
+    {
+        Assert.ThrowsExactly<SkillNotFoundException>(() => service.GetById(9999));
+    }
+
+    [TestMethod]
+    public void UpdateReplacesAttributesOfStoredSkill()
+    {
+        var storedSkill = AuraFarmingSkill();
+        repository.Setup(r => r.GetById(1)).Returns(storedSkill);
+
+        var updatedSkill = service.Update(1, MewingSkill());
+
+        Assert.AreSame(storedSkill, updatedSkill);
+        Assert.AreEqual("MEWING7", updatedSkill.Code);
+        Assert.AreEqual("Mewing", updatedSkill.Name);
+        Assert.AreEqual("Apretar la lengua contra el paladar en silencio", updatedSkill.Description);
+        Assert.AreEqual(SkillCategory.Meme, updatedSkill.Category);
+        Assert.AreEqual(5, updatedSkill.Difficulty);
+        repository.Verify(r => r.Update(storedSkill), Times.Once);
+    }
+
+    [TestMethod]
+    public void UpdateOfMissingSkillThrows()
+    {
+        Assert.ThrowsExactly<SkillNotFoundException>(() => service.Update(9999, MewingSkill()));
+    }
+
+    [TestMethod]
+    public void UpdateWithCodeOfAnotherSkillThrows()
+    {
+        repository.Setup(r => r.GetById(1)).Returns(AuraFarmingSkill());
+        repository.Setup(r => r.ExistsByCode("MEWING7", It.IsAny<int?>())).Returns(true);
+
+        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Update(1, MewingSkill()));
+        repository.Verify(r => r.Update(It.IsAny<Skill>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void UpdateKeepingOwnCodeDoesNotConflict()
+    {
+        var storedSkill = AuraFarmingSkill();
+        repository.Setup(r => r.GetById(1)).Returns(storedSkill);
+        repository.Setup(r => r.ExistsByCode("AURA01", null)).Returns(true);
+        repository.Setup(r => r.ExistsByCode("AURA01", 1)).Returns(false);
+        var changes = AuraFarmingSkill();
+        changes.Name = "Aura farming extremo";
+
+        var updatedSkill = service.Update(1, changes);
+
+        Assert.AreEqual("Aura farming extremo", updatedSkill.Name);
+        repository.Verify(r => r.Update(storedSkill), Times.Once);
+    }
+
+    [TestMethod]
+    public void UpdateKeepsActiveStateOfStoredSkill()
+    {
+        var storedSkill = AuraFarmingSkill();
+        storedSkill.Deactivate();
+        repository.Setup(r => r.GetById(1)).Returns(storedSkill);
+
+        var updatedSkill = service.Update(1, MewingSkill());
+
+        Assert.IsFalse(updatedSkill.IsActive);
+    }
+
+    [TestMethod]
+    public void DeactivatingSkillOnlyChangesItsState()
+    {
+        var storedSkill = AuraFarmingSkill();
+        repository.Setup(r => r.GetById(1)).Returns(storedSkill);
+
+        var deactivatedSkill = service.SetActive(1, isActive: false);
+
+        Assert.AreSame(storedSkill, deactivatedSkill);
+        Assert.IsFalse(deactivatedSkill.IsActive);
+        repository.Verify(r => r.GetById(1), Times.Once);
+        repository.Verify(r => r.Update(storedSkill), Times.Once);
+        repository.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void ActivatingInactiveSkillReactivatesIt()
+    {
+        var storedSkill = AuraFarmingSkill();
+        storedSkill.Deactivate();
+        repository.Setup(r => r.GetById(1)).Returns(storedSkill);
+
+        var activatedSkill = service.SetActive(1, isActive: true);
+
+        Assert.IsTrue(activatedSkill.IsActive);
+        repository.Verify(r => r.Update(storedSkill), Times.Once);
+    }
+
+    [TestMethod]
+    public void SetActiveOfMissingSkillThrows()
+    {
+        Assert.ThrowsExactly<SkillNotFoundException>(() => service.SetActive(9999, isActive: false));
+    }
+
+    [TestMethod]
+    public void GetAllWithoutFiltersReturnsWholeCatalog()
+    {
+        var auraFarming = AuraFarmingSkill();
+        var mewing = MewingSkill();
+        StubCatalog(auraFarming, mewing);
+
+        var skills = service.GetAll(new SkillFilter());
+
+        CollectionAssert.AreEquivalent(new[] { auraFarming, mewing }, skills.ToList());
+    }
+
+    [TestMethod]
+    public void GetAllFiltersByActiveState()
+    {
+        var activeSkill = AuraFarmingSkill();
+        var inactiveSkill = MewingSkill();
+        inactiveSkill.Deactivate();
+        StubCatalog(activeSkill, inactiveSkill);
+
+        var skills = service.GetAll(new SkillFilter(IsActive: true));
+
+        CollectionAssert.AreEqual(new[] { activeSkill }, skills.ToList());
+    }
+
+    [TestMethod]
+    public void GetAllFiltersByCategory()
+    {
+        var gestualSkill = AuraFarmingSkill();
+        StubCatalog(gestualSkill, MewingSkill());
+
+        var skills = service.GetAll(new SkillFilter(Category: SkillCategory.Gestual));
+
+        CollectionAssert.AreEqual(new[] { gestualSkill }, skills.ToList());
+    }
+
+    [TestMethod]
+    public void GetAllFiltersByDifficulty()
+    {
+        var hardestSkill = MewingSkill();
+        StubCatalog(AuraFarmingSkill(), hardestSkill);
+
+        var skills = service.GetAll(new SkillFilter(Difficulty: 5));
+
+        CollectionAssert.AreEqual(new[] { hardestSkill }, skills.ToList());
+    }
+
+    [TestMethod]
+    public void GetAllFiltersByPartialNameIgnoringCase()
+    {
+        var auraFarming = AuraFarmingSkill();
+        StubCatalog(auraFarming, MewingSkill());
+
+        var skills = service.GetAll(new SkillFilter(Name: "aURa"));
+
+        CollectionAssert.AreEqual(new[] { auraFarming }, skills.ToList());
+    }
+
+    private void StubCatalog(params Skill[] catalog)
+    {
+        repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
+            .Returns((Expression<Func<Skill, bool>> predicate) => catalog.Where(predicate.Compile()));
+    }
+
+    private static Skill AuraFarmingSkill() => new()
+    {
+        Code = "AURA01",
+        Name = "Aura farming",
+        Description = "Posar con calma absoluta mientras todo explota",
+        Category = SkillCategory.Gestual,
+        Difficulty = 3,
+    };
+
+    private static Skill MewingSkill() => new()
+    {
+        Code = "MEWING7",
+        Name = "Mewing",
+        Description = "Apretar la lengua contra el paladar en silencio",
+        Category = SkillCategory.Meme,
+        Difficulty = 5,
+    };
+}

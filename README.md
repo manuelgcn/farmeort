@@ -17,8 +17,35 @@ Web API REST de FarmeORT (Batallas de Aura). .NET 10 / ASP.NET Core 10 / EF Core
 | Nombre | Número de estudiante | Usuario GitHub |
 |---|---|---|
 | Manuel García Conde | 255503 | manuelgcn |
-| _(completar)_ | 302873 | _(completar)_ |
-| _(completar)_ | 308985 | _(completar)_ |
+| Juan Manuel Rodríguez | 302873 | JRodriguez035 |
+| Juan Manuel Ciapessoni | 308985 | JuanCiapessoni |
+
+## Contenido de la entrega (release 1.0)
+
+| Carpeta | Qué tiene |
+|---|---|
+| `src/`, `tests/`, `FarmeORT.slnx` | Código fuente (un assembly por paquete lógico) y pruebas MSTest + Moq, separadas del código productivo. |
+| `Aplicación/` | API compilada en Release, lista para ejecutar o desplegar en IIS. |
+| `Datos/` | Scripts SQL de la base vacía y con datos de prueba, colección y environment de Postman, y `.cmd` para cargar la base y levantar la API. La guía de instalación está en [`Datos/README.md`](Datos/README.md). |
+| `docs/` | Bitácora de diseño, especificación de la API y diagramas UML (fuentes de los PDFs entregados en Gestión). |
+
+## Ejecutar la entrega
+
+Requiere SQL Server Express en `.\SQLEXPRESS`, `sqlcmd` y el ASP.NET Core Runtime 10.
+
+1. `Datos/cargar-con-datos.cmd` (o `cargar-vacia.cmd`): crea la base `FarmeORT`.
+2. `Datos/levantar-api.cmd`: levanta la API en `http://localhost:5193/api/v1`.
+3. Importar en Postman los dos JSON de `Datos/postman/` y elegir el environment `FarmeORT local`.
+
+Usuarios iniciales: `admin@farmeort.local` / `AdminPassword#123` (Administrador) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador). Los demás usuarios de prueba están descritos en la guía de `Datos/`.
+
+## Errores conocidos
+
+- Las escrituras sobre un torneo (inscripción, lanzar skill, fallo, generar ronda) no tienen control de concurrencia: requests simultáneos pueden superar el cupo, duplicar turnos o veredictos, o generar rondas de más. El uso secuencial funciona correctamente.
+- Un torneo Abierto cuya fecha de inicio ya pasó no se puede modificar: la regla "inicio no anterior a hoy" se aplica también al modificar.
+- Si una skill obligatoria se desactiva, no se puede conservarla y quitar la otra.
+- Un usuario anónimo puede consultar las rondas y las skills obligatorias de un torneo Cancelado.
+- Un jugador que canceló su inscripción antes del inicio puede consultar las batallas de ese torneo.
 
 ## Convención de ramas (GitFlow)
 
@@ -35,13 +62,13 @@ Nada entra a `develop` ni a `main` sin Pull Request, review de otro integrante y
 ## Desarrollo
 
 ```bash
-dotnet restore FarmeORT.sln
-dotnet build FarmeORT.sln -c Release
-dotnet test FarmeORT.sln --settings .runsettings --collect:"XPlat Code Coverage"
-dotnet format FarmeORT.sln --verify-no-changes
+dotnet restore FarmeORT.slnx
+dotnet build FarmeORT.slnx -c Release
+dotnet test FarmeORT.slnx --settings .runsettings --collect:"XPlat Code Coverage"
+dotnet format FarmeORT.slnx --verify-no-changes
 ```
 
-`dotnet format FarmeORT.sln` antes de cada push: el check `Analysis` falla con cualquier archivo mal formateado.
+`dotnet format FarmeORT.slnx` antes de cada push: el check `Analysis` falla con cualquier archivo mal formateado.
 
 Los workflows corren sobre runners **self-hosted**: cada integrante levanta el suyo según
 `IngSoft-DA2/DA2-Tecnologia/github-self-hosted-runner-docker.md`. Si no hay ninguno online,

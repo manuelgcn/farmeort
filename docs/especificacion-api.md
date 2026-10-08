@@ -1,0 +1,423 @@
+**Universidad ORT Uruguay**
+
+Facultad de Ingeniería
+
+**FarmeORT: Batallas de Aura**
+
+Evidencia del diseño y especificación de la API
+
+Obligatorio 1 — Diseño de Aplicaciones 2
+
+Manuel García Conde Neira — Nº 255503
+
+[COMPLETAR: Integrante 2] — Nº [COMPLETAR]
+
+[COMPLETAR: Integrante 3] — Nº [COMPLETAR]
+
+Docentes: [COMPLETAR]
+
+Repositorio: https://github.com/IngSoft-DA2/255503-302873-308985
+
+2026
+
+## Declaración de autoría
+
+Nosotros, Manuel García Conde Neira, **[COMPLETAR: Integrante 2]** y **[COMPLETAR: Integrante 3]**, declaramos que el trabajo que se presenta en esta obra es de nuestra propia mano. Podemos asegurar que:
+
+- La obra fue producida en su totalidad por nosotros;
+- Ninguna parte de este trabajo ha sido publicada en forma de libro, artículo o cualquier otro medio;
+- En todo momento hemos citado nuestras fuentes, dando crédito a los autores originales;
+- Este trabajo no ha sido presentado en la Universidad ORT Uruguay ni en ninguna otra institución como parte de la evaluación de ningún curso;
+- Hemos respetado las normas de ética y las buenas prácticas de la disciplina.
+
+**[COMPLETAR: cotejar con el texto vigente del Documento 302. Firmas y fecha.]**
+
+Montevideo, **[COMPLETAR: fecha]**
+
+## Abstract
+
+**[COMPLETAR al final, ≤ 400 palabras. Borrador:]** Este documento especifica el contrato HTTP de la API REST de FarmeORT, sistema de gestión de torneos de batallas de aura desarrollado para el Obligatorio 1 de Diseño de Aplicaciones 2. La API está implementada en ASP.NET Core 10 con EF Core 10 sobre SQL Server Express 2025, expone sus recursos bajo /api/v1 e intercambia JSON. La autenticación usa un token opaco emitido al iniciar sesión y enviado en el header Authorization; la autorización distingue los roles jugador, organizador y administrador. Se describen los criterios REST aplicados, el mecanismo de autenticación, la política de códigos de retorno y, para cada recurso, sus endpoints, parámetros, headers y respuestas. La colección Postman que ejercita cada endpoint se entrega en la carpeta Datos del repositorio.
+
+## Índice
+
+**[COMPLETAR: en Word, clic derecho sobre el índice → Actualizar campos → toda la tabla, antes de exportar el PDF.]**
+
+## 1. Introducción y criterios REST
+
+### 1.1 Alcance y URL base
+
+Este documento especifica el contrato HTTP de la API de FarmeORT (primera entrega, sin frontend): recursos, endpoints, parámetros, headers, códigos de retorno y autenticación. El diseño interno se documenta en "Descripción del diseño". Las funcionalidades se referencian con la numeración de la letra (1.1–1.10 jugador, 2.1–2.6 organizador/administrador).
+
+URL base: https://{host}:{port}/api/v1 (en Postman, {{baseUrl}}). La versión va en la URI porque es la opción más visible para el cliente y la que recomiendan las guías de la industria [2], [4]; un cambio incompatible se publicaría como /api/v2.
+
+Convenciones: JSON en request y response (Content-Type: application/json); propiedades en camelCase; rutas en minúscula, sustantivos en plural, palabras separadas con guion; identificadores enteros autonuméricos en la URI; fechas ISO 8601 (2026-10-08, 2026-10-08T21:00:00); enumeraciones como string con los nombres del dominio (roles Player | Organizer | Administrator; torneo Open | InProgress | Finished | Cancelled; inscripción Accepted | Cancelled | Eliminated; batalla Pending | InArbitration | Finished | Cancelled; categorías Gestual | Vocal | Baile | Meme). Los marcadores **[COMPLETAR ...]** y **[PENDIENTE ...]** señalan contenido faltante y decisiones no cerradas; ninguno puede quedar en la versión entregada.
+
+### 1.2 Restricciones REST y cómo se cumplen
+
+REST es un estilo arquitectónico definido por un conjunto de restricciones [1]. La Tabla 1-1 muestra la evidencia concreta de cada una en esta API.
+
+**Tabla 1-1.** Restricciones REST y su cumplimiento en FarmeORT
+
+| **Restricción** | **Cómo se cumple en FarmeORT** |
+|---|---|
+| Cliente-servidor | La API no conoce la interfaz de usuario: la colección Postman de esta entrega y el frontend de la segunda consumen el mismo contrato. |
+| Sin estado | Cada request lleva el token en Authorization y el servidor lo resuelve contra la tabla de sesiones en cada llamada; no hay sesión de ASP.NET ni cookies (cap. 2). |
+| Cacheable | En esta entrega no se implementa caching. Los GET públicos de torneos (GET /tournaments y GET /tournaments/{id}) se marcan explícitamente como no cacheables con `Cache-Control: no-store`: la respuesta depende de quién pregunta (el anónimo no ve torneos Cancelled), así que un caché compartido podría servirle a un anónimo lo que vio un usuario autenticado, y además cambia con cada inscripción o batalla (3.6; bitácora, 1.3). Se descartó un `max-age` corto con `Vary: Authorization`. |
+| Interfaz uniforme | Recursos identificados por URI, representaciones JSON y mensajes autodescriptivos (método HTTP, código de estado y Content-Type). Las creaciones devuelven 201 Created; algunos endpoints incluyen Location para identificar el recurso creado. |
+| Sistema en capas | Kestrel/IIS → filtros (autenticación, excepciones) → controllers → lógica → datos; el cliente no distingue si hay un intermediario. |
+| Código bajo demanda | No aplica: la API no envía código ejecutable al cliente (restricción opcional). |
+
+### 1.3 Buenas prácticas de diseño de endpoints
+
+Se siguen las prácticas de la Clase 1 [6] y de Microsoft [2]: **sustantivos en plural, sin verbos en la URI** (/tournaments, nunca /getTournaments); **anidamiento máximo de dos niveles** (las batallas van en /battles?tournamentId= y no en /tournaments/{id}/rounds/{n}/battles); **filtros y parámetros opcionales en la query string** (/tournaments?status=Open&name=aura); **verbos HTTP con su semántica**: GET lectura, POST creación y acciones no idempotentes, PUT actualización de los atributos editables del recurso, PATCH actualización parcial sobre un atributo individual (como la habilitación o inhabilitación de una habilidad, véase 3.5), DELETE para la eliminación de recursos o sesiones. La repetición de un DELETE no garantiza el mismo código de respuesta: eliminar nuevamente un usuario ya dado de baja devuelve 404, mientras que repetir el logout con un token previamente revocado devuelve 401. Esto no contradice la idempotencia del método, porque el estado final del recurso no cambia; **manejo de errores** con la familia correcta y un cuerpo único (cap. 2); **acciones que no son CRUD como creación de un sub-recurso**: lanzar una skill es POST /battles/{id}/turns, fallar es POST /battles/{id}/verdict, generar ronda es POST /tournaments/{id}/rounds. No se implementan paginación ni respuestas parciales: los volúmenes son acotados y el detalle de torneo debe devolverse completo (1.3).
+
+## 2. Autenticación, autorización y códigos de retorno
+
+### 2.1 Mecanismo de autenticación
+
+El login se modela como la creación de una sesión y el logout como su eliminación, utilizando rutas basadas en recursos en lugar de verbos:
+
+- `POST /api/v1/sessions` recibe `{ "email", "password" }` y responde `200 OK` con `{ "token": "..." }`. Las credenciales incorrectas producen 401 con el mensaje genérico «Credenciales inválidas.», sin revelar si el email existe.
+- El token se envía en el header `Authorization: <token>`, directamente y sin prefijo `Bearer`. Un valor con ese prefijo no coincide con una sesión almacenada y produce 401.
+- `DELETE /api/v1/sessions` responde `204 No Content` e invalida únicamente la sesión correspondiente al token utilizado.
+
+**Token opaco.** Se genera mediante `RandomNumberGenerator`, utilizando 32 bytes aleatorios criptográficamente seguros, representados como 64 caracteres hexadecimales. No es un GUID ni un JWT. El servidor almacena el token asociado al usuario y lo consulta en cada solicitud autenticada.
+
+Se eligió este mecanismo frente a JWT porque permite invalidar inmediatamente una sesión al cerrar sesión, sin listas adicionales de revocación. Cada login crea una sesión independiente; se permiten varias sesiones simultáneas por usuario y no existe expiración automática en esta entrega. Las sesiones se persisten mediante EF Core.
+
+**Autorización.** `[AuthenticationFilter]` obtiene el token del header, resuelve la sesión y coloca el usuario autenticado en `HttpContext.Items`. Si el token falta o es inválido, responde 401. `[AuthorizationFilter]` comprueba que el usuario tenga alguno de los roles permitidos para el endpoint y responde 403 cuando no corresponde.
+
+Ambos filtros son reutilizables y se ejecutan en el orden necesario para autenticar antes de autorizar. Las reglas sobre recursos concretos, como gestionar únicamente torneos propios o participar únicamente en batallas propias, se comprueban en la lógica de negocio y producen 403 cuando el recurso es ajeno.
+
+**Almacenamiento de contraseñas (2026-10-07).** El contrato recibe `password` en texto plano; nunca recibe hashes. Alta y cambio validan primero con `PasswordPolicy` (15–25 caracteres, mayúscula, minúscula, dígito y puntuación o símbolo), sin recortar espacios ni normalizar. `IPasswordHasher` usa ASP.NET Core Identity y solo se persiste `User.PasswordHash` en `nvarchar(512) NOT NULL`. Login verifica el texto recibido contra el hash; no admite el hash como contraseña ni fallback a texto plano. En PUT de usuarios, `password` omitido o nulo conserva el hash exacto; vacío responde 400. Las respuestas nunca incluyen `password` ni `passwordHash`. El bootstrap usa el mismo servicio de alta.
+
+### 2.2 Códigos de retorno
+
+De las cinco familias de códigos de HTTP [5] la API usa tres. **1xx** no se usan: los emite el servidor HTTP, no la aplicación. **2xx**: 200 lecturas, PUT y acciones que devuelven estado; 201 creaciones; 204 bajas y acciones sin cuerpo. **3xx** no se usan: no hay recursos movidos ni redirecciones. **4xx**: 400, 401, 403, 404 y 409, la familia de todos los rechazos de la letra ("rechazada, indicando el motivo"). **5xx**: solo 500, para excepciones no previstas, nunca con detalle interno.
+
+**Tabla 2-1.** Códigos de estado utilizados y regla de emisión
+
+| **Código** | **Cuándo se emite en FarmeORT** | **Ejemplo** |
+|---|---|---|
+| 200 OK | Lecturas, modificaciones exitosas y operaciones que devuelven una representación o resultado, incluido el login. | GET /tournaments, POST /sessions, POST /battles/{id}/verdict |
+| 201 Created | Creación de un recurso o sub-recurso, con representación en el cuerpo. Location solo en altas de usuarios, skills y torneos. | Sin Location: POST /players, /players/me/skills, /tournaments/{id}/registrations, /tournaments/{id}/rounds y /battles/{id}/turns. Con Location: POST /users, /skills y /tournaments. |
+| 204 No Content | Baja o acción exitosa sin cuerpo. | DELETE /sessions |
+| 400 Bad Request | Body ausente, vacío o mal formado; campos faltantes o de tipo incorrecto; validaciones del atributo en sí (largo, rango, formato); query params inválidos. | Contraseña de 10 caracteres; capacity: 10 |
+| 401 Unauthorized | Sin header Authorization, token inexistente o inválido; login fallido. | Cualquier endpoint autenticado sin token |
+| 403 Forbidden | Rol no habilitado, o recurso ajeno. | Jugador intenta fallar una batalla |
+| 404 Not Found | El recurso de la ruta no existe (también en un segundo DELETE). | GET /battles/999 |
+| 409 Conflict | Request válido que choca con el estado actual del sistema (regla de negocio); siempre con el motivo en message. | Cupo lleno, ya inscripto, torneo no Open, no es tu turno, skill inactiva, email duplicado |
+| 500 Internal Server Error | Excepción no prevista; mensaje genérico, detalle en el log. | — |
+
+**400 vs. 409.** 400 cuando el request está mal formado o un atributo viola una regla verificable mirando solo el request; 409 cuando el request es válido pero la operación no puede realizarse por el estado del sistema. Un 400 se corrige cambiando el request; un 409, cambiando el estado. Las excepciones de dominio (ValidationException 400, UnauthorizedException 401, ForbiddenException 403, NotFoundException 404, BusinessRuleException 409; cualquier otra 500) las traduce un único ExceptionFilter registrado en Program.cs; los controllers no tienen try/catch.
+
+**Cuerpo de error**, único para toda la API: { "status": 409, "error": "SkillCodeAlreadyExists", "message": "Ya existe una skill con el código 'AURA01'.", "details": [] }. status repite el código HTTP; error es un código estable que el cliente puede interpretar por programa y sale del nombre de la excepción sin el sufijo Exception (Validation, Unauthorized, Forbidden, NotFound, SkillCodeAlreadyExists, SkillNotFound, …); message describe el motivo con los datos del caso, como exige la letra, y nunca contiene información interna; details lista las fallas puntuales cuando hay varias y en el resto de los casos va vacío. Lo generan dos piezas: el ExceptionFilter, para las excepciones de dominio, y la fábrica InvalidModelStateResponse, para los errores de binding (body vacío, JSON mal formado, tipos incorrectos). Esta última responde 400 con error = "Validation", un mensaje genérico y cada falla en details, en lugar del ValidationProblemDetails que ASP.NET Core devuelve por defecto. Única excepción: una ruta inexistente o un verbo no soportado responden 404 o 405 sin cuerpo, porque el pedido no llega a ningún controller.
+
+## 3. Recursos de la API
+
+URIs relativas a /api/v1. Para cada recurso: Resource, Description y una tabla con, por endpoint, roles habilitados, headers, parámetros, body y responses para todos los códigos, más un ejemplo real de Postman. Toda respuesta con cuerpo lleva Content-Type: application/json; charset=utf-8; las respuestas 201 incluyen Location únicamente en la creación de usuarios, skills y torneos. Las respuestas de error usan el cuerpo de 2.2, por lo que solo se indica código y motivo; **401** significa "sin token o token inválido" y **500** "excepción no prevista".
+
+### 3.1 Sesiones
+
+**Resource:** /sessions — **Description:** Sesión de un usuario autenticado: se crea en el login y se elimina en el logout. El token es opaco, se persiste (entidad Session) y viaja en el header Authorization. Login y logout se modelan como POST y DELETE /sessions en vez de POST /login / POST /logout: el verbo queda en el método HTTP y la URI sigue siendo un sustantivo [2], [6].
+
+**Tabla 3-1.** Recurso Sesiones: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **POST** /sessions — Inicia sesión y devuelve el token. **Roles:** Anónimo | |
+| Headers: Content-Type: application/json<br>Body: { "email": string (obligatorio), "password": string (obligatorio) } | 200 OK Credenciales válidas. { "token": string }<br>400 Body vacío, campos faltantes, nulos o con tipo incorrecto<br>401 Credenciales inválidas (email desconocido, contraseña incorrecta o hash almacenado inválido). Mensaje genérico «Credenciales inválidas.»<br>500 Error no previsto |
+| **DELETE** /sessions — Cierra la sesión actual. **Roles:** cualquier usuario autenticado | |
+| Headers: Authorization: token de sesión (sin Bearer)<br>Body: — | 204 No Content. Se invalida únicamente la sesión identificada por el token enviado; las demás sesiones del usuario permanecen activas. Sin cuerpo.<br>401 Token ausente, inválido o revocado. Repetir el logout con el mismo token devuelve 401, no 404.<br>500 Error no previsto |
+
+**Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/sessions, Content-Type: application/json, Body: { "email": "{{sessionEmail}}", "password": "{{sessionPassword}}" }.
+
+Response: 200 OK, Body: { "token": "[OCULTO]" }.
+
+Resultado: 3/3 tests de Postman correctos. El token se ocultó por seguridad.
+
+**Comportamiento de la sesión:** cada login exitoso crea una sesión independiente. El logout revoca únicamente el token enviado en el header `Authorization`, sin afectar las demás sesiones del usuario. Si se intenta reutilizar el token revocado, la API responde 401 Unauthorized con el error `Unauthorized` y el mensaje «La sesión es inválida.». El logout no tiene una restricción adicional de rol: cualquier usuario con una sesión válida puede cerrarla.
+
+
+### 3.2 Jugadores (registro)
+
+**Resource:** /players — **Description:** Auto-registro de un jugador: se crea con rol Player, ELO 1200 y repertorio vacío. Separado del mantenimiento de usuarios del administrador (/users): reglas distintas (rol fijo y ELO inicial vs. rol elegible) y autorización distinta (anónimo vs. administrador), sin condicionales por rol en un mismo endpoint.
+
+**Tabla 3-2.** Recurso Jugadores (registro): endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **POST** /players — Registra un nuevo jugador. **Roles:** Anónimo | |
+| Headers: Content-Type: application/json<br>Body (todos obligatorios):<br>- `name`: string de al menos un carácter, no vacío ni compuesto únicamente por espacios (la letra no establece máximo).<br>- `lastName`: string de 3–25 caracteres.<br>- `email`: string con formato de email válido, único sin distinguir mayúsculas.<br>- `nickname`: string de 3–20 caracteres alfanuméricos, único sin distinguir mayúsculas.<br>- `password`: string de 15–25 caracteres, con al menos una mayúscula, una minúscula, un dígito y un símbolo o signo de puntuación.<br>- `birthDate`: fecha ISO 8601, edad mínima de 13 años.<br>No se reciben `role` ni `elo`: el servicio asigna `Player` y ELO 1200. | **201 Created:** jugador registrado. Sin header Location. Body: { "id": int, "name": string, "lastName": string, "email": string, "nickname": string, "birthDate": DateTime, "elo": 1200 }.<br>**400 Bad Request:** campos faltantes, nulos o de tipo incorrecto; nombre vacío o solo espacios; longitudes, formatos o complejidad de contraseña inválidos; edad inferior a 13 años.<br>**409 Conflict:** `EmailAlreadyInUse` o `NicknameAlreadyInUse`. La unicidad también contempla usuarios dados de baja.<br>**500 Internal Server Error:** error no previsto.<br>La respuesta nunca incluye `role`, `password` ni `passwordHash`. |
+
+**Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/players con Content-Type: application/json.
+
+Body: { "name": "Session", "lastName": "Tester", "email": "{{sessionEmail}}", "nickname": "{{sessionNickname}}", "password": "{{sessionPassword}}", "birthDate": "2000-01-01" }.
+
+Response: **201 Created**. El JSON contiene `id: 3`, `name: "Session"`, `lastName: "Tester"`, `birthDate: "2000-01-01T00:00:00"` y `elo: 1200`, además de los valores generados de `email` y `nickname`.
+
+Postman: **3/3 tests correctos**. No se exponen contraseña, hash ni rol.
+
+### 3.3 Repertorio del jugador
+
+**Resource:** /players/me/skills — **Description:** Skills declaradas por el jugador autenticado. Cada declaración (`PlayerSkill`) relaciona un jugador con una skill e incluye su nivel de dominio (`level`, entre 1 y 5) y la fecha de declaración (`declarationDate`). Esta fecha es proporcionada por el cliente, no generada automáticamente, y no puede ser futura. Se utiliza `/players/me/skills` en lugar de `/players/{id}/skills` porque la letra permite gestionar únicamente el repertorio propio; el jugador se identifica mediante su sesión y no por un id enviado por el cliente.
+
+**Tabla 3-3.** Recurso Repertorio del jugador: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **GET** /players/me/skills — Consulta el repertorio propio. **Roles:** Jugador | |
+| Headers: Authorization (token sin Bearer).<br>Body: — | **200 OK:** listado de declaraciones (puede estar vacío). [ { "skillId": int, "level": int, "declarationDate": "YYYY-MM-DD" } ]. Incluye declaraciones de skills que hayan sido desactivadas posteriormente.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Player.<br>**500:** error no previsto. |
+| **POST** /players/me/skills — Declara una skill en el repertorio. **Roles:** Jugador | |
+| Headers: Authorization, Content-Type: application/json.<br>Body: { "skillId": int, "level": int, "declarationDate": "YYYY-MM-DD" } (todos obligatorios).<br> `level`: entero entre 1 y 5.<br> `declarationDate`: fecha válida, no futura. | **201 Created:** declaración registrada. Body: { "skillId": int, "level": int, "declarationDate": "YYYY-MM-DD" }. No se emite header Location.<br>**400 Validation:** body inválido, campos faltantes/nulos, nivel fuera de 1–5 o fecha de declaración ausente, inválida o futura.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Player.<br>**404 SkillNotFound:** la skill indicada no existe.<br>**409 InactiveSkill:** la skill está inactiva.<br>**409 PlayerSkillAlreadyDeclared:** la skill ya fue declarada por el jugador.<br>**500:** error no previsto. |
+| **DELETE** /players/me/skills/{skillId} — Quita una skill del repertorio propio. **Roles:** Jugador | |
+| Headers: Authorization.<br>Path: skillId (int, obligatorio).<br>Body: — | **204 No Content:** declaración eliminada, sin cuerpo.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Player.<br>**404 PlayerSkillNotFound:** la skill no está declarada en el repertorio del jugador.<br>**409 PlayerSkillRemovalBlocked:** la skill es obligatoria en un torneo no finalizado ni cancelado en el que el jugador tiene una inscripción Accepted.<br>**500:** error no previsto. |
+
+**Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/players/me/skills, Headers: Authorization: token del jugador y Content-Type: application/json.
+
+Body: { "skillId": 2, "level": 3, "declarationDate": "2026-10-01" }.
+
+Response: **201 Created** { "skillId": 2, "level": 3, "declarationDate": "2026-10-01" }.
+
+Resultado: **4/4 tests de Postman correctos**.
+
+### 3.4 Usuarios (administración)
+
+**Resource:** /users — **Description:** Mantenimiento de usuarios por parte del Administrador: creación, consulta, modificación y baja lógica. Se pueden crear usuarios con rol `Player`, `Organizer` o `Administrator`. Este recurso se mantiene separado del autorregistro público de jugadores (`/players`, sección 3.2).
+
+Todos los endpoints requieren `Authorization` con un token válido de un usuario `Administrator`. Las respuestas de usuarios contienen `id`, `name`, `lastName`, `email`, `nickname`, `birthDate`, `role` y `elo`. Nunca incluyen contraseñas ni hashes.
+
+Las consultas normales excluyen usuarios dados de baja. La unicidad de email y nickname no distingue mayúsculas y sigue considerando los datos de usuarios eliminados lógicamente.
+
+**Tabla 3-4.** Recurso Usuarios (administración): endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **GET** /users — Consulta usuarios con filtros opcionales. **Roles:** Administrador | |
+| Headers: Authorization.<br>Query: `name`, `lastName`, `nickname` (string, opcionales). Coincidencia parcial sin distinguir mayúsculas, combinando los filtros mediante AND. No se recortan espacios de los filtros. | **200 OK:** listado de usuarios (puede estar vacío). [ { "id": int, "name": string, "lastName": string, "email": string, "nickname": string, "birthDate": DateTime, "role": string, "elo": int } ]. No incluye usuarios con baja lógica.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Administrator.<br>**500:** error no previsto. |
+| **GET** /users/{id} — Consulta un usuario por identificador. **Roles:** Administrador | |
+| Headers: Authorization.<br>Path: `id` (int, obligatorio). | **200 OK:** representación del usuario.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Administrator.<br>**404 UserNotFound:** usuario inexistente o dado de baja.<br>**500:** error no previsto. |
+| **POST** /users — Crea un usuario con el rol indicado. **Roles:** Administrador | |
+| Headers: Authorization, Content-Type: application/json.<br>Body: { "name", "lastName", "email", "nickname", "password", "birthDate", "role" } (todos obligatorios).<br>Se aplican las reglas de datos personales y contraseña de la sección 3.2. `role` admite `Player`, `Organizer` o `Administrator`. La fecha de nacimiento se recibe como DateTime en formato ISO 8601. | **201 Created:** usuario creado. Header `Location: /api/v1/users/{id}` generado mediante `CreatedAtAction`. Body: representación del usuario, sin contraseña ni hash.<br>**400 Validation:** campos faltantes, nulos o inválidos; contraseña que no cumple la política; rol faltante o inválido.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Administrator.<br>**409 EmailAlreadyInUse / NicknameAlreadyInUse:** datos únicos ya utilizados.<br>**500:** error no previsto. |
+| **PUT** /users/{id} — Modifica los datos de un usuario. **Roles:** Administrador | |
+| Headers: Authorization, Content-Type: application/json.<br>Path: `id` (int, obligatorio).<br>Body: { "name", "lastName", "email", "nickname", "password", "birthDate", "role" }.<br>Todos los datos editables son obligatorios excepto `password`. Si se omite o es `null`, se conserva exactamente el hash anterior. Una contraseña nueva se valida y hashea; una cadena vacía es inválida. | **200 OK:** representación actualizada del usuario.<br>**400 Validation:** datos faltantes, inválidos o contraseña nueva que no cumple las reglas.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Administrator.<br>**404 UserNotFound:** usuario inexistente o dado de baja.<br>**409 SelfModification:** el Administrador intenta modificarse a sí mismo.<br>**409 EmailAlreadyInUse / NicknameAlreadyInUse:** conflicto de unicidad.<br>**409 UserOrganizesActiveTournament / UserHasActiveRegistration:** intento de cambiar el rol de un usuario que mantiene compromisos activos.<br>**500:** error no previsto. |
+| **DELETE** /users/{id} — Realiza la baja lógica de un usuario. **Roles:** Administrador | |
+| Headers: Authorization.<br>Path: `id` (int, obligatorio). Sin body. | **204 No Content:** usuario dado de baja, sin cuerpo. Se revocan sus sesiones activas.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Administrator.<br>**404 UserNotFound:** usuario inexistente o ya eliminado.<br>**409 SelfDeletion:** el Administrador intenta eliminarse a sí mismo.<br>**409 UserHasUnresolvedBattles:** el usuario tiene batallas pendientes o en arbitraje.<br>**409 UserOrganizesActiveTournament:** organiza un torneo no finalizado ni cancelado.<br>**409 UserHasActiveRegistration:** mantiene una inscripción Accepted en un torneo no finalizado ni cancelado.<br>**500:** error no previsto. |
+
+**Consideraciones de modificación y eliminación:** las validaciones de actualización se completan antes de modificar la entidad existente, evitando cambios parciales por errores de validación. El cambio de contraseña no revoca las sesiones actuales; la baja lógica sí revoca todas las sesiones del usuario. La baja conserva las referencias históricas en torneos, inscripciones y batallas.
+
+**Ejemplo real (Postman, 2026-10-08).** Request: `POST {{baseUrl}}/users`, con token de Administrador y `Content-Type: application/json`, creando un usuario con rol `Player`.
+
+Response: **201 Created**, header `Location: http://localhost:5193/api/v1/users/34`. Body con `id: 34`, `name: "Usuario"`, `lastName: "Prueba"`, `role: "Player"` y `elo: 1200`, además de email, nickname y fecha de nacimiento. No se devuelven `password` ni `passwordHash`.
+
+La ejecución de `users → Crear Player` pasó **4/4 aserciones**. La ejecución completa de la carpeta de mantenimiento presentada en Postman terminó con **91/91 tests correctos**.
+
+### 3.5 Catálogo de skills
+
+**Resource:** /skills — **Description:** Catálogo general de habilidades (2.2). La administración gestiona su alta, edición, habilitación e inhabilitación; el acceso de lectura es público para cualquier usuario. Se permite la consulta anónima dado que no expone datos sensibles, resultando necesaria para la definición del repertorio propio (1.4) y la selección de obligatorias por torneo (2.4), además de figurar en el detalle público de cada competencia (1.3). El alta genera la habilidad en estado activo. Una habilidad inhabilitada no podrá incorporarse al repertorio ni marcarse como requerida (validado en 3.3 y 3.7); su inhabilitación carece de efecto retroactivo y únicamente modifica su condición actual.
+
+No se implementa DELETE /skills/{id}: el alcance contempla alta, edición y lectura, utilizándose la desactivación a modo de baja lógica. El borrado físico afectaría la integridad de repertorios, requerimientos y turnos históricos. Un DELETE dedicado a inhabilitar rompería la semántica del protocolo HTTP, dado que el elemento permanece accesible y susceptible de reactivación. La modificación de estado se canaliza vía PATCH empleando { "isActive": bool } por constituir una actualización parcial sobre un atributo individual, siendo una operación idempotente y reversible. El método PUT sobreescribe exclusivamente los cinco atributos informativos sin alterar el estado, previniendo modificaciones accidentales durante la edición de datos. Se descartaron endpoints operativos como POST /skills/{id}/deactivate por incluir verbos en el segmento de la URI [6].
+
+Los datos textuales se almacenan removiendo espacios sobrantes en las extremidades, aplicándose las restricciones de longitud sobre la cadena limpia. La clave identificadora resulta única e insensible a mayúsculas o minúsculas (por caso, AURA01 y aura01 generan conflicto). Frente a múltiples inconsistencias en el cuerpo recibido, se reportará únicamente el primer fallo detectado según la secuencia de campos: code, name, description, category y difficulty.
+
+**Tabla 3-5.** Recurso Catálogo de skills: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **GET** /skills — Consulta el catálogo de habilidades con filtros opcionales. **Roles:** Anónimo, Jugador, Organizador, Administrador |
+| Headers: Authorization (opcional, no altera el resultado de la consulta)<br>Query: active (bool, opcional), category (Gestual \| Vocal \| Baile \| Meme, opcional), difficulty (int, opcional), name (string, opcional, búsqueda parcial insensible a mayúsculas). Se aplican de manera conjunta mediante la conjunción lógica AND; su omisión total retorna el repertorio íntegro. | 200 OK Listado (puede ser vacío). [ { "id", "code", "name", "description", "category", "difficulty", "isActive" } ]<br>400 Valor de filtro inválido (categoría no contemplada, parámetro active no booleano o difficulty no numérico); el detalle se especifica en details<br>500 error no previsto |
+| **GET** /skills/{id} — Obtiene una skill, activa o inactiva. **Roles:** Anónimo, Jugador, Organizador, Administrador |
+| Headers: Authorization (opcional, no altera el resultado de la consulta)<br>Path: id (int, obligatorio) | 200 OK Skill encontrada. { "id", "code", "name", "description", "category", "difficulty", "isActive" }<br>404 SkillNotFound: la skill no existe. Si el identificador no es un entero (/skills/abc), la ruta resulta inválida y la respuesta llega sin cuerpo<br>500 error no previsto |
+| **POST** /skills — Crea una skill (Queda activa). **Roles:** Administrador |
+| Headers: Authorization, Content-Type: application/json<br>Body: { "code": string 5–20 alfanumérico, único, "name": string 3–40, "description": string 20–300, "category": "Gestual" \| "Vocal" \| "Baile" \| "Meme", "difficulty": int 1–5 } (todos obligatorios; isActive se omite y las propiedades adicionales son ignoradas) | 201 Created Habilidad registrada. Header Location: /api/v1/skills/{id}. Body: representación del recurso con "isActive": true<br>400 Datos inválidos (propiedad omitida, nula o vacía; extensión/rango fuera de especificación; clave no alfanumérica; categoría inexistente); message detalla la inconsistencia. Objeto vacío, JSON sintácticamente erróneo o discrepancia de tipo: mensaje general con el desglose en details<br>403 No es Administrator<br>409 SkillCodeAlreadyExists: la clave identificadora ingresada ya pertenece a otra habilidad<br>401 sin token o token inválido · 500 error no previsto |
+| **PUT** /skills/{id} — Reemplaza los atributos descriptivos de una skill (no cambia su estado). **Roles:** Administrador |
+| Headers: Authorization, Content-Type: application/json<br>Path: id (int, obligatorio)<br>Body: { "code", "name", "description", "category", "difficulty" } con las mismas reglas que el POST (todos obligatorios). El código se puede cambiar; la unicidad excluye a la propia skill, así que conservar el código actual no es conflicto | 200 OK Skill modificada. Representación actualizada; isActive conserva su valor<br>400 Datos inválidos: mismos casos que el POST<br>403 No es Administrator<br>404 SkillNotFound: la skill no existe<br>409 SkillCodeAlreadyExists: el código pertenece a otra skill<br>401 sin token o token inválido · 500 error no previsto |
+| **PATCH** /skills/{id} — Activa o desactiva una skill. **Roles:** Administrador |
+| Headers: Authorization, Content-Type: application/json<br>Path: id (int, obligatorio)<br>Body: { "isActive": bool } (obligatorio) | 200 OK Estado actualizado. Representación de la skill con el nuevo isActive; el resto de los atributos no cambia y no se modifica ningún otro recurso (sin efecto retroactivo)<br>400 isActive faltante, nulo o no booleano (por ejemplo "no")<br>403 No es Administrator<br>404 SkillNotFound: la skill no existe<br>401 sin token o token inválido · 500 error no previsto |
+| **Ejemplo real** (API local, 2026-09-23). Request: POST {{baseUrl}}/skills con Content-Type: application/json<br>{ "code": "AURA01", "name": "Aura farming", "description": "Posar con calma absoluta mientras todo explota", "category": "Gestual", "difficulty": 3 }<br>Response: 201 Created con header Location: http://localhost:5193/api/v1/skills/1<br>{ "id": 1, "code": "AURA01", "name": "Aura farming", "description": "Posar con calma absoluta mientras todo explota", "category": "Gestual", "difficulty": 3, "isActive": true }<br>El mismo request por segunda vez responde 409 Conflict:<br>{ "status": 409, "error": "SkillCodeAlreadyExists", "message": "Ya existe una skill con el código 'AURA01'.", "details": [] } |
+
+### 3.6 Torneos
+
+**Resource:** /tournaments — **Description:** Torneos. El administrador los crea, modifica (solo Open) y cancela (Open o InProgress; sus inscripciones Accepted pasan a Cancelled, y las batallas se cancelan desde 2.5, cuando existan). Cualquiera consulta listado y detalle; el anónimo no ve torneos Cancelled. Cancelar es PATCH /tournaments/{id} con { "status": "Cancelled" }, y no DELETE /tournaments/{id} ni POST /tournaments/{id}/cancel: el torneo cancelado sigue existiendo y se consulta, así que un DELETE exitoso contradiría la semántica de HTTP, y el endpoint de acción pondría un verbo en la URI. Es el mismo criterio que la desactivación de skills (3.5), y finalizar (3.10) usa el mismo PATCH con Finished. Las fechas son días, en ISO 8601 sin hora (2026-10-23), y se validan juntas: inicio no anterior a hoy y fin posterior al inicio. El detalle devuelve en una sola llamada obligatorias, inscriptos y el cuadro completo (1.3). Los dos GET aceptan Authorization opcional: sin header responden como anónimo y con un token inválido dan 401, en lugar de degradar en silencio a anónimo. Responden con Cache-Control: no-store, porque el resultado depende de quién pregunta y cambia con cada batalla.
+
+**Tabla 3-6.** Recurso Torneos: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **GET** /tournaments — Lista torneos con filtros opcionales. **Roles:** Anónimo (sin Cancelled), Jugador, Organizador, Administrador |
+| Headers: Authorization (opcional)<br>Query: status (Open \| InProgress \| Finished \| Cancelled, opcional), from y to (fecha ISO 8601, opcionales, rango por superposición: entra el torneo con fin ≥ from e inicio ≤ to), name (string, opcional, coincidencia parcial), mandatorySkillId (int, opcional) | 200 OK Listado (puede ser vacío). [ { "id": 1, "code": "AURA2026", "name": "Torneo de primavera", "description": "Torneo abierto a todos los jugadores", "status": "Open", "startDate": "2026-10-23", "endDate": "2026-10-25", "capacity": 8, "acceptedRegistrations": 0, "organizerId": 2, "organizerName": "Organizador FarmeORT" } ] Header Cache-Control: no-store. organizerName es nombre y apellido del Organizador; acceptedRegistrations cuenta solo inscripciones Accepted.<br>400 Valor de filtro inválido (estado desconocido, fecha mal formada, to < from)<br>401 token inválido (sin Authorization se responde como anónimo) · 500 error no previsto |
+| **GET** /tournaments/{id} — Detalle completo del torneo (cuadro incluido). **Roles:** Anónimo (salvo Cancelled), Jugador, Organizador, Administrador |
+| Headers: Authorization (opcional)<br>Path: id (int, obligatorio) | 200 OK Torneo encontrado. { "id": 1, "code": "AURA2026", "name": "Torneo de primavera", "description": "Torneo abierto a todos los jugadores", "status": "Open", "startDate": "2026-10-23", "endDate": "2026-10-25", "capacity": 8, "acceptedRegistrations": 0, "organizerId": 2, "organizerName": "Organizador FarmeORT", "mandatorySkills": [ { "id": 1, "code": "POSE01", "name": "Pose epica", "description": "Pose que sube el aura del jugador", "category": "Gestual", "difficulty": 2, "isActive": true } ], "players": [], "rounds": [] } Además de los campos del listado: mandatorySkills con la representación de cada skill; players con los inscriptos Accepted y Eliminated (no los Cancelled), cada uno con id, nickname, elo actual y status (decisión de la bitácora del 2026-10-04, pendiente de la respuesta del foro); rounds con el cuadro completo (vacío hasta generar la primera ronda): cada ronda con su número y sus batallas, y cada batalla con id, status, sus dos participantes y winnerId (id del jugador ganador, null hasta el fallo), con la misma representación que la generación de rondas (3.9). Header Cache-Control: no-store.<br>404 El torneo no existe, o está Cancelled y el request es anónimo: 404 TournamentNotFound y no 403, porque para el anónimo un torneo Cancelled no existe; el mensaje es el mismo que el de un id inexistente<br>401 token inválido (sin Authorization se responde como anónimo) · 500 error no previsto |
+| **POST** /tournaments — Crea un torneo. **Roles:** Administrador |
+| Headers: Authorization, Content-Type: application/json<br>Body: { "code": string 5–20 alfanumérico, único, "name": string 5–60, "description": string 20–500, "startDate": fecha ≥ hoy, "endDate": fecha > startDate, "capacity": int potencia de 2 entre 4 y 64, "organizerId": int (usuario con rol Organizer) } (todos obligatorios; fechas sin hora, por ejemplo 2026-10-23) | 201 Created Torneo creado en estado Open. Header Location: /api/v1/tournaments/{id}. Body: representación del torneo<br>**400** Campos faltantes o fuera de rango (código no alfanumérico, nombre o descripción fuera de largo), fechas faltantes, inicio anterior a hoy o fin no posterior al inicio, cupo fuera de 4–64 o que no es potencia de 2, organizerId faltante<br>403 No es Administrator<br>**404** UserNotFound: organizerId no existe<br>409 TournamentCodeAlreadyExists \| OrganizerRoleRequired (el usuario indicado no tiene rol Organizer)<br>401 sin token o token inválido · 500 error no previsto |
+| **PUT** /tournaments/{id} — Modifica un torneo (solo en Open). **Roles:** Administrador |
+| Headers: Authorization, Content-Type: application/json<br>Path: id (int, obligatorio)<br>Body: { "code", "name", "description", "startDate", "endDate", "capacity", "organizerId" } (representación completa, mismas reglas que el POST). Conservar el código propio no es conflicto: la unicidad excluye al torneo. Las skills obligatorias no se tocan acá (3.7) | 200 OK Torneo modificado. Representación actualizada<br>400 Campos inválidos<br>403 No es Administrator<br>**404** TournamentNotFound: el torneo no existe \| UserNotFound: organizerId no existe<br>**409** TournamentNotOpen (solo se modifica en Open) \| TournamentCodeAlreadyExists \| OrganizerRoleRequired \| TournamentCapacityBelowRegistrations (el cupo no puede quedar por debajo de las inscripciones Accepted; aclaración del foro del 10/09). Si se rechaza, el torneo no queda modificado<br>401 sin token o token inválido · 500 error no previsto |
+| **PATCH** /tournaments/{id} — Cancela un torneo (sus inscripciones Accepted y sus batallas Pending o InArbitration pasan a Cancelled; las Eliminated y las batallas Finished quedan como historia). **Roles:** Administrador |
+| Headers: Authorization, Content-Type: application/json<br>Path: id (int, obligatorio)<br>Body: { "status": "Cancelled" } (obligatorio; el mismo PATCH con Finished finaliza el torneo, 3.10; Open e InProgress se rechazan porque InProgress lo pone la generación de la primera ronda) | **200 OK** Torneo cancelado. Representación del torneo con "status": "Cancelled"<br>**400** status faltante, nulo, desconocido, Open o InProgress<br>403 No es Administrator ni Organizer \| Forbidden: un Organizer pidió Cancelled (solo el Administrador cancela)<br>**404** TournamentNotFound: el torneo no existe<br>409 TournamentCannotBeCancelled: el torneo ya está Finished o Cancelled<br>401 sin token o token inválido · 500 error no previsto |
+| **Ejemplo real (API local, 2026-10-03).** Request: PATCH {{baseUrl}}/tournaments/1 con Content-Type: application/json y { "status": "Cancelled" }. Response: 200 OK { "id": 1, "code": "AURA2026", "name": "Torneo de primavera", "description": "Torneo abierto a todos los jugadores", "startDate": "2026-10-23", "endDate": "2026-10-25", "capacity": 8, "organizerId": 2, "status": "Cancelled" }. El mismo request por segunda vez responde 409 Conflict: { "status": 409, "error": "TournamentCannotBeCancelled", "message": "Solo se puede cancelar un torneo Abierto o En curso.", "details": [] }. Consulta (API local, 2026-10-04): GET {{baseUrl}}/tournaments?name=primavera&from=2026-10-01&to=2026-10-31 sin Authorization responde 200 OK con el listado de arriba; GET {{baseUrl}}/tournaments/2 sin Authorization, sobre un torneo Cancelled, responde 404 Not Found: { "status": 404, "error": "TournamentNotFound", "message": "No existe un torneo con id 2.", "details": [] }; y GET {{baseUrl}}/tournaments?from=2026-10-31&to=2026-10-01 responde 400 Bad Request: { "status": 400, "error": "Validation", "message": "La fecha 'from' del filtro no puede ser posterior a la fecha 'to'.", "details": [] } |
+
+### 3.7 Skills obligatorias de un torneo
+
+**Resource:** /tournaments/{tournamentId}/mandatory-skills — **Description:** Skills (0 a 2, activas y sin repetir) que todo inscripto Accepted debe tener declaradas en su repertorio. Solo el organizador del torneo las define y solo con el torneo Open; si algún inscripto no tiene alguna, se rechaza indicando qué jugadores no cumplen. Sub-recurso de torneo: la obligatoriedad es de la relación torneo–skill. Se definen con un PUT del conjunto completo ({ "skillIds": [...] }) en lugar de POST y DELETE /{skillId} por skill: el máximo de 2 y la no repetición son reglas del conjunto, el PUT es idempotente, permite pasar de {A, B} a {C, D} sin estados intermedios y [] deja el torneo sin obligatorias. No van en el PUT /tournaments/{id} de 3.6 porque las define otro actor (el Organizador del torneo, no el Administrador). La consulta es pública, igual que el catálogo (3.5), porque el detalle anónimo de 3.6 ya las expone.
+
+**Tabla 3-7.** Recurso Skills obligatorias de un torneo: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **GET** /tournaments/{tournamentId}/mandatory-skills — Lista las skills obligatorias del torneo. **Roles:** Anónimo, Jugador, Organizador, Administrador |
+| Headers: Authorization (opcional)<br>Path: tournamentId (int, obligatorio) | 200 OK Listado (0 a 2 elementos, en el orden en que se definieron). [ { "id", "code", "name", "description", "category", "difficulty", "isActive" } ]<br>404 TournamentNotFound: el torneo no existe<br>500 error no previsto |
+| **PUT** /tournaments/{tournamentId}/mandatory-skills — Define las skills obligatorias, reemplazando las anteriores. **Roles:** Organizador (del torneo) |
+| Headers: Authorization, Content-Type: application/json<br>Path: tournamentId (int, obligatorio)<br>Body: { "skillIds": [int] } (obligatorio; 0 a 2 ids de skills distintas; [] quita todas) | 200 OK Skills definidas. Body: el listado de las skills obligatorias, igual que el GET<br>400 skillIds faltante o nulo, más de 2 skills o skills repetidas<br>403 No es Organizer (Forbidden) \| NotTournamentOrganizer: es Organizer, pero de otro torneo<br>404 TournamentNotFound: el torneo no existe \| SkillNotFound: algún id no existe en el catálogo<br>409 TournamentNotOpen \| InactiveSkill (la skill está inactiva) \| PlayersMissingMandatorySkill (inscriptos Accepted sin alguna de las skills en su repertorio; el mensaje lista sus nicknames). Si se rechaza, el torneo no queda modificado<br>401 sin token o token inválido · 500 error no previsto |
+| **Ejemplo real** (API local, 2026-10-03). Request: PUT {{baseUrl}}/tournaments/1/mandatory-skills con Authorization: <token del organizador>, Content-Type: application/json y { "skillIds": [1, 2] }. Response: 200 OK [ { "id": 1, "code": "AURA01", "name": "Aura farming", "description": "Posar con calma absoluta mientras todo explota", "category": "Gestual", "difficulty": 3, "isActive": true }, { "id": 2, "code": "GRITO01", "name": "Grito de aura", "description": "Un grito que hace temblar a todo el estadio", "category": "Vocal", "difficulty": 2, "isActive": true } ]. GET {{baseUrl}}/tournaments/1/mandatory-skills sin token devuelve el mismo listado.<br>Con la skill 3 inactiva, { "skillIds": [1, 3] } responde 409 Conflict: { "status": 409, "error": "InactiveSkill", "message": "La skill 3 está inactiva y no puede ser obligatoria en un torneo.", "details": [] } |
+
+### 3.8 Inscripciones
+
+**Resource:** /tournaments/{tournamentId}/registrations y /registrations — **Description:** Inscripción de un jugador a un torneo (Registration). Nace Accepted si pasa las validaciones de 1.5; estados finales Cancelled y Eliminated (este último lo pone el fallo de una batalla, 3.13). Solo el rol Player se inscribe (aclaración del foro del 07/09). Cancelar es PATCH de la inscripción con { "status": "Cancelled" } y no DELETE: la inscripción cancelada sigue existiendo como historia (la consultan 1.6 y el ranking por torneo), con el mismo criterio que skills (3.5) y torneos (3.6). Reinscribirse después de cancelar crea una inscripción nueva (201) en lugar de reactivar la anterior: cada inscripción es un hecho con su estado, y solo una Accepted impide volver a inscribirse. Las Cancelled no ocupan cupo. Creación y cancelación cuelgan del torneo; la consulta con filtros (1.6) va en /registrations porque su alcance depende del rol y abarca varios torneos (jugador: propias; organizador: sus torneos; administrador: todas).
+
+**Tabla 3-8.** Recurso Inscripciones: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **POST** /tournaments/{tournamentId}/registrations — Inscribe al jugador autenticado. **Roles:** Jugador |
+| Headers: Authorization<br>Path: tournamentId (int, obligatorio; si no es entero la ruta no existe y responde 404 sin cuerpo)<br>Body: — (el jugador se toma del token) | 201 Created Inscripción aceptada. Body: { "id", "playerId", "nickname", "status": "Accepted" }. Sin header Location: no hay GET de inscripción individual, el recurso consultable es el listado de 1.6<br>403 No tiene rol Player<br>404 TournamentNotFound: el torneo no existe<br>409, en este orden: TournamentNotOpen \| PlayerAlreadyRegistered (ya tiene una inscripción Accepted en el torneo) \| MandatorySkillsNotDeclared (el mensaje lista los ids de las skills obligatorias que faltan en el repertorio) \| TournamentCapacityReached (las Accepted ya igualan el cupo)<br>401 sin token o token inválido · 500 error no previsto |
+| **PATCH** /tournaments/{tournamentId}/registrations/{registrationId} — Cancela la inscripción propia. **Roles:** Jugador |
+| Headers: Authorization, Content-Type: application/json<br>Path: tournamentId (int, obligatorio), registrationId (int, obligatorio)<br>Body: { "status": "Cancelled" } (obligatorio; es el único valor que acepta) | 200 OK Inscripción cancelada. { "id", "playerId", "nickname", "status": "Cancelled" }<br>400 status faltante, nulo, desconocido o distinto de Cancelled<br>403 No tiene rol Player \| NotRegistrationOwner: la inscripción es de otro jugador<br>404 TournamentNotFound \| RegistrationNotFound: la inscripción no existe en ese torneo<br>409 TournamentNotOpen (solo se cancela mientras el torneo está Open) \| RegistrationCannotBeCancelled (ya estaba Cancelled o Eliminated)<br>401 sin token o token inválido · 500 error no previsto |
+| **GET** /registrations — Consulta inscripciones con alcance por rol. **Roles:** Jugador (propias), Organizador (de sus torneos), Administrador (todas) |
+| Headers: Authorization<br>Query: tournamentId (int, opcional), status (Accepted \| Cancelled \| Eliminated, opcional), from y to (fecha ISO 8601, opcionales, sobre el día de registeredAt en la hora local del servidor) | 200 OK Listado (puede ser vacío), con alcance por rol: Jugador ve las propias, Organizador las de sus torneos, Administrador todas. [ { "id", "tournamentId", "tournamentCode", "playerId", "nickname", "elo", "status", "registeredAt" } ] (registeredAt: fecha y hora UTC de la inscripción). Header Cache-Control: no-store.<br>400 Valor de filtro inválido (estado desconocido, fecha mal formada) o to < from<br>403 NotTournamentOrganizer: el Organizador filtró por tournamentId de un torneo que no organiza<br>404 TournamentNotFound: el tournamentId del filtro no existe<br>401 sin token o token inválido · 500 error no previsto |
+| **Ejemplo real** (flujo de RegistrationIntegrationTests, 2026-10-04; reemplazar por una captura de Postman al armar el PDF). Request: POST {{baseUrl}}/tournaments/1/registrations con Authorization: <token del jugador>, sin body. Response: 201 Created { "id": 1, "playerId": 3, "nickname": "Juan123", "status": "Accepted" }. El mismo request por segunda vez responde 409 Conflict: { "status": 409, "error": "PlayerAlreadyRegistered", "message": "El jugador Juan123 ya está inscripto en el torneo.", "details": [] }. PATCH {{baseUrl}}/tournaments/1/registrations/1 con { "status": "Cancelled" } responde 200 OK { "id": 1, "playerId": 3, "nickname": "Juan123", "status": "Cancelled" }. |
+| **Ejemplo real** (flujo de RegistrationQueryIntegrationTests, 2026-10-07; registeredAt con el formato que devuelve la API local desde el 2026-10-08). Request: GET {{baseUrl}}/registrations?status=Cancelled con Authorization: <token del administrador>. Response: 200 OK [ { "id": 1, "tournamentId": 1, "tournamentCode": "AURA2026", "playerId": 3, "nickname": "Juan123", "elo": 1200, "status": "Cancelled", "registeredAt": "2026-10-08T15:00:14.9184565Z" } ], Header Cache-Control: no-store. Con status=Foo responde 400: { "status": 400, "error": "Validation", "message": "La solicitud tiene campos con un tipo o formato inválido.", "details": [ "status: ..." ] }. |
+
+### 3.9 Rondas
+
+**Resource:** /tournaments/{tournamentId}/rounds — **Description:** Generación y consulta de las rondas de un torneo. La primera ronda requiere que el torneo esté Open y que las inscripciones Accepted completen exactamente el cupo; al generarse, el torneo pasa a InProgress. Las rondas posteriores requieren que todas las batallas anteriores estén resueltas y que queden al menos dos inscripciones Accepted. Cuando sobrevive un único jugador corresponde finalizar el torneo (3.10).
+
+El emparejamiento ordena a los jugadores por ELO descendente, desempata por identificador ascendente y enfrenta extremos (primero contra último, segundo contra penúltimo). Comienza cada batalla el jugador con mayor ELO; si ambos tienen el mismo, se decide al azar.
+
+Se utiliza POST sobre la colección de rondas porque la operación crea un nuevo recurso Round junto con sus batallas. Se descartó una ruta con verbos como `/generate-round`.
+
+**Tabla 3-9.** Recurso Rondas: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **POST** /tournaments/{tournamentId}/rounds — Genera la siguiente ronda. **Roles:** Organizador dueño del torneo. | |
+| Headers: Authorization (token sin Bearer).<br>Path: tournamentId (int, obligatorio).<br>Body: — | **201 Created:** ronda generada. Body: { "id": int, "number": int, "battles": array }. Cada batalla incluye `id`, `status`, `participants` y `winnerId`. Cada participante incluye `registrationId`, `playerId`, `nickname`, `eloBefore` y `playsFirst`. Las batallas nuevas tienen status Pending y winnerId null. No se emite Location.<br>**401:** token ausente o inválido.<br>**403 Forbidden / NotTournamentOrganizer:** rol incorrecto o el Organizador no es dueño del torneo.<br>**404 TournamentNotFound:** torneo inexistente.<br>**409**, según la precondición incumplida: `TournamentNotInProgress`, `TournamentNotOpen`, `TournamentCapacityNotFilled`, `TournamentHasUnresolvedBattles` o `NotEnoughRoundParticipants`. Los rechazos por estas validaciones no generan rondas parciales ni cambian el estado del torneo.<br>**500:** error no previsto. |
+| **GET** /tournaments/{tournamentId}/rounds — Consulta las rondas generadas. **Roles:** Público, sin autenticación. | |
+| Headers: —.<br>Path: tournamentId (int, obligatorio).<br>Body: — | **200 OK:** array de rondas con la misma estructura del POST. Puede estar vacío si el torneo todavía no comenzó. Las batallas reflejan su estado actual y el winnerId del jugador ganador cuando existe.<br>**404 TournamentNotFound:** torneo inexistente.<br>**500:** error no previsto. |
+
+**Ejemplo real (Postman, 2026-10-08).**
+
+Request: `POST {{baseUrl}}/tournaments/9/rounds`, con `Authorization: [OCULTO]` del Organizador dueño. Sin body.
+
+Response: **201 Created**, sin header Location.
+
+Resultado obtenido:
+- Ronda: `id = 5`, `number = 1`.
+- Batallas: `id = 8` e `id = 9`, ambas con `status = "Pending"` y `winnerId = null`.
+- Primera batalla: jugadores 36 y 39; el 36 comienza (`playsFirst = true`).
+- Segunda batalla: jugadores 37 y 38; el 37 comienza (`playsFirst = true`).
+- Cada batalla contiene dos participantes con `registrationId`, `playerId`, `nickname`, `eloBefore` y `playsFirst`.
+
+La ejecución de Postman confirmó la creación de una ronda con dos batallas y cuatro jugadores distintos. Las tres aserciones de esta solicitud finalizaron correctamente.
+
+### 3.10 Finalización del torneo
+
+**Resource:** /tournaments/{id} — **Description:** Finalización de un torneo mediante `PATCH` de estado. Requiere que esté InProgress, sin batallas pendientes y con exactamente una inscripción Accepted, cuyo jugador será proclamado campeón. Solo el Organizador dueño puede finalizarlo; el Administrador únicamente puede cancelar (3.6).
+
+**Tabla 3-10.** Recurso Finalización del torneo: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **PATCH** /tournaments/{id} — Finaliza el torneo. **Roles:** Organizador dueño. | |
+| Headers: Authorization, Content-Type: application/json. Path: id (int, obligatorio). Body: `{ "status": "Finished" }`. | **200 OK:** torneo actualizado con `id`, `code`, `name`, `description`, `startDate`, `endDate`, `capacity`, `organizerId`, `status` y `champion: { id, nickname }`.<br>**400:** body inválido, status faltante, desconocido o no admitido (Open/InProgress).<br>**401:** token ausente o inválido.<br>**403:** rol no permitido o `NotTournamentOrganizer`.<br>**404:** `TournamentNotFound`.<br>**409:** `TournamentNotInProgress`, `TournamentHasUnresolvedBattles`, `TournamentRoundsMissing` o `TournamentHasNoSurvivor`.<br>**500:** error no previsto. |
+
+**Ejemplo real (Postman, 2026-10-08).**
+
+Request: `PATCH {{baseUrl}}/tournaments/8`, con Authorization del Organizador.
+
+Body: `{ "status": "Finished" }`
+
+Response: **200 OK**
+
+`{ "id": 8, "code": "Flj97bd81v4", "name": "Torneo de finalización", "description": "Torneo de prueba para la finalización con campeón", "startDate": "2026-10-15", "endDate": "2026-10-17", "capacity": 4, "organizerId": 28, "status": "Finished", "champion": { "id": 29, "nickname": "fp1lj97bd81v4" } }`
+
+### 3.11 Batallas
+
+**Resource:** /battles — **Description:** Batallas de un torneo: listado con filtros (torneo obligatorio) y detalle con la secuencia de turnos, el fallo y el ELO ganado o perdido por cada jugador (1.7). Alcance por rol: el Jugador ve las batallas de los torneos en los que participa, es decir, en los que tiene una inscripción en cualquier estado (el listado de otro torneo le llega vacío; el detalle de una batalla de otro torneo es 403 NotBattleParticipant), el Organizador solo las de sus torneos (403 NotTournamentOrganizer, en listado y detalle) y el Administrador todas. Colección de primer nivel (/battles?tournamentId=) y no /tournaments/{id}/rounds/{n}/battles: evita tres niveles de anidamiento [6]; el filtro obligatorio cumple el mismo papel y el id de batalla es global. La batalla no conoce su torneo ni su ronda: el servicio arma el detalle (BattleDetail) recorriendo el agregado Tournament. eloDelta es eloAfter − eloBefore, positivo para el ganador y negativo para el perdedor; eloBefore es el ELO al crearse la batalla y el fallo lo reemplaza por el ELO al momento de fallar (el que usa el cálculo de 1.10, que puede haber cambiado si el jugador jugó en otro torneo), de modo que eloDelta es exactamente lo ganado o perdido en esa batalla; eloAfter y eloDelta son null hasta el fallo. currentPlayerId es el jugador al que le toca el turno mientras la batalla está Pending, y null en cualquier otro estado. Cada turno guarda su fecha de lanzamiento (castAt, UTC).
+
+**Tabla 3-11.** Recurso Batallas: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **GET** /battles — Lista batallas de un torneo con filtros. **Roles:** Jugador (de los torneos en los que participa), Organizador (de sus torneos), Administrador (todas) |
+| Headers: Authorization<br>Query: tournamentId (int, obligatorio), status (Pending \| InArbitration \| Finished \| Cancelled, opcional), round (int, número de ronda, opcional), playerId (int, opcional: batallas donde juega ese jugador) | 200 OK Listado (puede ser vacío), en orden de ronda. [ { "id", "tournamentId", "round", "status", "participants": [ { "playerId", "nickname", "playsFirst", "isWinner", "eloBefore", "eloAfter", "eloDelta" } ], "currentPlayerId" } ]<br>400 Validation: falta tournamentId \| status desconocido o filtro no numérico<br>403 NotTournamentOrganizer: es Organizer, pero de otro torneo<br>404 TournamentNotFound: el torneo no existe<br>401 sin token o token inválido · 500 error no previsto |
+| **GET** /battles/{id} — Detalle de una batalla (turnos, fallo y ELO). **Roles:** Jugador (inscripto en el torneo), Organizador (del torneo), Administrador |
+| Headers: Authorization<br>Path: id (int, obligatorio) | 200 OK Batalla encontrada. { "id", "tournamentId", "round", "status", "participants": [ { "playerId", "nickname", "playsFirst", "isWinner", "eloBefore", "eloAfter", "eloDelta" } ], "currentPlayerId", "turns": [ { "turnNumber", "playerId", "nickname", "skill": { representación de la skill }, "castAt" } ], "verdictComment", "finishedAt" }. turns en orden de lanzamiento; verdictComment y finishedAt null hasta el fallo<br>403 NotBattleParticipant: el Jugador no tiene inscripción en el torneo de la batalla \| NotTournamentOrganizer: el Organizador no organiza su torneo<br>404 BattleNotFound: la batalla no existe, o id no numérico<br>401 sin token o token inválido · 500 error no previsto |
+| **Ejemplo real** (API local, 2026-10-06, después de la carpeta battles de Postman). GET {{baseUrl}}/battles?tournamentId=1&round=1 con Authorization: <token del administrador> → 200 OK [ { "id": 1, "tournamentId": 1, "round": 1, "status": "Finished", "participants": [ { "playerId": 24, "nickname": "bp14bf33e83d07f", "playsFirst": true, "isWinner": false, "eloBefore": 1200, "eloAfter": 1184, "eloDelta": -16 }, { "playerId": 27, "nickname": "bp44bf33e83d07f", "playsFirst": false, "isWinner": true, "eloBefore": 1200, "eloAfter": 1216, "eloDelta": 16 } ], "currentPlayerId": null }, { "id": 2, ... } ]. GET {{baseUrl}}/battles/1 → 200 OK { "id": 1, "tournamentId": 1, "round": 1, "status": "Finished", "participants": [ (los mismos dos) ], "currentPlayerId": null, "turns": [ { "turnNumber": 1, "playerId": 24, "nickname": "bp14bf33e83d07f", "skill": { "id": 2, "code": "B24bf33e83d07f", "name": "Skill de batalla 2", "description": "Skill del catálogo para probar los lanzamientos", "category": "Gestual", "difficulty": 3, "isActive": true }, "castAt": "2026-10-06T23:20:58.4737514Z" }, { "turnNumber": 2, "playerId": 27, ... }, (8 turnos) ], "verdictComment": "El jugador ganó por mejor ejecución del aura.", "finishedAt": "2026-10-06T23:21:01.3671254Z" }. GET {{baseUrl}}/battles sin tournamentId → 400 Bad Request { "status": 400, "error": "Validation", "message": "El filtro tournamentId es obligatorio.", "details": [] } |
+
+### 3.12 Turnos (lanzar skill)
+
+**Resource:** /battles/{battleId}/turns — **Description:** Lanzamiento de una skill por un participante. 8 turnos alternados (4 por jugador), empieza quien tiene playsFirst; la skill debe estar en el repertorio y no repetirse en la batalla; las obligatorias se fuerzan cuando las pendientes igualan los turnos restantes. El 8.º lanzamiento pasa la batalla a InArbitration. Lanzar crea un BattleTurn: POST sobre la colección de turnos de la batalla, no POST /battles/{id}/throw. Cada rechazo indica su motivo (1.8): 409 si choca con el estado de la batalla, 403 si quien lanza no participa (recurso ajeno, igual que en el resto de la API).
+
+**Tabla 3-12.** Recurso Turnos (lanzar skill): endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **POST** /battles/{battleId}/turns — Lanza una skill en el turno del jugador autenticado. **Roles:** Jugador (participante de la batalla) |
+| Headers: Authorization, Content-Type: application/json<br>Path: battleId (int, obligatorio)<br>Body: { "skillId": int (obligatorio) } | 201 Created Turno registrado; es la salida que pide la letra: número de turno, estado de la batalla y a quién le toca. Si es el 8.º, la batalla pasa a InArbitration y nextPlayerId es null. Sin header Location: el turno no es un recurso direccionable propio, la secuencia de turnos se consulta en el detalle de la batalla (1.7). Body: { "turnNumber", "playerId", "skillId", "battleStatus", "nextPlayerId" \| null }<br>400 Body vacío, JSON malformado, skillId faltante, nulo o de tipo incorrecto<br>403 No tiene rol Player \| NotBattleParticipant (el jugador no participa de la batalla)<br>404 BattleNotFound (la batalla no existe) o battleId no numérico<br>409 BattleNotPending (la batalla no está Pending, p. ej. un 9.º lanzamiento) \| NotYourTurn \| SkillNotInRepertoire (skill inexistente o no declarada) \| SkillAlreadyUsedInBattle (el mismo jugador ya la lanzó; el rival sí puede repetirla) \| MandatorySkillRequired (le quedan tantas obligatorias pendientes como turnos)<br>401 sin token o token inválido · 500 error no previsto |
+| **Ejemplo real:** POST /api/v1/battles/1/turns con { "skillId": 55, "foo": "bar" } (el campo redundante se ignora) → 201 { "turnNumber": 1, "playerId": 42, "skillId": 55, "battleStatus": "Pending", "nextPlayerId": 45 }. Con una obligatoria pendiente en el último turno, { "skillId": 58 } → 409 { "status": 409, "error": "MandatorySkillRequired", "message": "Al jugador 42 le quedan tantas obligatorias pendientes como turnos: debe lanzar una de las skills 54.", "details": [] }. |
+
+### 3.13 Fallo de la batalla
+
+**Resource:** /battles/{battleId}/verdict — **Description:** Resolución por el organizador del torneo: designa ganador y comenta (10–500). Batallas InArbitration o Pending: el abandono no lo declara el jugador ni lo detecta el sistema, lo registra el Organizador fallando la batalla Pending a favor del rival (foro, 18/09). Actualiza el ELO de ambos con el IEloCalculator inyectado (1.10), pasa la batalla a Finished y la inscripción del perdedor a Eliminated. Ganadas y perdidas no se guardan aparte: el ranking (3.14) las cuenta a partir del ganador de cada batalla Finished. Sub-recurso singular creado una sola vez con POST. Se prefirió a PUT /battles/{id} con { "winnerId" } porque el fallo tiene datos propios (comentario, fecha) y efectos más allá de la batalla (ELO, inscripción). Un segundo POST responde 409.
+
+**Tabla 3-13.** Recurso Fallo de la batalla: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **POST** /battles/{battleId}/verdict — Falla la batalla. **Roles:** Organizador (del torneo) |
+| Headers: Authorization, Content-Type: application/json<br>Path: battleId (int, obligatorio)<br>Body: { "winnerId": int (obligatorio, id del jugador ganador), "comment": string 10–500 sin contar espacios al inicio y al final (obligatorio) } | 200 OK Batalla finalizada y ELO actualizado. Sin header Location: el fallo se consulta en el detalle de la batalla (1.7). Body: { "id", "status": "Finished", "finishedAt", "verdictComment", "participants": [ { "playerId", "nickname", "isWinner", "eloBefore", "eloAfter" } ] }<br>400 Body vacío, JSON malformado, winnerId faltante, nulo o de tipo incorrecto, comentario faltante, de tipo incorrecto o fuera de 10–500<br>403 No tiene rol Organizer \| NotTournamentOrganizer (no organiza el torneo de esta batalla)<br>404 BattleNotFound (la batalla no existe) o battleId no numérico<br>409 BattleNotResolvable (está Finished o Cancelled, p. ej. un segundo fallo) \| WinnerNotAParticipant (el ganador no juega esta batalla)<br>401 sin token o token inválido · 500 error no previsto |
+| **Ejemplo real:** POST /api/v1/battles/3/verdict con { "winnerId": 55, "comment": "El jugador ganó por mejor ejecución del aura.", "foo": "bar" } (el campo redundante se ignora) → 200 { "id": 3, "status": "Finished", "finishedAt": "2026-10-06T18:48:51.431831Z", "verdictComment": "El jugador ganó por mejor ejecución del aura.", "participants": [ { "playerId": 52, "nickname": "bp1ec81909224ae", "isWinner": false, "eloBefore": 1200, "eloAfter": 1184 }, { "playerId": 55, "nickname": "bp4ec81909224ae", "isWinner": true, "eloBefore": 1200, "eloAfter": 1216 } ] }. Repetir el fallo → 409 { "status": 409, "error": "BattleNotResolvable", "message": "Solo se puede fallar una batalla Pendiente o En arbitraje; la batalla 3 está Finished.", "details": [] }. |
+
+### 3.14 Ranking
+
+**Resource:** /ranking — **Description:** Ranking público de jugadores ordenados por ELO descendente, con desempate por `Player.Id` ascendente y posiciones consecutivas. Es una vista calculada, sin contadores persistidos de victorias o derrotas.
+
+Se incluyen únicamente usuarios activos con rol Player. Las estadísticas se calculan a partir de batallas Finished, sin duplicar batallas por identificador. El parámetro `tournamentId` limita los jugadores a quienes tengan inscripciones Accepted o Eliminated en ese torneo, excluyendo las Cancelled; si un jugador tiene varias inscripciones válidas, aparece una sola vez. El ELO y las estadísticas siguen siendo globales.
+
+**Tabla 3-14.** Recurso Ranking: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **GET** /ranking — Consulta el ranking. **Roles:** Público, sin autenticación. | |
+| Headers: —.<br>Query: `top` (int > 0, opcional, por defecto 10), `tournamentId` (int, opcional). Sin body. | **200 OK:** array de `{ "position": int, "nickname": string, "elo": int, "battlesWon": int, "battlesLost": int }`, con un máximo de `top` elementos.<br>**400 Validation:** `top` no numérico o menor o igual a cero; `tournamentId` con formato inválido.<br>**404 TournamentNotFound:** torneo inexistente.<br>**500:** error no previsto. |
+
+**Ejemplo real (Postman, 2026-10-08).**
+
+Request: `GET {{baseUrl}}/ranking?tournamentId=8`, sin token.
+
+Response: **200 OK**, después de resolver las tres batallas del torneo.
+
+| Posición | Nickname | ELO | Ganadas | Perdidas |
+|---|---|---|---|---|
+| 1 | fp1lj97bd81v4 | 1232 | 2 | 0 |
+| 2 | fp2lj97bd81v4 | 1200 | 1 | 1 |
+| 3 | fp3lj97bd81v4 | 1184 | 0 | 1 |
+| 4 | fp4lj97bd81v4 | 1184 | 0 | 1 |
+
+El resultado confirma el orden por ELO, el desempate determinístico y las estadísticas calculadas desde las batallas finalizadas.
+
+## 4. Referencias bibliográficas
+
+[1] R. T. Fielding, "Architectural Styles and the Design of Network-based Software Architectures," Ph.D. dissertation, Univ. of California, Irvine, CA, USA, 2000.
+
+[2] Microsoft, "RESTful web API design," Azure Architecture Center. [Online]. Available: https://learn.microsoft.com/azure/architecture/best-practices/api-design. [Accessed: **[COMPLETAR]**].
+
+[3] Spotify, "Web API Reference." [Online]. Available: https://developer.spotify.com/documentation/web-api/reference/. [Accessed: **[COMPLETAR]**].
+
+[4] Apigee, "Web API Design: The Missing Link," Google Cloud, 2018.
+
+[5] R. Fielding, M. Nottingham, and J. Reschke, Eds., "HTTP Semantics," RFC 9110, IETF, Jun. 2022.
+
+[6] Universidad ORT Uruguay, "Clase 1 - API," Diseño de Aplicaciones 2, Facultad de Ingeniería, 2026.
+
+[7] Universidad ORT Uruguay, "Obligatorio 1 — Diseño de Aplicaciones 2 (ObligatorioDA2_2026.2)," 2026.

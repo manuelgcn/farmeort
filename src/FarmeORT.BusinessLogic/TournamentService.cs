@@ -1,0 +1,213 @@
+using System.Linq.Expressions;
+
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.IDataAccess;
+
+namespace FarmeORT.BusinessLogic;
+
+public sealed class TournamentService(
+    ITournamentRepository tournaments,
+    IUserRepository users,
+    ISkillRepository skills,
+    IPlayerSkillRepository repertoire) : ITournamentService
+{
+    public Tournament Create(Tournament tournament)
+    {
+        EnsureCodeIsAvailable(tournament.Code);
+        EnsureOrganizerIsValid(tournament.OrganizerId);
+
+        return tournaments.Add(tournament);
+    }
+
+    // Las skills obligatorias se asocian aparte (2.4), así que el PUT no las reemplaza.
+    // El cupo va primero: es lo único que puede chocar con las inscripciones del torneo guardado,
+    // y si falla no tiene que quedar nada modificado a medias.
+    private static void ReplaceAttributes(Tournament tournament, Tournament changes)
+    {
+        tournament.Capacity = changes.Capacity;
+        tournament.Code = changes.Code;
+        tournament.Name = changes.Name;
+        tournament.Description = changes.Description;
+        tournament.SetDates(changes.StartDate, changes.EndDate);
+        tournament.OrganizerId = changes.OrganizerId;
+    }
+
+    private void EnsureOrganizerIsValid(int organizerId)
+    {
+        var organizer = GetOrganizer(organizerId);
+
+        if (organizer.Role != Role.Organizer)
+        {
+            throw new OrganizerRoleRequiredException(
+                $"El usuario {organizerId} no tiene rol Organizador y no puede organizar torneos.");
+        }
+    }
+
+    public Tournament Update(int id, Tournament changes)
+    {
+        var tournament = GetById(id);
+        tournament.EnsureIsOpen();
+        EnsureCodeIsAvailable(changes.Code, excludeTournamentId: id);
+        EnsureOrganizerIsValid(changes.OrganizerId);
+
+        ReplaceAttributes(tournament, changes);
+        tournaments.Update(tournament);
+
+        return tournament;
+    }
+
+    public Tournament SetStatus(int id, TournamentStatus status, User actor)
+    {
+        if (status == TournamentStatus.Cancelled)
+        {
+            if (actor.Role != Role.Administrator)
+            {
+                throw new ForbiddenException("Solo un Administrador puede cancelar un torneo.");
+            }
+
+            var cancelledTournament = GetById(id);
+            cancelledTournament.Cancel();
+            tournaments.Update(cancelledTournament);
+            return cancelledTournament;
+        }
+
+        if (status != TournamentStatus.Finished)
+        {
+            throw new ValidationException("Solo se puede pasar un torneo a estado Cancelled o Finished.");
+        }
+
+        if (actor.Role != Role.Organizer)
+        {
+            throw new ForbiddenException("Solo un Organizador puede finalizar un torneo.");
+        }
+
+        var tournament = GetById(id);
+        tournament.EnsureOrganizedBy(actor.Id);
+        tournament.Finish();
+        tournaments.Update(tournament);
+        return tournament;
+    }
+
+    public Tournament GetById(int id) =>
+        tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
+
+    public IEnumerable<TournamentSummary> GetAll(TournamentFilter filter, User? viewer)
+    {
+        EnsureDateRangeIsValid(filter);
+
+        return tournaments.GetAll(MatchesFilter(filter, viewer))
+            .Select(tournament => new TournamentSummary(tournament, GetOrganizerEvenIfDeleted(tournament.OrganizerId)))
+            .ToList();
+    }
+
+    public TournamentDetail GetDetail(int id, User? viewer)
+    {
+        var tournament = GetById(id);
+        EnsureIsVisibleTo(tournament, viewer);
+
+        return new TournamentDetail(
+            tournament,
+            GetOrganizerEvenIfDeleted(tournament.OrganizerId),
+            tournament.RequiredSkillIds.Select(GetSkill).ToList(),
+            PlayersInBracket(tournament));
+    }
+
+    // Para el anónimo un Cancelado no existe: mismo 404 y mismo mensaje que un id inexistente.
+    private static void EnsureIsVisibleTo(Tournament tournament, User? viewer)
+    {
+        if (viewer is null && tournament.Status == TournamentStatus.Cancelled)
+        {
+            throw new TournamentNotFoundException($"No existe un torneo con id {tournament.Id}.");
+        }
+    }
+
+    // Los Eliminados siguen en el cuadro: sin ellos no se puede dibujar quién jugó las rondas ya resueltas.
+    // Decisión de bitácora mientras el foro no responde si "jugadores aceptados" los incluye (02/10).
+    private static List<Registration> PlayersInBracket(Tournament tournament) =>
+        tournament.Registrations.Where(registration => registration.Status != RegistrationStatus.Cancelled).ToList();
+
+    private static void EnsureDateRangeIsValid(TournamentFilter filter)
+    {
+        if (filter.From > filter.To)
+        {
+            throw new ValidationException("La fecha 'from' del filtro no puede ser posterior a la fecha 'to'.");
+        }
+    }
+
+    // Aclaración del foro (10/09): solo el anónimo deja de ver los Cancelados; cualquier rol autenticado los ve.
+    private static Expression<Func<Tournament, bool>> MatchesFilter(TournamentFilter filter, User? viewer)
+    {
+        var isAnonymous = viewer is null;
+
+        return tournament =>
+            (!isAnonymous || tournament.Status != TournamentStatus.Cancelled) &&
+            (filter.Status == null || tournament.Status == filter.Status) &&
+            (filter.Name == null || tournament.Name.ToUpper().Contains(filter.Name.ToUpper())) &&
+            (filter.MandatorySkillId == null || tournament.RequiredSkillIds.Contains(filter.MandatorySkillId.Value)) &&
+            (filter.From == null || tournament.EndDate >= filter.From) &&
+            (filter.To == null || tournament.StartDate <= filter.To);
+    }
+
+    private User GetOrganizer(int organizerId) =>
+        users.GetById(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
+
+    // Un torneo ya creado sigue mostrando a su organizador aunque este haya sido dado de baja.
+    private User GetOrganizerEvenIfDeleted(int organizerId) =>
+        users.GetByIdIncludingDeleted(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
+
+    public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
+    {
+        var tournament = GetById(id);
+        tournament.EnsureOrganizedBy(organizer.Id);
+        tournament.EnsureIsOpen();
+        var mandatorySkills = skillIds.Select(GetSkill).ToList();
+        EnsureSkillsAreActive(mandatorySkills);
+        EnsurePlayersHaveSkills(tournament.Registrations, skillIds);
+
+        tournament.RequiredSkillIds = skillIds;
+        tournaments.Update(tournament);
+
+        return mandatorySkills;
+    }
+
+    public IEnumerable<Skill> GetMandatorySkills(int id) => GetById(id).RequiredSkillIds.Select(GetSkill).ToList();
+
+    private Skill GetSkill(int id) =>
+        skills.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
+
+    private static void EnsureSkillsAreActive(List<Skill> mandatorySkills)
+    {
+        var inactiveSkill = mandatorySkills.FirstOrDefault(skill => !skill.IsActive);
+        if (inactiveSkill is not null)
+        {
+            throw new InactiveSkillException(
+                $"La skill {inactiveSkill.Id} está inactiva y no puede ser obligatoria en un torneo.");
+        }
+    }
+
+    private void EnsurePlayersHaveSkills(IEnumerable<Registration> registrations, List<int> skillIds)
+    {
+        var nicknames = registrations
+            .Where(registration => registration.Status == RegistrationStatus.Accepted)
+            .Select(registration => registration.Player)
+            .Where(player => skillIds.Any(skillId => repertoire.GetByPlayerAndSkill(player.Id, skillId) is null))
+            .Select(player => player.Nickname)
+            .ToList();
+
+        if (nicknames.Count > 0)
+        {
+            throw new PlayersMissingMandatorySkillException(
+                $"Jugadores inscriptos que no tienen todas las skills obligatorias en su repertorio: {string.Join(", ", nicknames)}.");
+        }
+    }
+
+    private void EnsureCodeIsAvailable(string code, int? excludeTournamentId = null)
+    {
+        if (tournaments.ExistsByCode(code, excludeTournamentId))
+        {
+            throw new TournamentCodeAlreadyExistsException($"Ya existe un torneo con el código '{code}'.");
+        }
+    }
+}
