@@ -7,12 +7,17 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Logging;
+
+using Moq;
 
 namespace FarmeORT.WebApi.Tests.Filters;
 
 [TestClass]
 public sealed class ExceptionFilterTests
 {
+    private readonly Mock<ILogger<ExceptionFilter>> logger = new();
+
     [TestMethod]
     public void ValidationExceptionMapsTo400()
     {
@@ -73,7 +78,28 @@ public sealed class ExceptionFilterTests
         Assert.AreNotEqual("detalle interno sensible", errorResponse.Message);
     }
 
-    private static ErrorResponse RunFilter(Exception exception)
+    // El 500 oculta el detalle al cliente: sin el log no queda rastro de qué falló.
+    [TestMethod]
+    public void UnknownExceptionIsLoggedAsError()
+    {
+        var exception = new InvalidOperationException("detalle interno sensible");
+
+        RunFilter(exception);
+
+        logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), exception,
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
+    }
+
+    // Un rechazo de negocio es una respuesta esperada, no un error del servidor.
+    [TestMethod]
+    public void DomainExceptionIsNotLogged()
+    {
+        RunFilter(new BusinessRuleException("el torneo no está Abierto"));
+
+        logger.VerifyNoOtherCalls();
+    }
+
+    private ErrorResponse RunFilter(Exception exception)
     {
         var actionContext = new ActionContext(
             new DefaultHttpContext(),
@@ -85,7 +111,7 @@ public sealed class ExceptionFilterTests
             Exception = exception,
         };
 
-        new ExceptionFilter().OnException(exceptionContext);
+        new ExceptionFilter(logger.Object).OnException(exceptionContext);
 
         Assert.IsInstanceOfType<ObjectResult>(exceptionContext.Result);
         var objectResult = (ObjectResult)exceptionContext.Result;

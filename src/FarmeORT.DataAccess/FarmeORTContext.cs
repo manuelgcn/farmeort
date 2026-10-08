@@ -1,6 +1,7 @@
 using FarmeORT.Domain;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace FarmeORT.DataAccess;
 
@@ -18,6 +19,10 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
     private const string TournamentIdColumn = "TournamentId";
     private const string UserIdColumn = "UserId";
     private const string WinnerParticipantIdColumn = "WinnerParticipantId";
+
+    // datetime2 no guarda la zona: las fechas con hora se escriben en UTC y se marcan como UTC al leerlas.
+    private static readonly ValueConverter<DateTime, DateTime> UtcDateTime =
+        new(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Session> Sessions => Set<Session>();
@@ -92,6 +97,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
 
         modelBuilder.Entity<Registration>(registration =>
         {
+            registration.Property(r => r.RegisteredAt).HasConversion(UtcDateTime);
             registration.HasOne(r => r.Player).WithMany().HasForeignKey(PlayerIdColumn).OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -103,6 +109,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
         modelBuilder.Entity<Battle>(battle =>
         {
             battle.Property(b => b.VerdictComment).HasMaxLength(500);
+            battle.Property(b => b.FinishedAt).HasConversion(UtcDateTime);
             battle.HasMany(b => b.Participants).WithOne().HasForeignKey(BattleIdColumn).IsRequired()
                 .OnDelete(DeleteBehavior.Cascade);
             battle.HasMany(b => b.Turns).WithOne().HasForeignKey(BattleIdColumn).IsRequired().OnDelete(DeleteBehavior.Cascade);
@@ -115,6 +122,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
         {
             turn.Property<int>(IdColumn);
             turn.HasKey(IdColumn);
+            turn.Property(t => t.CastAt).HasConversion(UtcDateTime);
             turn.HasOne(t => t.Player).WithMany().HasForeignKey(PlayerIdColumn).OnDelete(DeleteBehavior.Restrict);
             turn.HasOne(t => t.Skill).WithMany().HasForeignKey(SkillIdColumn).OnDelete(DeleteBehavior.Restrict);
         });

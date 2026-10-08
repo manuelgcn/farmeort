@@ -41,7 +41,9 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
     }
 
     // Los turnos se ordenan al cargarlos: la base no garantiza el orden en que se insertaron.
+    // AsSplitQuery: en una sola consulta, inscripciones × batallas y participantes × turnos se multiplican entre sí.
     private IQueryable<Tournament> WithAggregate() => context.Tournaments
+        .AsSplitQuery()
         .Include(tournament => tournament.Registrations).ThenInclude(registration => registration.Player)
         .Include(tournament => EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField))
             .ThenInclude(round => round.Battles).ThenInclude(battle => battle.Participants)
