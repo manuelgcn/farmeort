@@ -302,15 +302,24 @@ La ejecución de Postman confirmó la creación de una ronda con dos batallas y 
 
 ### 3.10 Finalización del torneo
 
-**Resource:** /tournaments/{id} (cambio de estado) — **Description:** Finaliza un torneo InProgress sin batallas pendientes y con una única inscripción Accepted, cuyo jugador queda como champion. Es el mismo PATCH de estado que cancelar (3.6), con { "status": "Finished" }: el torneo finalizado sigue existiendo y la URI no lleva verbos. El filtro de autorización deja pasar a Administrador y Organizador, y el servicio exige el rol según el estado pedido: Cancelled solo el Administrador, Finished solo el Organizador del torneo.
+**Resource:** /tournaments/{id} — **Description:** Finalización de un torneo mediante `PATCH` de estado. Requiere que esté InProgress, sin batallas pendientes y con exactamente una inscripción Accepted, cuyo jugador será proclamado campeón. Solo el Organizador dueño puede finalizarlo; el Administrador únicamente puede cancelar (3.6).
 
 **Tabla 3-10.** Recurso Finalización del torneo: endpoints, parámetros y responses
 
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
 |---|---|
-| **PATCH** /tournaments/{id} — Finaliza el torneo y proclama al campeón. **Roles:** Organizador (del torneo) |
-| Headers: Authorization, Content-Type: application/json<br>Path: id (int, obligatorio)<br>Body: { "status": "Finished" } (obligatorio) | 200 OK Torneo finalizado. { "id", "code", "name", "description", "startDate", "endDate", "capacity", "organizerId", "status": "Finished", "champion": { "id", "nickname" } }; champion.id es el id del jugador campeón y champion solo aparece en un torneo Finished<br>400 status faltante, nulo o desconocido<br>403 Forbidden: no es Organizer (un Administrador no finaliza) \| NotTournamentOrganizer: es Organizer, pero de otro torneo<br>404 TournamentNotFound: el torneo no existe<br>409, en este orden: TournamentNotInProgress \| TournamentHasUnresolvedBattles (hay batallas Pending o InArbitration) \| TournamentRoundsMissing (queda más de una inscripción Accepted: faltan rondas) \| TournamentHasNoSurvivor (no queda ninguna Accepted). Si se rechaza, el torneo no cambia<br>401 sin token o token inválido · 500 error no previsto |
-| **Ejemplo real:** **[COMPLETAR: request y response de Postman de un endpoint del recurso.]** |
+| **PATCH** /tournaments/{id} — Finaliza el torneo. **Roles:** Organizador dueño. | |
+| Headers: Authorization, Content-Type: application/json. Path: id (int, obligatorio). Body: `{ "status": "Finished" }`. | **200 OK:** torneo actualizado con `id`, `code`, `name`, `description`, `startDate`, `endDate`, `capacity`, `organizerId`, `status` y `champion: { id, nickname }`.<br>**400:** body inválido, status faltante, desconocido o no admitido (Open/InProgress).<br>**401:** token ausente o inválido.<br>**403:** rol no permitido o `NotTournamentOrganizer`.<br>**404:** `TournamentNotFound`.<br>**409:** `TournamentNotInProgress`, `TournamentHasUnresolvedBattles`, `TournamentRoundsMissing` o `TournamentHasNoSurvivor`.<br>**500:** error no previsto. |
+
+**Ejemplo real (Postman, 2026-10-08).**
+
+Request: `PATCH {{baseUrl}}/tournaments/8`, con Authorization del Organizador.
+
+Body: `{ "status": "Finished" }`
+
+Response: **200 OK**
+
+`{ "id": 8, "code": "Flj97bd81v4", "name": "Torneo de finalización", "description": "Torneo de prueba para la finalización con campeón", "startDate": "2026-10-15", "endDate": "2026-10-17", "capacity": 4, "organizerId": 28, "status": "Finished", "champion": { "id": 29, "nickname": "fp1lj97bd81v4" } }`       
 
 ### 3.11 Batallas
 
