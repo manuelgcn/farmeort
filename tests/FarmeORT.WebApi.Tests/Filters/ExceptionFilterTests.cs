@@ -90,6 +90,15 @@ public sealed class ExceptionFilterTests
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 
+    // Un rechazo de negocio es una respuesta esperada, no un error del servidor.
+    [TestMethod]
+    public void DomainExceptionIsNotLogged()
+    {
+        RunFilter(new BusinessRuleException("el torneo no está Abierto"));
+
+        logger.VerifyNoOtherCalls();
+    }
+
     private ErrorResponse RunFilter(Exception exception)
     {
         var actionContext = new ActionContext(
