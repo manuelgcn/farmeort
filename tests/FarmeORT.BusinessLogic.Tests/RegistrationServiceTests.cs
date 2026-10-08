@@ -179,7 +179,7 @@ public sealed class RegistrationServiceTests
     {
         var admin = UserWithRole(1, Role.Administrator);
         var tournament = GivenTournamentWith(Player(10));
-        tournament.Registrations[0].RegisteredAt = new DateTime(2026, 10, 3, 23, 59, 0, DateTimeKind.Utc);
+        tournament.Registrations[0].RegisteredAt = new DateTime(2026, 10, 3, 23, 59, 0, DateTimeKind.Local).ToUniversalTime();
         StubTournaments(tournament);
 
         var entries = service.GetAll(new RegistrationFilter(To: new DateOnly(2026, 10, 3)), admin);
