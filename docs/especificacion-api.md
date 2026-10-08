@@ -63,13 +63,13 @@ REST es un estilo arquitectónico definido por un conjunto de restricciones [1].
 | Cliente-servidor | La API no conoce la interfaz de usuario: la colección Postman de esta entrega y el frontend de la segunda consumen el mismo contrato. |
 | Sin estado | Cada request lleva el token en Authorization y el servidor lo resuelve contra la tabla de sesiones en cada llamada; no hay sesión de ASP.NET ni cookies (cap. 2). |
 | Cacheable | En esta entrega no se implementa caching. Los GET públicos de torneos (GET /tournaments y GET /tournaments/{id}) se marcan explícitamente como no cacheables con `Cache-Control: no-store`: la respuesta depende de quién pregunta (el anónimo no ve torneos Cancelled), así que un caché compartido podría servirle a un anónimo lo que vio un usuario autenticado, y además cambia con cada inscripción o batalla (3.6; bitácora, 1.3). Se descartó un `max-age` corto con `Vary: Authorization`. |
-| Interfaz uniforme | Recursos identificados por URI (/tournaments/12), manipulados mediante representaciones JSON, con mensajes autodescriptivos (método HTTP + código de estado + Content-Type) y Location en las respuestas 201. |
+| Interfaz uniforme | Recursos identificados por URI, representaciones JSON y mensajes autodescriptivos (método HTTP, código de estado y Content-Type). Las creaciones devuelven 201 Created; algunos endpoints incluyen Location para identificar el recurso creado. |
 | Sistema en capas | Kestrel/IIS → filtros (autenticación, excepciones) → controllers → lógica → datos; el cliente no distingue si hay un intermediario. |
 | Código bajo demanda | No aplica: la API no envía código ejecutable al cliente (restricción opcional). |
 
 ### 1.3 Buenas prácticas de diseño de endpoints
 
-Se siguen las prácticas de la Clase 1 [6] y de Microsoft [2]: **sustantivos en plural, sin verbos en la URI** (/tournaments, nunca /getTournaments); **anidamiento máximo de dos niveles** (las batallas van en /battles?tournamentId= y no en /tournaments/{id}/rounds/{n}/battles); **filtros y parámetros opcionales en la query string** (/tournaments?status=Open&name=aura); **verbos HTTP con su semántica**: GET lectura, POST creación y acciones no idempotentes, PUT reemplazo completo, PATCH actualización parcial sobre un atributo individual (como la habilitación o inhabilitación de una habilidad, véase 3.5), DELETE para la eliminación de recursos o sesiones. La repetición de un DELETE no garantiza el mismo código de respuesta: eliminar nuevamente un usuario ya dado de baja devuelve 404, mientras que repetir el logout con un token previamente revocado devuelve 401. Esto no contradice la idempotencia del método, porque el estado final del recurso no cambia.; **manejo de errores** con la familia correcta y un cuerpo único (cap. 2); **acciones que no son CRUD como creación de un sub-recurso**: lanzar una skill es POST /battles/{id}/turns, fallar es POST /battles/{id}/verdict, generar ronda es POST /tournaments/{id}/rounds. No se implementan paginación ni respuestas parciales: los volúmenes son acotados y el detalle de torneo debe devolverse completo (1.3).
+Se siguen las prácticas de la Clase 1 [6] y de Microsoft [2]: **sustantivos en plural, sin verbos en la URI** (/tournaments, nunca /getTournaments); **anidamiento máximo de dos niveles** (las batallas van en /battles?tournamentId= y no en /tournaments/{id}/rounds/{n}/battles); **filtros y parámetros opcionales en la query string** (/tournaments?status=Open&name=aura); **verbos HTTP con su semántica**: GET lectura, POST creación y acciones no idempotentes, PUT actualización de los atributos editables del recurso, PATCH actualización parcial sobre un atributo individual (como la habilitación o inhabilitación de una habilidad, véase 3.5), DELETE para la eliminación de recursos o sesiones. La repetición de un DELETE no garantiza el mismo código de respuesta: eliminar nuevamente un usuario ya dado de baja devuelve 404, mientras que repetir el logout con un token previamente revocado devuelve 401. Esto no contradice la idempotencia del método, porque el estado final del recurso no cambia; **manejo de errores** con la familia correcta y un cuerpo único (cap. 2); **acciones que no son CRUD como creación de un sub-recurso**: lanzar una skill es POST /battles/{id}/turns, fallar es POST /battles/{id}/verdict, generar ronda es POST /tournaments/{id}/rounds. No se implementan paginación ni respuestas parciales: los volúmenes son acotados y el detalle de torneo debe devolverse completo (1.3).
 
 ## 2. Autenticación, autorización y códigos de retorno
 
@@ -100,7 +100,7 @@ De las cinco familias de códigos de HTTP [5] la API usa tres. **1xx** no se usa
 | **Código** | **Cuándo se emite en FarmeORT** | **Ejemplo** |
 |---|---|---|
 | 200 OK | Lecturas, modificaciones exitosas y operaciones que devuelven una representación o resultado, incluido el login. | GET /tournaments, POST /sessions, POST /battles/{id}/verdict |
-| 201 Created | Creación de un recurso o sub-recurso; header Location y representación en el cuerpo. | POST /players, POST /battles/{id}/turns |
+| 201 Created | Creación de un recurso o sub-recurso, con representación en el cuerpo. El header Location se incluye únicamente en los endpoints que lo implementan. | POST /players (sin Location), POST /users (con Location) |
 | 204 No Content | Baja o acción exitosa sin cuerpo. | DELETE /sessions |
 | 400 Bad Request | Body ausente, vacío o mal formado; campos faltantes o de tipo incorrecto; validaciones del atributo en sí (largo, rango, formato); query params inválidos. | Contraseña de 10 caracteres; capacity: 10 |
 | 401 Unauthorized | Sin header Authorization, token inexistente o inválido; login fallido. | Cualquier endpoint autenticado sin token |
@@ -115,7 +115,7 @@ De las cinco familias de códigos de HTTP [5] la API usa tres. **1xx** no se usa
 
 ## 3. Recursos de la API
 
-URIs relativas a /api/v1. Para cada recurso: Resource, Description y una tabla con, por endpoint, roles habilitados, headers, parámetros, body y responses para todos los códigos, más un ejemplo real de Postman. Toda respuesta con cuerpo lleva Content-Type: application/json; charset=utf-8; las 201 agregan Location. Las respuestas de error usan el cuerpo de 2.2, por lo que solo se indica código y motivo; **401** significa "sin token o token inválido" y **500** "excepción no prevista".
+URIs relativas a /api/v1. Para cada recurso: Resource, Description y una tabla con, por endpoint, roles habilitados, headers, parámetros, body y responses para todos los códigos, más un ejemplo real de Postman. Toda respuesta con cuerpo lleva Content-Type: application/json; charset=utf-8; las respuestas 201 incluyen Location únicamente en la creación de usuarios, skills y torneos. Las respuestas de error usan el cuerpo de 2.2, por lo que solo se indica código y motivo; **401** significa "sin token o token inválido" y **500** "excepción no prevista".
 
 ### 3.1 Sesiones
 
@@ -160,7 +160,7 @@ URIs relativas a /api/v1. Para cada recurso: Resource, Description y una tabla c
 | Headers: Authorization, Content-Type: application/json.<br>Body: { "skillId": int, "level": int, "declarationDate": "YYYY-MM-DD" } (todos obligatorios).<br> `level`: entero entre 1 y 5.<br> `declarationDate`: fecha válida, no futura. | **201 Created:** declaración registrada. Body: { "skillId": int, "level": int, "declarationDate": "YYYY-MM-DD" }. No se emite header Location.<br>**400 Validation:** body inválido, campos faltantes/nulos, nivel fuera de 1–5 o fecha de declaración ausente, inválida o futura.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Player.<br>**404 SkillNotFound:** la skill indicada no existe.<br>**409 InactiveSkill:** la skill está inactiva.<br>**409 PlayerSkillAlreadyDeclared:** la skill ya fue declarada por el jugador.<br>**500:** error no previsto. |
 | **DELETE** /players/me/skills/{skillId} — Quita una skill del repertorio propio. **Roles:** Jugador | |
 | Headers: Authorization.<br>Path: skillId (int, obligatorio).<br>Body: — | **204 No Content:** declaración eliminada, sin cuerpo.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Player.<br>**404 PlayerSkillNotFound:** la skill no está declarada en el repertorio del jugador.<br>**409 PlayerSkillRemovalBlocked:** la skill es obligatoria en un torneo no finalizado ni cancelado en el que el jugador tiene una inscripción Accepted.<br>**500:** error no previsto. |
-| **Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/players/me/skills, Headers: Authorization: token del jugador y Content-Type: application/json.<br>Body: { "skillId": "{{repertoireSkillId}}", "level": 3, "declarationDate": "2026-10-01" }.<br>Response: **201 Created** { "skillId": 1, "level": 3, "declarationDate": "2026-10-01" }.<br>Resultado: **4/4 tests de Postman correctos**. |
+| **Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/players/me/skills, Headers: Authorization: token del jugador y Content-Type: application/json.<br>Body: { "skillId": "{{repertoireSkillId}}", "level": 3, "declarationDate": "2026-10-01" }.<br>Response: **201 Created** { "skillId": 2, "level": 3, "declarationDate": "2026-10-01" }.<br>Resultado: **4/4 tests de Postman correctos**. |
 
 ### 3.4 Usuarios (administración)
 
@@ -189,7 +189,7 @@ Las consultas normales excluyen usuarios dados de baja. La unicidad de email y n
 
 **Ejemplo real (Postman, 2026-10-08).** Request: `POST {{baseUrl}}/users`, con token de Administrador y `Content-Type: application/json`, creando un usuario con rol `Player`.
 
-Response: **201 Created**, con `id: 9`, `name: "Usuario"`, `lastName: "Prueba"`, `role: "Player"` y `elo: 1200`, además de email, nickname y fecha de nacimiento. No se devuelven `password` ni `passwordHash`.
+Response: **201 Created**, header `Location: http://localhost:5193/api/v1/users/34`. Body con `id: 34`, `name: "Usuario"`, `lastName: "Prueba"`, `role: "Player"` y `elo: 1200`, además de email, nickname y fecha de nacimiento. No se devuelven `password` ni `passwordHash`.     
 
 La ejecución de `users → Crear Player` pasó **4/4 aserciones**. La ejecución completa de la carpeta de mantenimiento presentada en Postman terminó con **91/91 tests correctos**.       
 
