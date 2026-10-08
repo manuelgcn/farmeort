@@ -361,16 +361,31 @@ Response: **200 OK**
 
 ### 3.14 Ranking
 
-**Resource:** /ranking — **Description:** Top N por ELO (N = 10 por defecto), global o por torneo: posición, nickname, ELO, ganadas y perdidas. Vista de solo lectura calculada a partir de usuarios y batallas; recurso propio en singular porque no es una colección persistida. Parámetros en la query string. Entran solo los usuarios con rol Player sin baja lógica; a igual ELO desempata el id ascendente. Ganadas y perdidas se cuentan de las batallas Finished (el ganador suma una victoria y el otro participante una derrota). tournamentId filtra quiénes aparecen (los jugadores con una inscripción Accepted o Eliminated en ese torneo; la Cancelled queda afuera, aclaración del foro del 18/09), pero el ELO y las estadísticas siguen siendo globales: no hay ELO por torneo. Público: no pasa por el filtro de autenticación.
+**Resource:** /ranking — **Description:** Ranking público de jugadores ordenados por ELO descendente, con desempate por `Player.Id` ascendente y posiciones consecutivas. Es una vista calculada, sin contadores persistidos de victorias o derrotas.
+
+Se incluyen únicamente usuarios activos con rol Player. Las estadísticas se calculan a partir de batallas Finished, sin duplicar batallas por identificador. El parámetro `tournamentId` limita los jugadores a quienes tengan inscripciones Accepted o Eliminated en ese torneo, excluyendo las Cancelled; si un jugador tiene varias inscripciones válidas, aparece una sola vez. El ELO y las estadísticas siguen siendo globales.
 
 **Tabla 3-14.** Recurso Ranking: endpoints, parámetros y responses
 
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
 |---|---|
-| **GET** /ranking — Obtiene el ranking. **Roles:** Todos, incluido anónimo |
-| Headers: no requiere Authorization<br>Query: top (int > 0, opcional, por defecto 10), tournamentId (int, opcional) | 200 OK Ranking calculado. [ { "position", "nickname", "elo", "battlesWon", "battlesLost" } ], a lo sumo top elementos<br>400 top no numérico o ≤ 0 (Validation)<br>404 tournamentId no existe (TournamentNotFound)<br>500 error no previsto |
-| **Ejemplo real:** GET /api/v1/ranking?tournamentId=1 después de fallar una batalla de la primera ronda → 200 [ { "position": 1, "nickname": "rp17b16a76c4368", "elo": 1216, "battlesWon": 1, "battlesLost": 0 }, { "position": 2, "nickname": "rp27b16a76c4368", "elo": 1200, "battlesWon": 0, "battlesLost": 0 }, { "position": 3, "nickname": "rp37b16a76c4368", "elo": 1200, "battlesWon": 0, "battlesLost": 0 }, { "position": 4, "nickname": "rp47b16a76c4368", "elo": 1184, "battlesWon": 0, "battlesLost": 1 } ]. GET /api/v1/ranking?top=0 → 400 { "status": 400, "error": "Validation", "message": "El top debe ser mayor que cero.", "details": [] } |
+| **GET** /ranking — Consulta el ranking. **Roles:** Público, sin autenticación. | |
+| Headers: —.<br>Query: `top` (int > 0, opcional, por defecto 10), `tournamentId` (int, opcional). Sin body. | **200 OK:** array de `{ "position": int, "nickname": string, "elo": int, "battlesWon": int, "battlesLost": int }`, con un máximo de `top` elementos.<br>**400 Validation:** `top` no numérico o menor o igual a cero; `tournamentId` con formato inválido.<br>**404 TournamentNotFound:** torneo inexistente.<br>**500:** error no previsto. |
 
+**Ejemplo real (Postman, 2026-10-08).**
+
+Request: `GET {{baseUrl}}/ranking?tournamentId=8`, sin token.
+
+Response: **200 OK**, después de resolver las tres batallas del torneo.
+
+| Posición | Nickname | ELO | Ganadas | Perdidas |
+|---|---|---|---|---|
+| 1 | fp1lj97bd81v4 | 1232 | 2 | 0 |
+| 2 | fp2lj97bd81v4 | 1200 | 1 | 1 |
+| 3 | fp3lj97bd81v4 | 1184 | 0 | 1 |
+| 4 | fp4lj97bd81v4 | 1184 | 0 | 1 |
+
+El resultado confirma el orden por ELO, el desempate determinístico y las estadísticas calculadas desde las batallas finalizadas.
 ## 4. Referencias bibliográficas
 
 [1] R. T. Fielding, "Architectural Styles and the Design of Network-based Software Architectures," Ph.D. dissertation, Univ. of California, Irvine, CA, USA, 2000.
