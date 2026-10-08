@@ -11448,6 +11448,7 @@
                       "pm.test('cada entrada tiene la forma de la especificación', () => {",
                       "    pm.response.json().forEach(e => {",
                       "        ['id','tournamentId','tournamentCode','playerId','nickname','elo','status','registeredAt'].forEach(k => pm.expect(e).to.have.property(k));",
+                      "        pm.expect(e.registeredAt, 'fecha y hora').to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}/);",
                       "    });",
                       "});"
                     ],
@@ -17656,6 +17657,83 @@
           "name": "05 Consulta de batallas",
           "item": [
             {
+              "name": "Preparación consulta - registrar jugador sin inscripción",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/players",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Batallas\",\n  \"email\": \"bpx{{battlesSuffix}}@example.com\",\n  \"nickname\": \"bpx{{battlesSuffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparación consulta - login jugador sin inscripción",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('battlesStrangerToken', pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/sessions",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"bpx{{battlesSuffix}}@example.com\",\n  \"password\": \"ValidPassword#123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Listar anónimo -> 401",
               "event": [
                 {
@@ -18116,7 +18194,7 @@
               "response": []
             },
             {
-              "name": "Jugador lista solo las batallas en las que participa -> 200",
+              "name": "Jugador lista todas las batallas de su torneo -> 200",
               "event": [
                 {
                   "listen": "test",
@@ -18125,7 +18203,7 @@
                     "exec": [
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const ids = pm.response.json().map(b => b.id).sort((a, b) => a - b);",
-                      "const expected = [pm.collectionVariables.get('battlesBattleId')].map(Number).sort((a, b) => a - b);",
+                      "const expected = [pm.collectionVariables.get('battlesBattleId'), pm.collectionVariables.get('battlesPendingBattleId')].map(Number).sort((a, b) => a - b);",
                       "pm.test('Devuelve exactamente las batallas esperadas', () => pm.expect(ids).to.eql(expected));"
                     ]
                   }
@@ -18141,6 +18219,49 @@
                     {
                       "key": "value",
                       "value": "{{battlesFirstToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Jugador sin inscripción en el torneo lista -> 200 vacío",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const ids = pm.response.json().map(b => b.id).sort((a, b) => a - b);",
+                      "const expected = [].map(Number).sort((a, b) => a - b);",
+                      "pm.test('Devuelve exactamente las batallas esperadas', () => pm.expect(ids).to.eql(expected));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles?tournamentId={{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesStrangerToken}}",
                       "type": "string"
                     },
                     {
@@ -18226,7 +18347,7 @@
               "response": []
             },
             {
-              "name": "Detalle de batalla ajena al jugador -> 403 NotBattleParticipant",
+              "name": "Detalle como Jugador sin inscripción en el torneo -> 403 NotBattleParticipant",
               "event": [
                 {
                   "listen": "test",
@@ -18238,6 +18359,47 @@
                       " pm.expect(pm.response.json().error).to.eql('NotBattleParticipant');",
                       " pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
                       "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles/{{battlesBattleId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesStrangerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle de una batalla de su torneo que no juega -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Es la batalla pedida', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('battlesBattleId'))));"
                     ]
                   }
                 }
