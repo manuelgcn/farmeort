@@ -100,7 +100,7 @@ De las cinco familias de códigos de HTTP [5] la API usa tres. **1xx** no se usa
 | **Código** | **Cuándo se emite en FarmeORT** | **Ejemplo** |
 |---|---|---|
 | 200 OK | Lecturas, modificaciones exitosas y operaciones que devuelven una representación o resultado, incluido el login. | GET /tournaments, POST /sessions, POST /battles/{id}/verdict |
-| 201 Created | Creación de un recurso o sub-recurso, con representación en el cuerpo. El header Location se incluye únicamente en los endpoints que lo implementan. | POST /players (sin Location), POST /users (con Location) |
+| 201 Created | Creación de un recurso o sub-recurso, con representación en el cuerpo. Location solo en altas de usuarios, skills y torneos. | Sin Location: POST /players, /players/me/skills, /tournaments/{id}/registrations, /tournaments/{id}/rounds y /battles/{id}/turns. Con Location: POST /users, /skills y /tournaments. |
 | 204 No Content | Baja o acción exitosa sin cuerpo. | DELETE /sessions |
 | 400 Bad Request | Body ausente, vacío o mal formado; campos faltantes o de tipo incorrecto; validaciones del atributo en sí (largo, rango, formato); query params inválidos. | Contraseña de 10 caracteres; capacity: 10 |
 | 401 Unauthorized | Sin header Authorization, token inexistente o inválido; login fallido. | Cualquier endpoint autenticado sin token |
@@ -125,13 +125,18 @@ URIs relativas a /api/v1. Para cada recurso: Resource, Description y una tabla c
 
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
 |---|---|
-| **POST** /sessions — Inicia sesión y devuelve el token. **Roles:** Anónimo |
+| **POST** /sessions — Inicia sesión y devuelve el token. **Roles:** Anónimo | |
 | Headers: Content-Type: application/json<br>Body: { "email": string (obligatorio), "password": string (obligatorio) } | 200 OK Credenciales válidas. { "token": string }<br>400 Body vacío, campos faltantes, nulos o con tipo incorrecto<br>401 Credenciales inválidas (email desconocido, contraseña incorrecta o hash almacenado inválido). Mensaje genérico «Credenciales inválidas.»<br>500 Error no previsto |
-| **DELETE** /sessions — Cierra la sesión actual. **Roles:** cualquier usuario autenticado |
+| **DELETE** /sessions — Cierra la sesión actual. **Roles:** cualquier usuario autenticado | |
 | Headers: Authorization: token de sesión (sin Bearer)<br>Body: — | 204 No Content. Se invalida únicamente la sesión identificada por el token enviado; las demás sesiones del usuario permanecen activas. Sin cuerpo.<br>401 Token ausente, inválido o revocado. Repetir el logout con el mismo token devuelve 401, no 404.<br>500 Error no previsto |
-| **Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/sessions, Content-Type: application/json, Body: { "email": "{{sessionEmail}}", "password": "{{sessionPassword}}" }.<br>Response: 200 OK, Body: { "token": "[OCULTO]" }.<br>Resultado: 3/3 tests de Postman correctos. El token se ocultó por seguridad. |
 
-**Comportamiento de la sesión:** cada login exitoso crea una sesión independiente. El logout revoca únicamente el token enviado en el header `Authorization`, sin afectar las demás sesiones del usuario. Si se intenta reutilizar el token revocado, la API responde 401 Unauthorized con el error `Unauthorized` y el mensaje «La sesión es inválida.». El logout no tiene una restricción adicional de rol: cualquier usuario con una sesión válida puede cerrarla.      
+**Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/sessions, Content-Type: application/json, Body: { "email": "{{sessionEmail}}", "password": "{{sessionPassword}}" }.
+
+Response: 200 OK, Body: { "token": "[OCULTO]" }.
+
+Resultado: 3/3 tests de Postman correctos. El token se ocultó por seguridad.
+
+**Comportamiento de la sesión:** cada login exitoso crea una sesión independiente. El logout revoca únicamente el token enviado en el header `Authorization`, sin afectar las demás sesiones del usuario. Si se intenta reutilizar el token revocado, la API responde 401 Unauthorized con el error `Unauthorized` y el mensaje «La sesión es inválida.». El logout no tiene una restricción adicional de rol: cualquier usuario con una sesión válida puede cerrarla.
 
 
 ### 3.2 Jugadores (registro)
@@ -142,9 +147,16 @@ URIs relativas a /api/v1. Para cada recurso: Resource, Description y una tabla c
 
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
 |---|---|
-| **POST** /players — Registra un nuevo jugador. **Roles:** Anónimo |
-| Headers: Content-Type: application/json<br>Body (todos obligatorios):<br>- `name`: string no vacío ni compuesto únicamente por espacios, sin límite adicional de longitud en el dominio.<br>- `lastName`: string de 3–25 caracteres.<br>- `email`: string con formato de email válido, único sin distinguir mayúsculas.<br>- `nickname`: string de 3–20 caracteres alfanuméricos, único sin distinguir mayúsculas.<br>- `password`: string de 15–25 caracteres, con al menos una mayúscula, una minúscula, un dígito y un símbolo o signo de puntuación.<br>- `birthDate`: fecha ISO 8601, edad mínima de 13 años.<br>No se reciben `role` ni `elo`: el servicio asigna `Player` y ELO 1200. | **201 Created:** jugador registrado. Sin header Location. Body: { "id": int, "name": string, "lastName": string, "email": string, "nickname": string, "birthDate": DateTime, "elo": 1200 }.<br>**400 Bad Request:** campos faltantes, nulos o de tipo incorrecto; nombre vacío o solo espacios; longitudes, formatos o complejidad de contraseña inválidos; edad inferior a 13 años.<br>**409 Conflict:** `EmailAlreadyInUse` o `NicknameAlreadyInUse`. La unicidad también contempla usuarios dados de baja.<br>**500 Internal Server Error:** error no previsto.<br>La respuesta nunca incluye `role`, `password` ni `passwordHash`. |
-| **Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/players con Content-Type: application/json.<br>Body: { "name": "Session", "lastName": "Tester", "email": "{{sessionEmail}}", "nickname": "{{sessionNickname}}", "password": "{{sessionPassword}}", "birthDate": "2000-01-01" }.<br>Response: **201 Created**. El JSON contiene `id: 3`, `name: "Session"`, `lastName: "Tester"`, `birthDate: "2000-01-01T00:00:00"` y `elo: 1200`, además de los valores generados de `email` y `nickname`.<br>Postman: **3/3 tests correctos**. No se exponen contraseña, hash ni rol. |
+| **POST** /players — Registra un nuevo jugador. **Roles:** Anónimo | |
+| Headers: Content-Type: application/json<br>Body (todos obligatorios):<br>- `name`: string de al menos un carácter, no vacío ni compuesto únicamente por espacios (la letra no establece máximo).<br>- `lastName`: string de 3–25 caracteres.<br>- `email`: string con formato de email válido, único sin distinguir mayúsculas.<br>- `nickname`: string de 3–20 caracteres alfanuméricos, único sin distinguir mayúsculas.<br>- `password`: string de 15–25 caracteres, con al menos una mayúscula, una minúscula, un dígito y un símbolo o signo de puntuación.<br>- `birthDate`: fecha ISO 8601, edad mínima de 13 años.<br>No se reciben `role` ni `elo`: el servicio asigna `Player` y ELO 1200. | **201 Created:** jugador registrado. Sin header Location. Body: { "id": int, "name": string, "lastName": string, "email": string, "nickname": string, "birthDate": DateTime, "elo": 1200 }.<br>**400 Bad Request:** campos faltantes, nulos o de tipo incorrecto; nombre vacío o solo espacios; longitudes, formatos o complejidad de contraseña inválidos; edad inferior a 13 años.<br>**409 Conflict:** `EmailAlreadyInUse` o `NicknameAlreadyInUse`. La unicidad también contempla usuarios dados de baja.<br>**500 Internal Server Error:** error no previsto.<br>La respuesta nunca incluye `role`, `password` ni `passwordHash`. |
+
+**Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/players con Content-Type: application/json.
+
+Body: { "name": "Session", "lastName": "Tester", "email": "{{sessionEmail}}", "nickname": "{{sessionNickname}}", "password": "{{sessionPassword}}", "birthDate": "2000-01-01" }.
+
+Response: **201 Created**. El JSON contiene `id: 3`, `name: "Session"`, `lastName: "Tester"`, `birthDate: "2000-01-01T00:00:00"` y `elo: 1200`, además de los valores generados de `email` y `nickname`.
+
+Postman: **3/3 tests correctos**. No se exponen contraseña, hash ni rol.
 
 ### 3.3 Repertorio del jugador
 
@@ -160,7 +172,14 @@ URIs relativas a /api/v1. Para cada recurso: Resource, Description y una tabla c
 | Headers: Authorization, Content-Type: application/json.<br>Body: { "skillId": int, "level": int, "declarationDate": "YYYY-MM-DD" } (todos obligatorios).<br> `level`: entero entre 1 y 5.<br> `declarationDate`: fecha válida, no futura. | **201 Created:** declaración registrada. Body: { "skillId": int, "level": int, "declarationDate": "YYYY-MM-DD" }. No se emite header Location.<br>**400 Validation:** body inválido, campos faltantes/nulos, nivel fuera de 1–5 o fecha de declaración ausente, inválida o futura.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Player.<br>**404 SkillNotFound:** la skill indicada no existe.<br>**409 InactiveSkill:** la skill está inactiva.<br>**409 PlayerSkillAlreadyDeclared:** la skill ya fue declarada por el jugador.<br>**500:** error no previsto. |
 | **DELETE** /players/me/skills/{skillId} — Quita una skill del repertorio propio. **Roles:** Jugador | |
 | Headers: Authorization.<br>Path: skillId (int, obligatorio).<br>Body: — | **204 No Content:** declaración eliminada, sin cuerpo.<br>**401:** token ausente o inválido.<br>**403:** el usuario no tiene rol Player.<br>**404 PlayerSkillNotFound:** la skill no está declarada en el repertorio del jugador.<br>**409 PlayerSkillRemovalBlocked:** la skill es obligatoria en un torneo no finalizado ni cancelado en el que el jugador tiene una inscripción Accepted.<br>**500:** error no previsto. |
-| **Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/players/me/skills, Headers: Authorization: token del jugador y Content-Type: application/json.<br>Body: { "skillId": "{{repertoireSkillId}}", "level": 3, "declarationDate": "2026-10-01" }.<br>Response: **201 Created** { "skillId": 2, "level": 3, "declarationDate": "2026-10-01" }.<br>Resultado: **4/4 tests de Postman correctos**. |
+
+**Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/players/me/skills, Headers: Authorization: token del jugador y Content-Type: application/json.
+
+Body: { "skillId": 2, "level": 3, "declarationDate": "2026-10-01" }.
+
+Response: **201 Created** { "skillId": 2, "level": 3, "declarationDate": "2026-10-01" }.
+
+Resultado: **4/4 tests de Postman correctos**.
 
 ### 3.4 Usuarios (administración)
 
@@ -189,9 +208,9 @@ Las consultas normales excluyen usuarios dados de baja. La unicidad de email y n
 
 **Ejemplo real (Postman, 2026-10-08).** Request: `POST {{baseUrl}}/users`, con token de Administrador y `Content-Type: application/json`, creando un usuario con rol `Player`.
 
-Response: **201 Created**, header `Location: http://localhost:5193/api/v1/users/34`. Body con `id: 34`, `name: "Usuario"`, `lastName: "Prueba"`, `role: "Player"` y `elo: 1200`, además de email, nickname y fecha de nacimiento. No se devuelven `password` ni `passwordHash`.     
+Response: **201 Created**, header `Location: http://localhost:5193/api/v1/users/34`. Body con `id: 34`, `name: "Usuario"`, `lastName: "Prueba"`, `role: "Player"` y `elo: 1200`, además de email, nickname y fecha de nacimiento. No se devuelven `password` ni `passwordHash`.
 
-La ejecución de `users → Crear Player` pasó **4/4 aserciones**. La ejecución completa de la carpeta de mantenimiento presentada en Postman terminó con **91/91 tests correctos**.       
+La ejecución de `users → Crear Player` pasó **4/4 aserciones**. La ejecución completa de la carpeta de mantenimiento presentada en Postman terminó con **91/91 tests correctos**.
 
 ### 3.5 Catálogo de skills
 
@@ -280,10 +299,10 @@ Se utiliza POST sobre la colección de rondas porque la operación crea un nuevo
 
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
 |---|---|
-| **POST** /tournaments/{tournamentId}/rounds — Genera la siguiente ronda. **Roles:** Organizador dueño del torneo. |
+| **POST** /tournaments/{tournamentId}/rounds — Genera la siguiente ronda. **Roles:** Organizador dueño del torneo. | |
 | Headers: Authorization (token sin Bearer).<br>Path: tournamentId (int, obligatorio).<br>Body: — | **201 Created:** ronda generada. Body: { "id": int, "number": int, "battles": array }. Cada batalla incluye `id`, `status`, `participants` y `winnerId`. Cada participante incluye `registrationId`, `playerId`, `nickname`, `eloBefore` y `playsFirst`. Las batallas nuevas tienen status Pending y winnerId null. No se emite Location.<br>**401:** token ausente o inválido.<br>**403 Forbidden / NotTournamentOrganizer:** rol incorrecto o el Organizador no es dueño del torneo.<br>**404 TournamentNotFound:** torneo inexistente.<br>**409**, según la precondición incumplida: `TournamentNotInProgress`, `TournamentNotOpen`, `TournamentCapacityNotFilled`, `TournamentHasUnresolvedBattles` o `NotEnoughRoundParticipants`. Los rechazos por estas validaciones no generan rondas parciales ni cambian el estado del torneo.<br>**500:** error no previsto. |
-| **GET** /tournaments/{tournamentId}/rounds — Consulta las rondas generadas. **Roles:** Público, sin autenticación. |
-| Headers: —.<br>Path: tournamentId (int, obligatorio).<br>Body: — | **200 OK:** array de rondas con la misma estructura del POST. Puede estar vacío si el torneo todavía no comenzó. Las batallas reflejan su estado actual y el winnerId del jugador ganador cuando existe. No se garantiza un orden específico de presentación de las colecciones.<br>**404 TournamentNotFound:** torneo inexistente.<br>**500:** error no previsto. |
+| **GET** /tournaments/{tournamentId}/rounds — Consulta las rondas generadas. **Roles:** Público, sin autenticación. | |
+| Headers: —.<br>Path: tournamentId (int, obligatorio).<br>Body: — | **200 OK:** array de rondas con la misma estructura del POST. Puede estar vacío si el torneo todavía no comenzó. Las batallas reflejan su estado actual y el winnerId del jugador ganador cuando existe.<br>**404 TournamentNotFound:** torneo inexistente.<br>**500:** error no previsto. |
 
 **Ejemplo real (Postman, 2026-10-08).**
 
@@ -298,7 +317,7 @@ Resultado obtenido:
 - Segunda batalla: jugadores 37 y 38; el 37 comienza (`playsFirst = true`).
 - Cada batalla contiene dos participantes con `registrationId`, `playerId`, `nickname`, `eloBefore` y `playsFirst`.
 
-La ejecución de Postman confirmó la creación de una ronda con dos batallas y cuatro jugadores distintos. Las tres aserciones de esta solicitud finalizaron correctamente.       
+La ejecución de Postman confirmó la creación de una ronda con dos batallas y cuatro jugadores distintos. Las tres aserciones de esta solicitud finalizaron correctamente.
 
 ### 3.10 Finalización del torneo
 
@@ -319,7 +338,7 @@ Body: `{ "status": "Finished" }`
 
 Response: **200 OK**
 
-`{ "id": 8, "code": "Flj97bd81v4", "name": "Torneo de finalización", "description": "Torneo de prueba para la finalización con campeón", "startDate": "2026-10-15", "endDate": "2026-10-17", "capacity": 4, "organizerId": 28, "status": "Finished", "champion": { "id": 29, "nickname": "fp1lj97bd81v4" } }`       
+`{ "id": 8, "code": "Flj97bd81v4", "name": "Torneo de finalización", "description": "Torneo de prueba para la finalización con campeón", "startDate": "2026-10-15", "endDate": "2026-10-17", "capacity": 4, "organizerId": 28, "status": "Finished", "champion": { "id": 29, "nickname": "fp1lj97bd81v4" } }`
 
 ### 3.11 Batallas
 
@@ -386,6 +405,7 @@ Response: **200 OK**, después de resolver las tres batallas del torneo.
 | 4 | fp4lj97bd81v4 | 1184 | 0 | 1 |
 
 El resultado confirma el orden por ELO, el desempate determinístico y las estadísticas calculadas desde las batallas finalizadas.
+
 ## 4. Referencias bibliográficas
 
 [1] R. T. Fielding, "Architectural Styles and the Design of Network-based Software Architectures," Ph.D. dissertation, Univ. of California, Irvine, CA, USA, 2000.
