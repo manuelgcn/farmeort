@@ -11,7 +11,7 @@ public sealed record RegistrationQueryResponse(
     string Nickname,
     int Elo,
     RegistrationStatus Status,
-    DateOnly RegisteredAt)
+    DateTime RegisteredAt)
 {
     public static RegistrationQueryResponse FromEntity(RegistrationEntry entry) => new(
         entry.Registration.Id,
