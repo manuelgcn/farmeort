@@ -104,15 +104,15 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 - `PlayerSkill` y `Registration` como **clases de asociación** (UML): ambas son relaciones con atributos entre dos entidades, y la notación impone a lo sumo una instancia por par. En `PlayerSkill` eso es literalmente la regla "no declarar dos veces la misma skill". En `Registration` implica que si un jugador cancela y se reinscribe (torneo Open) se reutiliza la misma inscripción (vuelve a Accepted, se actualiza `registeredAt`) en lugar de crear otra; se pierde el historial de cancelaciones, que la letra no pide. En código no cambia nada (entidad con dos FKs e índice único compuesto).
 - ELO y emparejamiento como Strategy: 1.10 exige explícitamente que una regla nueva de ELO no modifique el código que finaliza la batalla; 2.5 pide un emparejamiento determinístico y documentado. Ambos quedan como interfaces inyectadas (regla nueva = clase nueva + registro en DI).
 
-**Pendiente (foro):** rol como enum en `User` vs. herencia `User` ← `Player` / `Organizer` / `Administrator`. La herencia es el modelo más honesto (solo `Player` tiene ELO y repertorio, y `Tournament.organizer : Organizer` hace la regla de rol un tipo), pero si 2.1 permite cambiar el rol de un usuario existente, cambiar de subtipo no lo soportan ni C# ni EF (TPH) sin borrar y recrear la fila. Se consulta si el rol es fijo desde el alta; con esa respuesta se cierra la decisión.
+**Roles:** rol como enum en `User` vs. herencia `User` ← `Player` / `Organizer` / `Administrator`. La herencia es el modelo más honesto (solo `Player` tiene ELO y repertorio, y `Tournament.organizer : Organizer` hace la regla de rol un tipo), pero si 2.1 permite cambiar el rol de un usuario existente, cambiar de subtipo no lo soportan ni C# ni EF (TPH) sin borrar y recrear la fila. La decisión se cerró con la implementación de 2.1 (entrada del 2026-10-01): el Administrador puede cambiar el rol de un usuario existente, así que se eligió el enum `Role`. Las reglas que la herencia expresaba como tipos se validan en el dominio y en los servicios: el organizador de un torneo debe tener rol Organizador (409 `OrganizerRoleRequired`), y solo el rol Jugador tiene repertorio y se inscribe en torneos.
 
 **Conceptos del curso:** Strategy, OCP/DIP (puntos de extensión inyectados), LSP y herencia vs. composición, agregados y consistencia (Tournament como raíz de inscripciones y rondas).
 
-**Evidencia:** `docs/diagramas/Modelo de Dominio FarmeORT.asta` (diagrama de clases del dominio en Astah, exportado a `Modelo de Dominio FarmeORT.png`); doc `modelo-dominio-uml.md` en el proyecto de Claude. El 2026-10-05 se dejó de mantener la versión PlantUML (`.puml`/`.svg`) y el modelo de Astah se alineó con el código: `User.isDeleted` y `markDeleted()` (baja lógica de 2.1), `Session` sin `createdAt`, `PlayerSkill.level`/`declarationDate`, el campeón del torneo como `User` (no como `Registration`), y las operaciones reales de `Tournament` (`register`, `cancelRegistration`, `ensureIsOpen`, `setDates`, `cancel`). `Round`, `Battle`, `BattleParticipant` y `BattleTurn` siguen como diseño de 2.5, 1.8 y 1.9, y una nota en el diagrama lo indica. `Registration` dejó de ser clase de asociación: 1.5 decidió que reinscribirse crea una inscripción nueva (entrada del 2026-10-04), lo que contradice la restricción de "a lo sumo una por par" de esa notación. Ahora es una clase común, parte del agregado del torneo (`Tournament` ◆— `0..*` `Registration`, borrado en cascada) y con su jugador (`Registration` `0..*` → `1` `User`, `player`), como en el código. `PlayerSkill` sigue como clase de asociación, porque ahí la unicidad por par sí es la regla.
+**Evidencia:** `docs/diagramas/Modelo de Dominio FarmeORT.asta` (diagrama de clases del dominio en Astah, exportado a `Modelo de Dominio FarmeORT.png`); doc `modelo-dominio-uml.md` en el proyecto de Claude. El 2026-10-05 se dejó de mantener la versión PlantUML (`.puml`/`.svg`) y el modelo de Astah se alineó con el código: `User.isDeleted` y `markDeleted()` (baja lógica de 2.1), `Session` sin `createdAt`, `PlayerSkill.level`/`declarationDate`, el campeón del torneo como `User` (no como `Registration`), y las operaciones reales de `Tournament` (`register`, `cancelRegistration`, `ensureIsOpen`, `setDates`, `cancel`). `Round`, `Battle`, `BattleParticipant` y `BattleTurn` quedaron como diseño de 2.5, 1.8 y 1.9 hasta que se implementaron; el 2026-10-07 el modelo se volvió a alinear con el código: `User.passwordHash`, `Registration.registeredAt`, las operaciones reales de `Tournament` (`start`, `addRound`, `getRounds`, `ensureOrganizedBy`, `finish(): void`) y de `Battle` (`cast`, `resolve` con el cálculo de ELO como función, `cancel` interno), `isFull`, `hasUnresolvedBattles` y `currentParticipant` como derivadas, `BattleParticipant.updateElo` sin `isWinner` (el ganador es la asociación `winner` de `Battle`), `BattleTurn` asociado al `User` que lanzó (`player`) en lugar del participante, y las multiplicidades `Round` 1 — `1..*` `Battle` y `Registration` 1 — `0..*` `BattleParticipant`. `Registration` dejó de ser clase de asociación: 1.5 decidió que reinscribirse crea una inscripción nueva (entrada del 2026-10-04), lo que contradice la restricción de "a lo sumo una por par" de esa notación. Ahora es una clase común, parte del agregado del torneo (`Tournament` ◆— `0..*` `Registration`, borrado en cascada) y con su jugador (`Registration` `0..*` → `1` `User`, `player`), como en el código. `PlayerSkill` sigue como clase de asociación, porque ahí la unicidad por par sí es la regla.
 
 **Propuesto por IA:** sí (Claude generó el modelo inicial y el diagrama; la discusión enum vs. herencia la planteó el equipo).
 
-**Aceptado/Rechazado:** aceptadas las opciones de `BattleParticipant → Registration`, `Round` como entidad, clases de asociación para `PlayerSkill`/`Registration` (planteado por el equipo) y Strategy para ELO/emparejamiento; la decisión sobre roles queda abierta hasta la respuesta del foro.
+**Aceptado/Rechazado:** aceptadas las opciones de `BattleParticipant → Registration`, `Round` como entidad, clases de asociación para `PlayerSkill`/`Registration` (planteado por el equipo) y Strategy para ELO/emparejamiento. Para los roles se eligió el enum `Role` (ver "Roles").
 
 ---
 
@@ -139,7 +139,7 @@ Coverlet excluye automáticamente los tipos marcados con `ExcludeFromCodeCoverag
 
 **Evidencia:** rama `feature/player-registration`. `User` concentra las validaciones de los datos del usuario y `UserService.Register` coordina el autorregistro: reutiliza `UserService.Create` forzando `Role.Player`, que inicializa el ELO en 1200 y persiste una única vez si no existen conflictos. `PlayersController` expone `POST /api/v1/players`. Los tests de dominio cubren nombre, apellido, email, nickname, contraseña y mayoría mínima; los tests de negocio verifican rol, ELO, unicidad y persistencia; los tests HTTP verifican el contrato del endpoint y los códigos de error.
 
-**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de ChatGPT/Codex para organizar los ciclos TDD, definir los casos límite de las validaciones y separar las reglas del dominio de las comprobaciones de unicidad.
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de Codex para organizar los ciclos TDD, definir los casos límite de las validaciones y separar las reglas del dominio de las comprobaciones de unicidad.
 
 **Aceptado/Rechazado:** aceptado. Se mantuvo un endpoint de autorregistro separado, con rol `Player` y ELO 1200 impuestos por la lógica, validaciones en el dominio y unicidad controlada antes de persistir.
 
@@ -368,7 +368,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Evidencia:** PR #7 (`feature/login-auth` → `develop`, mergeado el 2026-09-30); `src/FarmeORT.BusinessLogic/SessionService.cs`, `src/FarmeORT.WebApi/Filters/AuthenticationFilter.cs`, `AuthorizationFilter.cs`, `InvalidSessionResponse.cs`, `src/FarmeORT.WebApi/Bootstrap/InMemoryAdministratorBootstrap.cs`, `SkillsController` con los dos filtros en `POST`, `PUT` y `PATCH`; tests en `SessionServiceTests`, `AuthenticationFilterTests`, `AuthorizationFilterTests` y `SessionIntegrationTests`; carpeta `sessions` y request "Login admin" de la colección de Postman.
 
-**Propuesto por IA:** sí. La implementación se hizo con apoyo de ChatGPT/Codex (según la descripción del PR #7). En la revisión, Claude Code señaló que faltaba proteger las escrituras de skills, pidió 400 en lugar de 401 para campos faltantes y quitar el rechazo explícito de `Bearer`, y detectó que sin un Administrador inicial esas escrituras quedaban inaccesibles y la carpeta `skills` de Postman se rompía.
+**Propuesto por IA:** sí. La implementación se hizo con apoyo de Codex (según la descripción del PR #7). En la revisión, Claude Code señaló que faltaba proteger las escrituras de skills, pidió 400 en lugar de 401 para campos faltantes y quitar el rechazo explícito de `Bearer`, y detectó que sin un Administrador inicial esas escrituras quedaban inaccesibles y la carpeta `skills` de Postman se rompía.
 
 **Aceptado/Rechazado:** aceptado; todos los cambios de la revisión se incorporaron antes del merge.
 
@@ -399,7 +399,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Evidencia:** rama de mantenimiento de usuarios (OD2-20). `UserService` implementa alta, modificación, baja y consulta; `User.MarkDeleted()` representa la baja lógica; los repositorios excluyen usuarios eliminados de las consultas normales. La baja revoca las sesiones del usuario y valida previamente que no sea el propio Administrador y que no tenga batallas sin resolver, inscripciones aceptadas en torneos activos ni torneos activos que dependan de su rol. Los tests cubren alta administrativa, filtros de consulta, modificación, unicidad, restricciones de cambio de rol, baja lógica, revocación de sesiones y rechazo cuando existen compromisos activos. La WebApi expone `GET /users`, `GET /users/{id}`, `POST /users`, `PUT /users/{id}` y `DELETE /users/{id}`, todos restringidos al Administrador.
 
-**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de ChatGPT/Codex en el análisis de las reglas, ciclos TDD, revisión de atomicidad y tratamiento de la baja lógica.
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de Codex en el análisis de las reglas, ciclos TDD, revisión de atomicidad y tratamiento de la baja lógica.
 
 **Aceptado/Rechazado:** aceptado. Se eligió baja lógica con revocación de sesiones y protección de compromisos activos en lugar de borrado físico o cambios de rol que pudieran dejar referencias inconsistentes.
 
@@ -429,7 +429,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Evidencia:** rama `feature/repertorio` (OD2-19). `PlayerSkill` representa la declaración de una skill por un jugador; el servicio de repertorio utiliza los repositorios de usuarios, skills y repertorio para consultar, declarar y quitar skills. La WebApi expone `GET`, `POST` y `DELETE` bajo `/api/v1/players/me/skills`. Los tests cubren nivel de dominio, skill inexistente, skill inactiva, declaración duplicada, consulta del repertorio y rechazo de la baja cuando la skill es obligatoria en un torneo activo. La colección de Postman mantiene los mismos escenarios de éxito y rechazo.
 
-**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de ChatGPT/Codex en el análisis del modelo, diseño del servicio, TDD y revisión de las reglas de declaración y eliminación.
+**Propuesto por IA:** sí. Ciapessoni desarrolló la funcionalidad con apoyo de Codex en el análisis del modelo, diseño del servicio, TDD y revisión de las reglas de declaración y eliminación.
 
 **Aceptado/Rechazado:** aceptado. Se eligió `PlayerSkill` como relación con atributos, `/players/me/skills` para operar exclusivamente sobre el repertorio propio y la protección de skills obligatorias mientras exista una participación activa que dependa de ellas.
 
@@ -519,7 +519,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso enums como texto, el token como clave, ids identity, los constructores privados con propiedades sombra, las reglas de borrado y diferir las entidades de batallas a OD2-36.
 
-**Aceptado/Rechazado:** pendiente de revisión de Manuel.
+**Aceptado/Rechazado:** aceptado por Manuel; Ciapessoni aprobó el PR #12. Las entidades de batallas no se mapearon en OD2-36 como se preveía, sino en OD2-35 y OD2-73, cuando su dominio ya existía (entrada del 2026-10-06 "Torneos y batallas con EF Core").
 
 ---
 
@@ -578,7 +578,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso descartar el repositorio paralelo y llevar las reglas al agregado, `PATCH` en lugar del `DELETE` del ticket, la inscripción nueva al reinscribirse y el orden de validaciones; de la rama anterior se conservaron los nombres de excepciones y los escenarios de test.
 
-**Aceptado/Rechazado:** pendiente de revisión de Manuel y Rodríguez.
+**Aceptado/Rechazado:** aceptado por Manuel; Rodríguez y Ciapessoni aprobaron el PR #17.
 
 ---
 
@@ -601,7 +601,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso `ToUpper()` en el filtro y diferir los repositorios de batallas a las historias que crean esas entidades.
 
-**Aceptado/Rechazado:** pendiente de revisión de Manuel.
+**Aceptado/Rechazado:** aceptado por Manuel; Ciapessoni aprobó el PR #18.
 
 ---
 
@@ -631,9 +631,9 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Conceptos del curso:** Strategy y principio abierto/cerrado (`IPairingStrategy`), inversión de dependencias (`IRandomChoice`), agregados e invariantes (`Tournament` como raíz de rondas y batallas), modelo de dominio rico, REST (`POST` para crear rondas y `PATCH` para una transición de estado), autorización por recurso, TDD.
 
-**Evidencia:** rama `feature/rondas` (OD2-29). `EloPairingStrategy`, `BattleFactory`, `RoundService`, `Tournament.Start`, `Tournament.AddRound` y `Tournament.Finish`; endpoints de generación de rondas y finalización; tests de pairing con 4 y 8 jugadores, elección del jugador inicial, generación de primera y posteriores rondas, rechazos por estado/cupo/batallas sin resolver, finalización y autorización. Durante la revisión del PR se agregó la asignación estable de ids de `Round`/`Battle`, se eliminó el camino duplicado de finalización y la sobrecarga de `SetStatus` sin actor, y se centralizaron en `Tournament` las reglas compartidas. La verificación final pasó la suite completa, Release build y formato.
+**Evidencia:** rama `feature/rondas` (OD2-29). `EloPairingStrategy`, `BattleFactory`, `RoundService`, `Tournament.Start`, `Tournament.AddRound` y `Tournament.Finish`; endpoints de generación de rondas y finalización; tests de pairing con 4 y 8 jugadores, elección del jugador inicial, generación de primera y posteriores rondas, rechazos por estado/cupo/batallas sin resolver, finalización y autorización. Durante la revisión del PR se agregó la asignación estable de ids de `Round`/`Battle`, se eliminó el camino duplicado de finalización y la sobrecarga de `SetStatus` sin actor, y se centralizaron en `Tournament` las reglas compartidas. La verificación final pasó la suite completa, Release build y formato. Diagramas de secuencia en `docs/diagramas/secuencia-rondas.asta` (exportados a `secuencia-rondas-generar.png`, `-addround.png` y `-finalizar.png`, 2026-10-07): la generación muestra las dos ramas (`Start` para la primera ronda, `AddRound` para las siguientes) con un `ref` al detalle de `Tournament.AddRound`, donde se ve que `RoundService.CreateBattles` es un iterador diferido (`yield return`) cuyas validaciones corren recién cuando el constructor de `Round` lo recorre; la finalización muestra cada rechazo de `Tournament.Finish` como fragmento `break` con su código HTTP.
 
-**Propuesto por IA:** sí. Ciapessoni desarrolló la historia con apoyo de ChatGPT/Codex en el análisis de la letra y del estado previo del repositorio, diseño de `IPairingStrategy`/`BattleFactory`, ciclos TDD y resolución de las observaciones del review.
+**Propuesto por IA:** sí. Ciapessoni desarrolló la historia con apoyo de Codex en el análisis de la letra y del estado previo del repositorio, diseño de `IPairingStrategy`/`BattleFactory`, ciclos TDD y resolución de las observaciones del review.
 
 **Aceptado/Rechazado:** aceptado. Las observaciones del review se incorporaron antes del merge.
 
@@ -659,11 +659,11 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Conceptos del curso:** modelo de dominio rico vs. anémico, agregados y consistencia (`Tournament` como raíz de rondas y batallas), Information Expert (GRASP), inyección por interfaz, TDD.
 
-**Evidencia:** rama `feature/lanzar-skill` (OD2-30): `Battle.Cast`, `BattleTurn`, `BattleService`, `BattlesController`, `CastSkillRequest`, `TurnResponse`; `BattleCastTests` (8 ciclos rojo/verde), `BattleServiceTests` (3 ciclos), `BattlesControllerTests` (2 ciclos), cobertura 100 % de líneas y ramas en esas clases; carpeta `battles` de Postman (batalla completa de 8 turnos y cada rechazo, 90 aserciones con newman). Diagrama de secuencia en `docs/diagramas/secuencia-lanzar-skill.asta` (exportado a `secuencia-lanzar-skill.png`): cada regla de `Battle.Cast` es un fragmento `break` con su código HTTP, y el paso a InArbitration es un `opt` después de registrar el turno.
+**Evidencia:** rama `feature/lanzar-skill` (OD2-30): `Battle.Cast`, `BattleTurn`, `BattleService`, `BattlesController`, `CastSkillRequest`, `TurnResponse`; `BattleCastTests` (8 ciclos rojo/verde), `BattleServiceTests` (3 ciclos), `BattlesControllerTests` (2 ciclos), cobertura 100 % de líneas y ramas en esas clases; carpeta `battles` de Postman (batalla completa de 8 turnos y cada rechazo, 90 aserciones con newman). Diagrama de secuencia en `docs/diagramas/secuencia-lanzar-skill.asta` (exportado a `secuencia-lanzar-skill.png`): cada regla de `Battle.Cast` es un fragmento `break` con su código HTTP, y el paso a InArbitration es un `opt` después de registrar el turno. El 2026-10-07 se quitó del diagrama el paso `CurrentParticipant = rival`: desde el refactor que preparó las batallas para EF, el turno actual se deriva de la cantidad de turnos lanzados y no se asigna.
 
 **Propuesto por IA:** sí. Claude Code propuso la firma de `Battle.Cast`, `GetByBattleId` en el repositorio de torneos y el 403 para el no participante.
 
-**Aceptado/Rechazado:** pendiente de revisión de Manuel.
+**Aceptado/Rechazado:** aceptado por Manuel; Ciapessoni aprobó el PR #20.
 
 ---
 
@@ -691,7 +691,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso pasar el cálculo como función a `Battle.Resolve`, derivar las ganadas y perdidas de las batallas y el 409 para el ganador que no participa.
 
-**Aceptado/Rechazado:** Manuel aceptó derivar las ganadas y perdidas de las batallas en lugar de guardarlas en `User`. El resto, pendiente de revisión.
+**Aceptado/Rechazado:** Manuel aceptó derivar las ganadas y perdidas de las batallas en lugar de guardarlas en `User`, y también la función de cálculo en `Battle.Resolve` y el 409 `WinnerNotAParticipant`; Ciapessoni aprobó el PR #21. Después, `EloBefore` pasó a tomarse al fallar y no al crear la batalla (entrada del 2026-10-07 "Reglas de la letra que faltaban").
 
 ---
 
@@ -717,7 +717,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Evidencia:** rama `feature/ranking` (OD2-21): `RankingService`, `RankingStatisticsProvider`, `RankingController`, `RankingResponse`. Tests: `RankingServiceTests`, `RankingStatisticsProviderTests`, `RankingControllerTests`, `RankingIntegrationTests` y `RankingQueryTranslationTests`. Postman: carpeta `ranking` (preparación con una batalla fallada, ranking global, `top`, por torneo, torneo inexistente y `top` inválido), verificada con newman.
 
-**Propuesto por IA:** sí. Ciapessoni lo desarrolló con apoyo de ChatGPT/Codex (análisis, diseño, TDD y revisión). En la revisión del PR, Claude Code propuso calcular las estadísticas en una sola pasada y agregar el test de traducción de la consulta.
+**Propuesto por IA:** sí. Ciapessoni lo desarrolló con apoyo de Codex (análisis, diseño, TDD y revisión). En la revisión del PR, Claude Code propuso calcular las estadísticas en una sola pasada y agregar el test de traducción de la consulta.
 
 **Aceptado/Rechazado:** aceptado por Ciapessoni. Se mantuvo el ranking como una vista calculada: las victorias y derrotas se derivan de las batallas `Finished`, `tournamentId` filtra qué jugadores pertenecen al ranking pero no convierte el ELO ni las estadísticas en valores por torneo, y los empates de ELO se resuelven por `Player.Id` para mantener un orden determinístico. La inclusión inicialmente considerada de inscripciones `Cancelled` fue posteriormente corregida según la aclaración del foro del 18/09: para el ranking por torneo se consideran únicamente `Accepted` y `Eliminated`.
 
@@ -746,7 +746,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code propuso armar `BattleDetail` en el servicio en lugar de referencias inversas, filtrar el listado del jugador y responder 403 en el detalle ajeno, derivar `eloDelta` y que `BattleTurn` registre su fecha.
 
-**Aceptado/Rechazado:** [COMPLETAR: Manuel confirma las decisiones aceptadas.]
+**Aceptado/Rechazado:** Manuel aceptó las cinco propuestas; Ciapessoni aprobó el PR #24.
 
 ---
 
@@ -830,7 +830,7 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 - `dotnet build FarmeORT.slnx -c Release`: correcto, **0 advertencias y 0 errores**. `dotnet format FarmeORT.slnx --verify-no-changes` y `git diff --check`: correctos.
 - `dotnet ef migrations add StorePasswordHash`, `migrations has-pending-model-changes` (sin diferencias) y generación del script SQL desde `PersistBattleTurnCastAt`: correctos. El script confirma `PasswordHash nvarchar(512) NOT NULL`; se generó y revisó sin ejecutarlo contra una base.
 
-**Propuesto por IA:** sí. ChatGPT/Codex asistió en el diseño, los ciclos TDD, la continuación del GREEN interrumpido, la adaptación de fixtures, la migración, Postman y las verificaciones.
+**Propuesto por IA:** sí. Codex asistió en el diseño, los ciclos TDD, la continuación del GREEN interrumpido, la adaptación de fixtures, la migración, Postman y las verificaciones.
 
 **Aceptado/Rechazado:** el equipo aprobó este cambio antes de implementarlo, incluida la decisión de reiniciar y sembrar las bases de desarrollo después del merge. Se aceptó Identity detrás de la abstracción propia; se rechazaron texto plano, hash general directo, compatibilidad dual y conversión perezosa durante el login.
 
@@ -895,4 +895,4 @@ Las decisiones y pruebas específicas del almacenamiento seguro de contraseñas 
 
 **Propuesto por IA:** sí. Claude Code encontró los cinco desvíos al contrastar el código con la letra y el foro, y propuso la cascada en el agregado con `Battle.Cancel()` `internal`, exponer `winnerId` y `currentPlayerId` y reemplazar `EloBefore` al fallar.
 
-**Aceptado/Rechazado:** [COMPLETAR: Manuel confirma las decisiones aceptadas; Rodríguez y Ciapessoni revisan los cambios en `Tournament` y `RankingService`.]
+**Aceptado/Rechazado:** Manuel aceptó todas las propuestas; Rodríguez, responsable de `Tournament`, aprobó el PR #30.
