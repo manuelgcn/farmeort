@@ -196,6 +196,29 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
+    public void PlayerWhoPlayedKeepsSeeingTheBattlesAfterTheTournamentIsCancelled()
+    {
+        var tournament = GivenTournamentWithTwoRounds();
+        tournament.Cancel();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId), Player(3));
+
+        Assert.HasCount(3, battles);
+    }
+
+    [TestMethod]
+    public void AcceptedPlayerListsNoBattlesBeforeTheFirstRound()
+    {
+        var tournament = new Tournament { Id = TournamentId, OrganizerId = OrganizerId };
+        tournament.Registrations.Add(new Registration(Player(5)));
+        tournaments.Setup(t => t.GetById(TournamentId)).Returns(tournament);
+
+        var battles = service.GetAll(new BattleFilter(TournamentId), Player(5));
+
+        Assert.IsEmpty(battles);
+    }
+
+    [TestMethod]
     public void OrganizerOfAnotherTournamentCannotListItsBattles()
     {
         GivenTournamentWithTwoRounds();

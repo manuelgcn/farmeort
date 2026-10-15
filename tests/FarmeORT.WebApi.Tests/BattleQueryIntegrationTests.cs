@@ -60,6 +60,7 @@ public sealed class BattleQueryIntegrationTests
     [DataRow(Role.Administrator, 1, "/api/v1/battles?tournamentId=99", HttpStatusCode.NotFound, "TournamentNotFound")]
     [DataRow(Role.Organizer, 3, "/api/v1/battles?tournamentId={0}", HttpStatusCode.Forbidden, "NotTournamentOrganizer")]
     [DataRow(Role.Organizer, 3, "/api/v1/battles/{1}", HttpStatusCode.Forbidden, "NotTournamentOrganizer")]
+    [DataRow(Role.Player, OutsiderId, "/api/v1/battles?tournamentId={0}", HttpStatusCode.Forbidden, "NotBattleParticipant")]
     [DataRow(Role.Player, OutsiderId, "/api/v1/battles/{1}", HttpStatusCode.Forbidden, "NotBattleParticipant")]
     [DataRow(Role.Administrator, 1, "/api/v1/battles/99", HttpStatusCode.NotFound, "BattleNotFound")]
     public async Task RejectedQueryReturnsErrorBody(Role? role, int actorId, string urlFormat,
