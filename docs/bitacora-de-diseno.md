@@ -970,3 +970,26 @@ Y cuatro que se analizaron sin cambiar código:
 **Propuesto por IA:** sí. Claude Code auditó el repositorio completo, propuso los ocho puntos y separó los que valía la pena cambiar el día de la entrega de los que quedan documentados.
 
 **Aceptado/Rechazado:** Manuel pidió aplicar los que valieran la pena: se aplicaron 1 a 4 y 5 a 8 quedan documentados. En la revisión del PR, Ciapessoni señaló que con `ToLocalTime()` el test de las 22:30 no probaba nada en el runner (UTC) y preguntó si la zona era la del servidor o la de Uruguay, y que el ejemplo de `registeredAt` de la especificación seguía sin `Z`. Se aceptaron las dos observaciones: se inyectó `TimeProvider` y se corrigió el ejemplo.
+
+---
+
+## 2026-10-15 — Quién "participa" de un torneo al consultar sus batallas (F5)
+
+**Problema:** la auditoría del 2026-10-08 (F5) encontró que un jugador que se inscribió y canceló su inscripción mientras el torneo estaba Abierto seguía viendo el listado y el detalle de las batallas una vez empezado el torneo. `BattleService.ParticipatesIn` aceptaba una inscripción en cualquier estado para que, al cancelarse un torneo En curso (que cancela las inscripciones Aceptadas), sus jugadores siguieran viendo lo que jugaron; eso también habilitaba a quien se retiró antes de jugar. Además, el listado filtraba en silencio (lista vacía) y el detalle respondía 403, de modo que el mismo jugador recibía respuestas distintas para el mismo torneo.
+
+**Alternativas:**
+1. Participa quien aparece en alguna batalla del torneo (literal del ticket OD2-100).
+2. Participa quien tiene una inscripción no Cancelada (Aceptada o Eliminada) **o** aparece en alguna batalla.
+3. Para el listado de un torneo ajeno: seguir devolviendo vacío, o responder 403 como el detalle.
+
+**Decisión y justificación:**
+- **Alternativa 2.** La 1 deja afuera al inscripto Aceptado de un torneo sin rondas todavía: su propio torneo le respondería 403 en lugar de una lista vacía. Con la 2: el retirado antes del inicio (Cancelada, sin batallas) recibe 403; quien jugó y vio cancelarse el torneo (Cancelada, con batallas) sigue viendo; el Aceptado sin rondas lista vacío; el Eliminado sigue viendo. La regla queda en `BattleService` (reusa `Plays`) y no en `Tournament`, porque solo la usa la consulta de batallas.
+- **Listado con 403 (3).** El jugador que no participa recibe 403 `NotBattleParticipant` también en el listado, como pide el ticket: un torneo ajeno es un recurso ajeno, igual que en el detalle, y el front puede distinguir "no participás" de "todavía no hay batallas". Cambia la respuesta documentada del 2026-10-06 (lista vacía) para cualquier jugador ajeno al torneo.
+
+**Conceptos del curso:** autorización por recurso (403) frente a filtrado del alcance, consistencia del contrato, TDD para reproducir un error antes de arreglarlo.
+
+**Evidencia:** rama `fix/OD2-100-retirado-ve-batallas`: `BattleService.ParticipatesIn` y `GetAll`. Tests: `BattleServiceTests.PlayerWhoWithdrewBeforeTheStartCannotSeeTheDetailOfItsBattles` y `PlayerWhoWithdrewBeforeTheStartCannotListItsBattles` (2 ciclos rojo/verde), `PlayerWhoPlayedKeepsSeeingTheBattlesAfterTheTournamentIsCancelled` y `AcceptedPlayerListsNoBattlesBeforeTheFirstRound` (cobertura), `PlayerCannotListTheBattlesOfATournamentWhereTheyDoNotParticipate` (antes esperaba lista vacía) y la fila del listado ajeno en `BattleQueryIntegrationTests`. Postman: "Jugador sin inscripción en el torneo lista -> 403 NotBattleParticipant".
+
+**Propuesto por IA:** sí. Claude Code propuso ampliar la definición del ticket a la alternativa 2 para no romper al inscripto sin rondas, y aplicar el 403 a todo jugador ajeno en el listado.
+
+**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]

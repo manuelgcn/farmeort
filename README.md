@@ -45,7 +45,6 @@ Usuarios iniciales: `admin@farmeort.local` / `AdminPassword#123` (Administrador)
 - Un torneo Abierto cuya fecha de inicio ya pasó no se puede modificar: la regla "inicio no anterior a hoy" se aplica también al modificar.
 - Si una skill obligatoria se desactiva, no se puede conservarla y quitar la otra.
 - Un usuario anónimo puede consultar las rondas y las skills obligatorias de un torneo Cancelado.
-- Un jugador que canceló su inscripción antes del inicio puede consultar las batallas de ese torneo.
 
 ## Convención de ramas (GitFlow)
 
