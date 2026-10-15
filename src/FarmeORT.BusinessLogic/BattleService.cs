@@ -83,10 +83,12 @@ public sealed class BattleService(
     private static bool Plays(Battle battle, int playerId) =>
         battle.Participants.Any(participant => participant.Registration.Player.Id == playerId);
 
-    // Participa quien tiene una inscripción en cualquier estado: cancelar el torneo cancela las inscripciones,
-    // y sus jugadores siguen viendo las batallas que jugaron.
+    // Participa quien sigue inscripto (Aceptado o Eliminado) o jugó alguna batalla: cancelar el torneo cancela
+    // las inscripciones y sus jugadores siguen viendo lo que jugaron; quien se retiró antes de jugar, no.
     private static bool ParticipatesIn(Tournament tournament, int playerId) =>
-        tournament.Registrations.Any(registration => registration.Player.Id == playerId);
+        tournament.Registrations.Any(registration =>
+            registration.Player.Id == playerId && registration.Status != RegistrationStatus.Cancelled)
+        || DetailsOf(tournament).Any(detail => Plays(detail.Battle, playerId));
 
     private (Tournament Tournament, Battle Battle) FindBattle(int battleId)
     {
