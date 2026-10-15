@@ -235,6 +235,14 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
+    public void PlayerWhoWithdrewBeforeTheStartCannotSeeTheDetailOfItsBattles()
+    {
+        GivenWithdrawnPlayer(GivenTournamentWithTwoRounds(), 5);
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(() => service.GetDetail(1, Player(5)));
+    }
+
+    [TestMethod]
     public void OrganizerOfAnotherTournamentCannotSeeTheDetailOfItsBattles()
     {
         GivenTournamentWithTwoRounds();
@@ -285,6 +293,13 @@ public sealed class BattleServiceTests
         tournaments.Setup(t => t.GetByBattleId(It.IsInRange(1, 3, Moq.Range.Inclusive))).Returns(tournament);
 
         return tournament;
+    }
+
+    private static void GivenWithdrawnPlayer(Tournament tournament, int playerId)
+    {
+        var withdrawn = new Registration(Player(playerId));
+        withdrawn.Cancel();
+        tournament.Registrations.Add(withdrawn);
     }
 
     private static (int Id, int Round)[] IdsAndRounds(IEnumerable<BattleDetail> battles) =>
