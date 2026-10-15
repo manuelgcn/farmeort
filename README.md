@@ -1,6 +1,6 @@
-# FarmeORT — Obligatorio 1 DA2
+# FarmeORT — Obligatorio 2 DA2
 
-Web API REST de FarmeORT (Batallas de Aura). .NET 10 / ASP.NET Core 10 / EF Core 10.
+FarmeORT (Batallas de Aura): Web API REST en .NET 10 / ASP.NET Core 10 / EF Core 10 y SPA en Angular.
 
 ## Main
 
@@ -53,8 +53,9 @@ Usuarios iniciales: `admin@farmeort.local` / `AdminPassword#123` (Administrador)
 |---|---|---|---|
 | `main` | — | — | Solo releases. |
 | `develop` | `main` | — | Integración. Solo entra por PR. |
-| `feature/<nombre>` | `develop` | `develop` | Una funcionalidad por rama. Ej.: `feature/skill-catalog`. |
-| `release/1.0` | `develop` | `main` (y back-merge a `develop`) | Congelar para la entrega. |
+| `feature/OD2-XX-slug` | `develop` | `develop` | Un ticket por rama, con su clave de Jira. Ej.: `feature/OD2-101-reglas-elo`. PR titulado `OD2-XX: …`. |
+| `fix/OD2-XX-slug` | `develop` | `develop` | Un error por rama, con el test rojo que lo reproduce. |
+| `release/2.0` | `develop` | `main` (y back-merge a `develop`) | Congelar para la entrega del Ob2 (la del Ob1 fue `release/1.0`). |
 | `hotfix/<nombre>` | `main` | `main` + `develop` | Solo después de la entrega. |
 
 Nada entra a `develop` ni a `main` sin Pull Request, review de otro integrante y los checks `Build`, `Test` y `Analysis` en verde.
@@ -69,6 +70,19 @@ dotnet format FarmeORT.slnx --verify-no-changes
 ```
 
 `dotnet format FarmeORT.slnx` antes de cada push: el check `Analysis` falla con cualquier archivo mal formateado.
+
+### Frontend Angular
+
+El front va en `frontend/`, fuera de `FarmeORT.slnx`. La carpeta se crea con el proyecto base (OD2-117); hasta entonces estos comandos no aplican.
+
+```bash
+cd frontend
+npm ci
+npx ng serve
+npx ng build
+```
+
+Antes de cada push, `ng build` tiene que terminar sin errores: el CI de la cátedra solo compila .NET.
 
 Los workflows corren sobre runners **self-hosted**: cada integrante levanta el suyo según
 `IngSoft-DA2/DA2-Tecnologia/github-self-hosted-runner-docker.md`. Si no hay ninguno online,
