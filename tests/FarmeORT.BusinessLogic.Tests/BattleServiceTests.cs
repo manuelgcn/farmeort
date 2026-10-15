@@ -188,6 +188,15 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
+    public void PlayerWhoWithdrewBeforeTheStartCannotListItsBattles()
+    {
+        GivenWithdrawnPlayer(GivenTournamentWithTwoRounds(), 5);
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(
+            () => service.GetAll(new BattleFilter(TournamentId), Player(5)));
+    }
+
+    [TestMethod]
     public void OrganizerOfAnotherTournamentCannotListItsBattles()
     {
         GivenTournamentWithTwoRounds();
