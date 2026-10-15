@@ -47,12 +47,15 @@ public sealed class BattleService(
         var tournament = tournaments.GetById(filter.TournamentId.Value)
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {filter.TournamentId}.");
         EnsureOrganizerOwns(tournament, viewer);
+        if (viewer.Role == Role.Player && !ParticipatesIn(tournament, viewer.Id))
+        {
+            throw new NotBattleParticipantException($"El jugador {viewer.Id} no participa del torneo {tournament.Id}.");
+        }
 
         return DetailsOf(tournament)
             .Where(detail => filter.Status == null || detail.Battle.Status == filter.Status)
             .Where(detail => filter.Round == null || detail.Round == filter.Round)
             .Where(detail => filter.PlayerId == null || Plays(detail.Battle, filter.PlayerId.Value))
-            .Where(_ => viewer.Role != Role.Player || ParticipatesIn(tournament, viewer.Id))
             .ToList();
     }
 
