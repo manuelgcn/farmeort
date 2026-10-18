@@ -993,3 +993,23 @@ Y cuatro que se analizaron sin cambiar código:
 **Propuesto por IA:** sí. Claude Code propuso ampliar la definición del ticket a la alternativa 2 para no romper al inscripto sin rondas, y aplicar el 403 a todo jugador ajeno en el listado.
 
 **Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+
+## 2026-10-18 — Backend para el front: CORS configurable y datos del usuario en la sesión
+
+**Problema:** la SPA Angular (Ob2) no podía consumir la API. Se sirve desde otro origen (`ng serve` en `http://localhost:4200`, y el día de la defensa desde la IP del laboratorio, que no se conoce de antemano), y la API no tenía CORS, así que el navegador bloqueaba las respuestas. Además, `POST /sessions` devolvía solo `{ token }`, y el front no tenía cómo saber el id, el nickname ni el rol del usuario para armar el menú y los guards.
+
+**Alternativas:**
+1. CORS: orígenes fijos en `Program.cs`, `AllowAnyOrigin` o orígenes leídos de configuración (`Cors:AllowedOrigins`).
+2. Datos del usuario: un endpoint nuevo (`GET /users/me`), decodificar el token en el front (no se puede: es opaco, no es JWT) o agregarlos a la respuesta del login.
+
+**Decisión y justificación:**
+- **CORS por configuración.** Una política por defecto con `WithOrigins` sobre `Cors:AllowedOrigins` de `appsettings.json` (por defecto `http://localhost:4200`). Los orígenes se cambian sin recompilar, editando el `appsettings.json` publicado o con `Cors__AllowedOrigins__0`, que es lo que hace falta en la defensa. `AllowAnyOrigin` se descartó porque abre la API a cualquier sitio. La política admite cualquier header y método, porque el front manda `Authorization` y usa `PATCH`, y eso dispara un preflight. No habilita credenciales: el token viaja en un header, no en una cookie. `UseCors` va antes de `UseHttpsRedirection`, porque un preflight redirigido con 307 falla en el navegador. Si falta la sección, la lista queda vacía y no se permite ningún origen, sin romper el arranque.
+- **Usuario en el login.** `POST /sessions` devuelve `{ token, user: { id, nickname, role } }` (`SessionResponse.FromEntity`). Agregar campos no rompe a ningún cliente, y se ahorra una llamada en cada login. Se exponen solo los tres campos que necesita el front; email, ELO y fechas quedan en `/users` y `/players`.
+
+**Conceptos del curso:** configuración externa frente a valores en código, mismo origen y CORS (preflight), compatibilidad hacia atrás del contrato, DTO de respuesta con `FromEntity`.
+
+**Evidencia:** rama `feature/OD2-116-cors-sesion`. Tests: `SessionIntegrationTests.Login_WithCaseVariantEmailReturns200WithOpaqueTokenAndUserIdNicknameAndRole` y `CorsIntegrationTests.RequestFromAllowedOriginReceivesAccessControlAllowOrigin` (2 ciclos rojo/verde). De cobertura: `RequestFromOriginNotAllowedDoesNotReceiveAccessControlAllowOrigin`, `PreflightFromAllowedOriginAllowsAuthorizationHeaderAndPatch` y `SessionsControllerTests.Login_PassesCredentialsAndReturnsTokenAndUserWith200`. Postman: "Login valido" verifica `user`. El preflight por `http` (perfil `http`) se verificó a mano con curl.
+
+**Propuesto por IA:** sí. Claude Code propuso poner `UseCors` antes de la redirección HTTPS, sumar el test del preflight y exponer solo id, nickname y rol.
+
+**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]

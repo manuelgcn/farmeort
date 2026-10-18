@@ -2477,6 +2477,13 @@
                   "    pm.expect(body.token).to.be.a('string').and.not.empty;",
                   "    pm.expect(body.token.toLowerCase()).to.not.include('bearer');",
                   "});",
+                  "pm.test('devuelve el id, el nickname y el rol del usuario', () => {",
+                  "    const user = pm.response.json().user;",
+                  "    pm.expect(Object.keys(user)).to.have.members(['id', 'nickname', 'role']);",
+                  "    pm.expect(user.id).to.be.a('number');",
+                  "    pm.expect(user.nickname).to.eql(pm.collectionVariables.get('sessionNickname'));",
+                  "    pm.expect(user.role).to.eql('Player');",
+                  "});",
                   "// Jira exige guardar el token para las siguientes requests.",
                   "pm.environment.set('token', pm.response.json().token);"
                 ],

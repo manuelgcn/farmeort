@@ -77,7 +77,7 @@ Se siguen las prácticas de la Clase 1 [6] y de Microsoft [2]: **sustantivos en 
 
 El login se modela como la creación de una sesión y el logout como su eliminación, utilizando rutas basadas en recursos en lugar de verbos:
 
-- `POST /api/v1/sessions` recibe `{ "email", "password" }` y responde `200 OK` con `{ "token": "..." }`. Las credenciales incorrectas producen 401 con el mensaje genérico «Credenciales inválidas.», sin revelar si el email existe.
+- `POST /api/v1/sessions` recibe `{ "email", "password" }` y responde `200 OK` con `{ "token": "...", "user": { "id", "nickname", "role" } }`. Los datos del usuario le permiten al front armar el menú y los guards por rol sin otra llamada (2026-10-18). Las credenciales incorrectas producen 401 con el mensaje genérico «Credenciales inválidas.», sin revelar si el email existe.
 - El token se envía en el header `Authorization: <token>`, directamente y sin prefijo `Bearer`. Un valor con ese prefijo no coincide con una sesión almacenada y produce 401.
 - `DELETE /api/v1/sessions` responde `204 No Content` e invalida únicamente la sesión correspondiente al token utilizado.
 
@@ -88,6 +88,8 @@ Se eligió este mecanismo frente a JWT porque permite invalidar inmediatamente u
 **Autorización.** `[AuthenticationFilter]` obtiene el token del header, resuelve la sesión y coloca el usuario autenticado en `HttpContext.Items`. Si el token falta o es inválido, responde 401. `[AuthorizationFilter]` comprueba que el usuario tenga alguno de los roles permitidos para el endpoint y responde 403 cuando no corresponde.
 
 Ambos filtros son reutilizables y se ejecutan en el orden necesario para autenticar antes de autorizar. Las reglas sobre recursos concretos, como gestionar únicamente torneos propios o participar únicamente en batallas propias, se comprueban en la lógica de negocio y producen 403 cuando el recurso es ajeno.
+
+**CORS (2026-10-18).** La SPA Angular se sirve desde otro origen, por lo que la API aplica una política CORS cuyos orígenes permitidos se leen de `Cors:AllowedOrigins` en `appsettings.json` (por defecto `http://localhost:4200`, el de `ng serve`). Se cambian sin recompilar, editando el archivo publicado o con las variables de entorno `Cors__AllowedOrigins__0`, `Cors__AllowedOrigins__1`, etc. La política admite cualquier método y header (el preflight de `Authorization` y `PATCH` incluido) y no habilita credenciales, porque el token viaja en un header y no en una cookie. Un origen no listado no recibe `Access-Control-Allow-Origin` y el navegador bloquea la respuesta.
 
 **Almacenamiento de contraseñas (2026-10-07).** El contrato recibe `password` en texto plano; nunca recibe hashes. Alta y cambio validan primero con `PasswordPolicy` (15–25 caracteres, mayúscula, minúscula, dígito y puntuación o símbolo), sin recortar espacios ni normalizar. `IPasswordHasher` usa ASP.NET Core Identity y solo se persiste `User.PasswordHash` en `nvarchar(512) NOT NULL`. Login verifica el texto recibido contra el hash; no admite el hash como contraseña ni fallback a texto plano. En PUT de usuarios, `password` omitido o nulo conserva el hash exacto; vacío responde 400. Las respuestas nunca incluyen `password` ni `passwordHash`. El bootstrap usa el mismo servicio de alta.
 
@@ -126,15 +128,15 @@ URIs relativas a /api/v1. Para cada recurso: Resource, Description y una tabla c
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
 |---|---|
 | **POST** /sessions — Inicia sesión y devuelve el token. **Roles:** Anónimo | |
-| Headers: Content-Type: application/json<br>Body: { "email": string (obligatorio), "password": string (obligatorio) } | 200 OK Credenciales válidas. { "token": string }<br>400 Body vacío, campos faltantes, nulos o con tipo incorrecto<br>401 Credenciales inválidas (email desconocido, contraseña incorrecta o hash almacenado inválido). Mensaje genérico «Credenciales inválidas.»<br>500 Error no previsto |
+| Headers: Content-Type: application/json<br>Body: { "email": string (obligatorio), "password": string (obligatorio) } | 200 OK Credenciales válidas. { "token": string, "user": { "id": int, "nickname": string, "role": "Player" \| "Organizer" \| "Administrator" } }<br>400 Body vacío, campos faltantes, nulos o con tipo incorrecto<br>401 Credenciales inválidas (email desconocido, contraseña incorrecta o hash almacenado inválido). Mensaje genérico «Credenciales inválidas.»<br>500 Error no previsto |
 | **DELETE** /sessions — Cierra la sesión actual. **Roles:** cualquier usuario autenticado | |
 | Headers: Authorization: token de sesión (sin Bearer)<br>Body: — | 204 No Content. Se invalida únicamente la sesión identificada por el token enviado; las demás sesiones del usuario permanecen activas. Sin cuerpo.<br>401 Token ausente, inválido o revocado. Repetir el logout con el mismo token devuelve 401, no 404.<br>500 Error no previsto |
 
-**Ejemplo real (Postman, 2026-10-08).** Request: POST {{baseUrl}}/sessions, Content-Type: application/json, Body: { "email": "{{sessionEmail}}", "password": "{{sessionPassword}}" }.
+**Ejemplo real (Postman, 2026-10-18).** Request: POST {{baseUrl}}/sessions, Content-Type: application/json, Body: { "email": "{{sessionEmail}}", "password": "{{sessionPassword}}" }.
 
-Response: 200 OK, Body: { "token": "[OCULTO]" }.
+Response: 200 OK, Body: { "token": "[OCULTO]", "user": { "id": 61, "nickname": "Sivs0rl5043", "role": "Player" } }.
 
-Resultado: 3/3 tests de Postman correctos. El token se ocultó por seguridad.
+Resultado: 4/4 tests de Postman correctos (newman, 2026-10-18). El token se ocultó por seguridad.
 
 **Comportamiento de la sesión:** cada login exitoso crea una sesión independiente. El logout revoca únicamente el token enviado en el header `Authorization`, sin afectar las demás sesiones del usuario. Si se intenta reutilizar el token revocado, la API responde 401 Unauthorized con el error `Unauthorized` y el mensaje «La sesión es inválida.». El logout no tiene una restricción adicional de rol: cualquier usuario con una sesión válida puede cerrarla.
 
