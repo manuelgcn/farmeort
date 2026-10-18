@@ -1008,7 +1008,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Conceptos del curso:** configuración externa frente a valores en código, mismo origen y CORS (preflight), compatibilidad hacia atrás del contrato, DTO de respuesta con `FromEntity`.
 
-**Evidencia:** rama `feature/OD2-116-cors-sesion`. Tests: `SessionIntegrationTests.Login_WithCaseVariantEmailReturns200WithOpaqueTokenAndUserIdNicknameAndRole` y `CorsIntegrationTests.RequestFromAllowedOriginReceivesAccessControlAllowOrigin` (2 ciclos rojo/verde). De cobertura: `RequestFromOriginNotAllowedDoesNotReceiveAccessControlAllowOrigin`, `PreflightFromAllowedOriginAllowsAuthorizationHeaderAndPatch` y `SessionsControllerTests.Login_PassesCredentialsAndReturnsTokenAndUserWith200`. Postman: "Login valido" verifica `user`. El preflight por `http` (perfil `http`) se verificó a mano con curl.
+**Evidencia:** rama `feature/OD2-116-cors-sesion`. Tests: `SessionIntegrationTests.Login_WithCaseVariantEmailReturns200WithOpaqueTokenAndUserIdNicknameAndRole` y `CorsIntegrationTests.RequestFromAllowedOriginReceivesAccessControlAllowOrigin` (2 ciclos rojo/verde). De cobertura: `RequestFromOriginNotAllowedDoesNotReceiveAccessControlAllowOrigin`, `OverriddenAllowedOriginsReplaceTheDefaultOne` (el origen sale de la configuración), `PreflightFromAllowedOriginAllowsAuthorizationHeaderAndPatch` y `SessionsControllerTests.Login_PassesCredentialsAndReturnsTokenAndUserWith200`. Postman: "Login valido" verifica `user`. El preflight por `http` (perfil `http`) se verificó a mano con curl.
 
 **Propuesto por IA:** sí. Claude Code propuso poner `UseCors` antes de la redirección HTTPS, sumar el test del preflight y exponer solo id, nickname y rol.
 
