@@ -20964,17 +20964,18 @@
               "response": []
             },
             {
-              "name": "Jugador sin inscripción en el torneo lista -> 200 vacío",
+              "name": "Jugador sin inscripción en el torneo lista -> 403 NotBattleParticipant",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "const ids = pm.response.json().map(b => b.id).sort((a, b) => a - b);",
-                      "const expected = [].map(Number).sort((a, b) => a - b);",
-                      "pm.test('Devuelve exactamente las batallas esperadas', () => pm.expect(ids).to.eql(expected));"
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error NotBattleParticipant con motivo', () => {",
+                      " pm.expect(pm.response.json().error).to.eql('NotBattleParticipant');",
+                      " pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
                     ]
                   }
                 }
