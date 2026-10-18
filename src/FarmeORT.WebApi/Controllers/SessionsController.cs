@@ -12,7 +12,7 @@ public sealed class SessionsController(ISessionService sessions) : ControllerBas
 {
     [HttpPost]
     public IActionResult Login(LoginRequest request) =>
-        Ok(new SessionResponse(sessions.Login(request.Email, request.Password).Token));
+        Ok(SessionResponse.FromEntity(sessions.Login(request.Email, request.Password)));
 
     [HttpDelete]
     [AuthenticationFilter]
