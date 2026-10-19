@@ -18,6 +18,12 @@ builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>(
     .ConfigureApiBehaviorOptions(options =>
         options.InvalidModelStateResponseFactory = InvalidModelStateResponse.Create);
 
+// Orígenes en configuración para cambiarlos sin recompilar (p. ej. la IP del laboratorio en la defensa).
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
+
 builder.Services.AddDbContext<FarmeORTContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("FarmeORT")));
 
@@ -52,6 +58,9 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Configure the HTTP request pipeline.
+
+// Antes de la redirección: un preflight que recibe un 307 falla en el navegador.
+app.UseCors();
 
 app.UseHttpsRedirection();
 

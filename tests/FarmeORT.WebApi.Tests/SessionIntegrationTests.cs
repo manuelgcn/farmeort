@@ -18,7 +18,7 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class SessionIntegrationTests
 {
     [TestMethod]
-    public async Task Login_WithCaseVariantEmailReturns200AndOnlyOpaqueToken()
+    public async Task Login_WithCaseVariantEmailReturns200WithOpaqueTokenAndUserIdNicknameAndRole()
     {
         using var factory = CreateFactory();
         using var client = CreateClient(factory);
@@ -28,13 +28,19 @@ public sealed class SessionIntegrationTests
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.HasCount(1, body.EnumerateObject().ToList());
+        Assert.HasCount(2, body.EnumerateObject().ToList());
         var token = body.GetProperty("token").GetString();
         Assert.IsNotNull(token);
         Assert.HasCount(32, Convert.FromHexString(token));
         var session = factory.Services.GetRequiredService<ISessionRepository>().GetByToken(token);
         Assert.IsNotNull(session);
-        Assert.AreSame(factory.Services.GetRequiredService<IUserRepository>().GetByEmail("Juan@example.com"), session.User);
+        var registered = factory.Services.GetRequiredService<IUserRepository>().GetByEmail("Juan@example.com");
+        Assert.AreSame(registered, session.User);
+        var user = body.GetProperty("user");
+        Assert.HasCount(3, user.EnumerateObject().ToList());
+        Assert.AreEqual(registered!.Id, user.GetProperty("id").GetInt32());
+        Assert.AreEqual("Juan123", user.GetProperty("nickname").GetString());
+        Assert.AreEqual("Player", user.GetProperty("role").GetString());
     }
 
     [TestMethod]
