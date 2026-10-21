@@ -6,8 +6,10 @@ public sealed class EloRule
 {
     private const int MinimumNameLength = 3;
     private const int MaximumNameLength = 30;
+    private const int MinimumKFactor = 0;
 
     private string name = string.Empty;
+    private int kFactor;
 
     public int Id { get; set; }
 
@@ -15,6 +17,20 @@ public sealed class EloRule
     {
         get => name;
         set => name = TrimmedWithLengthBetween(value, MinimumNameLength, MaximumNameLength, "El nombre de la regla de ELO");
+    }
+
+    public int KFactor
+    {
+        get => kFactor;
+        set
+        {
+            if (value < MinimumKFactor)
+            {
+                throw new ValidationException($"El factor K de la regla de ELO no puede ser menor que {MinimumKFactor}.");
+            }
+
+            kFactor = value;
+        }
     }
 
     private static string TrimmedWithLengthBetween(string? value, int minimumLength, int maximumLength, string attribute)
