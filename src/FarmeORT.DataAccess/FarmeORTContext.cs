@@ -34,6 +34,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
     public DbSet<Battle> Battles => Set<Battle>();
     public DbSet<BattleParticipant> BattleParticipants => Set<BattleParticipant>();
     public DbSet<BattleTurn> BattleTurns => Set<BattleTurn>();
+    public DbSet<EloRule> EloRules => Set<EloRule>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -71,6 +72,8 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
             skill.Property(s => s.Description).HasMaxLength(300);
             skill.HasIndex(s => s.Code).IsUnique();
         });
+
+        modelBuilder.Entity<EloRule>(rule => rule.Property(r => r.Name).HasMaxLength(30));
 
         modelBuilder.Entity<PlayerSkill>(playerSkill =>
         {
