@@ -1,5 +1,8 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IDataAccess;
+
+using Microsoft.EntityFrameworkCore;
 
 namespace FarmeORT.DataAccess;
 
@@ -8,7 +11,15 @@ public sealed class EloRuleRepository(FarmeORTContext context) : IEloRuleReposit
     public EloRule Add(EloRule rule)
     {
         context.EloRules.Add(rule);
-        context.SaveChanges();
+        try
+        {
+            context.SaveChanges();
+        }
+        catch (DbUpdateException) when (ExistsByName(rule.Name, rule.Id))
+        {
+            throw new EloRuleNameAlreadyExistsException($"Ya existe una regla de ELO con el nombre '{rule.Name}'.");
+        }
+
         return rule;
     }
 
