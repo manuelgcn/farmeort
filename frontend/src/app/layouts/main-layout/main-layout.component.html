@@ -1,0 +1,27 @@
+<nav class="navbar navbar-expand bg-dark" data-bs-theme="dark">
+  <div class="container flex-wrap">
+    <a class="navbar-brand" routerLink="/">FarmeORT</a>
+    <ul class="navbar-nav flex-wrap me-auto">
+      @for (item of items(); track item.path) {
+        <li class="nav-item">
+          <a class="nav-link" [routerLink]="item.path" routerLinkActive="active">{{
+            item.label
+          }}</a>
+        </li>
+      }
+    </ul>
+    @if (auth.user(); as user) {
+      <span class="navbar-text me-3">{{ user.nickname }} ({{ roleNames[user.role] }})</span>
+      <button type="button" class="btn btn-outline-light btn-sm" (click)="logout()">Salir</button>
+    } @else {
+      <a class="btn btn-outline-light btn-sm" routerLink="/login">Ingresar</a>
+    }
+  </div>
+</nav>
+
+<main class="container py-4">
+  @if (errors.current(); as error) {
+    <app-error-alert [error]="error" (closed)="errors.clear()" />
+  }
+  <router-outlet />
+</main>
