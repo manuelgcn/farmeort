@@ -51,6 +51,22 @@ public sealed class EloRuleRepositoryTests
     }
 
     [TestMethod]
+    public void UpdateToNameSavedConcurrentlyThrowsNameAlreadyExists()
+    {
+        using var database = new RepositoryDatabase();
+        var rule = BlitzRule("Rapida");
+        using (var context = database.NewContext())
+        {
+            new EloRuleRepository(context).Add(BlitzRule());
+            new EloRuleRepository(context).Add(rule);
+        }
+
+        rule.Name = "Blitz";
+        using var write = database.NewContext();
+        Assert.ThrowsExactly<EloRuleNameAlreadyExistsException>(() => new EloRuleRepository(write).Update(rule));
+    }
+
+    [TestMethod]
     public void GetAllReturnsSeededAndAddedRules()
     {
         using var database = new RepositoryDatabase();
