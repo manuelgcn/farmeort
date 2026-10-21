@@ -76,6 +76,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
         modelBuilder.Entity<EloRule>(rule =>
         {
             rule.Property(r => r.Name).HasMaxLength(30);
+            rule.HasIndex(r => r.Name).IsUnique();
 
             // La regla del Ob1 va en la migración para que exista también en la base vacía.
             rule.HasData(new EloRule { Id = 1, Name = "Estándar", KFactor = 32 });
