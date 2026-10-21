@@ -254,3 +254,26 @@ VALUES (N'20261008145427_StoreRegistrationTime', N'10.0.12');
 
 COMMIT;
 GO
+
+BEGIN TRANSACTION;
+CREATE TABLE [EloRules] (
+    [Id] int NOT NULL IDENTITY,
+    [Name] nvarchar(30) NOT NULL,
+    [KFactor] int NOT NULL,
+    CONSTRAINT [PK_EloRules] PRIMARY KEY ([Id])
+);
+
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'KFactor', N'Name') AND [object_id] = OBJECT_ID(N'[EloRules]'))
+    SET IDENTITY_INSERT [EloRules] ON;
+INSERT INTO [EloRules] ([Id], [KFactor], [Name])
+VALUES (1, 32, N'Estándar');
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'KFactor', N'Name') AND [object_id] = OBJECT_ID(N'[EloRules]'))
+    SET IDENTITY_INSERT [EloRules] OFF;
+
+CREATE UNIQUE INDEX [IX_EloRules_Name] ON [EloRules] ([Name]);
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261021193433_AddEloRules', N'10.0.12');
+
+COMMIT;
+GO
