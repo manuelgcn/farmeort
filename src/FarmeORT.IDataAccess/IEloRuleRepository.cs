@@ -10,5 +10,7 @@ public interface IEloRuleRepository
 
     IEnumerable<EloRule> GetAll();
 
+    void Update(EloRule rule);
+
     bool ExistsByName(string name, int? excludeRuleId = null);
 }

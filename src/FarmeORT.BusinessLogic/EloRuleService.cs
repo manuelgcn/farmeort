@@ -14,6 +14,17 @@ public sealed class EloRuleService(IEloRuleRepository repository) : IEloRuleServ
         return repository.Add(rule);
     }
 
+    public EloRule Update(int id, EloRule changes)
+    {
+        var rule = GetById(id);
+
+        rule.Name = changes.Name;
+        rule.KFactor = changes.KFactor;
+        repository.Update(rule);
+
+        return rule;
+    }
+
     public EloRule GetById(int id) =>
         repository.GetById(id) ?? throw new EloRuleNotFoundException($"No existe una regla de ELO con id {id}.");
 
