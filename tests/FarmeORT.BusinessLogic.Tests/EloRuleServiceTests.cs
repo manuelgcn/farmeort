@@ -53,5 +53,16 @@ public sealed class EloRuleServiceTests
         Assert.ThrowsExactly<EloRuleNotFoundException>(() => service.GetById(9999));
     }
 
+    [TestMethod]
+    public void GetAllReturnsEveryStoredRule()
+    {
+        var rules = new[] { StandardRule(), BlitzRule() };
+        repository.Setup(r => r.GetAll()).Returns(rules);
+
+        CollectionAssert.AreEqual(rules, service.GetAll().ToArray());
+    }
+
     private static EloRule BlitzRule() => new() { Name = "Blitz", KFactor = 48 };
+
+    private static EloRule StandardRule() => new() { Name = "Estándar", KFactor = 32 };
 }
