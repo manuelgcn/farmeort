@@ -39,6 +39,15 @@ public sealed class EloRuleServiceTests
     }
 
     [TestMethod]
+    public void GetByIdReturnsStoredRule()
+    {
+        var rule = BlitzRule();
+        repository.Setup(r => r.GetById(1)).Returns(rule);
+
+        Assert.AreSame(rule, service.GetById(1));
+    }
+
+    [TestMethod]
     public void GetByIdOfMissingRuleThrows()
     {
         Assert.ThrowsExactly<EloRuleNotFoundException>(() => service.GetById(9999));
