@@ -17,6 +17,10 @@ public sealed class EloRulesController(IEloRuleService eloRuleService) : Control
         return CreatedAtAction(nameof(GetById), new { id = createdRule.Id }, EloRuleResponse.FromEntity(createdRule));
     }
 
+    [HttpPut("{id:int}")]
+    public IActionResult Update(int id, EloRuleRequest request) =>
+        Ok(EloRuleResponse.FromEntity(eloRuleService.Update(id, request.ToEntity())));
+
     [HttpGet]
     public IActionResult GetAll() => Ok(eloRuleService.GetAll().Select(EloRuleResponse.FromEntity));
 
