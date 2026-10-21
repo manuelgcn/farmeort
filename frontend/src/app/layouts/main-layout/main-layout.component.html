@@ -10,12 +10,14 @@
         </li>
       }
     </ul>
-    @if (auth.user(); as user) {
-      <span class="navbar-text me-3">{{ user.nickname }} ({{ roleNames[user.role] }})</span>
-      <button type="button" class="btn btn-outline-light btn-sm" (click)="logout()">Salir</button>
-    } @else {
-      <a class="btn btn-outline-light btn-sm" routerLink="/login">Ingresar</a>
-    }
+    <div class="d-flex align-items-center ms-auto">
+      @if (auth.user(); as user) {
+        <span class="navbar-text me-3">{{ user.nickname }} ({{ roleNames[user.role] }})</span>
+        <button type="button" class="btn btn-outline-light btn-sm" (click)="logout()">Salir</button>
+      } @else {
+        <a class="btn btn-outline-light btn-sm" routerLink="/login">Ingresar</a>
+      }
+    </div>
   </div>
 </nav>
 
