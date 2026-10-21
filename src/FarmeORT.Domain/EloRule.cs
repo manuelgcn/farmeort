@@ -25,11 +25,7 @@ public sealed class EloRule
         get => kFactor;
         set
         {
-            if (value < MinimumKFactor || value > MaximumKFactor)
-            {
-                throw new ValidationException(
-                    $"El factor K de la regla de ELO debe ser un entero entre {MinimumKFactor} y {MaximumKFactor}.");
-            }
+            EnsureKFactorIsInRange(value);
 
             kFactor = value;
         }
@@ -45,5 +41,14 @@ public sealed class EloRule
         }
 
         return trimmedValue;
+    }
+
+    private static void EnsureKFactorIsInRange(int value)
+    {
+        if (value < MinimumKFactor || value > MaximumKFactor)
+        {
+            throw new ValidationException(
+                $"El factor K de la regla de ELO debe ser un entero entre {MinimumKFactor} y {MaximumKFactor}.");
+        }
     }
 }
