@@ -1,12 +1,17 @@
+using FarmeORT.Domain;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models.EloRules;
+using FarmeORT.WebApi.Filters;
 
 using Microsoft.AspNetCore.Mvc;
 
 namespace FarmeORT.WebApi.Controllers;
 
+// Las lecturas también son del Administrador: es quien asigna la regla al dar de alta un torneo.
 [ApiController]
 [Route("api/v1/elo-rules")]
+[AuthenticationFilter]
+[AuthorizationFilter(Role.Administrator)]
 public sealed class EloRulesController(IEloRuleService eloRuleService) : ControllerBase
 {
     [HttpPost]

@@ -32,6 +32,8 @@ builder.Services.AddScoped<ISkillService, SkillService>();
 builder.Services.AddScoped<IPlayerSkillRepository, PlayerSkillRepository>();
 builder.Services.AddScoped<IPlayerSkillService, PlayerSkillService>();
 builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
+builder.Services.AddScoped<IEloRuleRepository, EloRuleRepository>();
+builder.Services.AddScoped<IEloRuleService, EloRuleService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IBattleRepository, BattleRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
