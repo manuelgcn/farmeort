@@ -52,4 +52,10 @@ public sealed class EloRuleTests
 
         Assert.AreEqual(new string('A', 30), rule.Name);
     }
+
+    [TestMethod]
+    public void NegativeKFactorThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new EloRule { KFactor = -1 });
+    }
 }
