@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { finalize, Observable, tap } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Session } from '../models/session.model';
 
@@ -24,10 +24,10 @@ export class AuthService {
     );
   }
 
+  // Limpia solo si la API confirmó la revocación: el token no vence, y si falla hay que poder
+  // reintentar. Un 401 (sesión ya inválida) lo limpia el interceptor de errores.
   logout(): Observable<void> {
-    return this.http
-      .delete<void>(`${environment.apiUrl}/sessions`)
-      .pipe(finalize(() => this.clear()));
+    return this.http.delete<void>(`${environment.apiUrl}/sessions`).pipe(tap(() => this.clear()));
   }
 
   clear(): void {
