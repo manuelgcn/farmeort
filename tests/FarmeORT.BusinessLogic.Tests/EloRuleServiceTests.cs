@@ -38,5 +38,11 @@ public sealed class EloRuleServiceTests
         repository.Verify(r => r.Add(It.IsAny<EloRule>()), Times.Never);
     }
 
+    [TestMethod]
+    public void GetByIdOfMissingRuleThrows()
+    {
+        Assert.ThrowsExactly<EloRuleNotFoundException>(() => service.GetById(9999));
+    }
+
     private static EloRule BlitzRule() => new() { Name = "Blitz", KFactor = 48 };
 }
