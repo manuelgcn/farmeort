@@ -7,6 +7,7 @@ public sealed class EloRule
     private const int MinimumNameLength = 3;
     private const int MaximumNameLength = 30;
     private const int MinimumKFactor = 0;
+    private const int MaximumKFactor = 64;
 
     private string name = string.Empty;
     private int kFactor;
@@ -24,9 +25,10 @@ public sealed class EloRule
         get => kFactor;
         set
         {
-            if (value < MinimumKFactor)
+            if (value < MinimumKFactor || value > MaximumKFactor)
             {
-                throw new ValidationException($"El factor K de la regla de ELO no puede ser menor que {MinimumKFactor}.");
+                throw new ValidationException(
+                    $"El factor K de la regla de ELO debe ser un entero entre {MinimumKFactor} y {MaximumKFactor}.");
             }
 
             kFactor = value;
