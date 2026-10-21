@@ -17,6 +17,7 @@ public sealed class EloRuleService(IEloRuleRepository repository) : IEloRuleServ
     public EloRule Update(int id, EloRule changes)
     {
         var rule = GetById(id);
+        EnsureNameIsAvailable(changes.Name, excludeRuleId: id);
 
         rule.Name = changes.Name;
         rule.KFactor = changes.KFactor;
