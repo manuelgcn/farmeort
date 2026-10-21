@@ -77,6 +77,13 @@ public sealed class EloRuleServiceTests
     }
 
     [TestMethod]
+    public void UpdateOfMissingRuleThrows()
+    {
+        Assert.ThrowsExactly<EloRuleNotFoundException>(() => service.Update(9999, BlitzRule()));
+        repository.Verify(r => r.Update(It.IsAny<EloRule>()), Times.Never);
+    }
+
+    [TestMethod]
     public void UpdateWithNameOfAnotherRuleThrowsAndLeavesRuleUnchanged()
     {
         var storedRule = StandardRule();
