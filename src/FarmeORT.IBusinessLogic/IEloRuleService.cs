@@ -1,0 +1,8 @@
+using FarmeORT.Domain;
+
+namespace FarmeORT.IBusinessLogic;
+
+public interface IEloRuleService
+{
+    EloRule Create(EloRule rule);
+}
