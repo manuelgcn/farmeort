@@ -16,4 +16,40 @@ public sealed class EloRuleTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new EloRule { Name = new string('A', 31) });
     }
+
+    [TestMethod]
+    public void NullNameThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new EloRule { Name = null! });
+    }
+
+    [TestMethod]
+    public void NameOfOnlySpacesThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new EloRule { Name = "      " });
+    }
+
+    [TestMethod]
+    public void NameIsStoredWithoutSurroundingSpaces()
+    {
+        var rule = new EloRule { Name = "  Estándar  " };
+
+        Assert.AreEqual("Estándar", rule.Name);
+    }
+
+    [TestMethod]
+    public void NameOfThreeCharsIsAccepted()
+    {
+        var rule = new EloRule { Name = "K16" };
+
+        Assert.AreEqual("K16", rule.Name);
+    }
+
+    [TestMethod]
+    public void NameOfThirtyCharsIsAccepted()
+    {
+        var rule = new EloRule { Name = new string('A', 30) };
+
+        Assert.AreEqual(new string('A', 30), rule.Name);
+    }
 }
