@@ -58,4 +58,10 @@ public sealed class EloRuleTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new EloRule { KFactor = -1 });
     }
+
+    [TestMethod]
+    public void KFactorAboveSixtyFourThrows()
+    {
+        Assert.ThrowsExactly<ValidationException>(() => new EloRule { KFactor = 65 });
+    }
 }
