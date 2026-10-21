@@ -64,4 +64,20 @@ public sealed class EloRuleTests
     {
         Assert.ThrowsExactly<ValidationException>(() => new EloRule { KFactor = 65 });
     }
+
+    [TestMethod]
+    public void KFactorOfZeroIsAccepted()
+    {
+        var rule = new EloRule { KFactor = 0 };
+
+        Assert.AreEqual(0, rule.KFactor);
+    }
+
+    [TestMethod]
+    public void KFactorOfSixtyFourIsAccepted()
+    {
+        var rule = new EloRule { KFactor = 64 };
+
+        Assert.AreEqual(64, rule.KFactor);
+    }
 }
