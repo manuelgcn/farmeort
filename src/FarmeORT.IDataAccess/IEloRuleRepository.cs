@@ -8,5 +8,7 @@ public interface IEloRuleRepository
 
     EloRule? GetById(int id);
 
+    IEnumerable<EloRule> GetAll();
+
     bool ExistsByName(string name, int? excludeRuleId = null);
 }

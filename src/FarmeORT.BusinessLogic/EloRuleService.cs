@@ -17,6 +17,8 @@ public sealed class EloRuleService(IEloRuleRepository repository) : IEloRuleServ
     public EloRule GetById(int id) =>
         repository.GetById(id) ?? throw new EloRuleNotFoundException($"No existe una regla de ELO con id {id}.");
 
+    public IEnumerable<EloRule> GetAll() => repository.GetAll();
+
     private void EnsureNameIsAvailable(string name, int? excludeRuleId = null)
     {
         if (repository.ExistsByName(name, excludeRuleId))
