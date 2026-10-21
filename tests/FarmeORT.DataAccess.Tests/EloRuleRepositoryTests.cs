@@ -23,6 +23,18 @@ public sealed class EloRuleRepositoryTests
         Assert.IsNull(new EloRuleRepository(read).GetById(int.MaxValue));
     }
 
+    [TestMethod]
+    public void StandardRuleWithKFactorThirtyTwoIsSeeded()
+    {
+        using var database = new RepositoryDatabase();
+        using var read = database.NewContext();
+
+        var standard = new EloRuleRepository(read).GetById(1)!;
+
+        Assert.AreEqual("Estándar", standard.Name);
+        Assert.AreEqual(32, standard.KFactor);
+    }
+
     // "Estándar" viene sembrada por la migración: los tests usan otros nombres.
     private static EloRule BlitzRule(string name = "Blitz") => new() { Name = name, KFactor = 48 };
 }
