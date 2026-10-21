@@ -50,6 +50,60 @@ public sealed class EloRuleRepositoryTests
         Assert.ThrowsExactly<DbUpdateException>(() => new EloRuleRepository(write).Add(BlitzRule()));
     }
 
+    [TestMethod]
+    public void GetAllReturnsSeededAndAddedRules()
+    {
+        using var database = new RepositoryDatabase();
+        using (var context = database.NewContext())
+        {
+            new EloRuleRepository(context).Add(BlitzRule());
+        }
+
+        using var read = database.NewContext();
+        var names = new EloRuleRepository(read).GetAll().Select(rule => rule.Name).ToArray();
+        CollectionAssert.AreEquivalent(new[] { "Estándar", "Blitz" }, names);
+    }
+
+    [TestMethod]
+    public void UpdatePersistsChangesOfDetachedRule()
+    {
+        using var database = new RepositoryDatabase();
+        var rule = BlitzRule();
+        using (var context = database.NewContext())
+        {
+            new EloRuleRepository(context).Add(rule);
+        }
+
+        rule.Name = "Relámpago";
+        rule.KFactor = 0;
+        using (var context = database.NewContext())
+        {
+            new EloRuleRepository(context).Update(rule);
+        }
+
+        using var read = database.NewContext();
+        var saved = new EloRuleRepository(read).GetById(rule.Id)!;
+        Assert.AreEqual("Relámpago", saved.Name);
+        Assert.AreEqual(0, saved.KFactor);
+    }
+
+    [TestMethod]
+    public void ExistsByNameIgnoresCaseAndExcludedRule()
+    {
+        using var database = new RepositoryDatabase();
+        var rule = BlitzRule();
+        using (var context = database.NewContext())
+        {
+            new EloRuleRepository(context).Add(rule);
+        }
+
+        using var read = database.NewContext();
+        var repository = new EloRuleRepository(read);
+        Assert.IsTrue(repository.ExistsByName("BLITZ"));
+        Assert.IsFalse(repository.ExistsByName("Blitz", excludeRuleId: rule.Id));
+        Assert.IsFalse(repository.ExistsByName("Rápida"));
+    }
+
     // "Estándar" viene sembrada por la migración: los tests usan otros nombres.
     private static EloRule BlitzRule(string name = "Blitz") => new() { Name = name, KFactor = 48 };
 }
