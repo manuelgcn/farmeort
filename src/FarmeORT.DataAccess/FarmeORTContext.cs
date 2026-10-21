@@ -73,7 +73,13 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
             skill.HasIndex(s => s.Code).IsUnique();
         });
 
-        modelBuilder.Entity<EloRule>(rule => rule.Property(r => r.Name).HasMaxLength(30));
+        modelBuilder.Entity<EloRule>(rule =>
+        {
+            rule.Property(r => r.Name).HasMaxLength(30);
+
+            // La regla del Ob1 va en la migración para que exista también en la base vacía.
+            rule.HasData(new EloRule { Id = 1, Name = "Estándar", KFactor = 32 });
+        });
 
         modelBuilder.Entity<PlayerSkill>(playerSkill =>
         {
