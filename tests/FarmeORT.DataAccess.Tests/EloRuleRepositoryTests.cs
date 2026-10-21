@@ -1,5 +1,7 @@
 using FarmeORT.Domain;
 
+using Microsoft.EntityFrameworkCore;
+
 namespace FarmeORT.DataAccess.Tests;
 
 [TestClass]
@@ -33,6 +35,19 @@ public sealed class EloRuleRepositoryTests
 
         Assert.AreEqual("Estándar", standard.Name);
         Assert.AreEqual(32, standard.KFactor);
+    }
+
+    [TestMethod]
+    public void DuplicateNameIsRejectedByTheDatabase()
+    {
+        using var database = new RepositoryDatabase();
+        using (var context = database.NewContext())
+        {
+            new EloRuleRepository(context).Add(BlitzRule());
+        }
+
+        using var write = database.NewContext();
+        Assert.ThrowsExactly<DbUpdateException>(() => new EloRuleRepository(write).Add(BlitzRule()));
     }
 
     // "Estándar" viene sembrada por la migración: los tests usan otros nombres.
