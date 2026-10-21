@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Role, roleNames } from '../../core/models/session.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -45,11 +45,18 @@ export class MainLayoutComponent {
     return menuItems.filter((item) => !item.roles || (role && item.roles.includes(role)));
   });
 
+  // Un segundo DELETE con el token ya revocado daría un 401 falso.
+  protected readonly loggingOut = signal(false);
+
   logout(): void {
+    this.loggingOut.set(true);
     this.auth.logout().subscribe({
-      next: () => this.router.navigateByUrl('/'),
+      next: () => {
+        this.loggingOut.set(false);
+        this.router.navigateByUrl('/');
+      },
       // El interceptor ya mostró el rechazo y, si fue un 401, mandó al login.
-      error: () => undefined,
+      error: () => this.loggingOut.set(false),
     });
   }
 }
