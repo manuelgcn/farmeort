@@ -9,6 +9,9 @@ namespace FarmeORT.WebApi.Controllers;
 [Route("api/v1/elo-rules")]
 public sealed class EloRulesController(IEloRuleService eloRuleService) : ControllerBase
 {
+    [HttpGet]
+    public IActionResult GetAll() => Ok(eloRuleService.GetAll().Select(EloRuleResponse.FromEntity));
+
     [HttpGet("{id:int}")]
     public IActionResult GetById(int id) => Ok(EloRuleResponse.FromEntity(eloRuleService.GetById(id)));
 }
