@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IDataAccess;
 
 using Moq;
@@ -26,6 +27,15 @@ public sealed class EloRuleServiceTests
 
         Assert.AreSame(rule, createdRule);
         repository.Verify(r => r.Add(rule), Times.Once);
+    }
+
+    [TestMethod]
+    public void CreateWithDuplicateNameThrows()
+    {
+        repository.Setup(r => r.ExistsByName("Blitz", null)).Returns(true);
+
+        Assert.ThrowsExactly<EloRuleNameAlreadyExistsException>(() => service.Create(BlitzRule()));
+        repository.Verify(r => r.Add(It.IsAny<EloRule>()), Times.Never);
     }
 
     private static EloRule BlitzRule() => new() { Name = "Blitz", KFactor = 48 };
