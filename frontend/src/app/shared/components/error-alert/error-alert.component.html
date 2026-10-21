@@ -1,0 +1,11 @@
+<div class="alert alert-danger alert-dismissible" role="alert">
+  <p class="mb-0">{{ error().message }}</p>
+  @if (error().details.length) {
+    <ul class="mb-0 mt-2">
+      @for (detail of error().details; track $index) {
+        <li>{{ detail }}</li>
+      }
+    </ul>
+  }
+  <button type="button" class="btn-close" aria-label="Cerrar" (click)="closed.emit()"></button>
+</div>
