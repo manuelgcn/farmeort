@@ -1,6 +1,5 @@
 using FarmeORT.Domain;
-
-using Microsoft.EntityFrameworkCore;
+using FarmeORT.Exceptions;
 
 namespace FarmeORT.DataAccess.Tests;
 
@@ -37,8 +36,9 @@ public sealed class EloRuleRepositoryTests
         Assert.AreEqual(32, standard.KFactor);
     }
 
+    // Simula dos altas simultáneas que pasaron el chequeo del servicio: el índice único rechaza la segunda.
     [TestMethod]
-    public void DuplicateNameIsRejectedByTheDatabase()
+    public void AddOfNameSavedConcurrentlyThrowsNameAlreadyExists()
     {
         using var database = new RepositoryDatabase();
         using (var context = database.NewContext())
@@ -47,7 +47,7 @@ public sealed class EloRuleRepositoryTests
         }
 
         using var write = database.NewContext();
-        Assert.ThrowsExactly<DbUpdateException>(() => new EloRuleRepository(write).Add(BlitzRule()));
+        Assert.ThrowsExactly<EloRuleNameAlreadyExistsException>(() => new EloRuleRepository(write).Add(BlitzRule()));
     }
 
     [TestMethod]
