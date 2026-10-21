@@ -59,5 +59,17 @@ public sealed class EloRulesControllerTests
         Assert.AreEqual(new EloRuleResponse(2, "Blitz", 48), createdResult.Value);
     }
 
+    [TestMethod]
+    public void PutReturnsUpdatedRule()
+    {
+        service.Setup(s => s.Update(2, It.Is<EloRule>(rule => rule.Name == "Blitz" && rule.KFactor == 48)))
+            .Returns(BlitzRule());
+
+        var result = controller.Update(2, new EloRuleRequest("Blitz", 48));
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        Assert.AreEqual(new EloRuleResponse(2, "Blitz", 48), ((OkObjectResult)result).Value);
+    }
+
     private static EloRule BlitzRule() => new() { Id = 2, Name = "Blitz", KFactor = 48 };
 }
