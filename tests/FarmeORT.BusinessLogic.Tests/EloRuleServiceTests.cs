@@ -76,6 +76,19 @@ public sealed class EloRuleServiceTests
         repository.Verify(r => r.Update(storedRule), Times.Once);
     }
 
+    [TestMethod]
+    public void UpdateWithNameOfAnotherRuleThrowsAndLeavesRuleUnchanged()
+    {
+        var storedRule = StandardRule();
+        repository.Setup(r => r.GetById(1)).Returns(storedRule);
+        repository.Setup(r => r.ExistsByName("Blitz", 1)).Returns(true);
+
+        Assert.ThrowsExactly<EloRuleNameAlreadyExistsException>(() => service.Update(1, BlitzRule()));
+        Assert.AreEqual("Estándar", storedRule.Name);
+        Assert.AreEqual(32, storedRule.KFactor);
+        repository.Verify(r => r.Update(It.IsAny<EloRule>()), Times.Never);
+    }
+
     private static EloRule BlitzRule() => new() { Name = "Blitz", KFactor = 48 };
 
     private static EloRule StandardRule() => new() { Name = "Estándar", KFactor = 32 };
