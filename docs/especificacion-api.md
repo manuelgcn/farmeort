@@ -408,6 +408,26 @@ Response: **200 OK**, después de resolver las tres batallas del torneo.
 
 El resultado confirma el orden por ELO, el desempate determinístico y las estadísticas calculadas desde las batallas finalizadas.
 
+### 3.15 Reglas de ELO
+
+**Resource:** /elo-rules — **Description:** Reglas de cálculo de ELO (Ob2, 2). Cada regla es un dato con nombre y factor K que el Administrador crea y modifica en ejecución; la fórmula sigue detrás de `IEloCalculator`, que es el punto de extensión (bitácora del 2026-10-21, D1). Todos los endpoints son solo para el Administrador, que es quien asigna la regla al dar de alta un torneo. La base trae precargada la regla **Estándar** con K = 32 (la del Ob1), también en la base vacía.
+
+No hay `DELETE`: la letra pide alta y modificación, y una regla en uso por torneos no se puede borrar sin dejarlos sin cálculo (supuesto de `aclaraciones-foro-ob2.md`). El nombre se guarda sin espacios al inicio y al final, el largo se valida sobre el texto recortado y es único sin distinguir mayúsculas ("Estándar" y "estándar" chocan). `kFactor` es obligatorio en el DTO y no en el dominio, porque 0 es un K válido y el dominio no distingue un 0 de un campo faltante.
+
+**Tabla 3-15.** Recurso Reglas de ELO: endpoints, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **GET** /elo-rules — Lista las reglas. **Roles:** Administrador |
+| Headers: Authorization | 200 OK Listado (incluye Estándar). [ { "id": int, "name": string, "kFactor": int } ]<br>403 No es Administrator<br>401 sin token o token inválido · 500 error no previsto |
+| **GET** /elo-rules/{id} — Obtiene una regla. **Roles:** Administrador |
+| Headers: Authorization<br>Path: id (int, obligatorio) | 200 OK { "id", "name", "kFactor" }<br>403 No es Administrator<br>404 EloRuleNotFound: la regla no existe<br>401 sin token o token inválido · 500 error no previsto |
+| **POST** /elo-rules — Crea una regla. **Roles:** Administrador |
+| Headers: Authorization, Content-Type: application/json<br>Body: { "name": string 3–30, único, "kFactor": int 0–64 } (los dos obligatorios; las propiedades adicionales se ignoran) | 201 Created Header Location: /api/v1/elo-rules/{id}. Body: { "id", "name", "kFactor" }<br>400 Validation: nombre faltante, nulo o fuera de 3–30; kFactor faltante, nulo o fuera de 0–64; JSON malformado o tipo incorrecto<br>403 No es Administrator<br>409 EloRuleNameAlreadyExists: el nombre ya pertenece a otra regla<br>401 sin token o token inválido · 500 error no previsto |
+| **PUT** /elo-rules/{id} — Reemplaza el nombre y el K de una regla. **Roles:** Administrador |
+| Headers: Authorization, Content-Type: application/json<br>Path: id (int, obligatorio)<br>Body: { "name", "kFactor" } con las mismas reglas que el POST. Conservar el nombre propio no es conflicto: la unicidad excluye a la regla | 200 OK Regla modificada. { "id", "name", "kFactor" }<br>400 Validation: mismos casos que el POST<br>403 No es Administrator<br>404 EloRuleNotFound: la regla no existe<br>409 EloRuleNameAlreadyExists: el nombre pertenece a otra regla<br>401 sin token o token inválido · 500 error no previsto |
+| **Ejemplo real:** [COMPLETAR: request y response de la API local después de correr la carpeta elo-rules de Postman] |
+
 ## 4. Referencias bibliográficas
 
 [1] R. T. Fielding, "Architectural Styles and the Design of Network-based Software Architectures," Ph.D. dissertation, Univ. of California, Irvine, CA, USA, 2000.
