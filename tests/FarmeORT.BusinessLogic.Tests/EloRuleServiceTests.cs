@@ -62,6 +62,20 @@ public sealed class EloRuleServiceTests
         CollectionAssert.AreEqual(rules, service.GetAll().ToArray());
     }
 
+    [TestMethod]
+    public void UpdateReplacesNameAndKFactorOfStoredRule()
+    {
+        var storedRule = StandardRule();
+        repository.Setup(r => r.GetById(1)).Returns(storedRule);
+
+        var updatedRule = service.Update(1, BlitzRule());
+
+        Assert.AreSame(storedRule, updatedRule);
+        Assert.AreEqual("Blitz", updatedRule.Name);
+        Assert.AreEqual(48, updatedRule.KFactor);
+        repository.Verify(r => r.Update(storedRule), Times.Once);
+    }
+
     private static EloRule BlitzRule() => new() { Name = "Blitz", KFactor = 48 };
 
     private static EloRule StandardRule() => new() { Name = "Estándar", KFactor = 32 };
