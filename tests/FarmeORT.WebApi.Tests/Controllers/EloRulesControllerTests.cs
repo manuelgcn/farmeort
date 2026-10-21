@@ -44,5 +44,20 @@ public sealed class EloRulesControllerTests
             ((IEnumerable<EloRuleResponse>)((OkObjectResult)result).Value!).ToArray());
     }
 
+    [TestMethod]
+    public void PostReturnsCreatedRuleWithItsLocation()
+    {
+        service.Setup(s => s.Create(It.Is<EloRule>(rule => rule.Name == "Blitz" && rule.KFactor == 48)))
+            .Returns(BlitzRule());
+
+        var result = controller.Create(new EloRuleRequest("Blitz", 48));
+
+        Assert.IsInstanceOfType<CreatedAtActionResult>(result);
+        var createdResult = (CreatedAtActionResult)result;
+        Assert.AreEqual(nameof(EloRulesController.GetById), createdResult.ActionName);
+        Assert.AreEqual(2, createdResult.RouteValues!["id"]);
+        Assert.AreEqual(new EloRuleResponse(2, "Blitz", 48), createdResult.Value);
+    }
+
     private static EloRule BlitzRule() => new() { Id = 2, Name = "Blitz", KFactor = 48 };
 }
