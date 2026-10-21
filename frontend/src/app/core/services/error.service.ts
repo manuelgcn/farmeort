@@ -16,8 +16,9 @@ export class ErrorService {
   }
 
   show(response: HttpErrorResponse): void {
+    // Con status 0, `error` es la falla del navegador (p. ej. "Failed to fetch"), no un cuerpo de la API.
     const body: Partial<ApiError> | null =
-      typeof response.error === 'object' ? response.error : null;
+      response.status !== 0 && typeof response.error === 'object' ? response.error : null;
     this.current.set({
       status: response.status,
       error: body?.error ?? 'Unexpected',
