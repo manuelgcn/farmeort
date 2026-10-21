@@ -22406,6 +22406,711 @@
           ]
         }
       ]
+    },
+    {
+      "name": "elo-rules",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Nombres aleatorios para que la carpeta se pueda correr varias veces sin reiniciar la API.",
+              "pm.variables.set('ruleSuffix', Math.random().toString(36).slice(2, 10));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "value",
+            "value": "{{adminToken}}",
+            "type": "string"
+          },
+          {
+            "key": "key",
+            "value": "Authorization",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('adminToken', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@farmeort.local\",\n  \"password\": \"AdminPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Alta (POST)",
+          "item": [
+            {
+              "name": "Alta valida",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('devuelve id, name y kFactor', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('id', 'name', 'kFactor');",
+                      "});",
+                      "pm.test('recorta el nombre, guarda K y devuelve Location', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.name).to.eql('Blitz ' + pm.variables.get('ruleSuffix'));",
+                      "    pm.expect(body.kFactor).to.eql(48);",
+                      "    pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/elo-rules/' + body.id);",
+                      "});",
+                      "pm.collectionVariables.set('eloRuleId', pm.response.json().id);",
+                      "pm.collectionVariables.set('eloRuleName', pm.response.json().name);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"  Blitz {{ruleSuffix}}  \",\n  \"kFactor\": 48\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Alta con K = 0 (borde)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                      "pm.test('acepta K = 0', () => pm.expect(pm.response.json().kFactor).to.eql(0));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Sin ELO {{ruleSuffix}}\",\n  \"kFactor\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - nombre repetido con otras mayusculas",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "pm.variables.set('upperName', pm.collectionVariables.get('eloRuleName').toUpperCase());"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('cuerpo de error uniforme con error EloRuleNameAlreadyExists', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(409);",
+                      "    pm.expect(body.error).to.eql('EloRuleNameAlreadyExists');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{upperName}}\",\n  \"kFactor\": 16\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Validacion - sin kFactor",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "    pm.expect(body.message).to.eql('El factor K es requerido: kFactor.');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Sin K {{ruleSuffix}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Validacion - K mayor que 64",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "    pm.expect(body.message).to.include('entre 0 y 64');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"K alto {{ruleSuffix}}\",\n  \"kFactor\": 65\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Validacion - nombre de menos de 3 caracteres",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('cuerpo de error uniforme con error Validation', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    pm.expect(body.error).to.eql('Validation');",
+                      "    pm.expect(body.message).to.include('entre 3 y 30');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \" AB \",\n  \"kFactor\": 32\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Consulta (GET)",
+          "item": [
+            {
+              "name": "Listado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('incluye Estándar con K = 32 y la regla creada', () => {",
+                      "    const rules = pm.response.json();",
+                      "    pm.expect(rules.find(rule => rule.name === 'Estándar').kFactor).to.eql(32);",
+                      "    pm.expect(rules.map(rule => rule.id)).to.include(pm.collectionVariables.get('eloRuleId'));",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/elo-rules"
+              },
+              "response": []
+            },
+            {
+              "name": "Por id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve la regla pedida', () => pm.expect(pm.response.json().name).to.eql(pm.collectionVariables.get('eloRuleName')));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/elo-rules/{{eloRuleId}}"
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - id inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme con error EloRuleNotFound', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(404);",
+                      "    pm.expect(body.error).to.eql('EloRuleNotFound');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/elo-rules/2147483647"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Modificacion (PUT)",
+          "item": [
+            {
+              "name": "Modificacion valida conservando el nombre",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('cambia K y conserva el nombre', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.name).to.eql(pm.collectionVariables.get('eloRuleName'));",
+                      "    pm.expect(body.kFactor).to.eql(16);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules/{{eloRuleId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{eloRuleName}}\",\n  \"kFactor\": 16\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - nombre de otra regla",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('cuerpo de error uniforme con error EloRuleNameAlreadyExists', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(409);",
+                      "    pm.expect(body.error).to.eql('EloRuleNameAlreadyExists');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules/{{eloRuleId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"estándar\",\n  \"kFactor\": 16\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de negocio - id inexistente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme con error EloRuleNotFound', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(404);",
+                      "    pm.expect(body.error).to.eql('EloRuleNotFound');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules/2147483647",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Fantasma {{ruleSuffix}}\",\n  \"kFactor\": 16\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Autorizacion",
+          "item": [
+            {
+              "name": "Sin token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/elo-rules",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparacion - registro jugador",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "pm.collectionVariables.set('eloRulePlayerEmail', 'elo' + pm.variables.get('ruleSuffix') + '@farmeort.com');",
+                      "pm.collectionVariables.set('eloRulePlayerNickname', 'elo' + pm.variables.get('ruleSuffix'));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('preparacion responde 201', () => pm.response.to.have.status(201));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/players",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Juan\",\n  \"lastName\": \"Perez\",\n  \"email\": \"{{eloRulePlayerEmail}}\",\n  \"nickname\": \"{{eloRulePlayerNickname}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Preparacion - login jugador",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('preparacion responde 200', () => pm.response.to.have.status(200));",
+                      "pm.environment.set('playerToken', pm.response.json().token);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/sessions",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{eloRulePlayerEmail}}\",\n  \"password\": \"ValidPassword#123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Jugador no puede listar reglas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 403', () => pm.response.to.have.status(403));",
+                      "pm.test('cuerpo de error uniforme con error Forbidden', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "    pm.expect(body.status).to.eql(403);",
+                      "    pm.expect(body.error).to.eql('Forbidden');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/elo-rules",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{playerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
     }
   ],
   "auth": {
