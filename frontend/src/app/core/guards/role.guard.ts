@@ -14,3 +14,7 @@ export function roleGuard(...roles: Role[]): CanActivateFn {
     return roles.length === 0 || roles.includes(user.role) ? true : router.createUrlTree(['/']);
   };
 }
+
+// Login y registro solo sin sesión: otro login pisaría el token y la sesión anterior quedaría viva.
+export const anonymousGuard: CanActivateFn = () =>
+  inject(AuthService).user() ? inject(Router).createUrlTree(['/']) : true;
