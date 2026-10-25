@@ -1,0 +1,107 @@
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <h1 class="h3 mb-3">{{ isEdit ? 'Modificar skill' : 'Nueva skill' }}</h1>
+
+    @if (loading()) {
+      <div class="spinner-border" role="status"><span class="visually-hidden">Cargando…</span></div>
+    } @else if (failed()) {
+      <a class="btn btn-outline-secondary" routerLink="/skills">Volver al catálogo</a>
+    } @else {
+      <form #form="ngForm" (ngSubmit)="submit()">
+        <div class="mb-3">
+          <label for="code" class="form-label">Código</label>
+          <input
+            id="code"
+            name="code"
+            class="form-control"
+            required
+            pattern="[A-Za-z0-9]{5,20}"
+            #code="ngModel"
+            [class.is-invalid]="code.invalid && code.touched"
+            [(ngModel)]="skill.code"
+          />
+          <div class="invalid-feedback">Entre 5 y 20 caracteres, solo letras y números.</div>
+        </div>
+        <div class="mb-3">
+          <label for="name" class="form-label">Nombre</label>
+          <input
+            id="name"
+            name="name"
+            class="form-control"
+            required
+            minlength="3"
+            maxlength="40"
+            #name="ngModel"
+            [class.is-invalid]="name.invalid && name.touched"
+            [(ngModel)]="skill.name"
+          />
+          <div class="invalid-feedback">Entre 3 y 40 caracteres.</div>
+        </div>
+        <div class="mb-3">
+          <label for="description" class="form-label">Descripción</label>
+          <textarea
+            id="description"
+            name="description"
+            class="form-control"
+            rows="3"
+            required
+            minlength="20"
+            maxlength="300"
+            #description="ngModel"
+            [class.is-invalid]="description.invalid && description.touched"
+            [(ngModel)]="skill.description"
+          ></textarea>
+          <div class="form-text">{{ skill.description.length }}/300</div>
+          <div class="invalid-feedback">Entre 20 y 300 caracteres.</div>
+        </div>
+        <div class="row">
+          <div class="col-sm-6 mb-3">
+            <label for="category" class="form-label">Categoría</label>
+            <select
+              id="category"
+              name="category"
+              class="form-select"
+              required
+              #category="ngModel"
+              [class.is-invalid]="category.invalid && category.touched"
+              [(ngModel)]="skill.category"
+            >
+              <option value="" disabled>Elegí una categoría</option>
+              @for (option of categories; track option) {
+                <option [value]="option">{{ option }}</option>
+              }
+            </select>
+            <div class="invalid-feedback">Elegí una categoría.</div>
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label for="difficulty" class="form-label">Dificultad</label>
+            <select
+              id="difficulty"
+              name="difficulty"
+              class="form-select"
+              required
+              #difficulty="ngModel"
+              [class.is-invalid]="difficulty.invalid && difficulty.touched"
+              [(ngModel)]="skill.difficulty"
+            >
+              <option [ngValue]="null" disabled>Elegí de 1 a 5</option>
+              @for (option of difficulties; track option) {
+                <option [ngValue]="option">{{ option }}</option>
+              }
+            </select>
+            <div class="invalid-feedback">Elegí una dificultad de 1 a 5.</div>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid || saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            }
+            {{ isEdit ? 'Guardar cambios' : 'Crear skill' }}
+          </button>
+          <a class="btn btn-outline-secondary" routerLink="/skills">Cancelar</a>
+        </div>
+      </form>
+    }
+  </div>
+</div>
