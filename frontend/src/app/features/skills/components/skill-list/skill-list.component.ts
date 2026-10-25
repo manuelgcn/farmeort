@@ -31,6 +31,9 @@ export class SkillListComponent implements OnInit {
   // Id de la skill cuyo PATCH está en curso, para no mandarlo dos veces.
   readonly toggling = signal<number | null>(null);
   private request?: Subscription;
+  // Filtros de la última búsqueda: Reintentar y la recarga tras activar o desactivar usan estos, no lo
+  // que el usuario cambió en el formulario sin apretar Filtrar.
+  private applied: SkillFilters = {};
 
   ngOnInit(): void {
     this.load();
@@ -42,7 +45,7 @@ export class SkillListComponent implements OnInit {
     // Una consulta anterior que responda tarde pisaría el resultado de los filtros actuales.
     this.request?.unsubscribe();
     // El rechazo (message y details) lo muestra el interceptor de errores.
-    this.request = this.skillService.getAll(this.filters()).subscribe({
+    this.request = this.skillService.getAll(this.applied).subscribe({
       next: (skills) => {
         this.skills.set(skills);
         this.loading.set(false);
@@ -54,12 +57,17 @@ export class SkillListComponent implements OnInit {
     });
   }
 
+  search(): void {
+    this.applied = this.filters();
+    this.load();
+  }
+
   clearFilters(): void {
     this.name = '';
     this.category = '';
     this.difficulty = '';
     this.active = '';
-    this.load();
+    this.search();
   }
 
   toggleActive(skill: Skill): void {
@@ -69,9 +77,10 @@ export class SkillListComponent implements OnInit {
     }
     this.toggling.set(skill.id);
     this.skillService.setActive(skill.id, !skill.isActive).subscribe({
-      next: (updated) => {
-        this.skills.update((skills) => skills.map((s) => (s.id === updated.id ? updated : s)));
+      // Se vuelve a consultar: con el filtro de estado aplicado, la skill puede dejar de cumplirlo.
+      next: () => {
         this.toggling.set(null);
+        this.load();
       },
       error: () => this.toggling.set(null), // El interceptor ya mostró el motivo.
     });
