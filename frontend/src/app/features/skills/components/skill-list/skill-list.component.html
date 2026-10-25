@@ -51,43 +51,40 @@
 } @else if (skills().length === 0) {
   <p class="text-body-secondary">No hay skills que cumplan los filtros.</p>
 } @else {
-  <div class="table-responsive">
-    <table class="table table-hover align-middle">
-      <thead>
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Nombre</th>
+        <th class="d-none d-md-table-cell">Categoría</th>
+        <th class="d-none d-md-table-cell">Dificultad</th>
+        <th>Estado</th>
+        @if (isAdmin()) {
+          <th></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (skill of skills(); track skill.id) {
         <tr>
-          <th>Código</th>
-          <th>Nombre</th>
-          <th>Descripción</th>
-          <th>Categoría</th>
-          <th>Dificultad</th>
-          <th>Estado</th>
+          <td class="text-nowrap">{{ skill.code }}</td>
+          <!-- Descripción bajo el nombre y text-break: la tabla entra sin scroll horizontal. -->
+          <td class="text-break">
+            {{ skill.name }}
+            <div class="small text-body-secondary">{{ skill.description }}</div>
+          </td>
+          <td class="d-none d-md-table-cell">{{ skill.category }}</td>
+          <td class="d-none d-md-table-cell">{{ skill.difficulty }}</td>
+          <td>
+            <span class="badge" [class]="skill.isActive ? 'text-bg-success' : 'text-bg-secondary'">
+              {{ skill.isActive ? 'Activa' : 'Inactiva' }}
+            </span>
+          </td>
           @if (isAdmin()) {
-            <th></th>
-          }
-        </tr>
-      </thead>
-      <tbody>
-        @for (skill of skills(); track skill.id) {
-          <tr>
-            <td>{{ skill.code }}</td>
-            <td>{{ skill.name }}</td>
-            <td class="text-truncate" style="max-width: 20rem" [title]="skill.description">
-              {{ skill.description }}
-            </td>
-            <td>{{ skill.category }}</td>
-            <td>{{ skill.difficulty }}</td>
             <td>
-              <span
-                class="badge"
-                [class]="skill.isActive ? 'text-bg-success' : 'text-bg-secondary'"
-              >
-                {{ skill.isActive ? 'Activa' : 'Inactiva' }}
-              </span>
-            </td>
-            @if (isAdmin()) {
-              <td class="text-nowrap">
+              <div class="d-flex flex-wrap justify-content-end gap-1">
                 <a
-                  class="btn btn-sm btn-outline-primary me-2"
+                  class="btn btn-sm btn-outline-primary"
                   [routerLink]="['/skills', skill.id, 'edit']"
                 >
                   Editar
@@ -101,11 +98,11 @@
                 >
                   {{ skill.isActive ? 'Desactivar' : 'Activar' }}
                 </button>
-              </td>
-            }
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+              </div>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
 }
