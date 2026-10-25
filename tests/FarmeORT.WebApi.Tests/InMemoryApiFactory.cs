@@ -20,12 +20,14 @@ internal sealed class InMemoryApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IPlayerSkillRepository>();
             services.RemoveAll<ITournamentRepository>();
             services.RemoveAll<IBattleRepository>();
+            services.RemoveAll<IEloRuleRepository>();
             services.AddSingleton<IUserRepository, InMemoryUserRepository>();
             services.AddSingleton<ISessionRepository, InMemorySessionRepository>();
             services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
             services.AddSingleton<IPlayerSkillRepository, InMemoryPlayerSkillRepository>();
             services.AddSingleton<ITournamentRepository, InMemoryTournamentRepository>();
             services.AddSingleton<IBattleRepository, InMemoryBattleRepository>();
+            services.AddSingleton<IEloRuleRepository, InMemoryEloRuleRepository>();
         });
     }
 }

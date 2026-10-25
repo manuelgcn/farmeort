@@ -123,6 +123,38 @@ namespace FarmeORT.DataAccess.Migrations
                     b.ToTable("BattleTurns");
                 });
 
+            modelBuilder.Entity("FarmeORT.Domain.EloRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("KFactor")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("EloRules");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            KFactor = 32,
+                            Name = "Estándar"
+                        });
+                });
+
             modelBuilder.Entity("FarmeORT.Domain.PlayerSkill", b =>
                 {
                     b.Property<int>("PlayerId")

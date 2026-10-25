@@ -20,7 +20,7 @@ Para volver a empezar de cero: cerrar la ventana de la API y repetir el paso 1. 
 
 Requisitos: SQL Server Express en `.\SQLEXPRESS` (probado con SQL Server Express 2025), `sqlcmd` y el ASP.NET Core Runtime 10. Con otra instancia o nombre de base, definir antes las variables `SERVER` y `DB` en la consola y ejecutar los `.cmd` desde ella; por ejemplo `set SERVER=(localdb)\MSSQLLocalDB`.
 
-La base vacía no tiene usuarios hasta que arranca la API: el bootstrap crea el administrador y el primer organizador. Sobre la base con datos conserva esas identidades sin duplicarlas.
+La base vacía no tiene usuarios hasta que arranca la API: el bootstrap crea el administrador y el primer organizador. Sobre la base con datos conserva esas identidades sin duplicarlas. Las dos bases traen la regla de ELO 1, `Estándar` con K = 32, que carga la migración `AddEloRules`.
 
 ## Sin los .cmd
 
@@ -54,6 +54,7 @@ Son credenciales públicas de prueba. En la base solo se almacenan hashes compat
 
 ## Escenarios incluidos
 
+- Regla de ELO 1, `Estándar` con K = 32 (la del Ob1).
 - Skills 1–4 (`AURA01`–`AURA04`) activas: Gestual, Vocal, Baile y Meme. Skills 5–6 inactivas.
 - Ocho jugadores, cada uno con las cuatro skills activas declaradas: 32 entradas de repertorio, niveles 2–5 y fecha diez días anterior a la restauración.
 - Torneo 1, `COPA01`: `Open`, organizador 2, cupo 8, ocho inscripciones aceptadas y obligatorias `[1,2]`. Comienza siete días después de restaurar.

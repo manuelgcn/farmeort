@@ -1042,3 +1042,29 @@ Y cuatro que se analizaron sin cambiar código:
 **Propuesto por IA:** sí. Claude Code propuso Bootstrap solo CSS, el manejo global de errores con la excepción del login, limitar el token a la URL de la API, el menú como lista de datos con roles, y documentar que la URL queda en un `chunk-*.js` para la defensa. Codex, en la review automática del PR, señaló que el logout borraba el token aunque la revocación fallara; se aceptó. Manuel eligió las versiones (las últimas de Angular y Node) y pidió alinear la estructura y las convenciones con el teórico del curso.
 
 **Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+
+## 2026-10-21 — Reglas de ELO: la regla es un dato con nombre y K, y `IEloCalculator` sigue siendo el punto de extensión (D1)
+
+**Problema:** el Ob2 pide que el Administrador cree y modifique reglas de cálculo de ELO con un factor K, y que cada torneo use la suya. En el Ob1 el K = 32 estaba fijo dentro de `StandardEloCalculator`, la única implementación de `IEloCalculator`. Había que decidir qué es una "regla": un dato, una clase o las dos cosas.
+
+**Alternativas:**
+1. **Un dato** (`EloRule` con `Name` y `KFactor`) que el Administrador crea en ejecución; el calculador recibe K.
+2. **Una estrategia por regla:** cada regla es una implementación de `IEloCalculator` registrada en DI.
+3. **Las dos:** reglas con nombre que eligen una estrategia y le pasan K.
+
+**Decisión y justificación:**
+- **Un dato (alternativa 1).** Las reglas las crea el Administrador mientras la aplicación corre, y una clase nueva no se puede crear desde la UI: solo un dato puede. Lo que cambia entre reglas, según la letra, es el factor K, no la fórmula. `IEloCalculator` sigue siendo el punto de extensión de la fórmula: una fórmula nueva es una clase nueva más su registro en DI, sin tocar el fallo de la batalla. Que el calculador reciba K y que `Battle.Resolve` tome el K de la regla del torneo al fallar queda para OD2-102. La alternativa 3 suma un catálogo de estrategias que nadie pidió.
+- **Reglas del atributo en `EloRule`:** el nombre se recorta y tiene de 3 a 30 caracteres, y K es un entero de 0 a 64, con los límites como constantes y la validación en los setters, igual que `Skill`. Con K = 0 el ELO no cambia, y es un valor válido.
+- **`kFactor` obligatorio en el DTO.** Como 0 es un K válido, el dominio no distingue un 0 de un campo faltante. Si se copiaba el `GetValueOrDefault()` de `SkillRequest`, un `POST` sin `kFactor` creaba en silencio una regla con K = 0. `EloRuleRequest` lo rechaza con 400 «El factor K es requerido: kFactor.», como `AddPlayerSkillRequest` hace con sus ids y fechas.
+- **Nombre único sin distinguir mayúsculas** (supuesto de `aclaraciones-foro-ob2.md`): lo controla el servicio (409 `EloRuleNameAlreadyExists`, excluyendo a la propia regla en el `PUT`) y lo respalda un índice único. Dos pedidos simultáneos pueden pasar el chequeo del servicio; el índice rechaza al segundo y `EloRuleRepository` traduce ese `DbUpdateException` al mismo 409 (si el nombre ya existe) en lugar de dejarlo llegar como 500. Lo señaló Codex en la review del PR #47; se aceptó.
+- **Sin baja.** La letra pide alta y modificación, y borrar una regla en uso dejaría torneos sin cálculo.
+- **Solo Administrador, incluidas las lecturas.** Es el único rol que asigna la regla a un torneo. Los filtros van a nivel de clase en `EloRulesController`.
+- **Estándar (K = 32) con `HasData` en la migración `AddEloRules`.** Así está en la base vacía y en la de datos (los dos scripts de `Datos/sql/` se regeneraron) y no depende de un bootstrap en el arranque. Es la regla del Ob1 y la que reciben los torneos existentes en OD2-102.
+
+**Conceptos del curso:** OCP y punto de extensión (estrategia inyectada) frente a configuración por datos, invariantes en la entidad, frontera 400/409, DTO que valida lo que el dominio no puede distinguir, datos semilla en la migración.
+
+**Evidencia:** rama `feature/OD2-101-reglas-elo`. Ciclos rojo/verde en `EloRuleTests` (4), `EloRuleServiceTests` (6), `EloRuleRepositoryTests` (3), `InMemoryEloRuleRepositoryTests` (1), `EloRulesControllerTests` (4), `EloRuleModelsTests.RequestWithoutKFactorThrows` y `EloRuleIntegrationTests.EloRuleEndpointsRequireAdministrator` (401 sin token y 403 como jugador en los cuatro endpoints). De cobertura: los bordes (3 y 30 caracteres, K = 0 y K = 64), `StandardRuleWithKFactorThirtyTwoIsSeeded`, `AdministratorCreatesListsAndUpdatesEloRules` y `InvalidRuleIsRejectedWithItsReason`. Migración `20261021193433_AddEloRules`. Postman: carpeta `elo-rules` (17 requests, 39 aserciones) verificada con newman contra SQL Server, incluido el 409 de «estándar» contra «Estándar».
+
+**Propuesto por IA:** sí. La decisión D1 es del plan del Ob2 (Manuel). Claude Code implementó el ticket y propuso exigir `kFactor` en el DTO para no crear reglas con K = 0 por omisión, y los filtros de autorización a nivel de clase.
+
+**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
