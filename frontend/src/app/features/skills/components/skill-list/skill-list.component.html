@@ -1,0 +1,108 @@
+<div class="d-flex align-items-center mb-3">
+  <h1 class="h3 mb-0 me-auto">Skills</h1>
+  @if (isAdmin()) {
+    <a class="btn btn-primary" routerLink="/skills/new">Nueva skill</a>
+  }
+</div>
+
+<form class="row g-2 align-items-end mb-3" (ngSubmit)="search()">
+  <div class="col-sm-6 col-lg-3">
+    <label for="name" class="form-label">Nombre</label>
+    <input id="name" name="name" class="form-control" [(ngModel)]="name" />
+  </div>
+  <div class="col-sm-6 col-lg-2">
+    <label for="category" class="form-label">Categoría</label>
+    <select id="category" name="category" class="form-select" [(ngModel)]="category">
+      <option value="">Todas</option>
+      @for (category of categories; track category) {
+        <option [value]="category">{{ category }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-sm-6 col-lg-2">
+    <label for="difficulty" class="form-label">Dificultad</label>
+    <select id="difficulty" name="difficulty" class="form-select" [(ngModel)]="difficulty">
+      <option value="">Todas</option>
+      @for (difficulty of difficulties; track difficulty) {
+        <option [ngValue]="difficulty">{{ difficulty }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-sm-6 col-lg-2">
+    <label for="active" class="form-label">Estado</label>
+    <select id="active" name="active" class="form-select" [(ngModel)]="active">
+      <option value="">Todos</option>
+      <option value="true">Activa</option>
+      <option value="false">Inactiva</option>
+    </select>
+  </div>
+  <div class="col-lg-3 d-flex gap-2">
+    <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+    <button type="button" class="btn btn-outline-secondary" (click)="clearFilters()">
+      Limpiar
+    </button>
+  </div>
+</form>
+
+@if (loading()) {
+  <div class="spinner-border" role="status"><span class="visually-hidden">Cargando…</span></div>
+} @else if (failed()) {
+  <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+} @else if (skills().length === 0) {
+  <p class="text-body-secondary">No hay skills que cumplan los filtros.</p>
+} @else {
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Nombre</th>
+        <th class="d-none d-md-table-cell">Categoría</th>
+        <th class="d-none d-md-table-cell">Dificultad</th>
+        <th>Estado</th>
+        @if (isAdmin()) {
+          <th></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (skill of skills(); track skill.id) {
+        <tr>
+          <td class="text-nowrap">{{ skill.code }}</td>
+          <!-- Descripción bajo el nombre y text-break: la tabla entra sin scroll horizontal. -->
+          <td class="text-break">
+            {{ skill.name }}
+            <div class="small text-body-secondary">{{ skill.description }}</div>
+          </td>
+          <td class="d-none d-md-table-cell">{{ skill.category }}</td>
+          <td class="d-none d-md-table-cell">{{ skill.difficulty }}</td>
+          <td>
+            <span class="badge" [class]="skill.isActive ? 'text-bg-success' : 'text-bg-secondary'">
+              {{ skill.isActive ? 'Activa' : 'Inactiva' }}
+            </span>
+          </td>
+          @if (isAdmin()) {
+            <td>
+              <div class="d-flex flex-wrap flex-lg-nowrap justify-content-end gap-1">
+                <a
+                  class="btn btn-sm btn-outline-primary"
+                  [routerLink]="['/skills', skill.id, 'edit']"
+                >
+                  Editar
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [class]="skill.isActive ? 'btn-outline-danger' : 'btn-outline-success'"
+                  [disabled]="toggling() === skill.id"
+                  (click)="toggleActive(skill)"
+                >
+                  {{ skill.isActive ? 'Desactivar' : 'Activar' }}
+                </button>
+              </div>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+}
