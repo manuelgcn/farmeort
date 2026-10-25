@@ -18,6 +18,8 @@ export class SkillFormComponent implements OnInit {
   protected readonly categories = skillCategories;
   protected readonly difficulties = [1, 2, 3, 4, 5];
   protected readonly isEdit = this.id !== null;
+  // Como el dominio: recorta espacios y acepta letras y dígitos Unicode (char.IsLetterOrDigit), p. ej. Ñ o á.
+  protected readonly codePattern = /^\s*[\p{L}\p{Nd}]{5,20}\s*$/u;
 
   // category y difficulty arrancan vacíos para que el formulario exija elegirlos.
   skill: SkillFormModel = { code: '', name: '', description: '', category: '', difficulty: null };

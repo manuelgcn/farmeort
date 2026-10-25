@@ -15,7 +15,7 @@
             name="code"
             class="form-control"
             required
-            pattern="[A-Za-z0-9]{5,20}"
+            [pattern]="codePattern"
             #code="ngModel"
             [class.is-invalid]="code.invalid && code.touched"
             [(ngModel)]="skill.code"

@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { Skill, SkillCategory, skillCategories, SkillFilters } from '../../models/skill.model';
 import { SkillService } from '../../services/skill.service';
@@ -29,6 +30,7 @@ export class SkillListComponent implements OnInit {
   readonly failed = signal(false);
   // Id de la skill cuyo PATCH está en curso, para no mandarlo dos veces.
   readonly toggling = signal<number | null>(null);
+  private request?: Subscription;
 
   ngOnInit(): void {
     this.load();
@@ -37,8 +39,10 @@ export class SkillListComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     this.failed.set(false);
+    // Una consulta anterior que responda tarde pisaría el resultado de los filtros actuales.
+    this.request?.unsubscribe();
     // El rechazo (message y details) lo muestra el interceptor de errores.
-    this.skillService.getAll(this.filters()).subscribe({
+    this.request = this.skillService.getAll(this.filters()).subscribe({
       next: (skills) => {
         this.skills.set(skills);
         this.loading.set(false);
