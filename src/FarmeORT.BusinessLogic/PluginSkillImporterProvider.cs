@@ -37,7 +37,7 @@ public sealed class PluginSkillImporterProvider(string pluginsPath) : ISkillImpo
 
             return Assembly.Load(File.ReadAllBytes(path)).GetTypes();
         }
-        catch (BadImageFormatException)
+        catch (Exception exception) when (exception is BadImageFormatException or ReflectionTypeLoadException)
         {
             return [];
         }
