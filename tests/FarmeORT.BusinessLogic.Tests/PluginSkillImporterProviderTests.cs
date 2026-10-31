@@ -7,12 +7,14 @@ public sealed class PluginSkillImporterProviderTests
 {
     private readonly string pluginsPath = Path.Combine(Path.GetTempPath(), $"farmeort-plugins-{Guid.NewGuid()}");
 
+    private string DependenciesPath => $"{pluginsPath}-dependencies";
+
     [TestCleanup]
     public void DeletePluginsFolder()
     {
-        if (Directory.Exists(pluginsPath))
+        foreach (var folder in new[] { pluginsPath, DependenciesPath }.Where(Directory.Exists))
         {
-            Directory.Delete(pluginsPath, recursive: true);
+            Directory.Delete(folder, recursive: true);
         }
     }
 
@@ -126,6 +128,41 @@ public sealed class PluginSkillImporterProviderTests
 
         Assert.AreEqual(new ImportedSkill("FIRE1", "Bola de fuego", "Lanza una bola de fuego", "Ataque", "3"), skill);
     }
+
+    [TestMethod]
+    public void PluginWithMissingDependencyDoesNotHideOtherImporters()
+    {
+        var dependencyPath = PluginCompiler.Compile("MissingDependency", BaseImporterSource, DependenciesPath,
+            typeof(ISkillImporter).Assembly.Location);
+        PluginCompiler.Compile("BrokenPlugin", DerivedImporterSource("Broken"), pluginsPath, dependencyPath);
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+
+        var importers = provider.GetImporters();
+
+        Assert.AreEqual(FakeSkillImporter.ImporterName, importers.Single().Name);
+    }
+
+    private const string BaseImporterSource = """
+        using System.Collections.Generic;
+        using FarmeORT.SkillImporters.Abstractions;
+
+        public abstract class BaseImporter : ISkillImporter
+        {
+            public abstract string Name { get; }
+
+            public IReadOnlyList<ImporterParameter> Parameters => [];
+
+            public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments) => [];
+        }
+        """;
+
+    private static string DerivedImporterSource(string name) => $$"""
+        public sealed class DerivedImporter : BaseImporter
+        {
+            public override string Name => "{{name}}";
+        }
+        """;
 
     private void CopyToPlugins(string assemblyPath)
     {
