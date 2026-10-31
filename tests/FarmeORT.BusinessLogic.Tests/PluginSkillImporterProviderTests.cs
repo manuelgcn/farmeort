@@ -176,6 +176,24 @@ public sealed class PluginSkillImporterProviderTests
         Assert.AreEqual(FakeSkillImporter.ImporterName, importers.Single().Name);
     }
 
+    [TestMethod]
+    public void OpenGenericImporterIsIgnored()
+    {
+        PluginCompiler.Compile("GenericPlugin", BaseImporterSource + """
+
+            public sealed class GenericImporter<T> : BaseImporter
+            {
+                public override string Name => "Generic";
+            }
+            """, pluginsPath, typeof(ISkillImporter).Assembly.Location);
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+
+        var importers = provider.GetImporters();
+
+        Assert.AreEqual(FakeSkillImporter.ImporterName, importers.Single().Name);
+    }
+
     private const string BaseImporterSource = """
         using System.Collections.Generic;
         using FarmeORT.SkillImporters.Abstractions;
