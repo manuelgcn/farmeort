@@ -7,6 +7,7 @@
     <Project Path="src/FarmeORT.IBusinessLogic/FarmeORT.IBusinessLogic.csproj" />
     <Project Path="src/FarmeORT.IDataAccess/FarmeORT.IDataAccess.csproj" />
     <Project Path="src/FarmeORT.Models/FarmeORT.Models.csproj" />
+    <Project Path="src/FarmeORT.SkillImporters.Abstractions/FarmeORT.SkillImporters.Abstractions.csproj" />
     <Project Path="src/FarmeORT.WebApi/FarmeORT.WebApi.csproj" />
   </Folder>
   <Folder Name="/tests/">
