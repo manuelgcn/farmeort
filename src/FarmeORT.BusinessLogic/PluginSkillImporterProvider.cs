@@ -15,7 +15,8 @@ public sealed class PluginSkillImporterProvider(string pluginsPath) : ISkillImpo
 
         return Directory.GetFiles(pluginsPath, "*.dll")
             .SelectMany(LoadTypes)
-            .Where(type => typeof(ISkillImporter).IsAssignableFrom(type) && !type.IsAbstract)
+            .Where(type => typeof(ISkillImporter).IsAssignableFrom(type) && !type.IsAbstract
+                && type.GetConstructor(Type.EmptyTypes) is not null)
             .Select(type => (ISkillImporter)Activator.CreateInstance(type)!)
             .ToList();
     }
