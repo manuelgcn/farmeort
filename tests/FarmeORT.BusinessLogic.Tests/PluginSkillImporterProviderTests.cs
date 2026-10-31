@@ -45,6 +45,15 @@ public sealed class PluginSkillImporterProviderTests
         Assert.IsTrue(importers.Any(importer => importer.Name == FakeSkillImporter.ImporterName));
     }
 
+    [TestMethod]
+    public void AssemblyWithoutImportersAddsNoImporters()
+    {
+        CopyToPlugins(typeof(Domain.Skill).Assembly.Location);
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+
+        Assert.IsEmpty(provider.GetImporters());
+    }
+
     private void CopyToPlugins(string assemblyPath)
     {
         Directory.CreateDirectory(pluginsPath);
