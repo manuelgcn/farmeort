@@ -65,6 +65,27 @@ public sealed class PluginSkillImporterProviderTests
         Assert.AreEqual(FakeSkillImporter.ImporterName, importers.Single().Name);
     }
 
+    [TestMethod]
+    public void ImporterCopiedAfterFirstRequestIsDetectedWithoutRestarting()
+    {
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+        provider.GetImporters();
+
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+
+        Assert.IsTrue(provider.GetImporters().Any(importer => importer.Name == FakeSkillImporter.ImporterName));
+    }
+
+    [TestMethod]
+    public void LoadedPluginFileIsNotLocked()
+    {
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+        provider.GetImporters();
+
+        File.Delete(Path.Combine(pluginsPath, Path.GetFileName(typeof(FakeSkillImporter).Assembly.Location)));
+    }
+
     private void CopyToPlugins(string assemblyPath)
     {
         Directory.CreateDirectory(pluginsPath);
