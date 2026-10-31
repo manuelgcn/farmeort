@@ -34,8 +34,21 @@ public sealed class PluginSkillImporterProvider : ISkillImporterProvider
             .SelectMany(LoadableTypes)
             .Where(type => typeof(ISkillImporter).IsAssignableFrom(type) && !type.IsAbstract
                 && type.GetConstructor(Type.EmptyTypes) is not null)
-            .Select(type => (ISkillImporter)Activator.CreateInstance(type)!)
+            .Select(CreateImporter)
+            .OfType<ISkillImporter>()
             .ToList();
+    }
+
+    private static ISkillImporter? CreateImporter(Type type)
+    {
+        try
+        {
+            return (ISkillImporter?)Activator.CreateInstance(type);
+        }
+        catch (TargetInvocationException)
+        {
+            return null;
+        }
     }
 
     private Assembly? ResolveDependency(AssemblyName name)
