@@ -32,7 +32,7 @@ public sealed class PluginSkillImporterProvider : ISkillImporterProvider
             .Select(Load)
             .OfType<Assembly>()
             .SelectMany(LoadableTypes)
-            .Where(type => typeof(ISkillImporter).IsAssignableFrom(type) && !type.IsAbstract
+            .Where(type => typeof(ISkillImporter).IsAssignableFrom(type) && !type.IsAbstract && !type.ContainsGenericParameters
                 && type.GetConstructor(Type.EmptyTypes) is not null)
             .Select(CreateImporter)
             .OfType<ISkillImporter>()
