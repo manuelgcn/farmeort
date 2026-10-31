@@ -33,6 +33,18 @@ public sealed class PluginSkillImporterProviderTests
         Assert.IsTrue(importers.Any(importer => importer.Name == FakeSkillImporter.ImporterName));
     }
 
+    [TestMethod]
+    public void FileThatIsNotAnAssemblyIsIgnored()
+    {
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+        File.WriteAllText(Path.Combine(pluginsPath, "NotAnAssembly.dll"), "no soy un assembly");
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+
+        var importers = provider.GetImporters();
+
+        Assert.IsTrue(importers.Any(importer => importer.Name == FakeSkillImporter.ImporterName));
+    }
+
     private void CopyToPlugins(string assemblyPath)
     {
         Directory.CreateDirectory(pluginsPath);
