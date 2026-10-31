@@ -21,4 +21,21 @@ public sealed class PluginSkillImporterProviderTests
 
         Assert.IsEmpty(provider.GetImporters());
     }
+
+    [TestMethod]
+    public void ImporterCopiedToPluginsFolderIsDetected()
+    {
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+
+        var importers = provider.GetImporters();
+
+        Assert.IsTrue(importers.Any(importer => importer.Name == FakeSkillImporter.ImporterName));
+    }
+
+    private void CopyToPlugins(string assemblyPath)
+    {
+        Directory.CreateDirectory(pluginsPath);
+        File.Copy(assemblyPath, Path.Combine(pluginsPath, Path.GetFileName(assemblyPath)));
+    }
 }
