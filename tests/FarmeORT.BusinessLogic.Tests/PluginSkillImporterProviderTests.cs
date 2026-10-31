@@ -116,6 +116,17 @@ public sealed class PluginSkillImporterProviderTests
         Assert.AreSame(first.GetType().Assembly, second.GetType().Assembly);
     }
 
+    [TestMethod]
+    public void LoadedImporterReturnsItsSkillsThroughTheContract()
+    {
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+        var importer = new PluginSkillImporterProvider(pluginsPath).GetImporters().Single();
+
+        var skill = importer.Import(new Dictionary<string, string> { ["path"] = "skills.json" }).Single();
+
+        Assert.AreEqual(new ImportedSkill("FIRE1", "Bola de fuego", "Lanza una bola de fuego", "Ataque", "3"), skill);
+    }
+
     private void CopyToPlugins(string assemblyPath)
     {
         Directory.CreateDirectory(pluginsPath);

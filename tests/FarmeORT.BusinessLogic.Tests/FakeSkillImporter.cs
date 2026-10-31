@@ -12,7 +12,8 @@ public sealed class FakeSkillImporter : ISkillImporter
     public IReadOnlyList<ImporterParameter> Parameters { get; } =
         [new ImporterParameter("path", "Ruta del archivo", ImporterParameterType.Text, Required: true)];
 
-    public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments) => [];
+    public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments) =>
+        [new ImportedSkill("FIRE1", "Bola de fuego", "Lanza una bola de fuego", "Ataque", "3")];
 }
 
 // Sin constructor vacío: el proveedor no sabe instanciarlo y lo tiene que ignorar.
