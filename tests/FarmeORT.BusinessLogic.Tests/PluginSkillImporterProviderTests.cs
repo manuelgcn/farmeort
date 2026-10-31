@@ -143,6 +143,19 @@ public sealed class PluginSkillImporterProviderTests
         Assert.AreEqual(FakeSkillImporter.ImporterName, importers.Single().Name);
     }
 
+    [TestMethod]
+    public void ImporterWithPrivateDependencyInPluginsFolderIsDetected()
+    {
+        var dependencyPath = PluginCompiler.Compile("PrivateDependency", BaseImporterSource, pluginsPath,
+            typeof(ISkillImporter).Assembly.Location);
+        PluginCompiler.Compile("PluginWithDependency", DerivedImporterSource("WithDependency"), pluginsPath, dependencyPath);
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+
+        var importers = provider.GetImporters();
+
+        Assert.AreEqual("WithDependency", importers.Single().Name);
+    }
+
     private const string BaseImporterSource = """
         using System.Collections.Generic;
         using FarmeORT.SkillImporters.Abstractions;
