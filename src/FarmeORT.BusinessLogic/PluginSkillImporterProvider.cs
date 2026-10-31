@@ -25,6 +25,11 @@ public sealed class PluginSkillImporterProvider(string pluginsPath) : ISkillImpo
     {
         try
         {
+            if (AssemblyName.GetAssemblyName(path).Name == typeof(ISkillImporter).Assembly.GetName().Name)
+            {
+                return [];
+            }
+
             return Assembly.Load(File.ReadAllBytes(path)).GetTypes();
         }
         catch (BadImageFormatException)
