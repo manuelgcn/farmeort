@@ -104,6 +104,18 @@ public sealed class PluginSkillImporterProviderTests
             .Count(assembly => assembly.GetName().Name == contractAssembly.GetName().Name));
     }
 
+    [TestMethod]
+    public void UnchangedPluginIsNotLoadedAgainOnNextRequest()
+    {
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+
+        var first = provider.GetImporters().Single();
+        var second = provider.GetImporters().Single();
+
+        Assert.AreSame(first.GetType().Assembly, second.GetType().Assembly);
+    }
+
     private void CopyToPlugins(string assemblyPath)
     {
         Directory.CreateDirectory(pluginsPath);
