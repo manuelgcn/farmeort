@@ -1,3 +1,5 @@
+using FarmeORT.SkillImporters.Abstractions;
+
 namespace FarmeORT.BusinessLogic.Tests;
 
 [TestClass]
@@ -84,6 +86,22 @@ public sealed class PluginSkillImporterProviderTests
         provider.GetImporters();
 
         File.Delete(Path.Combine(pluginsPath, Path.GetFileName(typeof(FakeSkillImporter).Assembly.Location)));
+    }
+
+    // Una segunda copia del contrato tendría otro ISkillImporter, y ningún plugin sería asignable al de la aplicación.
+    [TestMethod]
+    public void ContractCopiedWithPluginIsNotLoadedAgain()
+    {
+        var contractAssembly = typeof(ISkillImporter).Assembly;
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+        CopyToPlugins(contractAssembly.Location);
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+
+        var importers = provider.GetImporters();
+
+        Assert.IsTrue(importers.Any(importer => importer.Name == FakeSkillImporter.ImporterName));
+        Assert.AreEqual(1, AppDomain.CurrentDomain.GetAssemblies()
+            .Count(assembly => assembly.GetName().Name == contractAssembly.GetName().Name));
     }
 
     private void CopyToPlugins(string assemblyPath)
