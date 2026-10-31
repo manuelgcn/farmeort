@@ -156,6 +156,26 @@ public sealed class PluginSkillImporterProviderTests
         Assert.AreEqual("WithDependency", importers.Single().Name);
     }
 
+    [TestMethod]
+    public void ImporterWhoseConstructorFailsDoesNotHideOtherImporters()
+    {
+        PluginCompiler.Compile("ThrowingPlugin", BaseImporterSource + """
+
+            public sealed class ThrowingImporter : BaseImporter
+            {
+                public ThrowingImporter() => throw new System.InvalidOperationException("Falta una dependencia.");
+
+                public override string Name => "Throwing";
+            }
+            """, pluginsPath, typeof(ISkillImporter).Assembly.Location);
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+
+        var importers = provider.GetImporters();
+
+        Assert.AreEqual(FakeSkillImporter.ImporterName, importers.Single().Name);
+    }
+
     private const string BaseImporterSource = """
         using System.Collections.Generic;
         using FarmeORT.SkillImporters.Abstractions;
