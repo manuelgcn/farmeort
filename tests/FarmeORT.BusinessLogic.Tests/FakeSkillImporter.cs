@@ -14,3 +14,13 @@ public sealed class FakeSkillImporter : ISkillImporter
 
     public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments) => [];
 }
+
+// Sin constructor vacío: el proveedor no sabe instanciarlo y lo tiene que ignorar.
+public sealed class FakeSkillImporterWithoutParameterlessConstructor(string name) : ISkillImporter
+{
+    public string Name => name;
+
+    public IReadOnlyList<ImporterParameter> Parameters { get; } = [];
+
+    public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments) => [];
+}

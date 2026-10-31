@@ -54,6 +54,17 @@ public sealed class PluginSkillImporterProviderTests
         Assert.IsEmpty(provider.GetImporters());
     }
 
+    [TestMethod]
+    public void ImporterWithoutParameterlessConstructorIsIgnored()
+    {
+        CopyToPlugins(typeof(FakeSkillImporter).Assembly.Location);
+        var provider = new PluginSkillImporterProvider(pluginsPath);
+
+        var importers = provider.GetImporters();
+
+        Assert.AreEqual(FakeSkillImporter.ImporterName, importers.Single().Name);
+    }
+
     private void CopyToPlugins(string assemblyPath)
     {
         Directory.CreateDirectory(pluginsPath);
