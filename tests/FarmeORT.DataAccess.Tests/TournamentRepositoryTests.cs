@@ -1,10 +1,40 @@
 using FarmeORT.Domain;
 
+using Microsoft.EntityFrameworkCore;
+
 namespace FarmeORT.DataAccess.Tests;
 
 [TestClass]
 public sealed class TournamentRepositoryTests
 {
+    [TestMethod]
+    public void UpdateOfStaleTournamentThrowsAndPreservesFirstWrite()
+    {
+        using var database = new RepositoryDatabase();
+        using (var seed = database.NewContext())
+        {
+            var organizer = RepositoryDatabase.Organizer();
+            seed.Add(organizer);
+            seed.SaveChanges();
+            new TournamentRepository(seed).Add(RepositoryDatabase.Tournament(organizer.Id));
+        }
+
+        using var first = database.NewContext();
+        using var second = database.NewContext();
+        var firstRepository = new TournamentRepository(first);
+        var secondRepository = new TournamentRepository(second);
+        var firstTournament = firstRepository.GetById(1)!;
+        var staleTournament = secondRepository.GetById(1)!;
+        firstTournament.Name = "Primera escritura";
+        staleTournament.Name = "Escritura obsoleta";
+
+        firstRepository.Update(firstTournament);
+
+        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() => secondRepository.Update(staleTournament));
+        using var read = database.NewContext();
+        Assert.AreEqual("Primera escritura", new TournamentRepository(read).GetById(1)!.Name);
+    }
+
     [TestMethod]
     public void AddedTournamentIsReadBackWithItsRegistrationsAndPlayers()
     {
