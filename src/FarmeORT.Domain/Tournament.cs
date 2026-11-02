@@ -24,6 +24,7 @@ public sealed class Tournament
     private readonly List<Round> rounds = [];
 
     public int Id { get; set; }
+    public Guid ConcurrencyToken { get; set; } = Guid.NewGuid();
 
     public string Name
     {

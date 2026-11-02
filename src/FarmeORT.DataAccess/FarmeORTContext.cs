@@ -93,6 +93,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
 
         modelBuilder.Entity<Tournament>(tournament =>
         {
+            tournament.Property(t => t.ConcurrencyToken).IsConcurrencyToken().ValueGeneratedNever();
             tournament.Property(t => t.Code).HasMaxLength(20);
             tournament.Property(t => t.Name).HasMaxLength(60);
             tournament.Property(t => t.Description).HasMaxLength(500);

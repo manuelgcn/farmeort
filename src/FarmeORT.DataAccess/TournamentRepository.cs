@@ -30,6 +30,8 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
     public void Update(Tournament tournament)
     {
         context.Tournaments.Update(tournament);
+        // Adjuntar primero conserva el token original incluso si el agregado estaba desconectado.
+        tournament.ConcurrencyToken = Guid.NewGuid();
         context.SaveChanges();
     }
 
