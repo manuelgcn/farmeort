@@ -51,6 +51,9 @@ builder.Services.AddSingleton<IPairingStrategy, EloPairingStrategy>();
 builder.Services.AddSingleton<IBattleFactory, BattleFactory>();
 builder.Services.AddSingleton<IRandomChoice, RandomChoice>();
 builder.Services.AddSingleton(TimeProvider.System);
+// Relativa a la carpeta de la aplicación y no al directorio de trabajo, que en IIS es otro.
+builder.Services.AddSingleton<ISkillImporterProvider>(new PluginSkillImporterProvider(
+    Path.Combine(AppContext.BaseDirectory, builder.Configuration["Plugins:Path"] ?? "Plugins")));
 
 var app = builder.Build();
 
