@@ -1068,3 +1068,19 @@ Y cuatro que se analizaron sin cambiar código:
 **Propuesto por IA:** sí. La decisión D1 es del plan del Ob2 (Manuel). Claude Code implementó el ticket y propuso exigir `kFactor` en el DTO para no crear reglas con K = 0 por omisión, y los filtros de autorización a nivel de clase.
 
 **Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+
+## 2026-11-02 — Visibilidad de subrecursos de torneos Cancelados (OD2-99)
+
+**Problema:** los GET de rondas y skills obligatorias permitían consultar torneos Cancelados de forma anónima y omitían validar tokens enviados, a diferencia del detalle del torneo.
+
+**Alternativas:** repetir la condición de estado/usuario en cada controller; crear otro mecanismo de autorización; reutilizar la consulta del detalle que ya aplica la política de visibilidad.
+
+**Decisión y justificación:** ambos GET usan ITournamentService.GetDetail(id, viewer) y proyectan su subrecurso con los DTO existentes. Así conservan la misma política y el mismo error 404 del padre, sin copiar reglas en los controllers. Se aplica AuthenticationFilter(optional: true) para distinguir anónimo, sesión válida y token inválido; no se exige un rol particular. Se agrega ResponseCache(NoStore = true) como en el padre porque la respuesta depende de la sesión. La consulta completa resuelve también organizador y skills (máximo dos); se acepta ese trabajo adicional para reutilizar el caso de uso existente dentro del alcance acotado del arreglo. No se cambian los servicios de escritura ni el contrato de sus interfaces.
+
+**Conceptos del curso:** reutilización de reglas, controllers delgados, inyección por interfaz y coherencia del contrato HTTP.
+
+**Evidencia:** rama fix/OD2-99-cancelled-tournament-visibility. Rojo/verde de obligatorias: 4c3b7c1 / 5000cad; de rondas: 1a89db4 / dad5e6a. Cada rojo reprodujo 200 donde correspondía 404. TournamentSubresourceVisibilityIntegrationTests cubre ambos subrecursos, todos los roles, tokens inválidos, estados restantes, ids inexistentes, contenido y no-store. Se reemplaza la expectativa anterior de aceptar tokens inválidos en rondas.
+
+**Propuesto por IA:** sí, Codex (modelo específico no expuesto en esta sesión) propuso reutilizar GetDetail y no-store e implementó los tests, el arreglo y los cambios documentales por encargo del usuario.
+
+**Aceptado/Rechazado:** pendiente de revisión del coordinador. El resultado de las verificaciones se registra en el progreso local; no implica aceptación del diseño ni de la tarea.
