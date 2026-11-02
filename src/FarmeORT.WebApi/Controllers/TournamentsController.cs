@@ -64,10 +64,12 @@ public sealed class TournamentsController(ITournamentService tournamentService) 
     public IActionResult SetMandatorySkills(int id, SetMandatorySkillsRequest request) =>
         Ok(tournamentService.SetMandatorySkills(id, request.ToSkillIds(), CurrentUser).Select(SkillResponse.FromEntity));
 
-    // Pública como el catálogo de skills: el detalle de torneo (1.3) es anónimo y ya las expone.
+    // Comparte la visibilidad del detalle: el anónimo no ve torneos Cancelados.
     [HttpGet("{id:int}/mandatory-skills")]
+    [AuthenticationFilter(optional: true)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult GetMandatorySkills(int id) =>
-        Ok(tournamentService.GetMandatorySkills(id).Select(SkillResponse.FromEntity));
+        Ok(tournamentService.GetDetail(id, Viewer).MandatorySkills.Select(SkillResponse.FromEntity));
 
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 
