@@ -169,7 +169,8 @@ public sealed class TournamentSubresourceVisibilityIntegrationTests
     }
 
     private static User Player(int id) => new("Juan", "Perez", $"player{id}@farmeort.local", $"Player{id}",
-        "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player) { Id = id };
+        "ValidPassword#123", new DateTime(2000, 1, 1), Role.Player)
+    { Id = id };
 
     private static void Authenticate(InMemoryApiFactory factory, HttpClient client, Role role)
     {
