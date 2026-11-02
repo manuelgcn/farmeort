@@ -1093,3 +1093,21 @@ Y cuatro que se analizaron sin cambiar código:
 **Propuesto por IA:** sí. D4 y D5 son del plan del Ob2 (Manuel). Claude Code implementó el ticket y propuso cargar con `Assembly.Load(byte[])` en lugar de un contexto propio, saltear la copia del contrato y el caché por fecha de modificación. La resolución de dependencias propias y el descarte de plugins cuyos tipos no cargan, cuyo constructor falla o que son genéricos abiertos los señaló Codex en la review del PR #49; se aceptaron.
 
 **Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+
+## 2026-11-02 — Token Guid de concurrencia para Tournament (OD2-96, incremento 1)
+
+**Problema:** dos contextos podían guardar versiones del mismo torneo sin detectar que el primero ya había escrito. También ocurre al modificar únicamente turnos u otros hijos.
+
+**Alternativas:** rowversion nativo de SQL Server con emulación para SQLite; Guid gestionado por la aplicación; token sombra o propiedad de la entidad.
+
+**Decisión y justificación:** el alcance autorizado por el coordinador pide un Guid compatible con ambos proveedores. Tournament conserva ConcurrencyToken como propiedad, inicializada al crear la entidad, para transportar la versión persistida incluso al desconectarla. EF la configura con IsConcurrencyToken y ValueGeneratedNever. TournamentRepository.Update adjunta primero el agregado y luego asigna un Guid nuevo: EF conserva el valor original para el WHERE y persiste el nuevo con los hijos en el mismo SaveChanges. Cada Update renueva la versión, aunque solo cambien hijos o no cambien atributos. Se conserva el Update del grafo existente para limitar este incremento; su amplitud y los guardados anticipados de Resolve siguen siendo riesgos pendientes.
+
+La migración 20261102230322_AddTournamentConcurrencyToken agrega una columna uniqueidentifier no nullable después de AddEloRules, sin reescribir migraciones. Las filas existentes reciben Guid.Empty y obtienen una versión nueva al primer Update; el token solo necesita distinguir versiones de una misma fila. Los nuevos torneos reciben un Guid generado por la aplicación. No cambia el contrato HTTP: la traducción de DbUpdateConcurrencyException a 409 queda para otro incremento.
+
+**Conceptos del curso:** persistencia de agregados, concurrencia optimista, seguimiento de valores originales y atomicidad de SaveChanges, separación entre dominio, repositorio y API.
+
+**Evidencia:** commit rojo 3af4ee9 reproduce la ausencia de DbUpdateConcurrencyException; verde df6921f incorpora el token. Los tests adicionales verifican rollback de un turno obsoleto, renovación en cada Update, escrituras consecutivas y entidades desconectadas. SQLite se verifica con contextos independientes e intercalado secuencial sobre la misma base en memoria, sin afirmar paralelismo de conexiones. El script SQL Server y la consistencia del snapshot se comprueban sin conectarse a una base real. El detalle de comandos y resultados se conserva en el registro local de ejecución.
+
+**Propuesto por IA:** sí. Codex realizó el diagnóstico y propuso el Guid portable; el prompt del coordinador autorizó esa estrategia y este incremento. Codex eligió la propiedad explícita para conservar la versión de entidades desconectadas y mantuvo la actualización del grafo para acotar el cambio.
+
+**Aceptado/Rechazado:** estrategia Guid autorizada por el prompt; incremento pendiente de revisión del coordinador. Este registro no implica aprobación final de OD2-96.

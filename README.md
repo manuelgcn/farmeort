@@ -41,7 +41,7 @@ Usuarios iniciales: `admin@farmeort.local` / `AdminPassword#123` (Administrador)
 
 ## Errores conocidos
 
-- Las escrituras sobre un torneo (inscripción, lanzar skill, fallo, generar ronda) no tienen control de concurrencia: requests simultáneos pueden superar el cupo, duplicar turnos o veredictos, o generar rondas de más. El uso secuencial funciona correctamente.
+- OD2-96 está implementado parcialmente: `TournamentRepository.Update` rechaza versiones obsoletas mediante un token Guid, incluidos cambios solo en hijos. Quedan pendientes la atomicidad de `BattleService.Resolve` (guarda antes de actualizar el torneo), el ELO compartido entre torneos y la traducción del conflicto a HTTP 409; actualmente la excepción de concurrencia llega como 500. Las escrituras que evitan ese repositorio no renuevan el token.
 - Un torneo Abierto cuya fecha de inicio ya pasó no se puede modificar: la regla "inicio no anterior a hoy" se aplica también al modificar.
 - Si una skill obligatoria se desactiva, no se puede conservarla y quitar la otra.
 - Un usuario anónimo puede consultar las rondas y las skills obligatorias de un torneo Cancelado.
