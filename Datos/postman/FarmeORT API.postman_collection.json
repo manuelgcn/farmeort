@@ -12220,6 +12220,390 @@
                 }
               },
               "response": []
+            },
+            {
+              "name": "OD2-99 rounds Cancelled - anonimo -> 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "  pm.expect(body.status).to.eql(404);",
+                      "  pm.expect(body.error).to.eql('TournamentNotFound');",
+                      "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "  pm.expect(body.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{cancelledTournamentId}}/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 rounds Cancelled - Jugador -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve un listado', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                      "pm.test('no se cachea', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{playerToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{cancelledTournamentId}}/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 rounds Cancelled - token invalido -> 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('cuerpo de error uniforme', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "  pm.expect(body.status).to.eql(401);",
+                      "  pm.expect(body.error).to.eql('Unauthorized');",
+                      "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "  pm.expect(body.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "invalid-token",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{cancelledTournamentId}}/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 rounds Open - anonimo -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve un listado', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                      "pm.test('no se cachea', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{queryTournamentId}}/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 rounds Open - Jugador -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve un listado', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                      "pm.test('no se cachea', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{playerToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{queryTournamentId}}/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 rounds Open - token invalido -> 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('cuerpo de error uniforme', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "  pm.expect(body.status).to.eql(401);",
+                      "  pm.expect(body.error).to.eql('Unauthorized');",
+                      "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "  pm.expect(body.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "invalid-token",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{queryTournamentId}}/rounds",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 mandatory-skills Cancelled - anonimo -> 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('cuerpo de error uniforme', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "  pm.expect(body.status).to.eql(404);",
+                      "  pm.expect(body.error).to.eql('TournamentNotFound');",
+                      "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "  pm.expect(body.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{cancelledTournamentId}}/mandatory-skills",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 mandatory-skills Cancelled - Jugador -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve un listado', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                      "pm.test('no se cachea', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{playerToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{cancelledTournamentId}}/mandatory-skills",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 mandatory-skills Cancelled - token invalido -> 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('cuerpo de error uniforme', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "  pm.expect(body.status).to.eql(401);",
+                      "  pm.expect(body.error).to.eql('Unauthorized');",
+                      "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "  pm.expect(body.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "invalid-token",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{cancelledTournamentId}}/mandatory-skills",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 mandatory-skills Open - anonimo -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve un listado', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                      "pm.test('no se cachea', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{queryTournamentId}}/mandatory-skills",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 mandatory-skills Open - Jugador -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('devuelve un listado', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                      "pm.test('no se cachea', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{playerToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{queryTournamentId}}/mandatory-skills",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "OD2-99 mandatory-skills Open - token invalido -> 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('cuerpo de error uniforme', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      "  pm.expect(body.status).to.eql(401);",
+                      "  pm.expect(body.error).to.eql('Unauthorized');",
+                      "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "  pm.expect(body.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "invalid-token",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{queryTournamentId}}/mandatory-skills",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
             }
           ]
         }

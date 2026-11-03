@@ -44,7 +44,6 @@ Usuarios iniciales: `admin@farmeort.local` / `AdminPassword#123` (Administrador)
 - Las escrituras sobre un torneo (inscripción, lanzar skill, fallo, generar ronda) no tienen control de concurrencia: requests simultáneos pueden superar el cupo, duplicar turnos o veredictos, o generar rondas de más. El uso secuencial funciona correctamente.
 - Un torneo Abierto cuya fecha de inicio ya pasó no se puede modificar: la regla "inicio no anterior a hoy" se aplica también al modificar.
 - Si una skill obligatoria se desactiva, no se puede conservarla y quitar la otra.
-- Un usuario anónimo puede consultar las rondas y las skills obligatorias de un torneo Cancelado.
 
 ## Convención de ramas (GitFlow)
 
