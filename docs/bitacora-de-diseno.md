@@ -1214,3 +1214,19 @@ El guardado único de Resolve permanece intacto: un conflicto de User revierte v
 **Propuesto por IA:** sí. Codex diseñó las caracterizaciones de 6A; el prompt del coordinador autorizó Guid y protección de todos los escritores de User. Codex propuso centralizar la renovación en el contexto y tratar referencias existentes de usuario desconectado como de solo lectura, manteniendo un solo guardado y sin nuevas abstracciones transaccionales.
 
 **Aceptado/Rechazado:** estrategia autorizada para este incremento; implementación pendiente de revisión del coordinador. OD2-96 permanece pendiente de aceptación final.
+
+## 2026-11-02 — Conflictos de persistencia como HTTP 409 (OD2-96, incremento 7 recuperado)
+
+**Problema:** los tokens y el índice de inscripciones ya rechazan escrituras incompatibles, pero sus excepciones llegaban como 500. Tras reiniciar el equipo sobrevivieron cuatro commits del incremento 7 y pruebas/documentación sin commitear; se inspeccionaron antes de editar y se conservaron.
+
+**Alternativas:** convertir cualquier DbUpdateException en 409; reconocer únicamente conflictos de versión y el índice específico; agregar reintentos automáticos. Se descartan la traducción amplia, que ocultaría fallos de conexión/integridad ajenos, y los reintentos, que podrían aceptar decisiones sobre datos obsoletos.
+
+**Decisión y justificación:** se conserva la implementación recuperada. ExceptionFilter traduce DbUpdateConcurrencyException a ConcurrencyConflict con un mensaje español fijo, sin SQL ni tokens. FarmeORTContext traduce solo la unicidad Accepted a PlayerAlreadyRegisteredException en SaveChanges síncrono y asíncrono. SQL Server requiere 2601/2627 y nombres exactos de tabla e índice entre comillas; SQLite requiere 19/2067 y el diagnóstico exacto de las dos columnas. Los demás fallos siguen su camino anterior, con 500 genérico y log para los no controlados. No cambian controllers, contratos de request, migraciones ni la frontera atómica del guardado.
+
+**Conceptos del curso:** separación de responsabilidades entre persistencia y HTTP, concurrencia optimista, integridad declarativa, atomicidad y contrato uniforme de errores.
+
+**Evidencia y recuperación:** se conservan e51b60b/87c8f8f y be082be/2da7c11, pares de commits rotulados rojo/verde anteriores al reinicio. Esta sesión no presenció sus ejecuciones rojas ni las recreó. Las pruebas recuperadas pasan al ejecutarlas: 76 casos dirigidos relacionales y 14 de filtro/HTTP. Verifican cancelación obsoleta, ELO obsoleto sin veredicto/eliminación/snapshots parciales, duplicado Accepted con rollback, claves foráneas y unicidad ajenas sin traducción. Las pruebas que ya pasan se conservan como cobertura, sin simular un nuevo ciclo TDD. Postman añade validaciones del contrato y del mensaje seguro; una secuencia Newman no provoca por sí sola la carrera.
+
+**Límites:** las pruebas relacionales usan SQLite con EnsureCreated, contextos independientes y una conexión compartida con intercalados deterministas. Las excepciones SqlClient de los tests se construyen por reflection y solo verifican clasificación: no son ejecución SQL Server. El reconocimiento depende de los diagnósticos del proveedor y nombres actuales; un mensaje desconocido conserva el 500. Quedan pendientes SQL Server real, conexiones paralelas, bloqueos/deadlocks y despliegue de migraciones. Tras un conflicto se descarta el contexto Scoped; no se reintenta su estado modificado.
+
+**Propuesto por IA:** sí. Codex recuperó el trabajo y evaluó la clasificación específica y las pruebas existentes conforme al alcance del coordinador. **Aceptado/Rechazado:** pendiente de revisión del coordinador; OD2-96 sigue pendiente de aceptación final.
