@@ -1111,3 +1111,20 @@ La migración 20261102230322_AddTournamentConcurrencyToken agrega una columna un
 **Propuesto por IA:** sí. Codex realizó el diagnóstico y propuso el Guid portable; el prompt del coordinador autorizó esa estrategia y este incremento. Codex eligió la propiedad explícita para conservar la versión de entidades desconectadas y mantuvo la actualización del grafo para acotar el cambio.
 
 **Aceptado/Rechazado:** estrategia Guid autorizada por el prompt; incremento pendiente de revisión del coordinador. Este registro no implica aprobación final de OD2-96.
+## 2026-11-02 — Fallo de batalla con un único guardado del agregado (OD2-96, incremento 2)
+
+**Problema:** Resolve modificaba el fallo, la inscripción perdedora y ambos ELO; después llamaba dos veces a UserRepository.Update antes de TournamentRepository.Update. Todos comparten el DbContext Scoped, por lo que el primer SaveChanges podía guardar esas modificaciones sin validar todavía la versión del torneo. Un conflicto posterior rechazaba el request pero dejaba efectos persistidos.
+
+**Alternativas:** una transacción explícita que abarque los tres guardados mediante una nueva unidad de trabajo por interfaz; un solo guardado del agregado que ya contiene inscripciones, participantes y ambos usuarios.
+
+**Decisión y justificación:** conservar un único tournaments.Update después de Battle.Resolve. TournamentRepository carga ambos jugadores y persiste el grafo junto con el token del torneo. El SaveChanges relacional aplica todos esos cambios atómicamente; un conflicto revierte las escrituras de esa llamada. No se cambia UserRepository ni se agrega una abstracción transaccional para coordinar guardados que ahora son redundantes. Se retira del constructor de BattleService la dependencia IUserRepository y se actualizan sus dos llamadas directas con el refactor semántico de Rider. IBattleService y el contrato HTTP permanecen iguales; DI sigue resolviendo las interfaces restantes.
+
+**Conceptos del curso:** agregado como frontera de persistencia, atomicidad de la transacción de SaveChanges, concurrencia optimista, cohesión y dependencias por interfaz.
+
+**Evidencia:** el test relacional StaleResolutionPersistsNeitherVerdictNorRegistrationNorPlayerElo obtuvo DbUpdateConcurrencyException pero leyó Finished en vez de Pending antes de la corrección (3d2e407, rojo). Tras retirar los guardados anticipados pasó junto con los tests del servicio (a27f4b2, verde). La limpieza de dependencias quedó aparte (188cdd2, refactor). El test de éxito lee desde un contexto nuevo el ganador, comentario, fecha, eliminación, ELO de ambos y snapshots de participantes; también comprueba una sola llamada a SaveChanges y que la otra batalla permanece sin resolver. SQLite usa contextos independientes con intercalado determinista, sin afirmar paralelismo real ni verificación en SQL Server.
+
+**Límites:** la excepción todavía llega como HTTP 500; no se implementa el 409. Tampoco se protege el ELO compartido entre torneos ni cambios externos de usuarios, skills o repertorio. El Update del grafo completo y las escrituras que evitan TournamentRepository.Update conservan los límites registrados en el diagnóstico. Un contexto que falló conserva objetos modificados en memoria; el alcance Scoped del request debe descartarlo, sin reintento ciego.
+
+**Propuesto por IA:** sí. Codex identificó los guardados anticipados y propuso aprovechar el agregado existente. El coordinador autorizó este incremento; Codex implementó el test relacional y el guardado único, y usó la skill refactoring-code de Rider para retirar la dependencia sin uso.
+
+**Aceptado/Rechazado:** implementación pendiente de revisión del coordinador; OD2-96 permanece pendiente de aceptación final.
