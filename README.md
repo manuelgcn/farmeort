@@ -44,7 +44,6 @@ Usuarios iniciales: `admin@farmeort.local` / `AdminPassword#123` (Administrador)
 - Las escrituras que omiten `TournamentRepository.Update` no renuevan el token del torneo. La protección del cupo depende de que las escrituras sobre el torneo pasen por ese método.
 - Un torneo Abierto cuya fecha de inicio ya pasó no se puede modificar: la regla "inicio no anterior a hoy" se aplica también al modificar.
 - Si una skill obligatoria se desactiva, no se puede conservarla y quitar la otra.
-- Un usuario anónimo puede consultar las rondas y las skills obligatorias de un torneo Cancelado.
 
 ## Convención de ramas (GitFlow)
 

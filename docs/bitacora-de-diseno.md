@@ -1094,6 +1094,24 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
 
+## 2026-11-02 — Visibilidad de subrecursos de torneos Cancelados (OD2-99)
+
+**Problema:** los GET de rondas y skills obligatorias permitían consultar torneos Cancelados de forma anónima y omitían validar tokens enviados, a diferencia del detalle del torneo.
+
+**Alternativas:** repetir la condición de estado/usuario en cada controller; crear otro mecanismo de autorización; pasar viewer a IRoundService.GetAll y a ITournamentService.GetMandatorySkills; reutilizar la consulta del detalle que ya aplica la política de visibilidad. Pasar viewer permitiría consultas específicas de cada subrecurso, pero exigiría ampliar las firmas y hacer que ambos servicios apliquen la misma política del padre, extrayéndola o delegando en otro caso de uso para no duplicarla. Se descartó para este arreglo acotado porque GetDetail ya aplica esa política y proporciona los datos requeridos; no hacía falta introducir otra vía de consulta con contexto de usuario.
+
+**Decisión y justificación:** ambos GET usan ITournamentService.GetDetail(id, viewer) y proyectan su subrecurso con los DTO existentes. Así conservan la misma política y el mismo error 404 del padre, sin copiar reglas en los controllers. Se aplica AuthenticationFilter(optional: true) para distinguir anónimo, sesión válida y token inválido; no se exige un rol particular. Se agrega ResponseCache(NoStore = true) como en el padre porque la respuesta depende de la sesión. La consulta completa resuelve también organizador y skills (máximo dos); se acepta ese trabajo adicional para reutilizar el caso de uso existente dentro del alcance acotado del arreglo. No se cambian los servicios de escritura ni sus contratos. Como corrección bloqueante de la review de Manuel, se eliminan IRoundService.GetAll e ITournamentService.GetMandatorySkills, sus implementaciones y el test directo obsoleto de obligatorias, después de confirmar que no tenían llamadas productivas. Se conserva la cobertura de consulta y visibilidad de ambos endpoints.
+
+**Conceptos del curso:** reutilización de reglas, controllers delgados, inyección por interfaz y coherencia del contrato HTTP.
+
+**Evidencia:** rama fix/OD2-99-cancelled-tournament-visibility. Rojo/verde de obligatorias: 4c3b7c1 / 5000cad; de rondas: 1a89db4 / dad5e6a. Cada rojo reprodujo 200 donde correspondía 404. TournamentSubresourceVisibilityIntegrationTests cubre ambos subrecursos, todos los roles, tokens inválidos, estados restantes, ids inexistentes, contenido y no-store. Se reemplaza la expectativa anterior de aceptar tokens inválidos en rondas.
+
+**Alcance real de TDD para el 401:** el rechazo de tokens inválidos no tuvo un test rojo inicial propio. Los dos rojos anteriores comprobaron únicamente el 404 del anónimo sobre un torneo Cancelled. La autenticación opcional se agregó en los respectivos verdes y con ella llegó el 401 del filtro existente. En dad5e6a se cambió el test previo de rondas que esperaba 200 con token inválido para exigir 401; los tests parametrizados de tokens inválidos de ambos endpoints se añadieron después, ya en verde, en 72c4a9e. Esa es evidencia de regresión/cobertura del 401, no de un ciclo TDD rojo/verde independiente. Esta aclaración no modifica ni reescribe el historial.
+
+**Propuesto por IA:** sí, Codex (modelo específico no expuesto en esta sesión) propuso reutilizar GetDetail y no-store e implementó los tests, el arreglo y los cambios documentales por encargo del usuario.
+
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #50. Se acepta reutilizar GetDetail(id, viewer) con AuthenticationFilter(optional: true) y no-store. En la review se pidió retirar IRoundService.GetAll e ITournamentService.GetMandatorySkills, que habían quedado sin uso, y se hizo en dc1ff96. Se acepta documentar que el 401 no tuvo un rojo propio en lugar de reescribir el historial.
+
 ## 2026-11-02 — Token Guid de concurrencia para Tournament (OD2-96, incremento 1)
 
 **Problema:** dos contextos podían guardar versiones del mismo torneo sin detectar que el primero ya había escrito. También ocurre al modificar únicamente turnos u otros hijos.
