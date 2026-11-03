@@ -1118,7 +1118,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Alternativas:** rowversion nativo de SQL Server con emulación para SQLite; Guid gestionado por la aplicación; token sombra o propiedad de la entidad.
 
-**Decisión y justificación:** el alcance autorizado por el coordinador pide un Guid compatible con ambos proveedores. Tournament conserva ConcurrencyToken como propiedad, inicializada al crear la entidad, para transportar la versión persistida incluso al desconectarla. EF la configura con IsConcurrencyToken y ValueGeneratedNever. TournamentRepository.Update adjunta primero el agregado y luego asigna un Guid nuevo: EF conserva el valor original para el WHERE y persiste el nuevo con los hijos en el mismo SaveChanges. Cada Update renueva la versión, aunque solo cambien hijos o no cambien atributos. Se conserva el Update del grafo existente para limitar este incremento; su amplitud y los guardados anticipados de Resolve siguen siendo riesgos pendientes.
+**Decisión y justificación:** el alcance autorizado por el autor del PR pide un Guid compatible con ambos proveedores. Tournament conserva ConcurrencyToken como propiedad, inicializada al crear la entidad, para transportar la versión persistida incluso al desconectarla. EF la configura con IsConcurrencyToken y ValueGeneratedNever. TournamentRepository.Update adjunta primero el agregado y luego asigna un Guid nuevo: EF conserva el valor original para el WHERE y persiste el nuevo con los hijos en el mismo SaveChanges. Cada Update renueva la versión, aunque solo cambien hijos o no cambien atributos. Se conserva el Update del grafo existente para limitar este incremento; su amplitud y los guardados anticipados de Resolve siguen siendo riesgos pendientes.
 
 La migración 20261102230322_AddTournamentConcurrencyToken agrega una columna uniqueidentifier no nullable después de AddEloRules, sin reescribir migraciones. Las filas existentes reciben Guid.Empty y obtienen una versión nueva al primer Update; el token solo necesita distinguir versiones de una misma fila. Los nuevos torneos reciben un Guid generado por la aplicación. No cambia el contrato HTTP: la traducción de DbUpdateConcurrencyException a 409 queda para otro incremento.
 
@@ -1126,9 +1126,9 @@ La migración 20261102230322_AddTournamentConcurrencyToken agrega una columna un
 
 **Evidencia:** commit rojo 3af4ee9 reproduce la ausencia de DbUpdateConcurrencyException; verde df6921f incorpora el token. Los tests adicionales verifican rollback de un turno obsoleto, renovación en cada Update, escrituras consecutivas y entidades desconectadas. SQLite se verifica con contextos independientes e intercalado secuencial sobre la misma base en memoria, sin afirmar paralelismo de conexiones. El script SQL Server y la consistencia del snapshot se comprueban sin conectarse a una base real. El detalle de comandos y resultados se conserva en el registro local de ejecución.
 
-**Propuesto por IA:** sí. Codex realizó el diagnóstico y propuso el Guid portable; el prompt del coordinador autorizó esa estrategia y este incremento. Codex eligió la propiedad explícita para conservar la versión de entidades desconectadas y mantuvo la actualización del grafo para acotar el cambio.
+**Propuesto por IA:** sí. Codex realizó el diagnóstico y propuso el Guid portable; el autor del PR autorizó esa estrategia y este incremento. Codex eligió la propiedad explícita para conservar la versión de entidades desconectadas y mantuvo la actualización del grafo para acotar el cambio.
 
-**Aceptado/Rechazado:** estrategia Guid autorizada por el prompt; incremento pendiente de revisión del coordinador. Este registro no implica aprobación final de OD2-96.
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
 ## 2026-11-02 — Fallo de batalla con un único guardado del agregado (OD2-96, incremento 2)
 
 **Problema:** Resolve modificaba el fallo, la inscripción perdedora y ambos ELO; después llamaba dos veces a UserRepository.Update antes de TournamentRepository.Update. Todos comparten el DbContext Scoped, por lo que el primer SaveChanges podía guardar esas modificaciones sin validar todavía la versión del torneo. Un conflicto posterior rechazaba el request pero dejaba efectos persistidos.
@@ -1143,9 +1143,9 @@ La migración 20261102230322_AddTournamentConcurrencyToken agrega una columna un
 
 **Límites:** la excepción todavía llega como HTTP 500; no se implementa el 409. Tampoco se protege el ELO compartido entre torneos ni cambios externos de usuarios, skills o repertorio. El Update del grafo completo y las escrituras que evitan TournamentRepository.Update conservan los límites registrados en el diagnóstico. Un contexto que falló conserva objetos modificados en memoria; el alcance Scoped del request debe descartarlo, sin reintento ciego.
 
-**Propuesto por IA:** sí. Codex identificó los guardados anticipados y propuso aprovechar el agregado existente. El coordinador autorizó este incremento; Codex implementó el test relacional y el guardado único, y usó la skill refactoring-code de Rider para retirar la dependencia sin uso.
+**Propuesto por IA:** sí. Codex identificó los guardados anticipados y propuso aprovechar el agregado existente. El autor del PR autorizó este incremento; Codex implementó el test relacional y el guardado único, y usó la skill refactoring-code de Rider para retirar la dependencia sin uso.
 
-**Aceptado/Rechazado:** implementación pendiente de revisión del coordinador; OD2-96 permanece pendiente de aceptación final.
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
 ## 2026-11-02 — Inscripciones concurrentes: token del agregado e índice único filtrado (OD2-96, incremento 3)
 
 **Problema:** Register valida estado, duplicado y cupo contra el agregado cargado. El token introducido en el incremento 1 ya rechaza un segundo Update obsoleto, pero la base todavía permitía dos inscripciones Accepted del mismo jugador y torneo si un guardado omitía el token.
@@ -1164,9 +1164,9 @@ La migración 20261102230322_AddTournamentConcurrencyToken agrega una columna un
 
 **Referencias técnicas:** índices filtrados en EF Core (https://learn.microsoft.com/en-us/ef/core/modeling/indexes), índices parciales únicos de SQLite (https://www.sqlite.org/partialindex.html) e índices filtrados de SQL Server (https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-filtered-indexes).
 
-**Propuesto por IA:** sí. El coordinador pidió el índice si era compatible y pruebas deterministas; Codex propuso el filtro textual, conservar nulabilidad e índices existentes y mantener la protección de cupo por el token ya implementado.
+**Propuesto por IA:** sí. El autor del PR pidió el índice si era compatible y pruebas deterministas; Codex propuso el filtro textual, conservar nulabilidad e índices existentes y mantener la protección de cupo por el token ya implementado.
 
-**Aceptado/Rechazado:** incremento pendiente de revisión del coordinador; OD2-96 no se considera finalizado.
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
 ## 2026-11-02 — Verificación relacional de lanzamientos concurrentes (OD2-96, incremento 4)
 
 **Problema:** comprobar que dos lanzamientos sobre la misma versión no duplican el turno y que un lanzamiento obsoleto no revierte un fallo o la cancelación del torneo, especialmente cuando el octavo turno cambia la batalla a InArbitration.
@@ -1183,9 +1183,9 @@ Cuatro casos cubren turno primero/octavo y misma/diferente skill; dos cubren fal
 
 **Límites:** no se verifican aquí generación concurrente de rondas, ELO entre torneos ni escrituras externas al repositorio. La excepción sigue sin traducción HTTP 409. No hay nuevos índices de turnos; escrituras que eviten Update del torneo conservan el riesgo del diagnóstico. SQLite no certifica bloqueos, deadlocks ni comportamiento real de SQL Server, que continúa pendiente.
 
-**Propuesto por IA:** sí. Codex diseñó y ejecutó las pruebas sobre el mecanismo existente; el coordinador pidió modificar producción solo ante una brecha demostrada. Se conserva ese alcance y se registra la cobertura como tests que ya pasan, sin atribuirles un ciclo rojo/verde inexistente.
+**Propuesto por IA:** sí. Codex diseñó y ejecutó las pruebas sobre el mecanismo existente; el autor del PR pidió modificar producción solo ante una brecha demostrada. Se conserva ese alcance y se registra la cobertura como tests que ya pasan, sin atribuirles un ciclo rojo/verde inexistente.
 
-**Aceptado/Rechazado:** pendiente de revisión del coordinador; el incremento y OD2-96 permanecen pendientes de aceptación.
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
 ## 2026-11-02 — Verificación relacional de generación concurrente de rondas (OD2-96, incremento 5)
 
 **Problema:** comprobar que dos generaciones sobre la misma versión del torneo no duplican rondas, batallas ni participantes, y que una generación obsoleta no revierta una cancelación o cambios posteriores del torneo.
@@ -1204,9 +1204,9 @@ Las lecturas nuevas verifican números correlativos, ids de la ronda/batallas ga
 
 **Límites:** no se prueba SQL Server real ni paralelismo de conexiones. No se agrega HTTP 409 ni protección de ELO entre torneos. La seguridad depende de que los escritores avancen el token mediante TournamentRepository.Update; no hay un nuevo índice de número de ronda que proteja guardados que eviten ese camino. Persisten las dependencias externas, el Update amplio del grafo y el límite de las lecturas divididas.
 
-**Propuesto por IA:** sí. Codex diseñó los escenarios y el intercalado determinista solicitado por el coordinador; los resultados justifican conservar el código existente. La cobertura se registra sin inventar un ciclo rojo/verde.
+**Propuesto por IA:** sí. Codex diseñó los escenarios y el intercalado determinista solicitado por el autor del PR; los resultados justifican conservar el código existente. La cobertura se registra sin inventar un ciclo rojo/verde.
 
-**Aceptado/Rechazado:** pendiente de revisión del coordinador; OD2-96 permanece pendiente de aceptación final.
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
 ## 2026-11-02 — Versión de User para proteger ELO compartido y referencias desconectadas (OD2-96, incremento 6B)
 
 **Problema:** 6A reprodujo dos fallos intercalados de distintos torneos que guardaban el mismo ELO 1216 en vez de acumular 1231, y un Update de torneo desconectado que restauraba ELO 1200 después de confirmar 1216. Los tokens de torneo no comparaban versiones del usuario compartido. La cancelación con entidades seguidas sí conservaba ELO: el problema de grafos no se generaliza a ese camino.
@@ -1229,9 +1229,9 @@ El guardado único de Resolve permanece intacto: un conflicto de User revierte v
 
 **Límites:** HTTP 409 sigue fuera de este incremento y un conflicto de versión todavía llega como 500. El contexto fallido conserva objetos modificados en memoria y debe descartarse, no reintentarse ciegamente. El control supone escrituras EF por estos caminos; SQL externo que modifique User sin avanzar su token queda fuera de la garantía. El token de User no reemplaza al de Tournament ni valida todas las dependencias externas de reglas/repertorio/skills. Falta verificar SQL Server real.
 
-**Propuesto por IA:** sí. Codex diseñó las caracterizaciones de 6A; el prompt del coordinador autorizó Guid y protección de todos los escritores de User. Codex propuso centralizar la renovación en el contexto y tratar referencias existentes de usuario desconectado como de solo lectura, manteniendo un solo guardado y sin nuevas abstracciones transaccionales.
+**Propuesto por IA:** sí. Codex diseñó las caracterizaciones de 6A; el autor del PR autorizó Guid y protección de todos los escritores de User. Codex propuso centralizar la renovación en el contexto y tratar referencias existentes de usuario desconectado como de solo lectura, manteniendo un solo guardado y sin nuevas abstracciones transaccionales.
 
-**Aceptado/Rechazado:** estrategia autorizada para este incremento; implementación pendiente de revisión del coordinador. OD2-96 permanece pendiente de aceptación final.
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
 
 ## 2026-11-02 — Conflictos de persistencia como HTTP 409 (OD2-96, incremento 7 recuperado)
 
@@ -1247,7 +1247,7 @@ El guardado único de Resolve permanece intacto: un conflicto de User revierte v
 
 **Límites:** las pruebas relacionales usan SQLite con EnsureCreated, contextos independientes y una conexión compartida con intercalados deterministas. Las excepciones SqlClient de los tests se construyen por reflection y solo verifican clasificación: no son ejecución SQL Server. El reconocimiento depende de los diagnósticos del proveedor y nombres actuales; un mensaje desconocido conserva el 500. Quedan pendientes SQL Server real, conexiones paralelas, bloqueos/deadlocks y despliegue de migraciones. Tras un conflicto se descarta el contexto Scoped; no se reintenta su estado modificado.
 
-**Propuesto por IA:** sí. Codex recuperó el trabajo y evaluó la clasificación específica y las pruebas existentes conforme al alcance del coordinador. **Aceptado/Rechazado:** pendiente de revisión del coordinador; OD2-96 sigue pendiente de aceptación final.
+**Propuesto por IA:** sí. Codex recuperó el trabajo y evaluó la clasificación específica y las pruebas existentes conforme al alcance del autor del PR. **Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
 
 ## 2026-11-03 — Revisión del contrato de concurrencia (OD2-96, PR #51)
 
@@ -1258,3 +1258,11 @@ Codex implementó el ajuste solicitado y ejecutó las pruebas. Antes de cambiar 
 **Prueba en SQL Server.** Se aplicaron las migraciones a `FarmeORT_OD2_96_Disposable_04d38918d0e2`, una base nueva y desechable en `SQLEXPRESS`. Con la API Release y un torneo de cupo 4 con 3 inscripciones aceptadas, se enviaron en paralelo ocho `POST /tournaments/{id}/registrations` con sesiones de ocho jugadores distintos. Se obtuvo un 201 y siete 409, seis con `ConcurrentModification` y uno con `TournamentCapacityReached`. Los seis conflictos de versión devolvieron el mensaje acordado y `details: []`. El detalle HTTP y una consulta directa a `Registrations` confirmaron 4 inscripciones aceptadas. La corrida verifica la competencia por el último lugar en ese intercalado. `FarmeORT_Dev_JMC` quedó fuera de la prueba.
 
 **Regresión.** Pasaron 116 pruebas dirigidas y las 1056 de la solución en Release con cobertura. Newman ejecutó `tournaments` y `battles` contra la misma base desechable, con 199 solicitudes y 533 aserciones sin fallas. Al terminar se detuvo la API, se eliminó la base desechable y se comprobó su ausencia.
+
+**Prueba con el mismo jugador (review).** La corrida anterior usó jugadores distintos y el error de la auditoría era de uno solo, así que se repitió ese caso sobre `c7c0c3e`, con las migraciones aplicadas a una base desechable de `SQLEXPRESS` que después se eliminó. En un torneo de cupo 4 con 3 inscripciones aceptadas, un único proceso `curl -Z --parallel-immediate` lanzó ocho `POST /tournaments/{id}/registrations` con el mismo token. En las 10 corridas se obtuvo un 201 y siete 409 `PlayerAlreadyRegistered`, y una consulta directa a `Registrations` confirmó 4 inscripciones aceptadas. Los siete rechazos traen el mensaje de la traducción del índice (`El jugador ya tiene una inscripción aceptada en el torneo.`) y no el del chequeo previo del dominio: la carrera llegó a la base y la clasificación de `SqlException` funciona contra SQL Server real.
+
+**Desvíos del plan.** El PR trae tres migraciones (token de `Tournament`, índice de inscripciones y token de `User`), y la regla es una por PR, porque el token de `User` y el índice surgieron al cubrir las carreras de ELO y de inscripción dentro del mismo error. Además, E1-1 debía ser la primera en el orden de merge, pero `AddEloRules` (E2-1) ya estaba en `develop`, así que estas se aplican después de ella. Sobre `c7c0c3e`, `dotnet ef migrations has-pending-model-changes` no informa cambios y las migraciones se aplican sobre una base vacía.
+
+**Propuesto por IA:** sí. Claude Code propuso repetir la prueba con el mismo jugador, la ejecutó y redactó este registro durante la review.
+
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
