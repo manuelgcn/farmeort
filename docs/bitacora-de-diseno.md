@@ -1093,3 +1093,19 @@ Y cuatro que se analizaron sin cambiar código:
 **Propuesto por IA:** sí. D4 y D5 son del plan del Ob2 (Manuel). Claude Code implementó el ticket y propuso cargar con `Assembly.Load(byte[])` en lugar de un contexto propio, saltear la copia del contrato y el caché por fecha de modificación. La resolución de dependencias propias y el descarte de plugins cuyos tipos no cargan, cuyo constructor falla o que son genéricos abiertos los señaló Codex en la review del PR #49; se aceptaron.
 
 **Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+
+## 2026-11-03 — OD2-118: registro de jugador sobre autenticación existente
+
+**Problema:** faltaba el registro Angular; login, almacenamiento de sesión, logout y alertas ya estaban integrados por OD2-117 (PR #46).
+
+**Alternativas:** extender formularios template-driven y servicios existentes o introducir otra infraestructura de formularios/autenticación.
+
+**Decisión y justificación:** se conserva FormsModule/ngModel, signals, HttpClient, Bootstrap y el interceptor de errores común. Se agrega PlayerService y una pantalla lazy `/register` con anonymousGuard. El alta confirma el éxito y ofrece ingresar, sin crear una sesión implícita. Valida los límites del contrato, letras/dígitos Unicode y puntuación/símbolos, sin recortar la contraseña. La fecha se compara como día local, con ajuste del aniversario de 29/2 al 28/2 como el dominio. El backend sigue decidiendo unicidad, rol, ELO inicial y repertorio. No cambian endpoints ni persistencia.
+
+**Conceptos del curso:** separación de responsabilidades componente/servicio, reutilización de infraestructura, inyección de dependencias y validación del cliente complementaria a las invariantes del dominio.
+
+**Evidencia:** cambios en `frontend/src/app/features/auth`, ruta en `app.routes.ts` y guía de revisión en `frontend/README.md`. Build production aprobado. Los tests existentes de registro/sesiones/repertorio usan repositorios en memoria; el recorrido SPA con SQL Server queda pendiente por fallo de conexión al arrancar la API. Sin verificación visual/consola por navegador no disponible.
+
+**Propuesto por IA:** sí, Codex (GPT-6) implementó el incremento y propuso reutilizar los formularios y confirmar el alta sin login automático.
+
+**Aceptación:** implementación propuesta para revisión del coordinador; sin aceptación humana registrada todavía. Se conserva el contrato vigente; no se adopta un cambio de arquitectura.
