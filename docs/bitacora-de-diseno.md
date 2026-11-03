@@ -1093,3 +1093,25 @@ Y cuatro que se analizaron sin cambiar código:
 **Propuesto por IA:** sí. D4 y D5 son del plan del Ob2 (Manuel). Claude Code implementó el ticket y propuso cargar con `Assembly.Load(byte[])` en lugar de un contexto propio, saltear la copia del contrato y el caché por fecha de modificación. La resolución de dependencias propias y el descarte de plugins cuyos tipos no cargan, cuyo constructor falla o que son genéricos abiertos los señaló Codex en la review del PR #49; se aceptaron.
 
 **Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+
+## 2026-11-03 — Modelo y persistencia del registro de auditoría (OD2-112, incremento 1)
+
+**Problema.** Un registro debe conservar quién hizo un cambio y cuándo ocurrió, incluso si después se modifica el usuario o la entidad auditada.
+
+**Alternativas.** Para el responsable se evaluaron guardar solo el apodo histórico, guardar solo una referencia al usuario actual o conservar juntos el identificador y el apodo del momento. Para la entidad se compararon texto libre, constantes validadas y un enum de dominio.
+
+**Decisión y justificación.** Para un evento humano, `AuditLog` conserva un `ResponsibleUserId` positivo del mismo tipo que `User.Id` y el apodo histórico en `ResponsibleUser`. El identificador permite relacionar eventos aunque cambie el apodo, y el texto conserva lo que se veía cuando ocurrió el cambio. Ambos se guardan como valores históricos. Para un evento del sistema, `ForSystem` exige identificar el proceso de origen en `ResponsibleUser` y deja `ResponsibleUserId` nulo. Ambos caminos recortan los textos obligatorios y rechazan valores vacíos.
+
+`AuditEntityType` restringe los registros a `Skill` y `Tournament`. El constructor rechaza valores del enum que no estén definidos. EF persiste los nombres como texto, por lo que se deben conservar como valores del esquema al evolucionar el código. El identificador de la entidad auditada es positivo y la base genera el identificador del registro.
+
+**Recomendación D3, pendiente de confirmación del segundo dueño.** Llamar explícitamente a `IAuditLogger` desde el caso de uso y guardar el cambio y su registro dentro de una transacción compartida. La llamada explícita permite describir el cambio con el actor y los valores anteriores y nuevos. Un decorador también tendría que recibir ese contexto y abrir la transacción antes de delegar. Un interceptor de EF detectaría escrituras, pero tendría que deducir la intención del caso de uso a partir del estado seguido por el contexto. Este incremento se limita al modelo y su persistencia.
+
+**Zona horaria (D11).** El dominio exige una fecha en UTC. EF reutiliza el conversor del contexto para recuperar la marca UTC sin cambiar los ticks. La conversión a la zona de `TimeProvider` al consultar queda pendiente para OD2-114.
+
+**Conceptos del curso.** Invariantes de dominio, repositorio específico y separación entre dominio y persistencia.
+
+**Evidencia.** Se escribieron las pruebas antes de implementar el contrato. La primera ejecución de `AuditLogTests` falló en compilación porque aún faltaban el enum y la API del actor. Con el modelo implementado y antes de agregar la conversión de EF, las dos variantes de `SystemLogRoundTripsAndStoresTheEntityTypeAsText` fallaron porque SQLite devolvía `0` y `1` en lugar de `Skill` y `Tournament`. Con la conversión pasaron las 235 pruebas de dominio y las 105 de acceso a datos en Release. Las pruebas verifican el identificador y el apodo histórico después de renombrar al usuario, los eventos de sistema sin id de usuario y la lectura del tipo de entidad, los ticks y la marca UTC desde otro contexto.
+
+El rojo y el verde corresponden a ejecuciones locales. El incremento se registra en un único commit de punto de control.
+
+**Uso de IA.** Codex implementó los dos refinamientos del modelo aprobados para este incremento y ejecutó las pruebas. La recomendación D3 sigue pendiente de confirmación del segundo dueño.

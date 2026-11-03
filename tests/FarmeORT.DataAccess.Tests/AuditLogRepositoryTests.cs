@@ -1,0 +1,143 @@
+using FarmeORT.Domain;
+using FarmeORT.IDataAccess;
+
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace FarmeORT.DataAccess.Tests;
+
+[TestClass]
+public sealed class AuditLogRepositoryTests
+{
+    private static readonly DateTime OccurredAt = new(2026, 11, 3, 14, 30, 0, DateTimeKind.Utc);
+
+    [TestMethod]
+    public void AddedLogsReceiveDistinctIdsAndCanBeReadFromAnotherContext()
+    {
+        using var database = new RepositoryDatabase();
+        var first = new AuditLog(OccurredAt, AuditEntityType.Skill, 42, "Se creó la skill.", 7, "Administrator");
+        var second = new AuditLog(OccurredAt, AuditEntityType.Tournament, 42, "Se creó el torneo.", 8, "Organizer");
+        Assert.AreEqual(0, first.Id);
+        Assert.AreEqual(0, second.Id);
+
+        using (var write = database.NewContext())
+        {
+            IAuditLogRepository repository = new AuditLogRepository(write);
+            Assert.AreSame(first, repository.Add(first));
+            Assert.AreSame(second, repository.Add(second));
+        }
+
+        Assert.IsGreaterThan(0, first.Id);
+        Assert.IsGreaterThan(0, second.Id);
+        Assert.AreNotEqual(first.Id, second.Id);
+
+        using var read = database.NewContext();
+        var reader = new AuditLogRepository(read);
+        var saved = reader.GetById(first.Id);
+        Assert.IsNotNull(saved);
+        Assert.AreEqual(first.Id, saved.Id);
+        Assert.AreEqual(OccurredAt, saved.OccurredAt);
+        Assert.AreEqual(AuditEntityType.Skill, saved.EntityType);
+        Assert.AreEqual(42, saved.EntityId);
+        Assert.AreEqual("Se creó la skill.", saved.Description);
+        Assert.AreEqual<int?>(7, saved.ResponsibleUserId);
+        Assert.AreEqual("Administrator", saved.ResponsibleUser);
+        Assert.AreEqual<AuditEntityType?>(AuditEntityType.Tournament, reader.GetById(second.Id)?.EntityType);
+        Assert.IsNull(reader.GetById(int.MaxValue));
+    }
+
+    [TestMethod]
+    public void RenamingAUserPreservesTheResponsibleUserIdAndOriginalNickname()
+    {
+        using var database = new RepositoryDatabase();
+        var actor = RepositoryDatabase.Player("OriginalName");
+        int logId;
+        using (var write = database.NewContext())
+        {
+            new UserRepository(write).Add(actor);
+            var log = new AuditLog(OccurredAt, AuditEntityType.Skill, 42, "Se creó la skill.", actor.Id, actor.Nickname);
+            logId = new AuditLogRepository(write).Add(log).Id;
+        }
+
+        using (var rename = database.NewContext())
+        {
+            var user = rename.Users.Single(user => user.Id == actor.Id);
+            user.Nickname = "RenamedPlayer";
+            rename.SaveChanges();
+        }
+
+        using var read = database.NewContext();
+        var saved = new AuditLogRepository(read).GetById(logId);
+        Assert.IsNotNull(saved);
+        Assert.AreEqual<int?>(actor.Id, saved.ResponsibleUserId);
+        Assert.AreEqual("OriginalName", saved.ResponsibleUser);
+        Assert.AreEqual("RenamedPlayer", read.Users.Single(user => user.Id == actor.Id).Nickname);
+    }
+
+    [TestMethod]
+    [DataRow(AuditEntityType.Skill, "Skill")]
+    [DataRow(AuditEntityType.Tournament, "Tournament")]
+    public void SystemLogRoundTripsAndStoresTheEntityTypeAsText(AuditEntityType entityType, string storedName)
+    {
+        using var database = new RepositoryDatabase();
+        var log = AuditLog.ForSystem(OccurredAt, entityType, 42, "Se actualizó el registro.", "MaintenanceJob");
+        using (var write = database.NewContext())
+        {
+            new AuditLogRepository(write).Add(log);
+        }
+
+        using var read = database.NewContext();
+        var saved = new AuditLogRepository(read).GetById(log.Id);
+        Assert.IsNotNull(saved);
+        Assert.AreEqual(entityType, saved.EntityType);
+        Assert.IsNull(saved.ResponsibleUserId);
+        Assert.AreEqual("MaintenanceJob", saved.ResponsibleUser);
+        var storedType = read.Database.SqlQuery<string>(
+            $"SELECT EntityType AS Value FROM AuditLogs WHERE Id = {log.Id}").Single();
+        Assert.AreEqual(storedName, storedType);
+    }
+
+    [TestMethod]
+    public void ReloadedTimestampPreservesUtcKindAndTicks()
+    {
+        using var database = new RepositoryDatabase();
+        var occurredAt = OccurredAt.AddTicks(1_234_567);
+        var log = new AuditLog(occurredAt, AuditEntityType.Skill, 42, "Se creó la skill.", 7, "Administrator");
+        using (var write = database.NewContext())
+        {
+            new AuditLogRepository(write).Add(log);
+        }
+
+        using var read = database.NewContext();
+        var saved = new AuditLogRepository(read).GetById(log.Id);
+        Assert.IsNotNull(saved);
+        Assert.AreEqual(DateTimeKind.Utc, saved.OccurredAt.Kind);
+        Assert.AreEqual(occurredAt.Ticks, saved.OccurredAt.Ticks);
+    }
+
+    [TestMethod]
+    [DataRow(nameof(AuditLog.OccurredAt))]
+    [DataRow(nameof(AuditLog.EntityType))]
+    [DataRow(nameof(AuditLog.EntityId))]
+    [DataRow(nameof(AuditLog.Description))]
+    [DataRow(nameof(AuditLog.ResponsibleUser))]
+    public void DatabaseRejectsNullForRequiredField(string field)
+    {
+        using var database = new RepositoryDatabase();
+        using var context = database.NewContext();
+        DateTime? occurredAt = field == nameof(AuditLog.OccurredAt) ? null : OccurredAt;
+        var entityType = field == nameof(AuditLog.EntityType) ? null : "Skill";
+        int? entityId = field == nameof(AuditLog.EntityId) ? null : 42;
+        var description = field == nameof(AuditLog.Description) ? null : "Se creó la skill.";
+        var responsibleUser = field == nameof(AuditLog.ResponsibleUser) ? null : "Administrator";
+
+        var error = Assert.ThrowsExactly<SqliteException>(() => context.Database.ExecuteSqlInterpolated($"""
+            INSERT INTO AuditLogs (OccurredAt, EntityType, EntityId, Description, ResponsibleUser)
+            VALUES ({occurredAt}, {entityType}, {entityId}, {description}, {responsibleUser})
+            """));
+
+        const int notNullConstraint = 1299;
+        Assert.AreEqual(notNullConstraint, error.SqliteExtendedErrorCode);
+        StringAssert.Contains(error.Message, $"AuditLogs.{field}");
+    }
+}
