@@ -136,6 +136,61 @@ public sealed class CrossTournamentEloPersistenceTests
             "Cancelar otro torneo sin cambiar ELO sobrescribió el ELO del fallo ya confirmado.");
     }
 
+    [TestMethod]
+    public void DetachedNonEloTournamentUpdateMustNotOverwriteNewerSharedPlayerElo()
+    {
+        using var database = new SharedPlayerDatabase();
+        using var stale = database.NewContext();
+        using var first = database.NewContext();
+        var repository = new TournamentRepository(stale);
+        var detached = repository.GetById(database.OpenTournamentId)!;
+        stale.ChangeTracker.Clear();
+        detached.Name = "Nombre modificado sin tocar ELO";
+        stale.SavingChanges += (_, _) =>
+        {
+            stale.ChangeTracker.DetectChanges();
+            var user = stale.Users.Local.Single(u => u.Id == database.SharedPlayerId);
+            TestContext.WriteLine($"Grafo desconectado antes del SQL: User.State={stale.Entry(user).State}; Elo.IsModified={stale.Entry(user).Property(u => u.Elo).IsModified}.");
+            ResolveFirstAndCheckDatabase(first, database);
+        };
+        DbUpdateConcurrencyException? conflict = null;
+        try
+        {
+            repository.Update(detached);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            conflict = exception;
+        }
+
+        using var read = database.NewContext();
+        var (firstTournament, firstBattle) = LoadBattle(read, database.FirstBattleId);
+        var saved = new TournamentRepository(read).GetById(database.OpenTournamentId)!;
+        TestContext.WriteLine($"Actualización desconectada: conflicto={conflict is not null}; nombre={saved.Name}; " +
+            $"ELO compartido={read.Users.Single(u => u.Id == database.SharedPlayerId).Elo}; snapshot del fallo A={firstBattle.Winner?.EloAfter}.");
+        AssertFirstVerdict(read, database, firstTournament, firstBattle);
+        Assert.AreEqual(TournamentStatus.Open, saved.Status);
+        Assert.IsEmpty(saved.GetRounds());
+        Assert.HasCount(4, saved.Registrations);
+        Assert.IsTrue(saved.Registrations.All(r => r.Status == RegistrationStatus.Accepted));
+        Assert.AreEqual(2, read.Rounds.Count());
+        Assert.AreEqual(4, read.Battles.Count());
+        Assert.AreEqual(8, read.BattleParticipants.Count());
+        if (conflict is not null)
+        {
+            Assert.AreEqual(database.OpenToken, saved.ConcurrencyToken);
+            Assert.AreEqual("Copa del Aura", saved.Name);
+        }
+        else
+        {
+            Assert.AreNotEqual(database.OpenToken, saved.ConcurrencyToken);
+            Assert.AreEqual("Nombre modificado sin tocar ELO", saved.Name);
+        }
+
+        Assert.AreEqual(1216, read.Users.Single(u => u.Id == database.SharedPlayerId).Elo,
+            "El Update de un grafo desconectado sobrescribió ELO sin modificarlo explícitamente.");
+    }
+
     private void ResolveFirstAndCheckDatabase(FarmeORTContext context, SharedPlayerDatabase database)
     {
         Battles(context).Resolve(database.FirstBattleId, database.OrganizerId, database.SharedPlayerId, "Ganó la primera batalla.");
@@ -213,6 +268,21 @@ public sealed class CrossTournamentEloPersistenceTests
             seed.SaveChanges();
             var first = CreateTournament(seed, organizer.Id, "FIRST2026", [shared, .. others.Take(3)]);
             var second = CreateTournament(seed, organizer.Id, "SECOND2026", [shared, .. others.Skip(3)]);
+            var open = new Tournament
+            {
+                Code = "OPEN2026", Name = "Copa del Aura", Description = "Torneo abierto para diagnosticar grafos desconectados.",
+                Capacity = 4, OrganizerId = organizer.Id,
+            };
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            open.SetDates(today, today.AddDays(7));
+            foreach (var player in new[] { shared }.Concat(others.Skip(3)))
+            {
+                open.Register(player, []);
+            }
+
+            new TournamentRepository(seed).Add(open);
+            OpenTournamentId = open.Id;
+            OpenToken = open.ConcurrencyToken;
             OrganizerId = organizer.Id;
             SharedPlayerId = shared.Id;
             FirstRivalId = others[0].Id;
@@ -224,6 +294,8 @@ public sealed class CrossTournamentEloPersistenceTests
         }
 
         public int OrganizerId { get; }
+        public int OpenTournamentId { get; }
+        public Guid OpenToken { get; }
         public int SharedPlayerId { get; }
         public int FirstRivalId { get; }
         public int SecondRivalId { get; }
