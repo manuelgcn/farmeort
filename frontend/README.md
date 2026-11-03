@@ -186,3 +186,52 @@ y `app.routes.ts` suma **una sola línea** lazy dentro de `children` del layout:
 1. `npx ng build` genera `dist/farmeort/browser/`, con `web.config` (la regla de rewrite de la guía de la cátedra) ya copiado desde `public/`. Ese contenido va a la carpeta del sitio (`C:\inetpub\wwwroot\farmeort`) y a `Aplicación/` en la entrega. IIS necesita el URL Rewrite Module.
 2. URL de la API: lo más simple es ponerla en `environment.prod.ts` antes del build. Si hay que cambiarla después, como dice la guía, el texto `localhost:5193/api/v1` aparece una sola vez, pero en un `chunk-*.js` y no en `main-*.js`, porque las rutas son lazy. Se busca en todos los `.js` de la carpeta.
 3. El origen del front (`http://<ip>:<puerto>`, sin barra final) se agrega a `Cors:AllowedOrigins` del `appsettings.json` publicado de la API.
+
+## Login y registro (OD2-118)
+
+`/login` y `/register` son públicas para visitantes sin sesión. El registro no inicia sesión automáticamente: muestra una confirmación y el enlace para ingresar. Reutiliza Bootstrap, el layout, `anonymousGuard` y la alerta global de `message` y `details`. No hay listado que requiera un estado vacío: el estado inicial es el formulario sin completar.
+
+### Levantar el proyecto existente
+
+Desde la raíz del repositorio, con Node **24.22.0 o superior de la rama 24** y npm disponibles:
+
+```powershell
+cd frontend
+npm ci
+npx ng serve
+```
+
+Abrir `http://localhost:4200/login`. En otra terminal, desde la raíz, se necesitan **SDK .NET 10**, la herramienta `dotnet-ef` 10 y **SQL Server accesible** (por defecto la instancia `.\SQLEXPRESS`). No hace falta Docker si SQL Server está instalado; un contenedor SQL Server es una alternativa y requiere un motor Docker operativo.
+
+```powershell
+dotnet restore FarmeORT.slnx
+dotnet ef database update --project src/FarmeORT.DataAccess --startup-project src/FarmeORT.WebApi
+dotnet run --project src/FarmeORT.WebApi --launch-profile http
+```
+
+Si la instancia es distinta, configurar `ConnectionStrings__FarmeORT` en el entorno local, sin editar ni publicar credenciales. La migración requiere una base accesible y permisos. La API escucha en `http://localhost:5193`; la SPA usa `http://localhost:5193/api/v1`, definido en `src/environments/environment.ts` y `environment.prod.ts`. CORS ya permite `http://localhost:4200`.
+
+Verificación de compilación desde `frontend/`:
+
+```powershell
+npx ng build --configuration production
+```
+
+No hay script `test`, target Angular de tests ni runner de pruebas frontend configurado en este corte.
+
+### Recorrido visual para revisión
+
+1. Abrir `/login`: dos campos, botón Ingresar y enlace Registrate como jugador. Ir a registro y volver a login.
+2. En registro, completar y abandonar campos inválidos: nombre de espacios, apellido de 2 caracteres, email inválido, nickname con espacios, contraseña corta o sin cada categoría y nacimiento hace menos de 13 años. Deben aparecer mensajes bajo los campos y el envío debe estar deshabilitado. Probar también los límites válidos (3/25, 3/20, 15/25 y cumpleaños 13).
+3. Usar datos ficticios únicos, contraseña que cumpla las reglas y edad válida. Crear cuenta: durante el envío se deshabilita el formulario y aparece Registrando; al recibir 201 se muestra confirmación y enlace Ingresar. No se envían rol ni ELO. El backend asigna Player/ELO 1200; el repertorio no recibe altas durante el registro. La respuesta de registro no contiene las skills: para comprobarlas, ingresar y consultar `GET /api/v1/players/me/skills`, que debe devolver `[]`.
+4. Repetir con email duplicado y luego nickname duplicado: la alerta superior debe mostrar el motivo de la API. Un rechazo 400 también muestra `message` y, cuando existen, `details`; los campos permanecen para corregir. La UI impide enviar contraseñas inválidas; comprobar ese rechazo del servidor mediante un cliente HTTP de pruebas.
+5. Ingresar con contraseña incorrecta: debe mostrarse Credenciales inválidas. Con la correcta, verificar el nickname y menú Jugador; recargar debe conservar la sesión de la pestaña. Con sesión, `/login` y `/register` redirigen al inicio. Repetir navegación con los demás roles cuando se disponga de cuentas de prueba.
+6. Pulsar Salir: en Network debe verse `DELETE /api/v1/sessions` con `Authorization` sin Bearer y respuesta 204. Deben desaparecer la sesión de sessionStorage y las opciones privadas. Reutilizar el token revocado en un cliente HTTP debe responder 401. Un fallo de red durante logout conserva la sesión para reintentar; un 401 la limpia mediante el interceptor.
+7. Revisar la consola y probar ancho móvil. Con la API detenida, el rechazo debe indicar que no se pudo conectar y permitir reintentar.
+
+### Archivos y comparación con React
+
+- `features/auth/components/register/register.component.html` define la estructura visual (equivalente al JSX); su `.ts` contiene el modelo del formulario, validación de edad, patrones, envío y señales de carga/éxito. `[(ngModel)]` enlaza el input con el objeto y `NgForm` reúne las validaciones, en lugar de escribir un `onChange` por campo.
+- `features/auth/models/player.model.ts` tipa request y respuesta. `features/auth/services/player.service.ts` hace `POST /players` con `HttpClient`, inyectado en el componente: cumple el papel de un módulo de acceso HTTP en React.
+- `core/services/auth.service.ts` ya maneja login/logout y el estado con signals y sessionStorage (similar a un store/context compartido). Los interceptores adjuntan el token y traducen errores a la alerta del layout.
+- `app.routes.ts` define rutas lazy, con `anonymousGuard`; los guards de rol y el menú existentes se conservan. Es comparable a las rutas y restricciones de React Router.

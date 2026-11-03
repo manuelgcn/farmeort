@@ -21,6 +21,14 @@ export const routes: Routes = [
           import('./features/auth/components/login/login.component').then((m) => m.LoginComponent),
       },
       {
+        path: 'register',
+        canActivate: [anonymousGuard],
+        loadComponent: () =>
+          import('./features/auth/components/register/register.component').then(
+            (m) => m.RegisterComponent,
+          ),
+      },
+      {
         path: 'skills',
         loadChildren: () => import('./features/skills/skills.routes').then((m) => m.skillsRoutes),
       },

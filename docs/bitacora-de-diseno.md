@@ -1111,3 +1111,24 @@ Y cuatro que se analizaron sin cambiar código:
 **Propuesto por IA:** sí, Codex (modelo específico no expuesto en esta sesión) propuso reutilizar GetDetail y no-store e implementó los tests, el arreglo y los cambios documentales por encargo del usuario.
 
 **Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #50. Se acepta reutilizar GetDetail(id, viewer) con AuthenticationFilter(optional: true) y no-store. En la review se pidió retirar IRoundService.GetAll e ITournamentService.GetMandatorySkills, que habían quedado sin uso, y se hizo en dc1ff96. Se acepta documentar que el 401 no tuvo un rojo propio en lugar de reescribir el historial.
+
+## 2026-11-03 — OD2-118: registro de jugador sobre autenticación existente
+
+**Problema:** faltaba el registro Angular; login, almacenamiento de sesión, logout y alertas ya estaban integrados por OD2-117 (PR #46).
+
+**Alternativas:** extender formularios template-driven y servicios existentes o introducir otra infraestructura de formularios/autenticación.
+
+**Decisión y justificación:** se conserva FormsModule/ngModel, signals, HttpClient, Bootstrap y el interceptor de errores común. Se agrega PlayerService y una pantalla lazy `/register` con anonymousGuard. El alta confirma el éxito y ofrece ingresar, sin crear una sesión implícita. Valida los límites del contrato, letras/dígitos Unicode y puntuación/símbolos, sin recortar la contraseña. La fecha se compara como día local, con ajuste del aniversario de 29/2 al 28/2 como el dominio. El backend sigue decidiendo unicidad, rol, ELO inicial y repertorio. No cambian endpoints ni persistencia.
+
+**Conceptos del curso:** separación de responsabilidades componente/servicio, reutilización de infraestructura, inyección de dependencias y validación del cliente complementaria a las invariantes del dominio.
+
+**Evidencia:** cambios en `frontend/src/app/features/auth`, ruta en `app.routes.ts` y guía de revisión en `frontend/README.md`.
+
+- **Verificación manual informada por el autor del PR #52.** El registro desde Angular se probó contra la API real de ASP.NET Core y una instancia local de SQL Server 2025 Express. Se creó un jugador y se comprobó en la base que quedó persistido con rol `Player`, ELO inicial de 1200 y un hash de contraseña. El inicio de sesión fue exitoso y la interfaz reconoció el rol del jugador autenticado. También se probaron con éxito el cierre de sesión, las validaciones del formulario y los rechazos por registro duplicado. El autor obtuvo capturas del registro, el inicio de sesión y la persistencia en la base.
+- **Pruebas automatizadas existentes.** Los tests de registro, sesiones y repertorio usan repositorios en memoria.
+- **Verificación independiente para la revisión.** La compilación de producción de Angular (`ng build --configuration production`) terminó sin errores. En el navegador integrado se reprodujeron el registro, el inicio de sesión con rol Jugador y el cierre de sesión contra la API real con una base SQL Server Express desechable. Los mensajes de consola capturados durante el recorrido solo mostraron información de Angular y Vite, sin errores inesperados.
+- **Verificación manual final informada por el autor del PR #52.** Repitió el registro, el inicio de sesión y el cierre de sesión con el panel Console de DevTools abierto. No observó errores inesperados durante el recorrido.
+
+**Propuesto por IA:** sí, Codex (GPT-6) implementó el incremento y propuso reutilizar los formularios y confirmar el alta sin login automático.
+
+**Aceptado/Rechazado:** Aceptado por Manuel (2.º dueño) en la review del PR #52.
