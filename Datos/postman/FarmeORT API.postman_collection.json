@@ -8913,7 +8913,8 @@
               "const isoDate = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
               "pm.variables.set('startDate', isoDate(7));",
               "pm.variables.set('endDate', isoDate(9));",
-              "pm.variables.set('pastDate', isoDate(-1));",
+              "// Tres días de margen evitan que la conversión a UTC o la zona horaria de la API produzcan hoy.",
+              "pm.variables.set('pastDate', isoDate(-3));",
               "pm.variables.set('organizerId', 2);"
             ],
             "type": "text/javascript"
