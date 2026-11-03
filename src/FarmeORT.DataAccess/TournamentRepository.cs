@@ -29,7 +29,15 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
 
     public void Update(Tournament tournament)
     {
+        var trackedUsers = context.ChangeTracker.Entries<User>().Select(entry => entry.Entity).ToHashSet();
         context.Tournaments.Update(tournament);
+        // Los usuarios existentes adjuntados por el grafo son referencias, no modificaciones del torneo.
+        foreach (var entry in context.ChangeTracker.Entries<User>()
+                     .Where(entry => entry.State == EntityState.Modified && !trackedUsers.Contains(entry.Entity)))
+        {
+            entry.State = EntityState.Unchanged;
+        }
+
         // Adjuntar primero conserva el token original incluso si el agregado estaba desconectado.
         tournament.ConcurrencyToken = Guid.NewGuid();
         context.SaveChanges();
