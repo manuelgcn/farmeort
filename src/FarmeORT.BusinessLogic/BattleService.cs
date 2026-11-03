@@ -8,7 +8,6 @@ namespace FarmeORT.BusinessLogic;
 public sealed class BattleService(
     ITournamentRepository tournaments,
     IPlayerSkillRepository playerSkills,
-    IUserRepository users,
     IEloCalculator elo) : IBattleService
 {
     public Battle CastSkill(int battleId, int playerId, int skillId)

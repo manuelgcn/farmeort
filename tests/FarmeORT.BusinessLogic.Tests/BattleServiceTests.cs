@@ -19,13 +19,12 @@ public sealed class BattleServiceTests
     private const string Comment = "El rival abandonó la batalla.";
     private readonly Mock<ITournamentRepository> tournaments = new();
     private readonly Mock<IPlayerSkillRepository> playerSkills = new();
-    private readonly Mock<IUserRepository> users = new();
     private readonly Mock<IEloCalculator> elo = new();
     private readonly IBattleService service;
 
     public BattleServiceTests()
     {
-        service = new BattleService(tournaments.Object, playerSkills.Object, users.Object, elo.Object);
+        service = new BattleService(tournaments.Object, playerSkills.Object, elo.Object);
     }
 
     [TestMethod]
@@ -97,7 +96,6 @@ public sealed class BattleServiceTests
         Assert.AreEqual(1216, second.Registration.Player.Elo);
         Assert.AreEqual(1184, first.Registration.Player.Elo);
         Assert.AreEqual(RegistrationStatus.Eliminated, first.Registration.Status);
-        users.Verify(u => u.Update(It.IsAny<User>()), Times.Never);
         tournaments.Verify(t => t.Update(tournament), Times.Once);
     }
 
@@ -108,7 +106,6 @@ public sealed class BattleServiceTests
 
         Assert.ThrowsExactly<WinnerNotAParticipantException>(
             () => service.Resolve(BattleId, OrganizerId, 99, Comment));
-        users.Verify(u => u.Update(It.IsAny<User>()), Times.Never);
         tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
     }
 

@@ -28,8 +28,7 @@ public sealed class BattleResolutionPersistenceTests
             currentToken = current.ConcurrencyToken;
         }
 
-        var service = new BattleService(staleRepository, new PlayerSkillRepository(staleContext),
-            new UserRepository(staleContext), new StandardEloCalculator());
+        var service = new BattleService(staleRepository, new PlayerSkillRepository(staleContext), new StandardEloCalculator());
 
         Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
             service.Resolve(database.BattleId, database.OrganizerId, database.WinnerId, VerdictComment));
