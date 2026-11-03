@@ -34,6 +34,107 @@ public sealed class UserRepositoryTests
     }
 
     [TestMethod]
+    public async Task ProfileEloAndSoftDeleteWritesRenewUserToken()
+    {
+        using var database = new RepositoryDatabase();
+        var user = RepositoryDatabase.Player();
+        using (var context = database.NewContext())
+        {
+            var repository = new UserRepository(context);
+            repository.Add(user);
+            var initialToken = user.ConcurrencyToken;
+            Assert.AreNotEqual(Guid.Empty, initialToken);
+            user.Name = "Perfil actualizado";
+            repository.Update(user);
+            var profileToken = user.ConcurrencyToken;
+            Assert.AreNotEqual(initialToken, profileToken);
+            user.Elo = 1500;
+            await context.SaveChangesAsync();
+            var eloToken = user.ConcurrencyToken;
+            Assert.AreNotEqual(profileToken, eloToken);
+            repository.Remove(user);
+            Assert.AreNotEqual(eloToken, user.ConcurrencyToken);
+        }
+
+        using var read = database.NewContext();
+        var saved = read.Users.Single(u => u.Id == user.Id);
+        Assert.AreEqual(user.ConcurrencyToken, saved.ConcurrencyToken);
+        Assert.AreEqual("Perfil actualizado", saved.Name);
+        Assert.AreEqual(1500, saved.Elo);
+        Assert.IsTrue(saved.IsDeleted);
+    }
+
+    [TestMethod]
+    public void SessionAndRepertoireWritesDoNotRenewUnchangedUserToken()
+    {
+        using var database = new RepositoryDatabase();
+        var user = RepositoryDatabase.Player();
+        var skill = RepositoryDatabase.Skill();
+        using (var seed = database.NewContext())
+        {
+            seed.AddRange(user, skill);
+            seed.SaveChanges();
+        }
+
+        var originalToken = user.ConcurrencyToken;
+        using (var context = database.NewContext())
+        {
+            new SessionRepository(context).Add(new Session("SessionToken", user));
+            new PlayerSkillRepository(context).Add(new PlayerSkill(user, skill, 3, DateOnly.FromDateTime(DateTime.Today)));
+        }
+
+        using var read = database.NewContext();
+        Assert.AreEqual(originalToken, read.Users.Single(u => u.Id == user.Id).ConcurrencyToken);
+        Assert.AreEqual(1, read.Sessions.Count());
+        Assert.AreEqual(1, read.PlayerSkills.Count());
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void DetachedUserWriteRejectsStaleVersionWithoutChangingProfileOrDeletion(bool delete)
+    {
+        using var database = new RepositoryDatabase();
+        var user = RepositoryDatabase.Player();
+        using (var seed = database.NewContext())
+        {
+            new UserRepository(seed).Add(user);
+        }
+
+        Guid currentToken;
+        using (var first = database.NewContext())
+        {
+            var repository = new UserRepository(first);
+            var current = repository.GetById(user.Id)!;
+            current.Elo = 1216;
+            current.Name = "Nombre vigente";
+            repository.Update(current);
+            currentToken = current.ConcurrencyToken;
+        }
+
+        using var stale = database.NewContext();
+        var staleRepository = new UserRepository(stale);
+        user.Name = "Perfil obsoleto";
+        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        {
+            if (delete)
+            {
+                staleRepository.Remove(user);
+            }
+            else
+            {
+                staleRepository.Update(user);
+            }
+        });
+        using var read = database.NewContext();
+        var saved = read.Users.Single(u => u.Id == user.Id);
+        Assert.AreEqual(currentToken, saved.ConcurrencyToken);
+        Assert.AreEqual("Nombre vigente", saved.Name);
+        Assert.AreEqual(1216, saved.Elo);
+        Assert.IsFalse(saved.IsDeleted);
+    }
+
+    [TestMethod]
     public void AddPersistsGeneratedIdentityAndAllUserData()
     {
         using var database = new RepositoryDatabase();

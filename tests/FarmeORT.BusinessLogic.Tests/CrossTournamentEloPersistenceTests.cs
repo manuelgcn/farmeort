@@ -224,6 +224,68 @@ public sealed class CrossTournamentEloPersistenceTests
         Assert.AreEqual(1185, read.Users.Single(u => u.Id == database.SecondRivalId).Elo);
     }
 
+    [TestMethod]
+    public void RejectedResolutionPreservesCommittedUserTokensAndTheRejectedTournamentVersion()
+    {
+        using var database = new SharedPlayerDatabase();
+        using var stale = database.NewContext();
+        using var first = database.NewContext();
+        var rivalToken = stale.Users.Single(u => u.Id == database.SecondRivalId).ConcurrencyToken;
+        Guid committedSharedToken = default;
+        stale.SavingChanges += (_, _) =>
+        {
+            ResolveFirstAndCheckDatabase(first, database);
+            using var committed = database.NewContext();
+            committedSharedToken = committed.Users.Single(u => u.Id == database.SharedPlayerId).ConcurrencyToken;
+        };
+
+        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+            Battles(stale).Resolve(database.SecondBattleId, database.OrganizerId, database.SharedPlayerId, "Fallo que debe rechazarse."));
+
+        using var read = database.NewContext();
+        var (tournament, battle) = LoadBattle(read, database.SecondBattleId);
+        Assert.AreEqual(database.SecondToken, tournament.ConcurrencyToken);
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        Assert.IsNull(battle.Winner);
+        Assert.IsNull(battle.VerdictComment);
+        Assert.IsNull(battle.FinishedAt);
+        Assert.IsTrue(tournament.Registrations.All(r => r.Status == RegistrationStatus.Accepted));
+        Assert.IsTrue(battle.Participants.All(p => p.EloBefore == 1200 && p.EloAfter == null));
+        Assert.AreEqual(committedSharedToken, read.Users.Single(u => u.Id == database.SharedPlayerId).ConcurrencyToken);
+        Assert.AreEqual(1216, read.Users.Single(u => u.Id == database.SharedPlayerId).Elo);
+        Assert.AreEqual(rivalToken, read.Users.Single(u => u.Id == database.SecondRivalId).ConcurrencyToken);
+        Assert.AreEqual(1200, read.Users.Single(u => u.Id == database.SecondRivalId).Elo);
+    }
+
+    [TestMethod]
+    public void SuccessfulResolutionRenewsOnlyTheTwoParticipantUserTokens()
+    {
+        using var database = new SharedPlayerDatabase();
+        Dictionary<int, Guid> originalTokens;
+        using (var initial = database.NewContext())
+        {
+            originalTokens = initial.Users.ToDictionary(u => u.Id, u => u.ConcurrencyToken);
+        }
+
+        using (var context = database.NewContext())
+        {
+            ResolveFirstAndCheckDatabase(context, database);
+        }
+
+        using var read = database.NewContext();
+        foreach (var user in read.Users)
+        {
+            if (user.Id == database.SharedPlayerId || user.Id == database.FirstRivalId)
+            {
+                Assert.AreNotEqual(originalTokens[user.Id], user.ConcurrencyToken);
+            }
+            else
+            {
+                Assert.AreEqual(originalTokens[user.Id], user.ConcurrencyToken);
+            }
+        }
+    }
+
     private void ResolveFirstAndCheckDatabase(FarmeORTContext context, SharedPlayerDatabase database)
     {
         Battles(context).Resolve(database.FirstBattleId, database.OrganizerId, database.SharedPlayerId, "Ganó la primera batalla.");
