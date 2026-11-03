@@ -41,7 +41,7 @@ Usuarios iniciales: `admin@farmeort.local` / `AdminPassword#123` (Administrador)
 
 ## Errores conocidos
 
-- OD2-96 está implementado parcialmente: `TournamentRepository.Update` rechaza versiones obsoletas mediante un token Guid, incluidos cambios solo en hijos; `BattleService.Resolve` guarda el fallo, la inscripción eliminada y ambos ELO mediante ese único guardado. Quedan pendientes el ELO compartido entre torneos y la traducción del conflicto a HTTP 409; actualmente la excepción de concurrencia llega como 500. Las escrituras que evitan ese repositorio no renuevan el token.
+- OD2-96 está implementado parcialmente: `TournamentRepository.Update` rechaza versiones obsoletas mediante un token Guid, incluidos cambios solo en hijos; `BattleService.Resolve` guarda el fallo, la inscripción eliminada y ambos ELO mediante ese único guardado. Las inscripciones usan ese token para proteger el cupo y un índice único filtrado impide duplicados Accepted por torneo/jugador. Quedan pendientes el ELO compartido entre torneos y la traducción de conflictos a HTTP 409; actualmente las excepciones de concurrencia o de unicidad sin traducir llegan como 500. Las escrituras que evitan ese repositorio no renuevan el token ni protegen el cupo.
 - Un torneo Abierto cuya fecha de inicio ya pasó no se puede modificar: la regla "inicio no anterior a hoy" se aplica también al modificar.
 - Si una skill obligatoria se desactiva, no se puede conservarla y quitar la otra.
 - Un usuario anónimo puede consultar las rondas y las skills obligatorias de un torneo Cancelado.

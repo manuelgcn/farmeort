@@ -1128,3 +1128,24 @@ La migración 20261102230322_AddTournamentConcurrencyToken agrega una columna un
 **Propuesto por IA:** sí. Codex identificó los guardados anticipados y propuso aprovechar el agregado existente. El coordinador autorizó este incremento; Codex implementó el test relacional y el guardado único, y usó la skill refactoring-code de Rider para retirar la dependencia sin uso.
 
 **Aceptado/Rechazado:** implementación pendiente de revisión del coordinador; OD2-96 permanece pendiente de aceptación final.
+## 2026-11-02 — Inscripciones concurrentes: token del agregado e índice único filtrado (OD2-96, incremento 3)
+
+**Problema:** Register valida estado, duplicado y cupo contra el agregado cargado. El token introducido en el incremento 1 ya rechaza un segundo Update obsoleto, pero la base todavía permitía dos inscripciones Accepted del mismo jugador y torneo si un guardado omitía el token.
+
+**Alternativas:** depender solo del token del torneo; agregar un índice único incondicional por jugador/torneo; combinar el token con un índice único limitado a Accepted. El índice incondicional impediría conservar cancelaciones e inscribirse de nuevo.
+
+**Decisión y justificación:** se conserva RegistrationService.Register -> Tournament.Register -> TournamentRepository.Update. No requiere cambios de servicio ni arquitectura: el guardado único y el token ya protegen el último cupo. La defensa adicional es IX_Registrations_TournamentId_PlayerId, único sobre TournamentId/PlayerId con filtro [Status] = 'Accepted' AND [TournamentId] IS NOT NULL. RegistrationStatus tiene conversión a texto; el filtro usa el valor almacenado, no el ordinal del enum. SQLite ejecutó el índice y SQL Server generó el CREATE UNIQUE INDEX con el mismo predicado. Se conserva la nulabilidad existente de TournamentId: el índice protege registros asociados a un torneo y no cambia reglas de inscripciones huérfanas. Se declara explícitamente el índice anterior de TournamentId para que EF no lo suprima al agregar el compuesto.
+
+**Migración:** 20261103005020_AddAcceptedRegistrationUniqueIndex agrega solo ese índice; Down elimina solo ese índice. No reescribe AddEloRules ni AddTournamentConcurrencyToken ni migra estados. El timestamp de la migración corresponde al día UTC siguiente; la ejecución local sigue siendo 02/11. Si una base existente tiene Accepted duplicadas, CREATE UNIQUE INDEX rechazará la migración: se debe revisar esa base antes del despliegue. Este incremento no elimina ni corrige datos de forma automática.
+
+**Conceptos del curso:** invariante del agregado, concurrencia optimista, atomicidad del guardado e integridad declarativa en la persistencia. El índice evita duplicados; no representa ni protege por sí solo el cupo.
+
+**Evidencia:** rojo 1964039: dos contextos preparan la misma inscripción y guardan sin Update del torneo para aislar la garantía de la base; el segundo SaveChanges no lanzaba excepción. Verde 0f6d061: el índice rechaza el duplicado con DbUpdateException y SQLite extended code 2067. Otros tests de cobertura verifican último lugar con DbUpdateConcurrencyException, duplicado mediante Update, rollback del alta rechazada y conservación del token ganador. Dos ciclos de cancelación o eliminación conservan la historia y una nueva Accepted; otro torneo admite al mismo jugador. También se consulta el texto almacenado en Status. Los casos del token ya estaban cubiertos por la implementación previa y se registran como cobertura, sin fabricar nuevos rojos. Las pruebas usan contextos independientes sobre una conexión SQLite compartida y un intercalado determinista; no simulan paralelismo de conexiones ni requests HTTP.
+
+**Límites:** no se traduce DbUpdateException/DbUpdateConcurrencyException a 409. No se verifica SQL Server real ni se aplican migraciones a bases compartidas. El cupo sigue dependiendo de que todos los escritores usen Update del torneo; el índice sí protege duplicados Accepted aun sin ese token. Continúan pendientes las otras carreras y dependencias externas del diagnóstico.
+
+**Referencias técnicas:** índices filtrados en EF Core (https://learn.microsoft.com/en-us/ef/core/modeling/indexes), índices parciales únicos de SQLite (https://www.sqlite.org/partialindex.html) e índices filtrados de SQL Server (https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-filtered-indexes).
+
+**Propuesto por IA:** sí. El coordinador pidió el índice si era compatible y pruebas deterministas; Codex propuso el filtro textual, conservar nulabilidad e índices existentes y mantener la protección de cupo por el token ya implementado.
+
+**Aceptado/Rechazado:** incremento pendiente de revisión del coordinador; OD2-96 no se considera finalizado.
