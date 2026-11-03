@@ -8,6 +8,32 @@ namespace FarmeORT.DataAccess.Tests;
 public sealed class UserRepositoryTests
 {
     [TestMethod]
+    public async Task StaleProfileSaveCannotCommitAfterAnEloChange()
+    {
+        using var database = new RepositoryDatabase();
+        var user = RepositoryDatabase.Player();
+        using (var seed = database.NewContext())
+        {
+            new UserRepository(seed).Add(user);
+        }
+
+        using var first = database.NewContext();
+        using var stale = database.NewContext();
+        var current = new UserRepository(first).GetById(user.Id)!;
+        var outdated = new UserRepository(stale).GetById(user.Id)!;
+        current.Elo = 1216;
+        new UserRepository(first).Update(current);
+        outdated.Name = "Cambio de perfil obsoleto";
+
+        await Assert.ThrowsExactlyAsync<DbUpdateConcurrencyException>(() => stale.SaveChangesAsync());
+
+        using var read = database.NewContext();
+        var saved = new UserRepository(read).GetById(user.Id)!;
+        Assert.AreEqual(1216, saved.Elo);
+        Assert.AreEqual(user.Name, saved.Name);
+    }
+
+    [TestMethod]
     public void AddPersistsGeneratedIdentityAndAllUserData()
     {
         using var database = new RepositoryDatabase();
