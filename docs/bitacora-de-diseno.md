@@ -1189,3 +1189,28 @@ Las lecturas nuevas verifican números correlativos, ids de la ronda/batallas ga
 **Propuesto por IA:** sí. Codex diseñó los escenarios y el intercalado determinista solicitado por el coordinador; los resultados justifican conservar el código existente. La cobertura se registra sin inventar un ciclo rojo/verde.
 
 **Aceptado/Rechazado:** pendiente de revisión del coordinador; OD2-96 permanece pendiente de aceptación final.
+## 2026-11-02 — Versión de User para proteger ELO compartido y referencias desconectadas (OD2-96, incremento 6B)
+
+**Problema:** 6A reprodujo dos fallos intercalados de distintos torneos que guardaban el mismo ELO 1216 en vez de acumular 1231, y un Update de torneo desconectado que restauraba ELO 1200 después de confirmar 1216. Los tokens de torneo no comparaban versiones del usuario compartido. La cancelación con entidades seguidas sí conservaba ELO: el problema de grafos no se generaliza a ese camino.
+
+**Alternativas:** token Guid de toda la fila User; comparar solo Elo o una versión de ELO; escrituras dirigidas sin token; transacción explícita con aislamiento para carga-cálculo-guardado. Las escrituras dirigidas solas no detectan dos cálculos que realmente cambian Elo, y una transacción limitada al guardado tampoco elimina las lecturas obsoletas.
+
+**Decisión y justificación:** el alcance autorizado pide protección de User por Guid. User.ConcurrencyToken se inicializa en la aplicación y se configura con IsConcurrencyToken y ValueGeneratedNever, igual en SQL Server y SQLite. FarmeORTContext detecta cambios y renueva solo el valor actual del token de cada User Modified antes de SaveChanges/SaveChangesAsync; conserva el valor original leído o adjuntado para el WHERE. La fila completa queda versionada: cambios de perfil, ELO y baja lógica se detectan entre sí, aunque esto también puede rechazar operaciones concurrentes sobre atributos distintos.
+
+Se inspeccionaron UserService (alta/perfil/baja), UserRepository, Battle.Resolve/BattleParticipant.UpdateElo, TournamentRepository y referencias de sesiones/repertorio. Centralizar en el contexto cubre los escritores EF existentes y las dos vías de guardado sin duplicar lógica por repositorio ni agregar interfaces o una nueva unidad de trabajo. Los usuarios Added conservan su Guid inicial; las referencias Unchanged no renuevan versión. UserRepository.Update desconectado conserva su versión original y rechaza una escritura obsoleta.
+
+TournamentRepository.Update captura los usuarios ya seguidos antes de adjuntar el grafo y deja Unchanged los usuarios existentes introducidos por ese adjuntado. Así, un torneo desconectado puede cambiar su nombre sin escribir ELO ni otros datos de sus referencias de usuario. Los cambios intencionales de User deben pasar por su repositorio o realizarse sobre usuarios ya seguidos, como ocurre en Resolve; no se copian datos de usuario desde el grafo desconectado. Se conserva la renovación del token Tournament, incluso en modificaciones solo de hijos.
+
+El guardado único de Resolve permanece intacto: un conflicto de User revierte veredicto, snapshots, inscripción eliminada, ambos ELO y token de torneo en la misma transacción de SaveChanges. No hay reintentos automáticos ni recálculo silencioso. Los DTOs mantienen sus campos anteriores: el token no se agrega al contrato HTTP.
+
+**Migración:** 20261103021619_AddUserConcurrencyToken agrega solo Users.ConcurrencyToken uniqueidentifier no nullable después de AddAcceptedRegistrationUniqueIndex. Las filas existentes parten de Guid.Empty y su primer cambio renueva la versión; las nuevas reciben Guid.NewGuid. No se reescriben AddEloRules ni otras migraciones. Script SQL Server inspeccionado y modelo sin diferencias pendientes; no se aplicó a SQL Server real.
+
+**Conceptos del curso:** concurrencia optimista, unidad atómica de persistencia, seguimiento de valores originales, responsabilidades de agregados y escrituras sobre entidades compartidas, compatibilidad entre proveedores.
+
+**Evidencia:** los commits rojos de 6A se conservaron. Se repitieron sus tests antes de cambiar producción (dos fallos, dos controles aprobados). Un nuevo rojo asíncrono de perfil (0bd1e1d) y el verde del token (ab0d74d) verifican otros escritores; el rojo de escrituras incidentales en grafos desconectados (5caef62) se corrige en 14b4420. La cobertura adicional comprueba tokens de participantes, rollback del segundo rival y del torneo rechazado, perfiles y bajas desconectadas, guardado asíncrono exitoso y referencias de sesión/repertorio sin cambios de versión. La suite completa pasa 1036/1036; los detalles de comandos y logs se registran en el progreso local.
+
+**Límites:** HTTP 409 sigue fuera de este incremento y un conflicto de versión todavía llega como 500. El contexto fallido conserva objetos modificados en memoria y debe descartarse, no reintentarse ciegamente. El control supone escrituras EF por estos caminos; SQL externo que modifique User sin avanzar su token queda fuera de la garantía. El token de User no reemplaza al de Tournament ni valida todas las dependencias externas de reglas/repertorio/skills. Falta verificar SQL Server real.
+
+**Propuesto por IA:** sí. Codex diseñó las caracterizaciones de 6A; el prompt del coordinador autorizó Guid y protección de todos los escritores de User. Codex propuso centralizar la renovación en el contexto y tratar referencias existentes de usuario desconectado como de solo lectura, manteniendo un solo guardado y sin nuevas abstracciones transaccionales.
+
+**Aceptado/Rechazado:** estrategia autorizada para este incremento; implementación pendiente de revisión del coordinador. OD2-96 permanece pendiente de aceptación final.
