@@ -82,6 +82,16 @@ public sealed class ExceptionFilterTests
     }
 
     [TestMethod]
+    public void UnrelatedDatabaseFailureRemains500WithGenericMessage()
+    {
+        var response = RunFilter(new DbUpdateException("SQL interno", new InvalidOperationException("Conexión interrumpida")));
+        Assert.AreEqual(500, response.Status);
+        Assert.AreEqual("InternalServerError", response.Error);
+        Assert.AreEqual("Ocurrió un error inesperado.", response.Message);
+        Assert.IsEmpty(response.Details);
+    }
+
+    [TestMethod]
     public void UnknownExceptionMapsTo500WithGenericMessage()
     {
         var errorResponse = RunFilter(new InvalidOperationException("detalle interno sensible"));
