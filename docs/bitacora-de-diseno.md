@@ -1131,4 +1131,4 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí, Codex (GPT-6) implementó el incremento y propuso reutilizar los formularios y confirmar el alta sin login automático.
 
-**Aceptado/Rechazado:** [PENDIENTE: aceptación de Manuel como segundo dueño en el PR #52]
+**Aceptado/Rechazado:** Aceptado por Manuel (2.º dueño) en la review del PR #52.

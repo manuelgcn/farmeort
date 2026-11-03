@@ -235,7 +235,3 @@ No hay script `test`, target Angular de tests ni runner de pruebas frontend conf
 - `features/auth/models/player.model.ts` tipa request y respuesta. `features/auth/services/player.service.ts` hace `POST /players` con `HttpClient`, inyectado en el componente: cumple el papel de un módulo de acceso HTTP en React.
 - `core/services/auth.service.ts` ya maneja login/logout y el estado con signals y sessionStorage (similar a un store/context compartido). Los interceptores adjuntan el token y traducen errores a la alerta del layout.
 - `app.routes.ts` define rutas lazy, con `anonymousGuard`; los guards de rol y el menú existentes se conservan. Es comparable a las rutas y restricciones de React Router.
-
-### Evidencia local del 03/11/2026
-
-Compilación production exitosa; 71 tests de integración existentes de registro/sesiones/repertorio pasaron con repositorios en memoria. Esto no verifica la SPA contra SQL Server. El arranque normal de la API falló al conectar a `.\SQLEXPRESS`, seguido de un error de permisos de EventLog. No se detectaron servicios SQL/LocalDB utilizables. Docker está instalado, pero la consulta al motor falló por acceso. El control de navegador no estuvo disponible: no se verificaron consola ni apariencia renderizada. Quedan pendientes los recorridos anteriores contra API/base real y la revisión del coordinador.
