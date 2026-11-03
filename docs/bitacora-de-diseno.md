@@ -1110,4 +1110,4 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí, Codex (modelo específico no expuesto en esta sesión) propuso reutilizar GetDetail y no-store e implementó los tests, el arreglo y los cambios documentales por encargo del usuario.
 
-**Aceptado/Rechazado:** pendiente de revisión del coordinador. El resultado de las verificaciones se registra en el progreso local; no implica aceptación del diseño ni de la tarea.
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #50. Se acepta reutilizar GetDetail(id, viewer) con AuthenticationFilter(optional: true) y no-store. En la review se pidió retirar IRoundService.GetAll e ITournamentService.GetMandatorySkills, que habían quedado sin uso, y se hizo en dc1ff96. Se acepta documentar que el 401 no tuvo un rojo propio en lugar de reescribir el historial.
