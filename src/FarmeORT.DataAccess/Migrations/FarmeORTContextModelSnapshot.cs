@@ -204,6 +204,10 @@ namespace FarmeORT.DataAccess.Migrations
 
                     b.HasIndex("TournamentId");
 
+                    b.HasIndex("TournamentId", "PlayerId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'Accepted' AND [TournamentId] IS NOT NULL");
+
                     b.ToTable("Registrations");
                 });
 
