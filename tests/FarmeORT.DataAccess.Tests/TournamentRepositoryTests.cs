@@ -8,6 +8,41 @@ namespace FarmeORT.DataAccess.Tests;
 public sealed class TournamentRepositoryTests
 {
     [TestMethod]
+    public void DetachedTournamentRenameDoesNotWriteUnchangedUsers()
+    {
+        using var database = new RepositoryDatabase();
+        var player = RepositoryDatabase.Player();
+        using (var seed = database.NewContext())
+        {
+            var organizer = RepositoryDatabase.Organizer();
+            seed.AddRange(organizer, player);
+            seed.SaveChanges();
+            var tournament = RepositoryDatabase.Tournament(organizer.Id);
+            tournament.Register(player, []);
+            new TournamentRepository(seed).Add(tournament);
+        }
+
+        using var write = database.NewContext();
+        var repository = new TournamentRepository(write);
+        var detached = repository.GetById(1)!;
+        write.ChangeTracker.Clear();
+        detached.Name = "Nombre de torneo actualizado";
+        var modifiedUsers = -1;
+        write.SavingChanges += (_, _) =>
+        {
+            write.ChangeTracker.DetectChanges();
+            modifiedUsers = write.ChangeTracker.Entries<User>().Count(entry => entry.State == EntityState.Modified);
+        };
+
+        repository.Update(detached);
+
+        Assert.AreEqual(0, modifiedUsers, "Una actualización del torneo no debe marcar sus referencias de User como modificadas.");
+        using var read = database.NewContext();
+        Assert.AreEqual(player.ConcurrencyToken, read.Users.Single(u => u.Id == player.Id).ConcurrencyToken);
+        Assert.AreEqual("Nombre de torneo actualizado", new TournamentRepository(read).GetById(1)!.Name);
+    }
+
+    [TestMethod]
     public void UpdateOfStaleTournamentThrowsAndPreservesFirstWrite()
     {
         using var database = new RepositoryDatabase();
