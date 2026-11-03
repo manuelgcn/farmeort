@@ -191,6 +191,39 @@ public sealed class CrossTournamentEloPersistenceTests
             "El Update de un grafo desconectado sobrescribió ELO sin modificarlo explícitamente.");
     }
 
+    [TestMethod]
+    public void SequentialResolutionsFromFreshContextsAccumulateBothEloChanges()
+    {
+        using var database = new SharedPlayerDatabase();
+        using (var first = database.NewContext())
+        {
+            ResolveFirstAndCheckDatabase(first, database);
+        }
+
+        using (var second = database.NewContext())
+        {
+            Battles(second).Resolve(database.SecondBattleId, database.OrganizerId, database.SharedPlayerId, "Ganó la segunda batalla.");
+        }
+
+        using var read = database.NewContext();
+        var (firstTournament, firstBattle) = LoadBattle(read, database.FirstBattleId);
+        var (secondTournament, secondBattle) = LoadBattle(read, database.SecondBattleId);
+        WriteObservedState(read, database, firstBattle, secondBattle, null);
+        AssertFirstVerdict(read, database, firstTournament, firstBattle);
+        Assert.AreNotEqual(database.SecondToken, secondTournament.ConcurrencyToken);
+        Assert.AreEqual(BattleStatus.Finished, secondBattle.Status);
+        Assert.AreEqual(database.SharedPlayerId, secondBattle.Winner!.Registration.Player.Id);
+        Assert.AreEqual(RegistrationStatus.Accepted, secondBattle.Winner.Registration.Status);
+        var loser = secondBattle.Participants.Single(p => p.Registration.Player.Id == database.SecondRivalId);
+        Assert.AreEqual(RegistrationStatus.Eliminated, loser.Registration.Status);
+        Assert.AreEqual(1200, loser.EloBefore);
+        Assert.AreEqual(1185, loser.EloAfter);
+        Assert.AreEqual(1216, secondBattle.Winner.EloBefore);
+        Assert.AreEqual(1231, secondBattle.Winner.EloAfter);
+        Assert.AreEqual(1231, read.Users.Single(u => u.Id == database.SharedPlayerId).Elo);
+        Assert.AreEqual(1185, read.Users.Single(u => u.Id == database.SecondRivalId).Elo);
+    }
+
     private void ResolveFirstAndCheckDatabase(FarmeORTContext context, SharedPlayerDatabase database)
     {
         Battles(context).Resolve(database.FirstBattleId, database.OrganizerId, database.SharedPlayerId, "Ganó la primera batalla.");
@@ -270,8 +303,11 @@ public sealed class CrossTournamentEloPersistenceTests
             var second = CreateTournament(seed, organizer.Id, "SECOND2026", [shared, .. others.Skip(3)]);
             var open = new Tournament
             {
-                Code = "OPEN2026", Name = "Copa del Aura", Description = "Torneo abierto para diagnosticar grafos desconectados.",
-                Capacity = 4, OrganizerId = organizer.Id,
+                Code = "OPEN2026",
+                Name = "Copa del Aura",
+                Description = "Torneo abierto para diagnosticar grafos desconectados.",
+                Capacity = 4,
+                OrganizerId = organizer.Id,
             };
             var today = DateOnly.FromDateTime(DateTime.Today);
             open.SetDates(today, today.AddDays(7));
@@ -313,8 +349,11 @@ public sealed class CrossTournamentEloPersistenceTests
         {
             var tournament = new Tournament
             {
-                Code = code, Name = "Copa del Aura", Description = "Torneo para diagnosticar ELO entre torneos.",
-                Capacity = 4, OrganizerId = organizerId,
+                Code = code,
+                Name = "Copa del Aura",
+                Description = "Torneo para diagnosticar ELO entre torneos.",
+                Capacity = 4,
+                OrganizerId = organizerId,
             };
             var today = DateOnly.FromDateTime(DateTime.Today);
             tournament.SetDates(today, today.AddDays(7));
