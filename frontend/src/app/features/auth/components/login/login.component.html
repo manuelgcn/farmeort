@@ -1,5 +1,5 @@
 <div class="row justify-content-center">
-  <form class="col-md-6 col-lg-4" #form="ngForm" (ngSubmit)="submit()">
+  <form class="col-md-6 col-lg-4" #form="ngForm" (ngSubmit)="submit(form)">
     <h1 class="h3 mb-3">Ingresar</h1>
     <div class="mb-3">
       <label for="email" class="form-label">Email</label>
@@ -9,9 +9,13 @@
         type="email"
         class="form-control"
         required
+        email
+        #emailField="ngModel"
+        [class.is-invalid]="emailField.invalid && emailField.touched"
         autocomplete="username"
         [(ngModel)]="email"
       />
+      <div class="invalid-feedback">Ingresá un email válido.</div>
     </div>
     <div class="mb-3">
       <label for="password" class="form-label">Contraseña</label>
@@ -21,15 +25,19 @@
         type="password"
         class="form-control"
         required
+        #passwordField="ngModel"
+        [class.is-invalid]="passwordField.invalid && passwordField.touched"
         autocomplete="current-password"
         [(ngModel)]="password"
       />
+      <div class="invalid-feedback">Ingresá tu contraseña.</div>
     </div>
     <button type="submit" class="btn btn-primary w-100" [disabled]="form.invalid || loading()">
       @if (loading()) {
         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
       }
-      Ingresar
+      {{ loading() ? 'Ingresando…' : 'Ingresar' }}
     </button>
+    <p class="mt-3">¿No tenés cuenta? <a routerLink="/register">Registrate como jugador</a></p>
   </form>
 </div>
