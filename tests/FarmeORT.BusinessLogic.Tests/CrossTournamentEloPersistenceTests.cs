@@ -1,0 +1,203 @@
+using FarmeORT.DataAccess;
+using FarmeORT.Domain;
+
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace FarmeORT.BusinessLogic.Tests;
+
+[TestClass]
+public sealed class CrossTournamentEloPersistenceTests
+{
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    public void ResolutionsInDifferentTournamentsMustNotLoseSharedPlayerElo()
+    {
+        using var database = new SharedPlayerDatabase();
+        using var stale = database.NewContext();
+        using var first = database.NewContext();
+        stale.SavingChanges += (_, _) => ResolveFirstAndCheckDatabase(first, database);
+        DbUpdateConcurrencyException? conflict = null;
+
+        try
+        {
+            Battles(stale).Resolve(database.SecondBattleId, database.OrganizerId, database.SharedPlayerId, "Ganó la segunda batalla.");
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            conflict = exception;
+        }
+
+        using var read = database.NewContext();
+        var (firstTournament, firstBattle) = LoadBattle(read, database.FirstBattleId);
+        var (secondTournament, secondBattle) = LoadBattle(read, database.SecondBattleId);
+        WriteObservedState(read, database, firstBattle, secondBattle, conflict);
+        AssertFirstVerdict(read, database, firstTournament, firstBattle);
+        Assert.AreEqual(TournamentStatus.InProgress, secondTournament.Status);
+        Assert.AreEqual(2, read.Rounds.Count());
+        Assert.AreEqual(4, read.Battles.Count());
+        Assert.AreEqual(8, read.BattleParticipants.Count());
+        if (conflict is not null)
+        {
+            // Rechazar todo el segundo fallo es válido; no se impone una estrategia de solución.
+            Assert.AreEqual(database.SecondToken, secondTournament.ConcurrencyToken);
+            Assert.AreEqual(BattleStatus.Pending, secondBattle.Status);
+            Assert.IsNull(secondBattle.Winner);
+            Assert.IsNull(secondBattle.FinishedAt);
+            Assert.IsNull(secondBattle.VerdictComment);
+            Assert.IsTrue(secondTournament.Registrations.All(r => r.Status == RegistrationStatus.Accepted));
+            Assert.IsTrue(secondBattle.Participants.All(p => p.EloBefore == 1200 && p.EloAfter == null));
+            Assert.AreEqual(1200, read.Users.Single(u => u.Id == database.SecondRivalId).Elo);
+            Assert.AreEqual(1216, read.Users.Single(u => u.Id == database.SharedPlayerId).Elo);
+        }
+        else
+        {
+            Assert.AreNotEqual(database.SecondToken, secondTournament.ConcurrencyToken);
+            Assert.AreEqual(BattleStatus.Finished, secondBattle.Status);
+            Assert.AreEqual(database.SharedPlayerId, secondBattle.Winner!.Registration.Player.Id);
+            Assert.AreEqual("Ganó la segunda batalla.", secondBattle.VerdictComment);
+            Assert.IsNotNull(secondBattle.FinishedAt);
+            Assert.AreEqual(RegistrationStatus.Accepted, secondBattle.Winner.Registration.Status);
+            Assert.AreEqual(RegistrationStatus.Eliminated,
+                secondBattle.Participants.Single(p => p.Registration.Player.Id == database.SecondRivalId).Registration.Status);
+            // Si ambos fallos se confirman, el segundo debe calcular con el ELO ya actualizado.
+            Assert.AreEqual(1231, read.Users.Single(u => u.Id == database.SharedPlayerId).Elo,
+                "Se perdió el ELO del primer fallo aunque ambos veredictos quedaron confirmados.");
+            Assert.AreEqual(1185, read.Users.Single(u => u.Id == database.SecondRivalId).Elo);
+            Assert.AreEqual(1216, secondBattle.Winner.EloBefore);
+            Assert.AreEqual(1231, secondBattle.Winner.EloAfter);
+        }
+    }
+
+    private void ResolveFirstAndCheckDatabase(FarmeORTContext context, SharedPlayerDatabase database)
+    {
+        Battles(context).Resolve(database.FirstBattleId, database.OrganizerId, database.SharedPlayerId, "Ganó la primera batalla.");
+        using var read = database.NewContext();
+        var (firstTournament, firstBattle) = LoadBattle(read, database.FirstBattleId);
+        var (secondTournament, secondBattle) = LoadBattle(read, database.SecondBattleId);
+        AssertFirstVerdict(read, database, firstTournament, firstBattle);
+        Assert.AreEqual(1216, read.Users.Single(u => u.Id == database.SharedPlayerId).Elo);
+        Assert.AreEqual(1200, read.Users.Single(u => u.Id == database.SecondRivalId).Elo);
+        Assert.AreEqual(database.SecondToken, secondTournament.ConcurrencyToken);
+        Assert.AreEqual(BattleStatus.Pending, secondBattle.Status);
+        Assert.IsTrue(secondTournament.Registrations.All(r => r.Status == RegistrationStatus.Accepted));
+        Assert.IsTrue(secondBattle.Participants.All(p => p.EloAfter == null));
+        TestContext.WriteLine("Tras el primer fallo: compartido=1216, rival A=1184, rival B=1200; A Finished, B Pending; token B intacto.");
+    }
+
+    private void WriteObservedState(FarmeORTContext read, SharedPlayerDatabase database, Battle first, Battle second,
+        DbUpdateConcurrencyException? conflict)
+    {
+        TestContext.WriteLine($"Conflicto detectado: {conflict is not null}; ELO compartido={read.Users.Single(u => u.Id == database.SharedPlayerId).Elo}, " +
+            $"rival A={read.Users.Single(u => u.Id == database.FirstRivalId).Elo}, rival B={read.Users.Single(u => u.Id == database.SecondRivalId).Elo}.");
+        foreach (var battle in new[] { first, second })
+        {
+            TestContext.WriteLine($"Batalla {battle.Id}: {battle.Status}; ganador={battle.Winner?.Registration.Player.Id}; comentario={battle.VerdictComment}; fecha={battle.FinishedAt:O}.");
+            foreach (var participant in battle.Participants)
+            {
+                TestContext.WriteLine($"Jugador {participant.Registration.Player.Id}: inscripción={participant.Registration.Status}; " +
+                    $"EloBefore={participant.EloBefore}; EloAfter={participant.EloAfter}.");
+            }
+        }
+    }
+
+    private static void AssertFirstVerdict(FarmeORTContext read, SharedPlayerDatabase database, Tournament tournament, Battle battle)
+    {
+        Assert.AreNotEqual(database.FirstToken, tournament.ConcurrencyToken);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.AreEqual(BattleStatus.Finished, battle.Status);
+        Assert.AreEqual(database.SharedPlayerId, battle.Winner!.Registration.Player.Id);
+        Assert.AreEqual("Ganó la primera batalla.", battle.VerdictComment);
+        Assert.IsNotNull(battle.FinishedAt);
+        Assert.AreEqual(RegistrationStatus.Accepted, battle.Winner.Registration.Status);
+        Assert.AreEqual(1200, battle.Winner.EloBefore);
+        Assert.AreEqual(1216, battle.Winner.EloAfter);
+        var loser = battle.Participants.Single(p => p.Registration.Player.Id == database.FirstRivalId);
+        Assert.AreEqual(RegistrationStatus.Eliminated, loser.Registration.Status);
+        Assert.AreEqual(1200, loser.EloBefore);
+        Assert.AreEqual(1184, loser.EloAfter);
+        Assert.AreEqual(1184, read.Users.Single(u => u.Id == database.FirstRivalId).Elo);
+    }
+
+    private static BattleService Battles(FarmeORTContext context) =>
+        new(new TournamentRepository(context), new PlayerSkillRepository(context), new StandardEloCalculator());
+
+    private static (Tournament Tournament, Battle Battle) LoadBattle(FarmeORTContext context, int battleId)
+    {
+        var tournament = new TournamentRepository(context).GetByBattleId(battleId)!;
+        return (tournament, tournament.GetRounds().Single().Battles.Single(b => b.Id == battleId));
+    }
+
+    private sealed class SharedPlayerDatabase : IDisposable
+    {
+        private readonly SqliteConnection connection = new("Data Source=:memory:");
+
+        public SharedPlayerDatabase()
+        {
+            connection.Open();
+            using var seed = NewContext();
+            seed.Database.EnsureCreated();
+            var organizer = CreateUser("Organizer", Role.Organizer);
+            var administrator = CreateUser("Administrator", Role.Administrator);
+            var shared = CreateUser("SharedPlayer", Role.Player);
+            var others = Enumerable.Range(0, 6).Select(i => CreateUser($"Player{i}", Role.Player)).ToArray();
+            seed.AddRange(organizer, administrator, shared);
+            seed.AddRange(others);
+            seed.SaveChanges();
+            var first = CreateTournament(seed, organizer.Id, "FIRST2026", [shared, .. others.Take(3)]);
+            var second = CreateTournament(seed, organizer.Id, "SECOND2026", [shared, .. others.Skip(3)]);
+            OrganizerId = organizer.Id;
+            SharedPlayerId = shared.Id;
+            FirstRivalId = others[0].Id;
+            SecondRivalId = others[3].Id;
+            FirstBattleId = first.GetRounds().Single().Battles.First().Id;
+            SecondBattleId = second.GetRounds().Single().Battles.First().Id;
+            FirstToken = first.ConcurrencyToken;
+            SecondToken = second.ConcurrencyToken;
+        }
+
+        public int OrganizerId { get; }
+        public int SharedPlayerId { get; }
+        public int FirstRivalId { get; }
+        public int SecondRivalId { get; }
+        public int FirstBattleId { get; }
+        public int SecondBattleId { get; }
+        public Guid FirstToken { get; }
+        public Guid SecondToken { get; }
+
+        public FarmeORTContext NewContext() =>
+            new(new DbContextOptionsBuilder<FarmeORTContext>().UseSqlite(connection).Options);
+
+        public void Dispose() => connection.Dispose();
+
+        private static Tournament CreateTournament(FarmeORTContext context, int organizerId, string code, User[] players)
+        {
+            var tournament = new Tournament
+            {
+                Code = code, Name = "Copa del Aura", Description = "Torneo para diagnosticar ELO entre torneos.",
+                Capacity = 4, OrganizerId = organizerId,
+            };
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            tournament.SetDates(today, today.AddDays(7));
+            foreach (var player in players)
+            {
+                tournament.Register(player, []);
+            }
+
+            var repository = new TournamentRepository(context);
+            repository.Add(tournament);
+            var registrations = tournament.Registrations;
+            tournament.Start([
+                new Battle(registrations[0], registrations[1], firstPlaysFirst: true),
+                new Battle(registrations[2], registrations[3], firstPlaysFirst: true),
+            ]);
+            repository.Update(tournament);
+            return tournament;
+        }
+
+        private static User CreateUser(string nickname, Role role) =>
+            new("Ana", "Prueba", $"{nickname}@example.com", nickname, "TestPassword#123",
+                new DateTime(1995, 5, 10), role);
+    }
+}
