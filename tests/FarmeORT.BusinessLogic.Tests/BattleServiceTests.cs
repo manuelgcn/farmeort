@@ -97,8 +97,7 @@ public sealed class BattleServiceTests
         Assert.AreEqual(1216, second.Registration.Player.Elo);
         Assert.AreEqual(1184, first.Registration.Player.Elo);
         Assert.AreEqual(RegistrationStatus.Eliminated, first.Registration.Status);
-        users.Verify(u => u.Update(first.Registration.Player), Times.Once);
-        users.Verify(u => u.Update(second.Registration.Player), Times.Once);
+        users.Verify(u => u.Update(It.IsAny<User>()), Times.Never);
         tournaments.Verify(t => t.Update(tournament), Times.Once);
     }
 
