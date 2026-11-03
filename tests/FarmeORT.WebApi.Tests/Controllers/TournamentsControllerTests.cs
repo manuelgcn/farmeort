@@ -175,8 +175,10 @@ public sealed class TournamentsControllerTests
     [TestMethod]
     public void GetMandatorySkillsReturnsSkillResponses()
     {
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
         List<Skill> mandatorySkills = [new Skill { Id = 3 }];
-        service.Setup(s => s.GetMandatorySkills(1)).Returns(mandatorySkills);
+        service.Setup(s => s.GetDetail(1, null))
+            .Returns(new TournamentDetail(new Tournament(), Organizer(), mandatorySkills, []));
 
         var result = controller.GetMandatorySkills(1);
 

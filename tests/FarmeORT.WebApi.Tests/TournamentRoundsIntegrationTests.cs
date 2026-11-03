@@ -41,7 +41,7 @@ public sealed class TournamentRoundsIntegrationTests
     }
 
     [TestMethod]
-    public async Task RoundsQueryIsPublicEvenWithInvalidAuthorizationHeader()
+    public async Task RoundsQueryRejectsInvalidAuthorizationHeader()
     {
         using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
@@ -50,9 +50,9 @@ public sealed class TournamentRoundsIntegrationTests
 
         using var response = await client.GetAsync(RoundsUrl(tournament));
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
-        var rounds = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.AreEqual(0, rounds.GetArrayLength());
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("Unauthorized", error.GetProperty("error").GetString());
     }
 
 

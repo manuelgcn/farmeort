@@ -9,7 +9,7 @@ namespace FarmeORT.WebApi.Controllers;
 
 [ApiController]
 [Route("api/v1/tournaments/{id:int}/rounds")]
-public sealed class RoundsController(IRoundService rounds) : ControllerBase
+public sealed class RoundsController(IRoundService rounds, ITournamentService tournaments) : ControllerBase
 {
     [HttpPost]
     [AuthenticationFilter]
@@ -18,7 +18,12 @@ public sealed class RoundsController(IRoundService rounds) : ControllerBase
         StatusCode(StatusCodes.Status201Created, RoundResponse.FromEntity(rounds.Generate(id, CurrentUser.Id)));
 
     [HttpGet]
-    public IActionResult GetAll(int id) => Ok(rounds.GetAll(id).Select(RoundResponse.FromEntity).ToList());
+    [AuthenticationFilter(optional: true)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult GetAll(int id) =>
+        Ok(tournaments.GetDetail(id, Viewer).Tournament.GetRounds().Select(RoundResponse.FromEntity).ToList());
 
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
+
+    private User? Viewer => HttpContext.Items[AuthenticatedUserContext.UserKey] as User;
 }

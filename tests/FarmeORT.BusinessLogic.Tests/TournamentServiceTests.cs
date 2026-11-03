@@ -290,18 +290,6 @@ public sealed class TournamentServiceTests
         CollectionAssert.AreEqual(new List<int> { 3 }, storedTournament.RequiredSkillIds);
     }
 
-    [TestMethod]
-    public void GetMandatorySkillsReturnsTournamentSkills()
-    {
-        var storedTournament = SpringTournament();
-        storedTournament.RequiredSkillIds = [3, 5];
-        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
-
-        var mandatorySkills = service.GetMandatorySkills(1);
-
-        CollectionAssert.AreEqual(new List<int> { 3, 5 }, mandatorySkills.Select(skill => skill.Id).ToList());
-    }
-
     private static User Player(int id, string nickname)
     {
         var player = UserWithRole(Role.Player);

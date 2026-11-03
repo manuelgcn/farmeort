@@ -32,9 +32,6 @@ public sealed class RoundService(
         return tournament;
     }
 
-    public IReadOnlyList<Round> GetAll(int tournamentId) =>
-        GetTournament(tournamentId).GetRounds();
-
     private IEnumerable<Battle> CreateBattles(Tournament tournament)
     {
         if (tournament.HasUnresolvedBattles)
