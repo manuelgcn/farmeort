@@ -82,7 +82,8 @@ public sealed class RegistrationConcurrencyTests
         firstRepository.Update(firstTournament);
 
         // Según el orden de comandos, puede rechazar el token o el índice único.
-        Assert.Throws<DbUpdateException>(() => secondRepository.Update(staleTournament));
+        var failure = Assert.Throws<Exception>(() => secondRepository.Update(staleTournament));
+        Assert.IsTrue(failure is DbUpdateConcurrencyException or PlayerAlreadyRegisteredException);
 
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(tournamentId)!;

@@ -1,5 +1,8 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 
+using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -39,13 +42,45 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         RenewUserConcurrencyTokens();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
+        try
+        {
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+        catch (DbUpdateException exception) when (IsDuplicateAcceptedRegistration(exception))
+        {
+            throw new PlayerAlreadyRegisteredException("El jugador ya tiene una inscripción aceptada en el torneo.");
+        }
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         RenewUserConcurrencyTokens();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsDuplicateAcceptedRegistration(exception))
+        {
+            throw new PlayerAlreadyRegisteredException("El jugador ya tiene una inscripción aceptada en el torneo.");
+        }
+    }
+
+    private static bool IsDuplicateAcceptedRegistration(DbUpdateException exception)
+    {
+        if (exception is DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+
+        return exception.InnerException switch
+        {
+            SqlException sql => sql.Errors.Cast<SqlError>().Any(error => error.Number is 2601 or 2627
+                && error.Message.Contains("'dbo.Registrations'", StringComparison.Ordinal)
+                && error.Message.Contains("'IX_Registrations_TournamentId_PlayerId'", StringComparison.Ordinal)),
+            SqliteException sqlite => sqlite.SqliteErrorCode == 19 && sqlite.SqliteExtendedErrorCode == 2067
+                && sqlite.Message == "SQLite Error 19: 'UNIQUE constraint failed: Registrations.TournamentId, Registrations.PlayerId'.",
+            _ => false,
+        };
     }
 
     private void RenewUserConcurrencyTokens()
