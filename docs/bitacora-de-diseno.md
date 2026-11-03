@@ -1168,3 +1168,24 @@ Cuatro casos cubren turno primero/octavo y misma/diferente skill; dos cubren fal
 **Propuesto por IA:** sí. Codex diseñó y ejecutó las pruebas sobre el mecanismo existente; el coordinador pidió modificar producción solo ante una brecha demostrada. Se conserva ese alcance y se registra la cobertura como tests que ya pasan, sin atribuirles un ciclo rojo/verde inexistente.
 
 **Aceptado/Rechazado:** pendiente de revisión del coordinador; el incremento y OD2-96 permanecen pendientes de aceptación.
+## 2026-11-02 — Verificación relacional de generación concurrente de rondas (OD2-96, incremento 5)
+
+**Problema:** comprobar que dos generaciones sobre la misma versión del torneo no duplican rondas, batallas ni participantes, y que una generación obsoleta no revierta una cancelación o cambios posteriores del torneo.
+
+**Flujo inspeccionado:** RoundService.Generate carga el agregado y comprueba organizador. Para la primera ronda, Tournament.Start exige Open y cupo completo; para las siguientes, el servicio exige InProgress, ausencia de batallas sin resolver y al menos dos Accepted. EloPairingStrategy ordena por ELO descendente e id y empareja extremos; BattleFactory determina quién abre. AddRound asigna rounds.Count + 1 y valida participantes distintos y pertenecientes al torneo. Todo se guarda mediante un único TournamentRepository.Update, que renueva y compara el token Guid.
+
+**Decisión y justificación:** conservar producción y agregar cobertura. Los ocho casos nuevos pasaron en su primera ejecución gracias al token del incremento 1 y al guardado atómico del agregado. El fallo de batalla utilizado en la preparación/finalización se beneficia también del incremento 2. No se fabricó un rojo ni se incorporó una nueva transacción, índice, migración o refactor.
+
+**Evidencia:** RoundGenerationPersistenceTests ejecuta RoundService, BattleService, RegistrationService y TournamentService con repositorios EF reales sobre SQLite. Se intercalan dos DbContexts mediante SavingChanges: el competidor confirma después de construir en memoria la ronda obsoleta y antes de su SQL. El intento obsoleto lanza DbUpdateConcurrencyException y otro contexto verifica la base. Solo la elección aleatoria de apertura se reemplaza por IRandomChoice determinista; emparejamiento, creación de batallas y persistencia son reales. Se comparte una conexión en memoria y se intercala secuencialmente, sin afirmar requests HTTP o conexiones paralelas.
+
+Dos casos cubren generaciones competidoras de primera/siguiente ronda; otros dos, cancelación de torneo frente a ambas. Se comprueba también la primera ronda contra la cancelación de una inscripción y contra un aumento de cupo, y la siguiente contra un competidor que genera la final, falla su batalla y finaliza el torneo. El octavo caso recorre generación, fallos, siguiente ronda y finalización sin conflicto.
+
+Las lecturas nuevas verifican números correlativos, ids de la ronda/batallas ganadoras, conteos exactos de rondas/batallas/participantes, emparejamientos esperados, referencias de inscripción, un jugador por batalla de la ronda, un solo abridor y ausencia de jugadores con más de una batalla pendiente. También conservan token ganador, estados, cupo/nombre, inscripciones y ELO; la final conserva campeón, veredictos y ELO posterior. No queda estructura parcial de la operación rechazada.
+
+**Conceptos del curso:** invariantes del agregado, concurrencia optimista, atomicidad de SaveChanges, pruebas relacionales y estrategias inyectadas.
+
+**Límites:** no se prueba SQL Server real ni paralelismo de conexiones. No se agrega HTTP 409 ni protección de ELO entre torneos. La seguridad depende de que los escritores avancen el token mediante TournamentRepository.Update; no hay un nuevo índice de número de ronda que proteja guardados que eviten ese camino. Persisten las dependencias externas, el Update amplio del grafo y el límite de las lecturas divididas.
+
+**Propuesto por IA:** sí. Codex diseñó los escenarios y el intercalado determinista solicitado por el coordinador; los resultados justifican conservar el código existente. La cobertura se registra sin inventar un ciclo rojo/verde.
+
+**Aceptado/Rechazado:** pendiente de revisión del coordinador; OD2-96 permanece pendiente de aceptación final.
