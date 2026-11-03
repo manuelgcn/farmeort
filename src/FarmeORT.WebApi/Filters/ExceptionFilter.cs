@@ -27,9 +27,12 @@ public sealed class ExceptionFilter(ILogger<ExceptionFilter> logger) : IExceptio
             logger.LogError(context.Exception, "Excepción no controlada.");
         }
 
-        var errorResponse = statusCode == StatusCodes.Status500InternalServerError
-            ? new ErrorResponse(statusCode, "InternalServerError", GenericServerErrorMessage, [])
-            : new ErrorResponse(statusCode, ErrorCodeFor(context.Exception), context.Exception.Message, []);
+        var errorResponse = context.Exception switch
+        {
+            _ when statusCode == StatusCodes.Status500InternalServerError =>
+                new ErrorResponse(statusCode, "InternalServerError", GenericServerErrorMessage, []),
+            _ => new ErrorResponse(statusCode, ErrorCodeFor(context.Exception), context.Exception.Message, []),
+        };
 
         context.Result = new ObjectResult(errorResponse) { StatusCode = statusCode };
         context.ExceptionHandled = true;

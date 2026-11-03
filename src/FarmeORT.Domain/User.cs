@@ -17,6 +17,7 @@ public sealed class User
     private Role role;
 
     public int Id { get; set; }
+    public Guid ConcurrencyToken { get; set; } = Guid.NewGuid();
     public bool IsDeleted { get; private set; }
 
     public void MarkDeleted() => IsDeleted = true;

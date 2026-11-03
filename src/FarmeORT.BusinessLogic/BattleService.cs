@@ -8,7 +8,6 @@ namespace FarmeORT.BusinessLogic;
 public sealed class BattleService(
     ITournamentRepository tournaments,
     IPlayerSkillRepository playerSkills,
-    IUserRepository users,
     IEloCalculator elo) : IBattleService
 {
     public Battle CastSkill(int battleId, int playerId, int skillId)
@@ -27,11 +26,7 @@ public sealed class BattleService(
         tournament.EnsureOrganizedBy(organizerId);
 
         battle.Resolve(winnerId, comment, elo.Calculate);
-        foreach (var participant in battle.Participants)
-        {
-            users.Update(participant.Registration.Player);
-        }
-
+        // El agregado incluye ambos jugadores: un único guardado valida el token y persiste todo el fallo.
         tournaments.Update(tournament);
 
         return battle;

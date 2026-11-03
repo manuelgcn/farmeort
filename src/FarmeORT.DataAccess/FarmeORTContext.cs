@@ -1,5 +1,8 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 
+using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -36,6 +39,63 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
     public DbSet<BattleTurn> BattleTurns => Set<BattleTurn>();
     public DbSet<EloRule> EloRules => Set<EloRule>();
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        RenewUserConcurrencyTokens();
+        try
+        {
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrentModificationException();
+        }
+        catch (DbUpdateException exception) when (IsDuplicateAcceptedRegistration(exception))
+        {
+            throw new PlayerAlreadyRegisteredException("El jugador ya tiene una inscripción aceptada en el torneo.");
+        }
+    }
+
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        RenewUserConcurrencyTokens();
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrentModificationException();
+        }
+        catch (DbUpdateException exception) when (IsDuplicateAcceptedRegistration(exception))
+        {
+            throw new PlayerAlreadyRegisteredException("El jugador ya tiene una inscripción aceptada en el torneo.");
+        }
+    }
+
+    private static bool IsDuplicateAcceptedRegistration(DbUpdateException exception)
+    {
+        return exception.InnerException switch
+        {
+            SqlException sql => sql.Errors.Cast<SqlError>().Any(error => error.Number is 2601 or 2627
+                && error.Message.Contains("'dbo.Registrations'", StringComparison.Ordinal)
+                && error.Message.Contains("'IX_Registrations_TournamentId_PlayerId'", StringComparison.Ordinal)),
+            SqliteException sqlite => sqlite.SqliteErrorCode == 19 && sqlite.SqliteExtendedErrorCode == 2067
+                && sqlite.Message == "SQLite Error 19: 'UNIQUE constraint failed: Registrations.TournamentId, Registrations.PlayerId'.",
+            _ => false,
+        };
+    }
+
+    private void RenewUserConcurrencyTokens()
+    {
+        ChangeTracker.DetectChanges();
+        foreach (var entry in ChangeTracker.Entries<User>().Where(entry => entry.State == EntityState.Modified))
+        {
+            // Solo cambia el valor actual; EF compara el token original leído o adjuntado.
+            entry.Property(user => user.ConcurrencyToken).CurrentValue = Guid.NewGuid();
+        }
+    }
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<Role>().HaveConversion<string>().HaveMaxLength(20);
@@ -49,6 +109,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
     {
         modelBuilder.Entity<User>(user =>
         {
+            user.Property(u => u.ConcurrencyToken).IsConcurrencyToken().ValueGeneratedNever();
             user.Property(u => u.Name).IsRequired();
             user.Property(u => u.LastName).HasMaxLength(25);
             user.Property(u => u.Email).HasMaxLength(254);
@@ -93,6 +154,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
 
         modelBuilder.Entity<Tournament>(tournament =>
         {
+            tournament.Property(t => t.ConcurrencyToken).IsConcurrencyToken().ValueGeneratedNever();
             tournament.Property(t => t.Code).HasMaxLength(20);
             tournament.Property(t => t.Name).HasMaxLength(60);
             tournament.Property(t => t.Description).HasMaxLength(500);
@@ -109,6 +171,9 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
         {
             registration.Property(r => r.RegisteredAt).HasConversion(UtcDateTime);
             registration.HasOne(r => r.Player).WithMany().HasForeignKey(PlayerIdColumn).OnDelete(DeleteBehavior.Restrict);
+            registration.HasIndex(TournamentIdColumn);
+            registration.HasIndex(TournamentIdColumn, PlayerIdColumn).IsUnique()
+                .HasFilter("[Status] = 'Accepted' AND [TournamentId] IS NOT NULL");
         });
 
         modelBuilder.Entity<Round>(round =>

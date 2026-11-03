@@ -204,6 +204,10 @@ namespace FarmeORT.DataAccess.Migrations
 
                     b.HasIndex("TournamentId");
 
+                    b.HasIndex("TournamentId", "PlayerId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'Accepted' AND [TournamentId] IS NOT NULL");
+
                     b.ToTable("Registrations");
                 });
 
@@ -305,6 +309,10 @@ namespace FarmeORT.DataAccess.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -355,6 +363,10 @@ namespace FarmeORT.DataAccess.Migrations
 
                     b.Property<DateTime>("BirthDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Elo")
                         .HasColumnType("int");
