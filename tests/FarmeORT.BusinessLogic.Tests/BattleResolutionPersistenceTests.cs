@@ -53,6 +53,50 @@ public sealed class BattleResolutionPersistenceTests
         Assert.IsTrue(read.Users.Where(u => u.Role == Role.Player).All(u => u.Elo == User.InitialElo));
     }
 
+    [TestMethod]
+    public void ResolutionPersistsVerdictRegistrationAndBothPlayerElosInOneSave()
+    {
+        using var database = new BattleDatabase();
+        Guid originalToken;
+        using (var context = database.NewContext())
+        {
+            var repository = new TournamentRepository(context);
+            var tournament = repository.GetByBattleId(database.BattleId)!;
+            originalToken = tournament.ConcurrencyToken;
+            var saves = 0;
+            context.SavingChanges += (_, _) => saves++;
+            var service = new BattleService(repository, new PlayerSkillRepository(context), new StandardEloCalculator());
+
+            var result = service.Resolve(database.BattleId, database.OrganizerId, database.WinnerId, VerdictComment);
+
+            Assert.AreEqual(database.BattleId, result.Id);
+            Assert.AreEqual(1, saves);
+        }
+
+        using var read = database.NewContext();
+        var savedTournament = new TournamentRepository(read).GetByBattleId(database.BattleId)!;
+        Assert.AreNotEqual(originalToken, savedTournament.ConcurrencyToken);
+        var savedBattle = savedTournament.GetRounds().Single().Battles.Single(b => b.Id == database.BattleId);
+        Assert.AreEqual(BattleStatus.Finished, savedBattle.Status);
+        Assert.AreEqual(database.WinnerId, savedBattle.Winner!.Registration.Player.Id);
+        Assert.AreEqual(VerdictComment, savedBattle.VerdictComment);
+        Assert.IsNotNull(savedBattle.FinishedAt);
+        var winner = savedBattle.Winner;
+        var loser = savedBattle.Participants.Single(p => p != winner);
+        Assert.AreEqual(RegistrationStatus.Accepted, winner.Registration.Status);
+        Assert.AreEqual(RegistrationStatus.Eliminated, loser.Registration.Status);
+        Assert.AreEqual(User.InitialElo, winner.EloBefore);
+        Assert.AreEqual(User.InitialElo, loser.EloBefore);
+        Assert.AreEqual(1216, winner.EloAfter);
+        Assert.AreEqual(1184, loser.EloAfter);
+        Assert.AreEqual(1216, read.Users.Single(u => u.Id == database.WinnerId).Elo);
+        Assert.AreEqual(1184, read.Users.Single(u => u.Id == loser.Registration.Player.Id).Elo);
+        var otherBattle = savedTournament.GetRounds().Single().Battles.Single(b => b.Id != database.BattleId);
+        Assert.AreEqual(BattleStatus.Pending, otherBattle.Status);
+        Assert.IsTrue(otherBattle.Participants.All(p => p.Registration.Status == RegistrationStatus.Accepted
+            && p.Registration.Player.Elo == User.InitialElo && p.EloAfter == null));
+    }
+
     private sealed class BattleDatabase : IDisposable
     {
         private readonly SqliteConnection connection = new("Data Source=:memory:");
