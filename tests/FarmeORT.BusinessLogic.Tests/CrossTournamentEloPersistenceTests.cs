@@ -17,7 +17,13 @@ public sealed class CrossTournamentEloPersistenceTests
         using var database = new SharedPlayerDatabase();
         using var stale = database.NewContext();
         using var first = database.NewContext();
-        stale.SavingChanges += (_, _) => ResolveFirstAndCheckDatabase(first, database);
+        stale.SavingChanges += (_, _) =>
+        {
+            stale.ChangeTracker.DetectChanges();
+            var user = stale.Users.Local.Single(u => u.Id == database.SharedPlayerId);
+            TestContext.WriteLine($"Fallo B antes del SQL: User.State={stale.Entry(user).State}; Elo.IsModified={stale.Entry(user).Property(u => u.Elo).IsModified}.");
+            ResolveFirstAndCheckDatabase(first, database);
+        };
         DbUpdateConcurrencyException? conflict = null;
 
         try
@@ -68,6 +74,66 @@ public sealed class CrossTournamentEloPersistenceTests
             Assert.AreEqual(1216, secondBattle.Winner.EloBefore);
             Assert.AreEqual(1231, secondBattle.Winner.EloAfter);
         }
+    }
+
+    [TestMethod]
+    public void NonEloTournamentCancellationMustNotOverwriteNewerSharedPlayerElo()
+    {
+        using var database = new SharedPlayerDatabase();
+        using var stale = database.NewContext();
+        using var first = database.NewContext();
+        var administrator = stale.Users.Single(u => u.Role == Role.Administrator);
+        var service = new TournamentService(new TournamentRepository(stale), new UserRepository(stale),
+            new SkillRepository(stale), new PlayerSkillRepository(stale));
+        var secondTournamentId = LoadBattle(stale, database.SecondBattleId).Tournament.Id;
+        stale.SavingChanges += (_, _) =>
+        {
+            stale.ChangeTracker.DetectChanges();
+            var user = stale.Users.Local.Single(u => u.Id == database.SharedPlayerId);
+            TestContext.WriteLine($"Cancelación B antes del SQL: User.State={stale.Entry(user).State}; Elo.IsModified={stale.Entry(user).Property(u => u.Elo).IsModified}.");
+            ResolveFirstAndCheckDatabase(first, database);
+        };
+        DbUpdateConcurrencyException? conflict = null;
+
+        try
+        {
+            service.SetStatus(secondTournamentId, TournamentStatus.Cancelled, administrator);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            conflict = exception;
+        }
+
+        using var read = database.NewContext();
+        var (firstTournament, firstBattle) = LoadBattle(read, database.FirstBattleId);
+        var (secondTournament, secondBattle) = LoadBattle(read, database.SecondBattleId);
+        WriteObservedState(read, database, firstBattle, secondBattle, conflict);
+        AssertFirstVerdict(read, database, firstTournament, firstBattle);
+        Assert.AreEqual(2, read.Rounds.Count());
+        Assert.AreEqual(4, read.Battles.Count());
+        Assert.AreEqual(8, read.BattleParticipants.Count());
+        Assert.AreEqual(1200, read.Users.Single(u => u.Id == database.SecondRivalId).Elo);
+        Assert.IsNull(secondBattle.Winner);
+        Assert.IsNull(secondBattle.VerdictComment);
+        Assert.IsNull(secondBattle.FinishedAt);
+        Assert.IsTrue(secondBattle.Participants.All(p => p.EloBefore == 1200 && p.EloAfter == null));
+        if (conflict is not null)
+        {
+            Assert.AreEqual(database.SecondToken, secondTournament.ConcurrencyToken);
+            Assert.AreEqual(TournamentStatus.InProgress, secondTournament.Status);
+            Assert.IsTrue(secondTournament.GetRounds().Single().Battles.All(b => b.Status == BattleStatus.Pending));
+            Assert.IsTrue(secondTournament.Registrations.All(r => r.Status == RegistrationStatus.Accepted));
+        }
+        else
+        {
+            Assert.AreNotEqual(database.SecondToken, secondTournament.ConcurrencyToken);
+            Assert.AreEqual(TournamentStatus.Cancelled, secondTournament.Status);
+            Assert.IsTrue(secondTournament.GetRounds().Single().Battles.All(b => b.Status == BattleStatus.Cancelled));
+            Assert.IsTrue(secondTournament.Registrations.All(r => r.Status == RegistrationStatus.Cancelled));
+        }
+
+        Assert.AreEqual(1216, read.Users.Single(u => u.Id == database.SharedPlayerId).Elo,
+            "Cancelar otro torneo sin cambiar ELO sobrescribió el ELO del fallo ya confirmado.");
     }
 
     private void ResolveFirstAndCheckDatabase(FarmeORTContext context, SharedPlayerDatabase database)
