@@ -1149,3 +1149,22 @@ La migración 20261102230322_AddTournamentConcurrencyToken agrega una columna un
 **Propuesto por IA:** sí. El coordinador pidió el índice si era compatible y pruebas deterministas; Codex propuso el filtro textual, conservar nulabilidad e índices existentes y mantener la protección de cupo por el token ya implementado.
 
 **Aceptado/Rechazado:** incremento pendiente de revisión del coordinador; OD2-96 no se considera finalizado.
+## 2026-11-02 — Verificación relacional de lanzamientos concurrentes (OD2-96, incremento 4)
+
+**Problema:** comprobar que dos lanzamientos sobre la misma versión no duplican el turno y que un lanzamiento obsoleto no revierte un fallo o la cancelación del torneo, especialmente cuando el octavo turno cambia la batalla a InArbitration.
+
+**Implementación vigente:** CastSkill carga el agregado con GetByBattleId, consulta el repertorio, valida y agrega el turno mediante Battle.Cast y ejecuta un único TournamentRepository.Update. Battle.Cast valida estado Pending, participación, alternancia, pertenencia al repertorio, unicidad de skill por jugador y obligatoriedad. El token Guid del incremento 1 y el guardado atómico del incremento 2 ya cubren los conflictos examinados.
+
+**Decisión y justificación:** agregar cobertura relacional y conservar el código productivo. Los diez casos pasaron en la primera ejecución; no se fabricó un test rojo ni se agregaron índices, migraciones o mecanismos de sincronización. No apareció una brecha que justificara cambiar la implementación o refactorizar componentes ajenos.
+
+**Evidencia:** BattleTurnPersistenceTests ejecuta BattleService con repositorios EF reales sobre SQLite. Mediante SavingChanges se intercala el guardado de un contexto competidor después de validar/agregar el turno obsoleto y antes de su SQL. El competidor guarda primero; el intento obsoleto lanza DbUpdateConcurrencyException. No hay sleeps, threads ni mocks de persistencia: son contextos independientes con intercalado determinista sobre una misma conexión en memoria, no requests HTTP o conexiones paralelas.
+
+Cuatro casos cubren turno primero/octavo y misma/diferente skill; dos cubren fallo competidor mediante Resolve y dos cancelación mediante TournamentService.SetStatus. Lecturas nuevas verifican ausencia del turno rechazado, token ganador, orden, alternancia y unicidad; conservan estado, ganador/comentario/fecha, eliminación y ambos ELO del fallo, o torneo/batallas/inscripciones canceladas. Otros dos casos verifican reglas de participación, turno y skill repetida contra persistencia real, y ocho lanzamientos exitosos que terminan en InArbitration y rechazan un noveno.
+
+**Conceptos del curso:** invariantes del agregado, concurrencia optimista, atomicidad de SaveChanges y pruebas de integración con intercalado controlado.
+
+**Límites:** no se verifican aquí generación concurrente de rondas, ELO entre torneos ni escrituras externas al repositorio. La excepción sigue sin traducción HTTP 409. No hay nuevos índices de turnos; escrituras que eviten Update del torneo conservan el riesgo del diagnóstico. SQLite no certifica bloqueos, deadlocks ni comportamiento real de SQL Server, que continúa pendiente.
+
+**Propuesto por IA:** sí. Codex diseñó y ejecutó las pruebas sobre el mecanismo existente; el coordinador pidió modificar producción solo ante una brecha demostrada. Se conserva ese alcance y se registra la cobertura como tests que ya pasan, sin atribuirles un ciclo rojo/verde inexistente.
+
+**Aceptado/Rechazado:** pendiente de revisión del coordinador; el incremento y OD2-96 permanecen pendientes de aceptación.
