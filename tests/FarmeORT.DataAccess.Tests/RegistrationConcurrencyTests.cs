@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -24,9 +25,12 @@ public sealed class RegistrationConcurrencyTests
         // Aísla la garantía del índice: estos guardados omiten deliberadamente Update del torneo.
         first.SaveChanges();
 
-        var exception = Assert.ThrowsExactly<DbUpdateException>(() => second.SaveChanges());
-        Assert.IsInstanceOfType<SqliteException>(exception.InnerException);
-        Assert.AreEqual(2067, ((SqliteException)exception.InnerException!).SqliteExtendedErrorCode);
+        DbUpdateException? databaseFailure = null;
+        second.SaveChangesFailed += (_, args) => databaseFailure = args.Exception as DbUpdateException;
+        var exception = Assert.ThrowsExactly<PlayerAlreadyRegisteredException>(() => second.SaveChanges());
+        Assert.AreEqual("El jugador ya tiene una inscripción aceptada en el torneo.", exception.Message);
+        Assert.IsInstanceOfType<SqliteException>(databaseFailure!.InnerException);
+        Assert.AreEqual(2067, ((SqliteException)databaseFailure.InnerException!).SqliteExtendedErrorCode);
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(tournamentId)!;
         Assert.HasCount(1, saved.Registrations);
