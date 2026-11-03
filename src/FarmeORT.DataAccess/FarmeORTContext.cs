@@ -110,6 +110,9 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
         {
             registration.Property(r => r.RegisteredAt).HasConversion(UtcDateTime);
             registration.HasOne(r => r.Player).WithMany().HasForeignKey(PlayerIdColumn).OnDelete(DeleteBehavior.Restrict);
+            registration.HasIndex(TournamentIdColumn);
+            registration.HasIndex(TournamentIdColumn, PlayerIdColumn).IsUnique()
+                .HasFilter("[Status] = 'Accepted' AND [TournamentId] IS NOT NULL");
         });
 
         modelBuilder.Entity<Round>(round =>
