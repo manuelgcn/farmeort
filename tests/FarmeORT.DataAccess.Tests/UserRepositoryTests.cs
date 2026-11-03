@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -25,7 +26,7 @@ public sealed class UserRepositoryTests
         new UserRepository(first).Update(current);
         outdated.Name = "Cambio de perfil obsoleto";
 
-        await Assert.ThrowsExactlyAsync<DbUpdateConcurrencyException>(() => stale.SaveChangesAsync());
+        await Assert.ThrowsExactlyAsync<ConcurrentModificationException>(() => stale.SaveChangesAsync());
 
         using var read = database.NewContext();
         var saved = new UserRepository(read).GetById(user.Id)!;
@@ -115,7 +116,7 @@ public sealed class UserRepositoryTests
         using var stale = database.NewContext();
         var staleRepository = new UserRepository(stale);
         user.Name = "Perfil obsoleto";
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
         {
             if (delete)
             {

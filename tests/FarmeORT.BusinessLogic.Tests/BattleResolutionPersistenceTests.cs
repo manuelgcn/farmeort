@@ -1,5 +1,6 @@
 using FarmeORT.DataAccess;
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +31,7 @@ public sealed class BattleResolutionPersistenceTests
 
         var service = new BattleService(staleRepository, new PlayerSkillRepository(staleContext), new StandardEloCalculator());
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
             service.Resolve(database.BattleId, database.OrganizerId, database.WinnerId, VerdictComment));
 
         using var read = database.NewContext();

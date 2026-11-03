@@ -1,5 +1,6 @@
 using FarmeORT.DataAccess;
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -24,13 +25,13 @@ public sealed class CrossTournamentEloPersistenceTests
             TestContext.WriteLine($"Fallo B antes del SQL: User.State={stale.Entry(user).State}; Elo.IsModified={stale.Entry(user).Property(u => u.Elo).IsModified}.");
             ResolveFirstAndCheckDatabase(first, database);
         };
-        DbUpdateConcurrencyException? conflict = null;
+        ConcurrentModificationException? conflict = null;
 
         try
         {
             Battles(stale).Resolve(database.SecondBattleId, database.OrganizerId, database.SharedPlayerId, "Ganó la segunda batalla.");
         }
-        catch (DbUpdateConcurrencyException exception)
+        catch (ConcurrentModificationException exception)
         {
             conflict = exception;
         }
@@ -93,13 +94,13 @@ public sealed class CrossTournamentEloPersistenceTests
             TestContext.WriteLine($"Cancelación B antes del SQL: User.State={stale.Entry(user).State}; Elo.IsModified={stale.Entry(user).Property(u => u.Elo).IsModified}.");
             ResolveFirstAndCheckDatabase(first, database);
         };
-        DbUpdateConcurrencyException? conflict = null;
+        ConcurrentModificationException? conflict = null;
 
         try
         {
             service.SetStatus(secondTournamentId, TournamentStatus.Cancelled, administrator);
         }
-        catch (DbUpdateConcurrencyException exception)
+        catch (ConcurrentModificationException exception)
         {
             conflict = exception;
         }
@@ -153,12 +154,12 @@ public sealed class CrossTournamentEloPersistenceTests
             TestContext.WriteLine($"Grafo desconectado antes del SQL: User.State={stale.Entry(user).State}; Elo.IsModified={stale.Entry(user).Property(u => u.Elo).IsModified}.");
             ResolveFirstAndCheckDatabase(first, database);
         };
-        DbUpdateConcurrencyException? conflict = null;
+        ConcurrentModificationException? conflict = null;
         try
         {
             repository.Update(detached);
         }
-        catch (DbUpdateConcurrencyException exception)
+        catch (ConcurrentModificationException exception)
         {
             conflict = exception;
         }
@@ -239,7 +240,7 @@ public sealed class CrossTournamentEloPersistenceTests
             committedSharedToken = committed.Users.Single(u => u.Id == database.SharedPlayerId).ConcurrencyToken;
         };
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
             Battles(stale).Resolve(database.SecondBattleId, database.OrganizerId, database.SharedPlayerId, "Fallo que debe rechazarse."));
 
         using var read = database.NewContext();
@@ -303,7 +304,7 @@ public sealed class CrossTournamentEloPersistenceTests
     }
 
     private void WriteObservedState(FarmeORTContext read, SharedPlayerDatabase database, Battle first, Battle second,
-        DbUpdateConcurrencyException? conflict)
+        ConcurrentModificationException? conflict)
     {
         TestContext.WriteLine($"Conflicto detectado: {conflict is not null}; ELO compartido={read.Users.Single(u => u.Id == database.SharedPlayerId).Elo}, " +
             $"rival A={read.Users.Single(u => u.Id == database.FirstRivalId).Elo}, rival B={read.Users.Single(u => u.Id == database.SecondRivalId).Elo}.");

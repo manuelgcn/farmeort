@@ -32,7 +32,7 @@ public sealed class BattleTurnPersistenceTests
             winningToken = new TournamentRepository(winningContext).GetByBattleId(database.BattleId)!.ConcurrencyToken;
         };
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
             Service(staleContext).CastSkill(database.BattleId, playerId, staleSkillId));
 
         using var read = database.NewContext();
@@ -74,7 +74,7 @@ public sealed class BattleTurnPersistenceTests
         };
         var playerId = earlierTurns % 2 == 0 ? database.FirstPlayerId : database.SecondPlayerId;
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
             Service(staleContext).CastSkill(database.BattleId, playerId, database.SkillIds[earlierTurns / 2]));
 
         using var read = database.NewContext();
@@ -119,7 +119,7 @@ public sealed class BattleTurnPersistenceTests
         };
         var playerId = earlierTurns % 2 == 0 ? database.FirstPlayerId : database.SecondPlayerId;
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
             Service(staleContext).CastSkill(database.BattleId, playerId, database.SkillIds[earlierTurns / 2]));
 
         using var read = database.NewContext();

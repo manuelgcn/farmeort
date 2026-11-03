@@ -1,5 +1,6 @@
 using FarmeORT.DataAccess;
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 
 using Microsoft.Data.Sqlite;
@@ -26,7 +27,7 @@ public sealed class RoundGenerationPersistenceTests
             winningToken = new TournamentRepository(winner).GetById(database.TournamentId)!.ConcurrencyToken;
         };
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
             Rounds(stale).Generate(database.TournamentId, database.OrganizerId));
 
         using var read = database.NewContext();
@@ -59,7 +60,7 @@ public sealed class RoundGenerationPersistenceTests
             winningToken = Tournaments(cancellation).SetStatus(database.TournamentId, TournamentStatus.Cancelled, admin).ConcurrencyToken;
         };
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
             Rounds(stale).Generate(database.TournamentId, database.OrganizerId));
 
         using var read = database.NewContext();
@@ -96,7 +97,7 @@ public sealed class RoundGenerationPersistenceTests
             winningToken = tournament.ConcurrencyToken;
         };
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
             Rounds(stale).Generate(database.TournamentId, database.OrganizerId));
 
         using var read = database.NewContext();
@@ -124,7 +125,7 @@ public sealed class RoundGenerationPersistenceTests
             winningToken = Tournaments(modification).Update(database.TournamentId, changes).ConcurrencyToken;
         };
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
             Rounds(stale).Generate(database.TournamentId, database.OrganizerId));
 
         using var read = database.NewContext();
@@ -154,7 +155,7 @@ public sealed class RoundGenerationPersistenceTests
             winningToken = Tournaments(completion).SetStatus(database.TournamentId, TournamentStatus.Finished, organizer).ConcurrencyToken;
         };
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
+        Assert.ThrowsExactly<ConcurrentModificationException>(() =>
             Rounds(stale).Generate(database.TournamentId, database.OrganizerId));
 
         using var read = database.NewContext();

@@ -46,6 +46,10 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
         {
             return base.SaveChanges(acceptAllChangesOnSuccess);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrentModificationException();
+        }
         catch (DbUpdateException exception) when (IsDuplicateAcceptedRegistration(exception))
         {
             throw new PlayerAlreadyRegisteredException("El jugador ya tiene una inscripción aceptada en el torneo.");
@@ -59,6 +63,10 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
         {
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrentModificationException();
+        }
         catch (DbUpdateException exception) when (IsDuplicateAcceptedRegistration(exception))
         {
             throw new PlayerAlreadyRegisteredException("El jugador ya tiene una inscripción aceptada en el torneo.");
@@ -67,11 +75,6 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
 
     private static bool IsDuplicateAcceptedRegistration(DbUpdateException exception)
     {
-        if (exception is DbUpdateConcurrencyException)
-        {
-            return false;
-        }
-
         return exception.InnerException switch
         {
             SqlException sql => sql.Errors.Cast<SqlError>().Any(error => error.Number is 2601 or 2627

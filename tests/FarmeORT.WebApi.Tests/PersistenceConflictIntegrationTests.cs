@@ -37,7 +37,7 @@ public sealed class PersistenceConflictIntegrationTests
         using var response = await Send(client, HttpMethod.Patch, $"/api/v1/tournaments/{data.TournamentId}",
             "AdminToken", new { status = "Cancelled" });
 
-        await AssertError(response, 409, "ConcurrencyConflict");
+        await AssertError(response, 409, "ConcurrentModification");
         using var read = factory.NewContext();
         var saved = new TournamentRepository(read).GetById(data.TournamentId)!;
         Assert.AreEqual(TournamentStatus.Open, saved.Status);
@@ -63,7 +63,7 @@ public sealed class PersistenceConflictIntegrationTests
         using var response = await Send(client, HttpMethod.Post, $"/api/v1/battles/{data.BattleId}/verdict",
             "OrganizerToken", new { winnerId = data.PlayerId, comment = "Ganó por su demostración de aura." });
 
-        await AssertError(response, 409, "ConcurrencyConflict");
+        await AssertError(response, 409, "ConcurrentModification");
         using var read = factory.NewContext();
         var saved = new TournamentRepository(read).GetById(data.TournamentId)!;
         Assert.AreEqual(data.Token, saved.ConcurrencyToken);
@@ -137,7 +137,7 @@ public sealed class PersistenceConflictIntegrationTests
         Assert.IsEmpty(body.Details);
         var expected = error switch
         {
-            "ConcurrencyConflict" => "Los datos cambiaron mientras se procesaba la solicitud. Recargue los datos y vuelva a intentarlo.",
+            "ConcurrentModification" => "Los datos cambiaron mientras se procesaba la solicitud. Recargue los datos y vuelva a intentarlo.",
             "PlayerAlreadyRegistered" => "El jugador ya tiene una inscripción aceptada en el torneo.",
             _ => "Ocurrió un error inesperado.",
         };

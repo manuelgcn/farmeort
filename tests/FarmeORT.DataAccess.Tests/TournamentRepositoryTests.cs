@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -65,7 +66,7 @@ public sealed class TournamentRepositoryTests
 
         firstRepository.Update(firstTournament);
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() => secondRepository.Update(staleTournament));
+        Assert.ThrowsExactly<ConcurrentModificationException>(() => secondRepository.Update(staleTournament));
         using var read = database.NewContext();
         Assert.AreEqual("Primera escritura", new TournamentRepository(read).GetById(1)!.Name);
     }
@@ -92,7 +93,7 @@ public sealed class TournamentRepositoryTests
 
         Assert.AreNotEqual(originalToken, firstTournament.ConcurrencyToken);
         Assert.AreEqual(originalToken, second.Entry(staleTournament).Property(t => t.ConcurrencyToken).OriginalValue);
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() => secondRepository.Update(staleTournament));
+        Assert.ThrowsExactly<ConcurrentModificationException>(() => secondRepository.Update(staleTournament));
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(1)!;
         Assert.AreEqual(firstTournament.ConcurrencyToken, saved.ConcurrencyToken);
@@ -151,7 +152,7 @@ public sealed class TournamentRepositoryTests
 
         using var staleWrite = database.NewContext();
         stale.Name = "Escritura obsoleta";
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() => new TournamentRepository(staleWrite).Update(stale));
+        Assert.ThrowsExactly<ConcurrentModificationException>(() => new TournamentRepository(staleWrite).Update(stale));
         using var read = database.NewContext();
         Assert.AreEqual("Primera escritura", new TournamentRepository(read).GetById(1)!.Name);
     }

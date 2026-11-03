@@ -117,9 +117,9 @@ De las cinco familias de códigos de HTTP [5] la API usa tres. **1xx** no se usa
 
 ### 2.3 Conflictos de persistencia concurrente (OD2-96)
 
-Además del mapeo de excepciones de dominio de 2.2, el filtro reconoce específicamente `DbUpdateConcurrencyException`; el resto de las excepciones de persistencia conserva el 500 salvo la unicidad de inscripciones aceptadas traducida por el contexto.
+Al guardar, el contexto de persistencia traduce los conflictos de versión a `ConcurrentModificationException` y las violaciones del índice único de inscripciones aceptadas a `PlayerAlreadyRegisteredException`. El filtro aplica el mapeo de `BusinessRuleException` a 409 descrito en 2.2.
 
-Las escrituras que usan una versión obsoleta de `Tournament` o `User` responden **409 Conflict**, incluido un fallo que compite por el ELO de un jugador en otro torneo. El cuerpo es `{ "status": 409, "error": "ConcurrencyConflict", "message": "Los datos cambiaron mientras se procesaba la solicitud. Recargue los datos y vuelva a intentarlo.", "details": [] }`. Este código estable es una traducción específica del filtro para el conflicto de versión de EF; no se devuelve su nombre de clase, SQL, tokens o mensaje interno. El cliente debe volver a consultar y decidir si desea enviar otra operación; la API no reintenta ni recalcula silenciosamente.
+Las escrituras que usan una versión obsoleta de `Tournament` o `User` responden **409 Conflict**, incluido un fallo que compite por el ELO de un jugador en otro torneo. El cuerpo es `{ "status": 409, "error": "ConcurrentModification", "message": "Los datos cambiaron mientras se procesaba la solicitud. Recargue los datos y vuelva a intentarlo.", "details": [] }`. El cliente debe volver a consultar y decidir si desea enviar otra operación. La API no reintenta ni recalcula silenciosamente.
 
 Si dos inscripciones aceptadas del mismo jugador y torneo llegan al índice único de la base, el rechazo es **409 PlayerAlreadyRegistered**, con `message`: `El jugador ya tiene una inscripción aceptada en el torneo.` y `details: []`. Conserva el mismo código que el chequeo previo de inscripción duplicada; el mensaje de ese chequeo puede incluir el nickname.
 
@@ -127,7 +127,7 @@ El rechazo revierte los cambios de la operación: no confirma una inscripción a
 
 La clasificación de unicidad es específica: SQL Server requiere error 2601/2627 y coincidencia exacta de tabla `dbo.Registrations` e índice `IX_Registrations_TournamentId_PlayerId`; SQLite requiere código 19/extendido 2067 y las columnas exactas `Registrations.TournamentId, Registrations.PlayerId`. Otra restricción, otro índice, una clave foránea o un fallo de conexión no se convierten genéricamente en 409: mantienen el 500 genérico y su diagnóstico solo queda en el log. No cambian las reglas 400/401/403/404.
 
-Las pruebas HTTP relacionales fuerzan los intercalados de forma determinista. Los tests Postman validan el contrato de error y, cuando se recibe `ConcurrencyConflict`, su mensaje fijo y ausencia de detalles internos; una ejecución secuencial de Newman no garantiza provocar esa carrera.
+Las pruebas HTTP relacionales fuerzan los intercalados de forma determinista. Los tests Postman validan el contrato de error y, cuando se recibe `ConcurrentModification`, comprueban su mensaje fijo y la ausencia de detalles internos. La ejecución secuencial de Newman no garantiza provocar esa carrera.
 
 ## 3. Recursos de la API
 

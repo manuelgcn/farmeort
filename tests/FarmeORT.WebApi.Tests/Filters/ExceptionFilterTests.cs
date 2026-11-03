@@ -22,10 +22,10 @@ public sealed class ExceptionFilterTests
     [TestMethod]
     public void PersistenceConcurrencyConflictMapsTo409WithoutExposingInternalDetails()
     {
-        var response = RunFilter(new DbUpdateConcurrencyException("UPDATE Users SET Elo; token secreto de base"));
+        var response = RunFilter(new ConcurrentModificationException());
 
         Assert.AreEqual(409, response.Status);
-        Assert.AreEqual("ConcurrencyConflict", response.Error);
+        Assert.AreEqual("ConcurrentModification", response.Error);
         Assert.AreEqual("Los datos cambiaron mientras se procesaba la solicitud. Recargue los datos y vuelva a intentarlo.", response.Message);
         Assert.IsEmpty(response.Details);
         logger.VerifyNoOtherCalls();

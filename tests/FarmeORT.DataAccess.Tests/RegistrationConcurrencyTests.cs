@@ -56,7 +56,7 @@ public sealed class RegistrationConcurrencyTests
 
         firstRepository.Update(firstTournament);
 
-        Assert.ThrowsExactly<DbUpdateConcurrencyException>(() => secondRepository.Update(staleTournament));
+        Assert.ThrowsExactly<ConcurrentModificationException>(() => secondRepository.Update(staleTournament));
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(tournamentId)!;
         Assert.AreEqual(firstTournament.ConcurrencyToken, saved.ConcurrencyToken);
@@ -83,7 +83,7 @@ public sealed class RegistrationConcurrencyTests
 
         // Según el orden de comandos, puede rechazar el token o el índice único.
         var failure = Assert.Throws<Exception>(() => secondRepository.Update(staleTournament));
-        Assert.IsTrue(failure is DbUpdateConcurrencyException or PlayerAlreadyRegisteredException);
+        Assert.IsTrue(failure is ConcurrentModificationException or PlayerAlreadyRegisteredException);
 
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(tournamentId)!;
