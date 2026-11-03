@@ -36,6 +36,28 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
     public DbSet<BattleTurn> BattleTurns => Set<BattleTurn>();
     public DbSet<EloRule> EloRules => Set<EloRule>();
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        RenewUserConcurrencyTokens();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        RenewUserConcurrencyTokens();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void RenewUserConcurrencyTokens()
+    {
+        ChangeTracker.DetectChanges();
+        foreach (var entry in ChangeTracker.Entries<User>().Where(entry => entry.State == EntityState.Modified))
+        {
+            // Solo cambia el valor actual; EF compara el token original leído o adjuntado.
+            entry.Property(user => user.ConcurrencyToken).CurrentValue = Guid.NewGuid();
+        }
+    }
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<Role>().HaveConversion<string>().HaveMaxLength(20);
@@ -49,6 +71,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
     {
         modelBuilder.Entity<User>(user =>
         {
+            user.Property(u => u.ConcurrencyToken).IsConcurrencyToken().ValueGeneratedNever();
             user.Property(u => u.Name).IsRequired();
             user.Property(u => u.LastName).HasMaxLength(25);
             user.Property(u => u.Email).HasMaxLength(254);
