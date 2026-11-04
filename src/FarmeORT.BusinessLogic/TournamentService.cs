@@ -172,8 +172,6 @@ public sealed class TournamentService(
         return mandatorySkills;
     }
 
-    public IEnumerable<Skill> GetMandatorySkills(int id) => GetById(id).RequiredSkillIds.Select(GetSkill).ToList();
-
     private Skill GetSkill(int id) =>
         skills.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
 

@@ -1,10 +1,162 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+
+using Microsoft.EntityFrameworkCore;
 
 namespace FarmeORT.DataAccess.Tests;
 
 [TestClass]
 public sealed class TournamentRepositoryTests
 {
+    [TestMethod]
+    public void DetachedTournamentRenameDoesNotWriteUnchangedUsers()
+    {
+        using var database = new RepositoryDatabase();
+        var player = RepositoryDatabase.Player();
+        using (var seed = database.NewContext())
+        {
+            var organizer = RepositoryDatabase.Organizer();
+            seed.AddRange(organizer, player);
+            seed.SaveChanges();
+            var tournament = RepositoryDatabase.Tournament(organizer.Id);
+            tournament.Register(player, []);
+            new TournamentRepository(seed).Add(tournament);
+        }
+
+        using var write = database.NewContext();
+        var repository = new TournamentRepository(write);
+        var detached = repository.GetById(1)!;
+        write.ChangeTracker.Clear();
+        detached.Name = "Nombre de torneo actualizado";
+        var modifiedUsers = -1;
+        write.SavingChanges += (_, _) =>
+        {
+            write.ChangeTracker.DetectChanges();
+            modifiedUsers = write.ChangeTracker.Entries<User>().Count(entry => entry.State == EntityState.Modified);
+        };
+
+        repository.Update(detached);
+
+        Assert.AreEqual(0, modifiedUsers, "Una actualización del torneo no debe marcar sus referencias de User como modificadas.");
+        using var read = database.NewContext();
+        Assert.AreEqual(player.ConcurrencyToken, read.Users.Single(u => u.Id == player.Id).ConcurrencyToken);
+        Assert.AreEqual("Nombre de torneo actualizado", new TournamentRepository(read).GetById(1)!.Name);
+    }
+
+    [TestMethod]
+    public void UpdateOfStaleTournamentThrowsAndPreservesFirstWrite()
+    {
+        using var database = new RepositoryDatabase();
+        using (var seed = database.NewContext())
+        {
+            var organizer = RepositoryDatabase.Organizer();
+            seed.Add(organizer);
+            seed.SaveChanges();
+            new TournamentRepository(seed).Add(RepositoryDatabase.Tournament(organizer.Id));
+        }
+
+        using var first = database.NewContext();
+        using var second = database.NewContext();
+        var firstRepository = new TournamentRepository(first);
+        var secondRepository = new TournamentRepository(second);
+        var firstTournament = firstRepository.GetById(1)!;
+        var staleTournament = secondRepository.GetById(1)!;
+        firstTournament.Name = "Primera escritura";
+        staleTournament.Name = "Escritura obsoleta";
+
+        firstRepository.Update(firstTournament);
+
+        Assert.ThrowsExactly<ConcurrentModificationException>(() => secondRepository.Update(staleTournament));
+        using var read = database.NewContext();
+        Assert.AreEqual("Primera escritura", new TournamentRepository(read).GetById(1)!.Name);
+    }
+
+    [TestMethod]
+    public void ChildOnlyUpdatesRejectStaleTurnsAndRollBackTheirInsertion()
+    {
+        using var database = new RepositoryDatabase();
+        var skills = SaveStartedTournament(database, "AURA01", "AURA02");
+        using var first = database.NewContext();
+        using var second = database.NewContext();
+        var firstRepository = new TournamentRepository(first);
+        var secondRepository = new TournamentRepository(second);
+        var firstTournament = firstRepository.GetById(1)!;
+        var staleTournament = secondRepository.GetById(1)!;
+        var originalToken = firstTournament.ConcurrencyToken;
+        Assert.AreEqual(originalToken, staleTournament.ConcurrencyToken);
+        var firstBattle = BattleOf(firstTournament, "Player0");
+        var staleBattle = BattleOf(staleTournament, "Player0");
+        firstBattle.Cast(PlayerId(firstBattle, "Player1"), skills[0].Id, first.Skills.ToList(), []);
+        staleBattle.Cast(PlayerId(staleBattle, "Player1"), skills[1].Id, second.Skills.ToList(), []);
+
+        firstRepository.Update(firstTournament);
+
+        Assert.AreNotEqual(originalToken, firstTournament.ConcurrencyToken);
+        Assert.AreEqual(originalToken, second.Entry(staleTournament).Property(t => t.ConcurrencyToken).OriginalValue);
+        Assert.ThrowsExactly<ConcurrentModificationException>(() => secondRepository.Update(staleTournament));
+        using var read = database.NewContext();
+        var saved = new TournamentRepository(read).GetById(1)!;
+        Assert.AreEqual(firstTournament.ConcurrencyToken, saved.ConcurrencyToken);
+        var savedBattle = BattleOf(saved, "Player0");
+        Assert.HasCount(1, savedBattle.Turns);
+        Assert.AreEqual(skills[0].Id, savedBattle.Turns.Single().Skill.Id);
+        Assert.HasCount(1, read.BattleTurns.ToList());
+    }
+
+    [TestMethod]
+    public void EveryUpdateRenewsTokenAndAllowsAnotherWriteFromTheSameContext()
+    {
+        using var database = new RepositoryDatabase();
+        using var context = database.NewContext();
+        var organizer = RepositoryDatabase.Organizer();
+        context.Add(organizer);
+        context.SaveChanges();
+        var repository = new TournamentRepository(context);
+        var tournament = repository.Add(RepositoryDatabase.Tournament(organizer.Id));
+        var initialToken = tournament.ConcurrencyToken;
+        Assert.AreNotEqual(Guid.Empty, initialToken);
+
+        repository.Update(tournament);
+        var firstToken = tournament.ConcurrencyToken;
+        repository.Update(tournament);
+
+        Assert.AreNotEqual(initialToken, firstToken);
+        Assert.AreNotEqual(firstToken, tournament.ConcurrencyToken);
+        using var read = database.NewContext();
+        Assert.AreEqual(tournament.ConcurrencyToken, new TournamentRepository(read).GetById(tournament.Id)!.ConcurrencyToken);
+    }
+
+    [TestMethod]
+    public void DetachedTournamentKeepsItsOriginalTokenAndRejectsAStaleWrite()
+    {
+        using var database = new RepositoryDatabase();
+        using (var seed = database.NewContext())
+        {
+            var organizer = RepositoryDatabase.Organizer();
+            seed.Add(organizer);
+            seed.SaveChanges();
+            new TournamentRepository(seed).Add(RepositoryDatabase.Tournament(organizer.Id));
+        }
+
+        using var first = database.NewContext();
+        using var second = database.NewContext();
+        var current = new TournamentRepository(first).GetById(1)!;
+        var stale = new TournamentRepository(second).GetById(1)!;
+        first.ChangeTracker.Clear();
+        second.ChangeTracker.Clear();
+        using (var write = database.NewContext())
+        {
+            current.Name = "Primera escritura";
+            new TournamentRepository(write).Update(current);
+        }
+
+        using var staleWrite = database.NewContext();
+        stale.Name = "Escritura obsoleta";
+        Assert.ThrowsExactly<ConcurrentModificationException>(() => new TournamentRepository(staleWrite).Update(stale));
+        using var read = database.NewContext();
+        Assert.AreEqual("Primera escritura", new TournamentRepository(read).GetById(1)!.Name);
+    }
+
     [TestMethod]
     public void AddedTournamentIsReadBackWithItsRegistrationsAndPlayers()
     {

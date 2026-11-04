@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 using Moq;
@@ -17,6 +18,18 @@ namespace FarmeORT.WebApi.Tests.Filters;
 public sealed class ExceptionFilterTests
 {
     private readonly Mock<ILogger<ExceptionFilter>> logger = new();
+
+    [TestMethod]
+    public void PersistenceConcurrencyConflictMapsTo409WithoutExposingInternalDetails()
+    {
+        var response = RunFilter(new ConcurrentModificationException());
+
+        Assert.AreEqual(409, response.Status);
+        Assert.AreEqual("ConcurrentModification", response.Error);
+        Assert.AreEqual("Los datos cambiaron mientras se procesaba la solicitud. Recargue los datos y vuelva a intentarlo.", response.Message);
+        Assert.IsEmpty(response.Details);
+        logger.VerifyNoOtherCalls();
+    }
 
     [TestMethod]
     public void ValidationExceptionMapsTo400()
@@ -66,6 +79,16 @@ public sealed class ExceptionFilterTests
         Assert.AreEqual(StatusCodes.Status409Conflict, errorResponse.Status);
         Assert.AreEqual("BusinessRule", errorResponse.Error);
         Assert.AreEqual("el torneo no está Abierto", errorResponse.Message);
+    }
+
+    [TestMethod]
+    public void UnrelatedDatabaseFailureRemains500WithGenericMessage()
+    {
+        var response = RunFilter(new DbUpdateException("SQL interno", new InvalidOperationException("Conexión interrumpida")));
+        Assert.AreEqual(500, response.Status);
+        Assert.AreEqual("InternalServerError", response.Error);
+        Assert.AreEqual("Ocurrió un error inesperado.", response.Message);
+        Assert.IsEmpty(response.Details);
     }
 
     [TestMethod]

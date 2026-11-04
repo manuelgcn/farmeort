@@ -1094,6 +1094,200 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
 
+## 2026-11-02 — Visibilidad de subrecursos de torneos Cancelados (OD2-99)
+
+**Problema:** los GET de rondas y skills obligatorias permitían consultar torneos Cancelados de forma anónima y omitían validar tokens enviados, a diferencia del detalle del torneo.
+
+**Alternativas:** repetir la condición de estado/usuario en cada controller; crear otro mecanismo de autorización; pasar viewer a IRoundService.GetAll y a ITournamentService.GetMandatorySkills; reutilizar la consulta del detalle que ya aplica la política de visibilidad. Pasar viewer permitiría consultas específicas de cada subrecurso, pero exigiría ampliar las firmas y hacer que ambos servicios apliquen la misma política del padre, extrayéndola o delegando en otro caso de uso para no duplicarla. Se descartó para este arreglo acotado porque GetDetail ya aplica esa política y proporciona los datos requeridos; no hacía falta introducir otra vía de consulta con contexto de usuario.
+
+**Decisión y justificación:** ambos GET usan ITournamentService.GetDetail(id, viewer) y proyectan su subrecurso con los DTO existentes. Así conservan la misma política y el mismo error 404 del padre, sin copiar reglas en los controllers. Se aplica AuthenticationFilter(optional: true) para distinguir anónimo, sesión válida y token inválido; no se exige un rol particular. Se agrega ResponseCache(NoStore = true) como en el padre porque la respuesta depende de la sesión. La consulta completa resuelve también organizador y skills (máximo dos); se acepta ese trabajo adicional para reutilizar el caso de uso existente dentro del alcance acotado del arreglo. No se cambian los servicios de escritura ni sus contratos. Como corrección bloqueante de la review de Manuel, se eliminan IRoundService.GetAll e ITournamentService.GetMandatorySkills, sus implementaciones y el test directo obsoleto de obligatorias, después de confirmar que no tenían llamadas productivas. Se conserva la cobertura de consulta y visibilidad de ambos endpoints.
+
+**Conceptos del curso:** reutilización de reglas, controllers delgados, inyección por interfaz y coherencia del contrato HTTP.
+
+**Evidencia:** rama fix/OD2-99-cancelled-tournament-visibility. Rojo/verde de obligatorias: 4c3b7c1 / 5000cad; de rondas: 1a89db4 / dad5e6a. Cada rojo reprodujo 200 donde correspondía 404. TournamentSubresourceVisibilityIntegrationTests cubre ambos subrecursos, todos los roles, tokens inválidos, estados restantes, ids inexistentes, contenido y no-store. Se reemplaza la expectativa anterior de aceptar tokens inválidos en rondas.
+
+**Alcance real de TDD para el 401:** el rechazo de tokens inválidos no tuvo un test rojo inicial propio. Los dos rojos anteriores comprobaron únicamente el 404 del anónimo sobre un torneo Cancelled. La autenticación opcional se agregó en los respectivos verdes y con ella llegó el 401 del filtro existente. En dad5e6a se cambió el test previo de rondas que esperaba 200 con token inválido para exigir 401; los tests parametrizados de tokens inválidos de ambos endpoints se añadieron después, ya en verde, en 72c4a9e. Esa es evidencia de regresión/cobertura del 401, no de un ciclo TDD rojo/verde independiente. Esta aclaración no modifica ni reescribe el historial.
+
+**Propuesto por IA:** sí, Codex (modelo específico no expuesto en esta sesión) propuso reutilizar GetDetail y no-store e implementó los tests, el arreglo y los cambios documentales por encargo del usuario.
+
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #50. Se acepta reutilizar GetDetail(id, viewer) con AuthenticationFilter(optional: true) y no-store. En la review se pidió retirar IRoundService.GetAll e ITournamentService.GetMandatorySkills, que habían quedado sin uso, y se hizo en dc1ff96. Se acepta documentar que el 401 no tuvo un rojo propio en lugar de reescribir el historial.
+
+## 2026-11-02 — Token Guid de concurrencia para Tournament (OD2-96, incremento 1)
+
+**Problema:** dos contextos podían guardar versiones del mismo torneo sin detectar que el primero ya había escrito. También ocurre al modificar únicamente turnos u otros hijos.
+
+**Alternativas:** rowversion nativo de SQL Server con emulación para SQLite; Guid gestionado por la aplicación; token sombra o propiedad de la entidad.
+
+**Decisión y justificación:** el alcance autorizado por el autor del PR pide un Guid compatible con ambos proveedores. Tournament conserva ConcurrencyToken como propiedad, inicializada al crear la entidad, para transportar la versión persistida incluso al desconectarla. EF la configura con IsConcurrencyToken y ValueGeneratedNever. TournamentRepository.Update adjunta primero el agregado y luego asigna un Guid nuevo: EF conserva el valor original para el WHERE y persiste el nuevo con los hijos en el mismo SaveChanges. Cada Update renueva la versión, aunque solo cambien hijos o no cambien atributos. Se conserva el Update del grafo existente para limitar este incremento; su amplitud y los guardados anticipados de Resolve siguen siendo riesgos pendientes.
+
+La migración 20261102230322_AddTournamentConcurrencyToken agrega una columna uniqueidentifier no nullable después de AddEloRules, sin reescribir migraciones. Las filas existentes reciben Guid.Empty y obtienen una versión nueva al primer Update; el token solo necesita distinguir versiones de una misma fila. Los nuevos torneos reciben un Guid generado por la aplicación. No cambia el contrato HTTP: la traducción de DbUpdateConcurrencyException a 409 queda para otro incremento.
+
+**Conceptos del curso:** persistencia de agregados, concurrencia optimista, seguimiento de valores originales y atomicidad de SaveChanges, separación entre dominio, repositorio y API.
+
+**Evidencia:** commit rojo 3af4ee9 reproduce la ausencia de DbUpdateConcurrencyException; verde df6921f incorpora el token. Los tests adicionales verifican rollback de un turno obsoleto, renovación en cada Update, escrituras consecutivas y entidades desconectadas. SQLite se verifica con contextos independientes e intercalado secuencial sobre la misma base en memoria, sin afirmar paralelismo de conexiones. El script SQL Server y la consistencia del snapshot se comprueban sin conectarse a una base real. El detalle de comandos y resultados se conserva en el registro local de ejecución.
+
+**Propuesto por IA:** sí. Codex realizó el diagnóstico y propuso el Guid portable; el autor del PR autorizó esa estrategia y este incremento. Codex eligió la propiedad explícita para conservar la versión de entidades desconectadas y mantuvo la actualización del grafo para acotar el cambio.
+
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
+## 2026-11-02 — Fallo de batalla con un único guardado del agregado (OD2-96, incremento 2)
+
+**Problema:** Resolve modificaba el fallo, la inscripción perdedora y ambos ELO; después llamaba dos veces a UserRepository.Update antes de TournamentRepository.Update. Todos comparten el DbContext Scoped, por lo que el primer SaveChanges podía guardar esas modificaciones sin validar todavía la versión del torneo. Un conflicto posterior rechazaba el request pero dejaba efectos persistidos.
+
+**Alternativas:** una transacción explícita que abarque los tres guardados mediante una nueva unidad de trabajo por interfaz; un solo guardado del agregado que ya contiene inscripciones, participantes y ambos usuarios.
+
+**Decisión y justificación:** conservar un único tournaments.Update después de Battle.Resolve. TournamentRepository carga ambos jugadores y persiste el grafo junto con el token del torneo. El SaveChanges relacional aplica todos esos cambios atómicamente; un conflicto revierte las escrituras de esa llamada. No se cambia UserRepository ni se agrega una abstracción transaccional para coordinar guardados que ahora son redundantes. Se retira del constructor de BattleService la dependencia IUserRepository y se actualizan sus dos llamadas directas con el refactor semántico de Rider. IBattleService y el contrato HTTP permanecen iguales; DI sigue resolviendo las interfaces restantes.
+
+**Conceptos del curso:** agregado como frontera de persistencia, atomicidad de la transacción de SaveChanges, concurrencia optimista, cohesión y dependencias por interfaz.
+
+**Evidencia:** el test relacional StaleResolutionPersistsNeitherVerdictNorRegistrationNorPlayerElo obtuvo DbUpdateConcurrencyException pero leyó Finished en vez de Pending antes de la corrección (3d2e407, rojo). Tras retirar los guardados anticipados pasó junto con los tests del servicio (a27f4b2, verde). La limpieza de dependencias quedó aparte (188cdd2, refactor). El test de éxito lee desde un contexto nuevo el ganador, comentario, fecha, eliminación, ELO de ambos y snapshots de participantes; también comprueba una sola llamada a SaveChanges y que la otra batalla permanece sin resolver. SQLite usa contextos independientes con intercalado determinista, sin afirmar paralelismo real ni verificación en SQL Server.
+
+**Límites:** la excepción todavía llega como HTTP 500; no se implementa el 409. Tampoco se protege el ELO compartido entre torneos ni cambios externos de usuarios, skills o repertorio. El Update del grafo completo y las escrituras que evitan TournamentRepository.Update conservan los límites registrados en el diagnóstico. Un contexto que falló conserva objetos modificados en memoria; el alcance Scoped del request debe descartarlo, sin reintento ciego.
+
+**Propuesto por IA:** sí. Codex identificó los guardados anticipados y propuso aprovechar el agregado existente. El autor del PR autorizó este incremento; Codex implementó el test relacional y el guardado único, y usó la skill refactoring-code de Rider para retirar la dependencia sin uso.
+
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
+## 2026-11-02 — Inscripciones concurrentes: token del agregado e índice único filtrado (OD2-96, incremento 3)
+
+**Problema:** Register valida estado, duplicado y cupo contra el agregado cargado. El token introducido en el incremento 1 ya rechaza un segundo Update obsoleto, pero la base todavía permitía dos inscripciones Accepted del mismo jugador y torneo si un guardado omitía el token.
+
+**Alternativas:** depender solo del token del torneo; agregar un índice único incondicional por jugador/torneo; combinar el token con un índice único limitado a Accepted. El índice incondicional impediría conservar cancelaciones e inscribirse de nuevo.
+
+**Decisión y justificación:** se conserva RegistrationService.Register -> Tournament.Register -> TournamentRepository.Update. No requiere cambios de servicio ni arquitectura: el guardado único y el token ya protegen el último cupo. La defensa adicional es IX_Registrations_TournamentId_PlayerId, único sobre TournamentId/PlayerId con filtro [Status] = 'Accepted' AND [TournamentId] IS NOT NULL. RegistrationStatus tiene conversión a texto; el filtro usa el valor almacenado, no el ordinal del enum. SQLite ejecutó el índice y SQL Server generó el CREATE UNIQUE INDEX con el mismo predicado. Se conserva la nulabilidad existente de TournamentId: el índice protege registros asociados a un torneo y no cambia reglas de inscripciones huérfanas. Se declara explícitamente el índice anterior de TournamentId para que EF no lo suprima al agregar el compuesto.
+
+**Migración:** 20261103005020_AddAcceptedRegistrationUniqueIndex agrega solo ese índice; Down elimina solo ese índice. No reescribe AddEloRules ni AddTournamentConcurrencyToken ni migra estados. El timestamp de la migración corresponde al día UTC siguiente; la ejecución local sigue siendo 02/11. Si una base existente tiene Accepted duplicadas, CREATE UNIQUE INDEX rechazará la migración: se debe revisar esa base antes del despliegue. Este incremento no elimina ni corrige datos de forma automática.
+
+**Conceptos del curso:** invariante del agregado, concurrencia optimista, atomicidad del guardado e integridad declarativa en la persistencia. El índice evita duplicados; no representa ni protege por sí solo el cupo.
+
+**Evidencia:** rojo 1964039: dos contextos preparan la misma inscripción y guardan sin Update del torneo para aislar la garantía de la base; el segundo SaveChanges no lanzaba excepción. Verde 0f6d061: el índice rechaza el duplicado con DbUpdateException y SQLite extended code 2067. Otros tests de cobertura verifican último lugar con DbUpdateConcurrencyException, duplicado mediante Update, rollback del alta rechazada y conservación del token ganador. Dos ciclos de cancelación o eliminación conservan la historia y una nueva Accepted; otro torneo admite al mismo jugador. También se consulta el texto almacenado en Status. Los casos del token ya estaban cubiertos por la implementación previa y se registran como cobertura, sin fabricar nuevos rojos. Las pruebas usan contextos independientes sobre una conexión SQLite compartida y un intercalado determinista; no simulan paralelismo de conexiones ni requests HTTP.
+
+**Límites:** no se traduce DbUpdateException/DbUpdateConcurrencyException a 409. No se verifica SQL Server real ni se aplican migraciones a bases compartidas. El cupo sigue dependiendo de que todos los escritores usen Update del torneo; el índice sí protege duplicados Accepted aun sin ese token. Continúan pendientes las otras carreras y dependencias externas del diagnóstico.
+
+**Referencias técnicas:** índices filtrados en EF Core (https://learn.microsoft.com/en-us/ef/core/modeling/indexes), índices parciales únicos de SQLite (https://www.sqlite.org/partialindex.html) e índices filtrados de SQL Server (https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-filtered-indexes).
+
+**Propuesto por IA:** sí. El autor del PR pidió el índice si era compatible y pruebas deterministas; Codex propuso el filtro textual, conservar nulabilidad e índices existentes y mantener la protección de cupo por el token ya implementado.
+
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
+## 2026-11-02 — Verificación relacional de lanzamientos concurrentes (OD2-96, incremento 4)
+
+**Problema:** comprobar que dos lanzamientos sobre la misma versión no duplican el turno y que un lanzamiento obsoleto no revierte un fallo o la cancelación del torneo, especialmente cuando el octavo turno cambia la batalla a InArbitration.
+
+**Implementación vigente:** CastSkill carga el agregado con GetByBattleId, consulta el repertorio, valida y agrega el turno mediante Battle.Cast y ejecuta un único TournamentRepository.Update. Battle.Cast valida estado Pending, participación, alternancia, pertenencia al repertorio, unicidad de skill por jugador y obligatoriedad. El token Guid del incremento 1 y el guardado atómico del incremento 2 ya cubren los conflictos examinados.
+
+**Decisión y justificación:** agregar cobertura relacional y conservar el código productivo. Los diez casos pasaron en la primera ejecución; no se fabricó un test rojo ni se agregaron índices, migraciones o mecanismos de sincronización. No apareció una brecha que justificara cambiar la implementación o refactorizar componentes ajenos.
+
+**Evidencia:** BattleTurnPersistenceTests ejecuta BattleService con repositorios EF reales sobre SQLite. Mediante SavingChanges se intercala el guardado de un contexto competidor después de validar/agregar el turno obsoleto y antes de su SQL. El competidor guarda primero; el intento obsoleto lanza DbUpdateConcurrencyException. No hay sleeps, threads ni mocks de persistencia: son contextos independientes con intercalado determinista sobre una misma conexión en memoria, no requests HTTP o conexiones paralelas.
+
+Cuatro casos cubren turno primero/octavo y misma/diferente skill; dos cubren fallo competidor mediante Resolve y dos cancelación mediante TournamentService.SetStatus. Lecturas nuevas verifican ausencia del turno rechazado, token ganador, orden, alternancia y unicidad; conservan estado, ganador/comentario/fecha, eliminación y ambos ELO del fallo, o torneo/batallas/inscripciones canceladas. Otros dos casos verifican reglas de participación, turno y skill repetida contra persistencia real, y ocho lanzamientos exitosos que terminan en InArbitration y rechazan un noveno.
+
+**Conceptos del curso:** invariantes del agregado, concurrencia optimista, atomicidad de SaveChanges y pruebas de integración con intercalado controlado.
+
+**Límites:** no se verifican aquí generación concurrente de rondas, ELO entre torneos ni escrituras externas al repositorio. La excepción sigue sin traducción HTTP 409. No hay nuevos índices de turnos; escrituras que eviten Update del torneo conservan el riesgo del diagnóstico. SQLite no certifica bloqueos, deadlocks ni comportamiento real de SQL Server, que continúa pendiente.
+
+**Propuesto por IA:** sí. Codex diseñó y ejecutó las pruebas sobre el mecanismo existente; el autor del PR pidió modificar producción solo ante una brecha demostrada. Se conserva ese alcance y se registra la cobertura como tests que ya pasan, sin atribuirles un ciclo rojo/verde inexistente.
+
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
+## 2026-11-02 — Verificación relacional de generación concurrente de rondas (OD2-96, incremento 5)
+
+**Problema:** comprobar que dos generaciones sobre la misma versión del torneo no duplican rondas, batallas ni participantes, y que una generación obsoleta no revierta una cancelación o cambios posteriores del torneo.
+
+**Flujo inspeccionado:** RoundService.Generate carga el agregado y comprueba organizador. Para la primera ronda, Tournament.Start exige Open y cupo completo; para las siguientes, el servicio exige InProgress, ausencia de batallas sin resolver y al menos dos Accepted. EloPairingStrategy ordena por ELO descendente e id y empareja extremos; BattleFactory determina quién abre. AddRound asigna rounds.Count + 1 y valida participantes distintos y pertenecientes al torneo. Todo se guarda mediante un único TournamentRepository.Update, que renueva y compara el token Guid.
+
+**Decisión y justificación:** conservar producción y agregar cobertura. Los ocho casos nuevos pasaron en su primera ejecución gracias al token del incremento 1 y al guardado atómico del agregado. El fallo de batalla utilizado en la preparación/finalización se beneficia también del incremento 2. No se fabricó un rojo ni se incorporó una nueva transacción, índice, migración o refactor.
+
+**Evidencia:** RoundGenerationPersistenceTests ejecuta RoundService, BattleService, RegistrationService y TournamentService con repositorios EF reales sobre SQLite. Se intercalan dos DbContexts mediante SavingChanges: el competidor confirma después de construir en memoria la ronda obsoleta y antes de su SQL. El intento obsoleto lanza DbUpdateConcurrencyException y otro contexto verifica la base. Solo la elección aleatoria de apertura se reemplaza por IRandomChoice determinista; emparejamiento, creación de batallas y persistencia son reales. Se comparte una conexión en memoria y se intercala secuencialmente, sin afirmar requests HTTP o conexiones paralelas.
+
+Dos casos cubren generaciones competidoras de primera/siguiente ronda; otros dos, cancelación de torneo frente a ambas. Se comprueba también la primera ronda contra la cancelación de una inscripción y contra un aumento de cupo, y la siguiente contra un competidor que genera la final, falla su batalla y finaliza el torneo. El octavo caso recorre generación, fallos, siguiente ronda y finalización sin conflicto.
+
+Las lecturas nuevas verifican números correlativos, ids de la ronda/batallas ganadoras, conteos exactos de rondas/batallas/participantes, emparejamientos esperados, referencias de inscripción, un jugador por batalla de la ronda, un solo abridor y ausencia de jugadores con más de una batalla pendiente. También conservan token ganador, estados, cupo/nombre, inscripciones y ELO; la final conserva campeón, veredictos y ELO posterior. No queda estructura parcial de la operación rechazada.
+
+**Conceptos del curso:** invariantes del agregado, concurrencia optimista, atomicidad de SaveChanges, pruebas relacionales y estrategias inyectadas.
+
+**Límites:** no se prueba SQL Server real ni paralelismo de conexiones. No se agrega HTTP 409 ni protección de ELO entre torneos. La seguridad depende de que los escritores avancen el token mediante TournamentRepository.Update; no hay un nuevo índice de número de ronda que proteja guardados que eviten ese camino. Persisten las dependencias externas, el Update amplio del grafo y el límite de las lecturas divididas.
+
+**Propuesto por IA:** sí. Codex diseñó los escenarios y el intercalado determinista solicitado por el autor del PR; los resultados justifican conservar el código existente. La cobertura se registra sin inventar un ciclo rojo/verde.
+
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
+## 2026-11-02 — Versión de User para proteger ELO compartido y referencias desconectadas (OD2-96, incremento 6B)
+
+**Problema:** 6A reprodujo dos fallos intercalados de distintos torneos que guardaban el mismo ELO 1216 en vez de acumular 1231, y un Update de torneo desconectado que restauraba ELO 1200 después de confirmar 1216. Los tokens de torneo no comparaban versiones del usuario compartido. La cancelación con entidades seguidas sí conservaba ELO: el problema de grafos no se generaliza a ese camino.
+
+**Alternativas:** token Guid de toda la fila User; comparar solo Elo o una versión de ELO; escrituras dirigidas sin token; transacción explícita con aislamiento para carga-cálculo-guardado. Las escrituras dirigidas solas no detectan dos cálculos que realmente cambian Elo, y una transacción limitada al guardado tampoco elimina las lecturas obsoletas.
+
+**Decisión y justificación:** el alcance autorizado pide protección de User por Guid. User.ConcurrencyToken se inicializa en la aplicación y se configura con IsConcurrencyToken y ValueGeneratedNever, igual en SQL Server y SQLite. FarmeORTContext detecta cambios y renueva solo el valor actual del token de cada User Modified antes de SaveChanges/SaveChangesAsync; conserva el valor original leído o adjuntado para el WHERE. La fila completa queda versionada: cambios de perfil, ELO y baja lógica se detectan entre sí, aunque esto también puede rechazar operaciones concurrentes sobre atributos distintos.
+
+Se inspeccionaron UserService (alta/perfil/baja), UserRepository, Battle.Resolve/BattleParticipant.UpdateElo, TournamentRepository y referencias de sesiones/repertorio. Centralizar en el contexto cubre los escritores EF existentes y las dos vías de guardado sin duplicar lógica por repositorio ni agregar interfaces o una nueva unidad de trabajo. Los usuarios Added conservan su Guid inicial; las referencias Unchanged no renuevan versión. UserRepository.Update desconectado conserva su versión original y rechaza una escritura obsoleta.
+
+TournamentRepository.Update captura los usuarios ya seguidos antes de adjuntar el grafo y deja Unchanged los usuarios existentes introducidos por ese adjuntado. Así, un torneo desconectado puede cambiar su nombre sin escribir ELO ni otros datos de sus referencias de usuario. Los cambios intencionales de User deben pasar por su repositorio o realizarse sobre usuarios ya seguidos, como ocurre en Resolve; no se copian datos de usuario desde el grafo desconectado. Se conserva la renovación del token Tournament, incluso en modificaciones solo de hijos.
+
+El guardado único de Resolve permanece intacto: un conflicto de User revierte veredicto, snapshots, inscripción eliminada, ambos ELO y token de torneo en la misma transacción de SaveChanges. No hay reintentos automáticos ni recálculo silencioso. Los DTOs mantienen sus campos anteriores: el token no se agrega al contrato HTTP.
+
+**Migración:** 20261103021619_AddUserConcurrencyToken agrega solo Users.ConcurrencyToken uniqueidentifier no nullable después de AddAcceptedRegistrationUniqueIndex. Las filas existentes parten de Guid.Empty y su primer cambio renueva la versión; las nuevas reciben Guid.NewGuid. No se reescriben AddEloRules ni otras migraciones. Script SQL Server inspeccionado y modelo sin diferencias pendientes; no se aplicó a SQL Server real.
+
+**Conceptos del curso:** concurrencia optimista, unidad atómica de persistencia, seguimiento de valores originales, responsabilidades de agregados y escrituras sobre entidades compartidas, compatibilidad entre proveedores.
+
+**Evidencia:** los commits rojos de 6A se conservaron. Se repitieron sus tests antes de cambiar producción (dos fallos, dos controles aprobados). Un nuevo rojo asíncrono de perfil (0bd1e1d) y el verde del token (ab0d74d) verifican otros escritores; el rojo de escrituras incidentales en grafos desconectados (5caef62) se corrige en 14b4420. La cobertura adicional comprueba tokens de participantes, rollback del segundo rival y del torneo rechazado, perfiles y bajas desconectadas, guardado asíncrono exitoso y referencias de sesión/repertorio sin cambios de versión. La suite completa pasa 1036/1036; los detalles de comandos y logs se registran en el progreso local.
+
+**Límites:** HTTP 409 sigue fuera de este incremento y un conflicto de versión todavía llega como 500. El contexto fallido conserva objetos modificados en memoria y debe descartarse, no reintentarse ciegamente. El control supone escrituras EF por estos caminos; SQL externo que modifique User sin avanzar su token queda fuera de la garantía. El token de User no reemplaza al de Tournament ni valida todas las dependencias externas de reglas/repertorio/skills. Falta verificar SQL Server real.
+
+**Propuesto por IA:** sí. Codex diseñó las caracterizaciones de 6A; el autor del PR autorizó Guid y protección de todos los escritores de User. Codex propuso centralizar la renovación en el contexto y tratar referencias existentes de usuario desconectado como de solo lectura, manteniendo un solo guardado y sin nuevas abstracciones transaccionales.
+
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
+
+## 2026-11-02 — Conflictos de persistencia como HTTP 409 (OD2-96, incremento 7 recuperado)
+
+**Problema:** los tokens y el índice de inscripciones ya rechazan escrituras incompatibles, pero sus excepciones llegaban como 500. Tras reiniciar el equipo sobrevivieron cuatro commits del incremento 7 y pruebas/documentación sin commitear; se inspeccionaron antes de editar y se conservaron.
+
+**Alternativas:** convertir cualquier DbUpdateException en 409; reconocer únicamente conflictos de versión y el índice específico; agregar reintentos automáticos. Se descartan la traducción amplia, que ocultaría fallos de conexión/integridad ajenos, y los reintentos, que podrían aceptar decisiones sobre datos obsoletos.
+
+**Decisión y justificación:** se conserva la implementación recuperada. ExceptionFilter traduce DbUpdateConcurrencyException a ConcurrencyConflict con un mensaje español fijo, sin SQL ni tokens. FarmeORTContext traduce solo la unicidad Accepted a PlayerAlreadyRegisteredException en SaveChanges síncrono y asíncrono. SQL Server requiere 2601/2627 y nombres exactos de tabla e índice entre comillas; SQLite requiere 19/2067 y el diagnóstico exacto de las dos columnas. Los demás fallos siguen su camino anterior, con 500 genérico y log para los no controlados. No cambian controllers, contratos de request, migraciones ni la frontera atómica del guardado.
+
+**Conceptos del curso:** separación de responsabilidades entre persistencia y HTTP, concurrencia optimista, integridad declarativa, atomicidad y contrato uniforme de errores.
+
+**Evidencia y recuperación:** se conservan e51b60b/87c8f8f y be082be/2da7c11, pares de commits rotulados rojo/verde anteriores al reinicio. Esta sesión no presenció sus ejecuciones rojas ni las recreó. Las pruebas recuperadas pasan al ejecutarlas: 76 casos dirigidos relacionales y 14 de filtro/HTTP. Verifican cancelación obsoleta, ELO obsoleto sin veredicto/eliminación/snapshots parciales, duplicado Accepted con rollback, claves foráneas y unicidad ajenas sin traducción. Las pruebas que ya pasan se conservan como cobertura, sin simular un nuevo ciclo TDD. Postman añade validaciones del contrato y del mensaje seguro; una secuencia Newman no provoca por sí sola la carrera.
+
+**Límites:** las pruebas relacionales usan SQLite con EnsureCreated, contextos independientes y una conexión compartida con intercalados deterministas. Las excepciones SqlClient de los tests se construyen por reflection y solo verifican clasificación: no son ejecución SQL Server. El reconocimiento depende de los diagnósticos del proveedor y nombres actuales; un mensaje desconocido conserva el 500. Quedan pendientes SQL Server real, conexiones paralelas, bloqueos/deadlocks y despliegue de migraciones. Tras un conflicto se descarta el contexto Scoped; no se reintenta su estado modificado.
+
+**Propuesto por IA:** sí. Codex recuperó el trabajo y evaluó la clasificación específica y las pruebas existentes conforme al alcance del autor del PR. **Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
+
+## 2026-11-03 — Revisión del contrato de concurrencia (OD2-96, PR #51)
+
+El filtro HTTP conocía el tipo de excepción de EF Core y devolvía un código distinto de `ConcurrentModification`, el acordado en D6. La revisión de Manuel García Conde pidió que la traducción ocurriera en el contexto, junto con la del índice de inscripciones aceptadas. Se adoptó ese cambio. `FarmeORTContext` traduce los conflictos de versión tanto en `SaveChanges` como en `SaveChangesAsync`. El filtro devuelve 409 por la regla existente de `BusinessRuleException` y deriva `ConcurrentModification` del nombre de la excepción. Esto conserva la separación entre persistencia y HTTP y deja a EF Core a cargo de la atomicidad del guardado.
+
+Codex implementó el ajuste solicitado y ejecutó las pruebas. Antes de cambiar producción, `StaleTournamentReturns409AndRollsBackCancellation` falló porque recibió `ConcurrencyConflict` al esperar `ConcurrentModification`. La misma prueba pasó con la traducción en el contexto. Se conservó la evidencia histórica del incremento anterior.
+
+**Prueba en SQL Server.** Se aplicaron las migraciones a `FarmeORT_OD2_96_Disposable_04d38918d0e2`, una base nueva y desechable en `SQLEXPRESS`. Con la API Release y un torneo de cupo 4 con 3 inscripciones aceptadas, se enviaron en paralelo ocho `POST /tournaments/{id}/registrations` con sesiones de ocho jugadores distintos. Se obtuvo un 201 y siete 409, seis con `ConcurrentModification` y uno con `TournamentCapacityReached`. Los seis conflictos de versión devolvieron el mensaje acordado y `details: []`. El detalle HTTP y una consulta directa a `Registrations` confirmaron 4 inscripciones aceptadas. La corrida verifica la competencia por el último lugar en ese intercalado. `FarmeORT_Dev_JMC` quedó fuera de la prueba.
+
+**Regresión.** Pasaron 116 pruebas dirigidas y las 1056 de la solución en Release con cobertura. Newman ejecutó `tournaments` y `battles` contra la misma base desechable, con 199 solicitudes y 533 aserciones sin fallas. Al terminar se detuvo la API, se eliminó la base desechable y se comprobó su ausencia.
+
+**Prueba con el mismo jugador (review).** La corrida anterior usó jugadores distintos y el error de la auditoría era de uno solo, así que se repitió ese caso sobre `c7c0c3e`, con las migraciones aplicadas a una base desechable de `SQLEXPRESS` que después se eliminó. En un torneo de cupo 4 con 3 inscripciones aceptadas, un único proceso `curl -Z --parallel-immediate` lanzó ocho `POST /tournaments/{id}/registrations` con el mismo token. En las 10 corridas se obtuvo un 201 y siete 409 `PlayerAlreadyRegistered`, y una consulta directa a `Registrations` confirmó 4 inscripciones aceptadas. Los siete rechazos traen el mensaje de la traducción del índice (`El jugador ya tiene una inscripción aceptada en el torneo.`) y no el del chequeo previo del dominio: la carrera llegó a la base y la clasificación de `SqlException` funciona contra SQL Server real.
+
+**Desvíos del plan.** El PR trae tres migraciones (token de `Tournament`, índice de inscripciones y token de `User`), y la regla es una por PR, porque el índice ya estaba en la solución del ticket y el token de `User` surgió al cubrir la carrera de ELO entre torneos. Además, E1-1 debía ser la primera en el orden de merge, pero `AddEloRules` (E2-1) ya estaba en `develop`, así que estas se aplican después de ella. Sobre `c7c0c3e`, `dotnet ef migrations has-pending-model-changes` no informa cambios y las migraciones se aplican sobre una base vacía.
+
+**Propuesto por IA:** sí. Claude Code propuso repetir la prueba con el mismo jugador, la ejecutó y redactó este registro durante la review.
+
+**Aceptado/Rechazado:** aceptado por Manuel (2.º dueño) en la review del PR #51.
+
+## 2026-11-03 — OD2-118: registro de jugador sobre autenticación existente
+
+**Problema:** faltaba el registro Angular; login, almacenamiento de sesión, logout y alertas ya estaban integrados por OD2-117 (PR #46).
+
+**Alternativas:** extender formularios template-driven y servicios existentes o introducir otra infraestructura de formularios/autenticación.
+
+**Decisión y justificación:** se conserva FormsModule/ngModel, signals, HttpClient, Bootstrap y el interceptor de errores común. Se agrega PlayerService y una pantalla lazy `/register` con anonymousGuard. El alta confirma el éxito y ofrece ingresar, sin crear una sesión implícita. Valida los límites del contrato, letras/dígitos Unicode y puntuación/símbolos, sin recortar la contraseña. La fecha se compara como día local, con ajuste del aniversario de 29/2 al 28/2 como el dominio. El backend sigue decidiendo unicidad, rol, ELO inicial y repertorio. No cambian endpoints ni persistencia.
+
+**Conceptos del curso:** separación de responsabilidades componente/servicio, reutilización de infraestructura, inyección de dependencias y validación del cliente complementaria a las invariantes del dominio.
+
+**Evidencia:** cambios en `frontend/src/app/features/auth`, ruta en `app.routes.ts` y guía de revisión en `frontend/README.md`.
+
+- **Verificación manual informada por el autor del PR #52.** El registro desde Angular se probó contra la API real de ASP.NET Core y una instancia local de SQL Server 2025 Express. Se creó un jugador y se comprobó en la base que quedó persistido con rol `Player`, ELO inicial de 1200 y un hash de contraseña. El inicio de sesión fue exitoso y la interfaz reconoció el rol del jugador autenticado. También se probaron con éxito el cierre de sesión, las validaciones del formulario y los rechazos por registro duplicado. El autor obtuvo capturas del registro, el inicio de sesión y la persistencia en la base.
+- **Pruebas automatizadas existentes.** Los tests de registro, sesiones y repertorio usan repositorios en memoria.
+- **Verificación independiente para la revisión.** La compilación de producción de Angular (`ng build --configuration production`) terminó sin errores. En el navegador integrado se reprodujeron el registro, el inicio de sesión con rol Jugador y el cierre de sesión contra la API real con una base SQL Server Express desechable. Los mensajes de consola capturados durante el recorrido solo mostraron información de Angular y Vite, sin errores inesperados.
+- **Verificación manual final informada por el autor del PR #52.** Repitió el registro, el inicio de sesión y el cierre de sesión con el panel Console de DevTools abierto. No observó errores inesperados durante el recorrido.
+
+**Propuesto por IA:** sí, Codex (GPT-6) implementó el incremento y propuso reutilizar los formularios y confirmar el alta sin login automático.
+
+**Aceptado/Rechazado:** Aceptado por Manuel (2.º dueño) en la review del PR #52.
+
 ## 2026-11-03 — Modelo y persistencia del registro de auditoría (OD2-112, incremento 1)
 
 **Problema.** Un registro debe conservar quién hizo un cambio y cuándo ocurrió, incluso si después se modifica el usuario o la entidad auditada.
