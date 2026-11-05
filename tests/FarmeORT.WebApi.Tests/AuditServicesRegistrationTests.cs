@@ -14,6 +14,26 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class AuditServicesRegistrationTests
 {
     [TestMethod]
+    public void InMemoryAuditServicesKeepTheRealLoggerAndUseMemoryLifetimes()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var first = factory.Services.CreateScope();
+        using var second = factory.Services.CreateScope();
+
+        var logger = first.ServiceProvider.GetRequiredService<IAuditLogger>();
+        var runner = first.ServiceProvider.GetRequiredService<ITransactionRunner>();
+        var repository = first.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        Assert.IsInstanceOfType<AuditLogger>(logger);
+        Assert.IsInstanceOfType<InMemoryTransactionRunner>(runner);
+        Assert.IsInstanceOfType<InMemoryAuditLogRepository>(repository);
+        Assert.AreSame(logger, first.ServiceProvider.GetRequiredService<IAuditLogger>());
+        Assert.AreSame(runner, first.ServiceProvider.GetRequiredService<ITransactionRunner>());
+        Assert.AreNotSame(logger, second.ServiceProvider.GetRequiredService<IAuditLogger>());
+        Assert.AreNotSame(runner, second.ServiceProvider.GetRequiredService<ITransactionRunner>());
+        Assert.AreSame(repository, second.ServiceProvider.GetRequiredService<IAuditLogRepository>());
+    }
+
+    [TestMethod]
     public void ProductionAuditServicesResolveFromProgramAndHaveScopedLifetimes()
     {
         using var factory = new ProductionAuditApiFactory();
