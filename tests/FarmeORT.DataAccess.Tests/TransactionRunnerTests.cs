@@ -82,8 +82,8 @@ public sealed class TransactionRunnerTests
         var observed = Assert.ThrowsExactly<BusinessRuleException>(() => transactions.Execute<int>(() =>
         {
             var skill = new SkillRepository(context).Add(RepositoryDatabase.Skill());
-            new AuditLogRepository(context).Add(AuditLog.ForSystem(
-                DateTime.UtcNow, AuditEntityType.Skill, skill.Id, "Se creó la skill.", "TestProcess"));
+            new AuditLogRepository(context).Add(new AuditLog(
+                DateTime.UtcNow, AuditEntityType.Skill, skill.Id, "Se creó la skill.", 7, "Administrator"));
             throw failure;
         }));
 
@@ -111,8 +111,8 @@ public sealed class TransactionRunnerTests
         Assert.ThrowsExactly<DbUpdateException>(() => transactions.Execute(() =>
         {
             var skill = new SkillRepository(context).Add(RepositoryDatabase.Skill());
-            return new AuditLogRepository(context).Add(AuditLog.ForSystem(
-                DateTime.UtcNow, AuditEntityType.Skill, skill.Id, "Force audit failure", "TestProcess"));
+            return new AuditLogRepository(context).Add(new AuditLog(
+                DateTime.UtcNow, AuditEntityType.Skill, skill.Id, "Force audit failure", 7, "Administrator"));
         }));
 
         Assert.IsFalse(transactions.IsActive);
@@ -127,8 +127,8 @@ public sealed class TransactionRunnerTests
         transactions.Execute(() =>
         {
             var skill = new SkillRepository(context).Add(RepositoryDatabase.Skill("NEXT01"));
-            return new AuditLogRepository(context).Add(AuditLog.ForSystem(
-                DateTime.UtcNow, AuditEntityType.Skill, skill.Id, "Se creó la skill.", "TestProcess"));
+            return new AuditLogRepository(context).Add(new AuditLog(
+                DateTime.UtcNow, AuditEntityType.Skill, skill.Id, "Se creó la skill.", 7, "Administrator"));
         });
 
         Assert.IsFalse(transactions.IsActive);

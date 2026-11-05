@@ -19,9 +19,6 @@ public sealed class AuditLogger(IAuditLogRepository repository, TimeProvider clo
         return Save(new AuditLog(clock.GetUtcNow().UtcDateTime, entityType, entityId, description, responsibleUserId, responsibleNickname));
     }
 
-    public AuditLog RecordSystem(AuditEntityType entityType, int entityId, string description, string systemSource) =>
-        Save(AuditLog.ForSystem(clock.GetUtcNow().UtcDateTime, entityType, entityId, description, systemSource));
-
     private AuditLog Save(AuditLog log)
     {
         if (!transactions.IsActive)

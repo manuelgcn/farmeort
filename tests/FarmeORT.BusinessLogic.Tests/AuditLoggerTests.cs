@@ -44,14 +44,14 @@ public sealed class AuditLoggerTests
         Assert.AreEqual(AuditEntityType.Skill, saved.EntityType);
         Assert.AreEqual(42, saved.EntityId);
         Assert.AreEqual("Se creó la skill.", saved.Description);
-        Assert.AreEqual<int?>(7, saved.ResponsibleUserId);
+        Assert.AreEqual(7, saved.ResponsibleUserId);
         Assert.AreEqual("OriginalNickname", saved.ResponsibleUser);
         repository.Verify(r => r.Add(saved), Times.Once);
         clock.Verify(c => c.GetUtcNow(), Times.Once);
     }
 
     [TestMethod]
-    public void SystemEventUsesTheUtcClockAndANamedSourceWithoutInventingAUserId()
+    public void TournamentEventUsesTheUtcClockAndHistoricalActor()
     {
         var repository = new Mock<IAuditLogRepository>(MockBehavior.Strict);
         repository.Setup(r => r.Add(It.IsAny<AuditLog>())).Returns((AuditLog log) => log);
@@ -61,41 +61,37 @@ public sealed class AuditLoggerTests
         transactions.SetupGet(t => t.IsActive).Returns(true);
         var logger = new AuditLogger(repository.Object, clock.Object, transactions.Object);
 
-        var saved = logger.RecordSystem(AuditEntityType.Tournament, 42, "Se actualizó el torneo.", " MaintenanceProcess ");
+        var saved = logger.Record(AuditEntityType.Tournament, 42, "Se actualizó el torneo.", Actor());
 
         Assert.AreEqual(Now.UtcDateTime, saved.OccurredAt);
         Assert.AreEqual(DateTimeKind.Utc, saved.OccurredAt.Kind);
         Assert.AreEqual(AuditEntityType.Tournament, saved.EntityType);
         Assert.AreEqual(42, saved.EntityId);
         Assert.AreEqual("Se actualizó el torneo.", saved.Description);
-        Assert.IsNull(saved.ResponsibleUserId);
-        Assert.AreEqual("MaintenanceProcess", saved.ResponsibleUser);
+        Assert.AreEqual(7, saved.ResponsibleUserId);
+        Assert.AreEqual("OriginalNickname", saved.ResponsibleUser);
         repository.Verify(r => r.Add(saved), Times.Once);
         clock.Verify(c => c.GetUtcNow(), Times.Once);
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void EventOutsideATransactionDoesNotReachTheRepository(bool system)
+    public void EventOutsideATransactionDoesNotReachTheRepository()
     {
         var repository = new Mock<IAuditLogRepository>(MockBehavior.Strict);
         var clock = new Mock<TimeProvider>();
         clock.Setup(c => c.GetUtcNow()).Returns(Now);
         var logger = new AuditLogger(repository.Object, clock.Object, Mock.Of<ITransactionRunner>());
 
-        Assert.ThrowsExactly<InvalidOperationException>(() => system
-            ? logger.RecordSystem(AuditEntityType.Skill, 42, "Se creó la skill.", "Process")
-            : logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor(nickname: "Administrator")));
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor(nickname: "Administrator")));
 
         repository.VerifyNoOtherCalls();
     }
 
     [TestMethod]
-    [DataRow(false, 0)]
-    [DataRow(false, -1)]
-    [DataRow(true, 0)]
-    public void InvalidActorIsRejectedByTheDomainBeforePersistence(bool system, int actorId)
+    [DataRow(0)]
+    [DataRow(-1)]
+    public void InvalidActorIsRejectedByTheDomainBeforePersistence(int actorId)
     {
         var repository = new Mock<IAuditLogRepository>(MockBehavior.Strict);
         var clock = new Mock<TimeProvider>();
@@ -104,9 +100,8 @@ public sealed class AuditLoggerTests
         transactions.SetupGet(t => t.IsActive).Returns(true);
         var logger = new AuditLogger(repository.Object, clock.Object, transactions.Object);
 
-        Assert.ThrowsExactly<ValidationException>(() => system
-            ? logger.RecordSystem(AuditEntityType.Skill, 42, "Se creó la skill.", " ")
-            : logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor(id: actorId, nickname: "Administrator")));
+        Assert.ThrowsExactly<ValidationException>(() =>
+            logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor(id: actorId, nickname: "Administrator")));
 
         repository.VerifyNoOtherCalls();
     }
@@ -143,7 +138,7 @@ public sealed class AuditLoggerTests
         actor.Id = 99;
         actor.Nickname = "RenamedNickname";
 
-        Assert.AreEqual<int?>(7, saved.ResponsibleUserId);
+        Assert.AreEqual(7, saved.ResponsibleUserId);
         Assert.AreEqual("OriginalNickname", saved.ResponsibleUser);
         repository.Verify(r => r.Add(saved), Times.Once);
     }

@@ -55,7 +55,7 @@ public sealed class AuditLogRepositoryTests
         Assert.AreEqual(AuditEntityType.Skill, saved.EntityType);
         Assert.AreEqual(42, saved.EntityId);
         Assert.AreEqual("Se creó la skill.", saved.Description);
-        Assert.AreEqual<int?>(7, saved.ResponsibleUserId);
+        Assert.AreEqual(7, saved.ResponsibleUserId);
         Assert.AreEqual("Administrator", saved.ResponsibleUser);
         Assert.AreEqual<AuditEntityType?>(AuditEntityType.Tournament, reader.GetById(second.Id)?.EntityType);
         Assert.IsNull(reader.GetById(int.MaxValue));
@@ -84,7 +84,7 @@ public sealed class AuditLogRepositoryTests
         using var read = database.NewContext();
         var saved = new AuditLogRepository(read).GetById(logId);
         Assert.IsNotNull(saved);
-        Assert.AreEqual<int?>(actor.Id, saved.ResponsibleUserId);
+        Assert.AreEqual(actor.Id, saved.ResponsibleUserId);
         Assert.AreEqual("OriginalName", saved.ResponsibleUser);
         Assert.AreEqual("RenamedPlayer", read.Users.Single(user => user.Id == actor.Id).Nickname);
     }
@@ -92,10 +92,10 @@ public sealed class AuditLogRepositoryTests
     [TestMethod]
     [DataRow(AuditEntityType.Skill, "Skill")]
     [DataRow(AuditEntityType.Tournament, "Tournament")]
-    public void SystemLogRoundTripsAndStoresTheEntityTypeAsText(AuditEntityType entityType, string storedName)
+    public void HumanLogRoundTripsAndStoresTheEntityTypeAsText(AuditEntityType entityType, string storedName)
     {
         using var database = new RepositoryDatabase();
-        var log = AuditLog.ForSystem(OccurredAt, entityType, 42, "Se actualizó el registro.", "MaintenanceJob");
+        var log = new AuditLog(OccurredAt, entityType, 42, "Se actualizó el registro.", 7, "Administrator");
         using (var write = database.NewContext())
         {
             new AuditLogRepository(write).Add(log);
@@ -105,8 +105,8 @@ public sealed class AuditLogRepositoryTests
         var saved = new AuditLogRepository(read).GetById(log.Id);
         Assert.IsNotNull(saved);
         Assert.AreEqual(entityType, saved.EntityType);
-        Assert.IsNull(saved.ResponsibleUserId);
-        Assert.AreEqual("MaintenanceJob", saved.ResponsibleUser);
+        Assert.AreEqual(7, saved.ResponsibleUserId);
+        Assert.AreEqual("Administrator", saved.ResponsibleUser);
         var storedType = read.Database.SqlQuery<string>(
             $"SELECT EntityType AS Value FROM AuditLogs WHERE Id = {log.Id}").Single();
         Assert.AreEqual(storedName, storedType);

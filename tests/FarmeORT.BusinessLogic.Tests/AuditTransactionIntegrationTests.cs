@@ -31,9 +31,9 @@ public sealed class AuditTransactionIntegrationTests
     public void Cleanup() => connection.Dispose();
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void LoggerAndBusinessRepositoryCommitUsingTheSameTransaction(bool system)
+    [DataRow(7, "OriginalNickname")]
+    [DataRow(8, "AnotherAdmin")]
+    public void LoggerAndBusinessRepositoryCommitUsingTheSameTransaction(int actorId, string actorNickname)
     {
         using var context = NewContext();
         ITransactionRunner transactions = new TransactionRunner(context, NullLogger<TransactionRunner>.Instance);
@@ -42,14 +42,7 @@ public sealed class AuditTransactionIntegrationTests
         var skillId = transactions.Execute(() =>
         {
             var skill = new SkillRepository(context).Add(Skill());
-            if (system)
-            {
-                logger.RecordSystem(AuditEntityType.Skill, skill.Id, "Se creó la skill.", "ImportProcess");
-            }
-            else
-            {
-                logger.Record(AuditEntityType.Skill, skill.Id, "Se creó la skill.", Actor());
-            }
+            logger.Record(AuditEntityType.Skill, skill.Id, "Se creó la skill.", Actor(actorId, actorNickname));
 
             return skill.Id;
         });
@@ -60,8 +53,8 @@ public sealed class AuditTransactionIntegrationTests
         Assert.AreEqual(skillId, log.EntityId);
         Assert.AreEqual(Now.UtcDateTime, log.OccurredAt);
         Assert.AreEqual(DateTimeKind.Utc, log.OccurredAt.Kind);
-        Assert.AreEqual<int?>(system ? null : 7, log.ResponsibleUserId);
-        Assert.AreEqual(system ? "ImportProcess" : "OriginalNickname", log.ResponsibleUser);
+        Assert.AreEqual(actorId, log.ResponsibleUserId);
+        Assert.AreEqual(actorNickname, log.ResponsibleUser);
         Assert.IsFalse(transactions.IsActive);
     }
 
@@ -110,8 +103,8 @@ public sealed class AuditTransactionIntegrationTests
     private FarmeORTContext NewContext() =>
         new(new DbContextOptionsBuilder<FarmeORTContext>().UseSqlite(connection).Options);
 
-    private static User Actor() =>
-        new("Audit", "Actor", "actor@farmeort.local", "OriginalNickname", "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = 7 };
+    private static User Actor(int id = 7, string nickname = "OriginalNickname") =>
+        new("Audit", "Actor", "actor@farmeort.local", nickname, "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = id };
 
     private static Skill Skill() => new()
     {

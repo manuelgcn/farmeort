@@ -39,7 +39,7 @@ public sealed class AuditInMemoryIntegrationTests
         Assert.AreEqual(AuditEntityType.Skill, saved.EntityType);
         Assert.AreEqual(42, saved.EntityId);
         Assert.AreEqual("Se creó la skill.", saved.Description);
-        Assert.AreEqual<int?>(7, saved.ResponsibleUserId);
+        Assert.AreEqual(7, saved.ResponsibleUserId);
         Assert.AreEqual("OriginalNickname", saved.ResponsibleUser);
         Assert.AreEqual(DateTimeKind.Utc, saved.OccurredAt.Kind);
     }

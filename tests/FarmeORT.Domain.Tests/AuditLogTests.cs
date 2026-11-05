@@ -33,26 +33,8 @@ public sealed class AuditLogTests
     {
         var log = new AuditLog(OccurredAt, AuditEntityType.Skill, 42, "Created", 7, " Administrator ");
 
-        Assert.AreEqual<int?>(7, log.ResponsibleUserId);
+        Assert.AreEqual(7, log.ResponsibleUserId);
         Assert.AreEqual("Administrator", log.ResponsibleUser);
-    }
-
-    [TestMethod]
-    public void SystemActorKeepsItsSourceWithoutAUserId()
-    {
-        var log = AuditLog.ForSystem(OccurredAt, AuditEntityType.Tournament, 42, "Updated", " TournamentMaintenance ");
-
-        Assert.IsNull(log.ResponsibleUserId);
-        Assert.AreEqual("TournamentMaintenance", log.ResponsibleUser);
-    }
-
-    [TestMethod]
-    [DataRow(null)]
-    [DataRow(" ")]
-    public void MissingOrBlankSystemSourceThrows(string? systemSource)
-    {
-        Assert.ThrowsExactly<ValidationException>(
-            () => AuditLog.ForSystem(OccurredAt, AuditEntityType.Tournament, 42, "Updated", systemSource!));
     }
 
     [TestMethod]

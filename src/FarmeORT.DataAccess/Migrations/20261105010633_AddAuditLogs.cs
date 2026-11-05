@@ -22,7 +22,7 @@ namespace FarmeORT.DataAccess.Migrations
                     EntityType = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     EntityId = table.Column<int>(type: "int", nullable: false),
                     Description = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    ResponsibleUserId = table.Column<int>(type: "int", nullable: true),
+                    ResponsibleUserId = table.Column<int>(type: "int", nullable: false),
                     ResponsibleUser = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>

@@ -52,7 +52,7 @@ namespace FarmeORT.DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("ResponsibleUserId")
+                    b.Property<int>("ResponsibleUserId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
