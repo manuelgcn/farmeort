@@ -12,6 +12,21 @@ public sealed class AuditLogRepositoryTests
     private static readonly DateTime OccurredAt = new(2026, 11, 3, 14, 30, 0, DateTimeKind.Utc);
 
     [TestMethod]
+    public void DatabaseRejectsNullResponsibleUserId()
+    {
+        using var database = new RepositoryDatabase();
+        using var context = database.NewContext();
+
+        var error = Assert.ThrowsExactly<SqliteException>(() => context.Database.ExecuteSqlInterpolated($"""
+            INSERT INTO AuditLogs (OccurredAt, EntityType, EntityId, Description, ResponsibleUserId, ResponsibleUser)
+            VALUES ({OccurredAt}, {"Skill"}, {42}, {"Se creó la skill."}, NULL, {"Administrator"})
+            """));
+
+        Assert.AreEqual(1299, error.SqliteExtendedErrorCode);
+        StringAssert.Contains(error.Message, "AuditLogs.ResponsibleUserId");
+    }
+
+    [TestMethod]
     public void AddedLogsReceiveDistinctIdsAndCanBeReadFromAnotherContext()
     {
         using var database = new RepositoryDatabase();
@@ -132,8 +147,8 @@ public sealed class AuditLogRepositoryTests
         var responsibleUser = field == nameof(AuditLog.ResponsibleUser) ? null : "Administrator";
 
         var error = Assert.ThrowsExactly<SqliteException>(() => context.Database.ExecuteSqlInterpolated($"""
-            INSERT INTO AuditLogs (OccurredAt, EntityType, EntityId, Description, ResponsibleUser)
-            VALUES ({occurredAt}, {entityType}, {entityId}, {description}, {responsibleUser})
+            INSERT INTO AuditLogs (OccurredAt, EntityType, EntityId, Description, ResponsibleUserId, ResponsibleUser)
+            VALUES ({occurredAt}, {entityType}, {entityId}, {description}, {7}, {responsibleUser})
             """));
 
         const int notNullConstraint = 1299;
