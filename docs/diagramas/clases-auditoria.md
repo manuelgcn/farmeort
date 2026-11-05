@@ -15,10 +15,9 @@ classDiagram
         +AuditEntityType EntityType
         +int EntityId
         +string Description
-        +int? ResponsibleUserId
+        +int ResponsibleUserId
         +string ResponsibleUser
         +AuditLog(DateTime occurredAt, AuditEntityType entityType, int entityId, string description, int responsibleUserId, string responsibleUser)
-        +ForSystem(DateTime occurredAt, AuditEntityType entityType, int entityId, string description, string systemSource) AuditLog$
     }
 
     class AuditEntityType {
@@ -45,7 +44,6 @@ classDiagram
     class IAuditLogger {
         <<interface>>
         +Record(AuditEntityType entityType, int entityId, string description, User responsibleUser) AuditLog
-        +RecordSystem(AuditEntityType entityType, int entityId, string description, string systemSource) AuditLog
     }
     class AuditLogger {
         <<sealed>>
@@ -96,7 +94,7 @@ classDiagram
     TransactionRunner --> FarmeORTContext : transaccion y seguimiento
     FarmeORTContext ..> AuditLog : mapea AuditLogs
 
-    note for AuditLog "Propiedades de lectura publica con setters privados. Actor humano: id positivo y apodo historico. Sistema: id nulo y origen explicito."
+    note for AuditLog "Propiedades de lectura publica con setters privados. Responsable humano obligatorio: id positivo y apodo historico. Sin referencia a User."
     note for TransactionRunner "Execute es sincrono. ILogger de TransactionRunner registra fallos secundarios de limpieza."
 ```
 
@@ -119,7 +117,7 @@ La secuencia pertenece al camino dueño de la operación. Un caller de ese camin
 
 1. Entrar en `Execute` con el contexto sin cambios pendientes, antes de mutar o guardar entidades.
 2. Ejecutar y guardar el cambio mediante los repositorios del mismo scope/contexto.
-3. Llamar a `Record` con el `User` autenticado. El logger rechaza nulo con ValidationException, copia inmediatamente Id y Nickname y usa esos valores históricos; no guarda la referencia al User. El dominio rechaza identidades no positivas. `RecordSystem` se conserva por ahora con su origen explícito e id nulo. El logger genera una marca UTC y reutiliza la validación del dominio.
+3. Llamar a `Record` con el `User` autenticado. El logger rechaza nulo con ValidationException, copia inmediatamente Id y Nickname y usa esos valores históricos; no guarda la referencia al User. El dominio exige un id humano positivo. El logger genera una marca UTC y reutiliza la validación del dominio.
 4. Terminar el trabajo dentro del delegado y devolver un resultado síncrono materializado. El ejecutor confirma la transacción al retornar el delegado.
 
 Los `SaveChanges()` inmediatos de los repositorios participan en esa transacción relacional. El logger comprueba que haya una transacción activa; no abre ni confirma una propia. `AuditLogRepository.Add` es una pieza de persistencia inferior que guarda inmediatamente: los casos de uso deben pasar por el logger y compartir el límite transaccional.
@@ -150,7 +148,9 @@ Para modificación, cambios de estado y suspensión/reanudación, el caso de uso
 
 ## Persistencia e integración pendiente
 
-`AuditLogs` conserva siete campos, sin FK a Users ni a las entidades auditadas. El enum se guarda mediante sus nombres `Skill` y `Tournament`; renombrarlos requiere tratar los datos existentes. `OccurredAt` se almacena como `datetime2` en UTC y el conversor restaura `DateTimeKind.Utc` al leer. La conversión horaria de consultas queda en OD2-114.
+`AuditLogs` conserva siete campos, todos obligatorios, sin FK a Users ni a las entidades auditadas. ResponsibleUserId es int NOT NULL y el dominio exige que sea positivo; no hay un responsable de sistema ni un id inventado para suplir al humano. El enum se guarda mediante sus nombres `Skill` y `Tournament`; renombrarlos requiere tratar los datos existentes. `OccurredAt` se almacena como `datetime2` en UTC y el conversor restaura `DateTimeKind.Utc` al leer. La conversión horaria de consultas queda en OD2-114.
+
+La corrección 3 de la review sustituye el soporte de sistema anterior: se retiraron RecordSystem, ForSystem y el constructor nullable. La evidencia de aquella versión permanece como historia en la bitácora. Se ajustó AddAuditLogs sin cambiar el identificador 20261105010633_AddAuditLogs: una base que ya lo tenga en su historial no recibirá automáticamente el cambio de nulabilidad al ejecutar database update. Antes de actualizar una instalación anterior se debe revisar su esquema/datos y aprobar un cambio de esquema hacia adelante; no se debe revertir y recrear AuditLogs perdiendo registros. El procedimiento de evaluación sin ejecución está en la bitácora de esta corrección.
 
 La convención para todos los consumidores es que el controller obtiene el `User` autenticado de `HttpContext.Items[AuthenticatedUserContext.UserKey]` y lo pasa al servicio, que lo entrega al logger. Nunca se toma el responsable del JSON ni se confunde con OrganizerId. El logger implementa ya la entrada User y su copia histórica; la propagación por controllers y servicios sigue pendiente de OD2-113/105/109, sin un ICurrentUser ni acceso a HttpContext dentro del logger. Importación y suspensión usan esta misma convención desde sus propios tickets, sin esperar otra definición del responsable.
 
