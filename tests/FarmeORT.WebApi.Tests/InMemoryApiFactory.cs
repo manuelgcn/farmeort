@@ -14,6 +14,7 @@ internal sealed class InMemoryApiFactory : WebApplicationFactory<Program>
     {
         builder.ConfigureServices(services =>
         {
+            ApiDatabaseIsolation.BlockConnections(services);
             services.RemoveAll<IUserRepository>();
             services.RemoveAll<ISessionRepository>();
             services.RemoveAll<ISkillRepository>();
