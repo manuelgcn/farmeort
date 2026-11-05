@@ -92,9 +92,10 @@ public sealed class AuditLoggerTests
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void InvalidActorIsRejectedByTheDomainBeforePersistence(bool system)
+    [DataRow(false, 0)]
+    [DataRow(false, -1)]
+    [DataRow(true, 0)]
+    public void InvalidActorIsRejectedByTheDomainBeforePersistence(bool system, int actorId)
     {
         var repository = new Mock<IAuditLogRepository>(MockBehavior.Strict);
         var clock = new Mock<TimeProvider>();
@@ -105,7 +106,7 @@ public sealed class AuditLoggerTests
 
         Assert.ThrowsExactly<ValidationException>(() => system
             ? logger.RecordSystem(AuditEntityType.Skill, 42, "Se creó la skill.", " ")
-            : logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor(id: 0, nickname: "Administrator")));
+            : logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor(id: actorId, nickname: "Administrator")));
 
         repository.VerifyNoOtherCalls();
     }
@@ -126,6 +127,25 @@ public sealed class AuditLoggerTests
             logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor(nickname: "Administrator")));
 
         Assert.AreSame(failure, observed);
+    }
+
+    [TestMethod]
+    public void ChangingTheUserAfterLoggingKeepsItsHistoricalIdentity()
+    {
+        var repository = new Mock<IAuditLogRepository>(MockBehavior.Strict);
+        repository.Setup(r => r.Add(It.IsAny<AuditLog>())).Returns((AuditLog log) => log);
+        var transactions = new Mock<ITransactionRunner>();
+        transactions.SetupGet(t => t.IsActive).Returns(true);
+        var logger = new AuditLogger(repository.Object, TimeProvider.System, transactions.Object);
+        var actor = Actor();
+
+        var saved = logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", actor);
+        actor.Id = 99;
+        actor.Nickname = "RenamedNickname";
+
+        Assert.AreEqual<int?>(7, saved.ResponsibleUserId);
+        Assert.AreEqual("OriginalNickname", saved.ResponsibleUser);
+        repository.Verify(r => r.Add(saved), Times.Once);
     }
 
     private static User Actor(int id = 7, string nickname = "OriginalNickname") =>
