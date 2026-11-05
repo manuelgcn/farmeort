@@ -1506,3 +1506,19 @@ Se inventarió la instancia local SQLEXPRESS en solo lectura. La única base de 
 **Verificación de este cambio.** Se contrastaron firmas, propiedades y dependencias con el código, enlaces locales y anclas, la ausencia de los artefactos nativos todavía pendientes y whitespace. No se repitieron suites, builds ni escenarios SQL Server por tratarse de documentación. No se realizó verificación visual de una exportación Astah ni se da por cerrado ese requisito o el DoD formal.
 
 **Uso de IA.** Codex depuró la vigencia documental y contrastó el contrato con la implementación, conservando la evidencia histórica y los límites de la verificación. La fuente Astah y su exportación no fueron generadas por otro medio ni presentadas como terminadas.
+
+## 2026-11-05 — Diagrama de clases de auditoría en Astah (OD2-151)
+
+**Problema.** El diagrama de clases de OD2-112 era un borrador Mermaid, y la regla de `docs/diagramas/` exige una fuente `.asta` con su exportación `.png`.
+
+**Alternativas.** Dibujarlo a mano en Astah o generarlo con la API de Astah. Se generó con la API porque el resultado es un proyecto nativo, editable en Astah como los demás.
+
+**Decisión y justificación.** `clases-auditoria.asta` queda como única fuente del diagrama, y `clases-auditoria.png` es su exportación con `astah-command`. Se retiró el bloque Mermaid. Las clases se agrupan por assembly y las interfaces llevan sus operaciones, igual que en los demás diagramas de clases. Los campos inyectados por constructor se dibujan como asociaciones navegables con el nombre del campo. `SkillService` y `TournamentService` no aparecen, para no presentar como hecha la integración de OD2-113, OD2-105 y OD2-109. Esta entrada sustituye lo que las correcciones anteriores de OD2-112 dicen sobre el diagrama pendiente.
+
+**Conceptos del curso.** Vista lógica de 4+1, realización de interfaces, dirección de dependencias entre assemblies (DIP).
+
+**Evidencia.** El `.asta` se reabrió con la API y su modelo se contrastó con el código de `e505148`: `Record` recibe `User`, `ResponsibleUserId` es `int` y no existen `RecordSystem`, `ForSystem` ni una relación de `AuditLog` a `User`. El PNG se revisó visualmente: sin recortes ni clases superpuestas.
+
+**Propuesto por IA:** sí, Claude Code generó el proyecto con la API de Astah a pedido de Manuel. El programa generador no se versiona, porque la fuente es el `.asta`.
+
+**Aceptado/Rechazado:** Manuel, responsable de OD2-151, pidió generarlo por este medio. Falta la review del PR.

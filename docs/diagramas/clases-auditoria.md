@@ -1,115 +1,12 @@
-# Auditoría: contrato y borrador de clases (OD2-112)
+# Auditoría: contrato y diagrama de clases (OD2-112)
 
-Este documento explica el mecanismo implementado y conserva un borrador de referencia. La regla documental exige una fuente editable en Astah y su PNG exportado desde esa aplicación.
+Este documento explica el mecanismo implementado. La fuente editable del diagrama es [`clases-auditoria.asta`](clases-auditoria.asta), y la imagen es su exportación desde Astah.
 
-## Estado del entregable Astah
+![Clases del mecanismo de auditoría](clases-auditoria.png)
 
-| Archivo requerido | Estado |
-|---|---|
-| `clases-auditoria.asta` | Pendiente de creación y apertura real en Astah. |
-| `clases-auditoria.png` | Pendiente de exportación desde la fuente Astah y verificación visual. |
+Las relaciones del diagrama corresponden al código. `SkillService` y `TournamentService` no aparecen porque todavía no reciben ni llaman al logger o al ejecutor: esa integración corresponde a OD2-113.
 
-Estos archivos todavía no existen. El borrador Mermaid no acredita el requisito `.asta`/`.png`, y no se presenta una imagen generada por otro medio como exportación de Astah. Al completar la fuente nativa, este documento deberá enlazarla y mostrar su PNG; se retirará el bloque Mermaid para mantener una única fuente editable del diagrama. Los diagramas generales existentes se conservan.
-
-## Borrador de referencia
-
-Las relaciones del borrador corresponden al código. `SkillService` y `TournamentService` existen, pero se muestran sin relaciones de auditoría: todavía no reciben ni llaman al logger o al ejecutor. Esa integración corresponde a OD2-113. El borrador no tiene validación visual de un export Astah.
-
-```mermaid
-classDiagram
-    direction TB
-
-    class AuditLog {
-        <<sealed>>
-        +int Id
-        +DateTime OccurredAt
-        +AuditEntityType EntityType
-        +int EntityId
-        +string Description
-        +int ResponsibleUserId
-        +string ResponsibleUser
-        +AuditLog(DateTime occurredAt, AuditEntityType entityType, int entityId, string description, int responsibleUserId, string responsibleUser)
-    }
-
-    class AuditEntityType {
-        <<enumeration>>
-        Skill
-        Tournament
-    }
-
-    class User {
-        <<sealed>>
-        +int Id
-        +string Nickname
-    }
-
-    class IAuditLogRepository {
-        <<interface>>
-        +Add(AuditLog auditLog) AuditLog
-        +GetById(int id) AuditLog?
-    }
-    class AuditLogRepository {
-        <<sealed>>
-    }
-
-    class IAuditLogger {
-        <<interface>>
-        +Record(AuditEntityType entityType, int entityId, string description, User responsibleUser) AuditLog
-    }
-    class AuditLogger {
-        <<sealed>>
-    }
-
-    class ITransactionRunner {
-        <<interface>>
-        +bool IsActive
-        +Execute~T~(Func~T~ operation) T
-    }
-    class TransactionRunner {
-        <<sealed>>
-    }
-
-    class FarmeORTContext {
-        <<sealed>>
-        +DbSet~AuditLog~ AuditLogs
-        +SaveChanges(bool acceptAllChangesOnSuccess) int
-        +SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken) Task~int~
-    }
-    class DbContext {
-        <<EFCore>>
-    }
-    class TimeProvider {
-        <<DotNet>>
-        +GetUtcNow() DateTimeOffset
-    }
-    class SkillService {
-        <<SinIntegracionDeAuditoria>>
-    }
-    class TournamentService {
-        <<SinIntegracionDeAuditoria>>
-    }
-
-    IAuditLogRepository <|.. AuditLogRepository
-    IAuditLogger <|.. AuditLogger
-    ITransactionRunner <|.. TransactionRunner
-    DbContext <|-- FarmeORTContext
-
-    AuditLog --> AuditEntityType : tipo validado
-    AuditLogger --> IAuditLogRepository : guarda
-    AuditLogger --> ITransactionRunner : comprueba IsActive
-    AuditLogger --> TimeProvider : obtiene UTC
-    AuditLogger ..> AuditLog : construye y valida
-    AuditLogger ..> User : recibe y copia identidad
-    AuditLogRepository --> FarmeORTContext : contexto Scoped compartido
-    AuditLogRepository ..> AuditLog : agrega y recupera
-    TransactionRunner --> FarmeORTContext : transaccion y seguimiento
-    FarmeORTContext ..> AuditLog : mapea AuditLogs
-
-    note for AuditLog "Propiedades de lectura publica con setters privados. Responsable humano obligatorio: id positivo y apodo historico. Sin referencia a User."
-    note for TransactionRunner "Execute es sincrono. ILogger de TransactionRunner registra fallos secundarios de limpieza."
-```
-
-Las operaciones de las implementaciones se muestran en sus interfaces para evitar repetir las mismas firmas. Se omiten miembros ajenos a la auditoría de `FarmeORTContext` y de los servicios existentes. Las flechas de uso no representan relaciones ni claves foráneas entre tablas.
+Las operaciones de las implementaciones se muestran en sus interfaces para evitar repetir las mismas firmas. Se omiten los miembros de `FarmeORTContext` ajenos a la auditoría. Las flechas de uso no representan relaciones ni claves foráneas entre tablas.
 
 ## Capas y configuración
 
