@@ -13,6 +13,20 @@ public sealed class AuditLoggerTests
     private static readonly DateTimeOffset Now = new(2026, 11, 4, 8, 30, 0, TimeSpan.FromHours(-3));
 
     [TestMethod]
+    public void NullResponsibleUserIsRejectedBeforePersistence()
+    {
+        var repository = new Mock<IAuditLogRepository>(MockBehavior.Strict);
+        var transactions = new Mock<ITransactionRunner>();
+        transactions.SetupGet(t => t.IsActive).Returns(true);
+        var logger = new AuditLogger(repository.Object, TimeProvider.System, transactions.Object);
+
+        Assert.ThrowsExactly<ValidationException>(() =>
+            logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", null!));
+
+        repository.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void HumanEventUsesTheUtcClockAndHistoricalActor()
     {
         var repository = new Mock<IAuditLogRepository>(MockBehavior.Strict);
