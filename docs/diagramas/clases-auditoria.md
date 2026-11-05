@@ -1,8 +1,19 @@
-# Auditoría: clases y límite transaccional (OD2-112)
+# Auditoría: contrato y borrador de clases (OD2-112)
 
-Diagrama del mecanismo implementado en OD2-112, incluidas sus correcciones de review. Complementa los modelos generales de Astah; no los sustituye ni modifica.
+Este documento explica el mecanismo implementado y conserva un borrador de referencia. La regla documental exige una fuente editable en Astah y su PNG exportado desde esa aplicación.
 
-Las relaciones dibujadas están implementadas. `SkillService` y `TournamentService` existen, pero se muestran sin relaciones de auditoría: todavía no reciben ni llaman al logger o al ejecutor. Esa integración corresponde a OD2-113.
+## Estado del entregable Astah
+
+| Archivo requerido | Estado |
+|---|---|
+| `clases-auditoria.asta` | Pendiente de creación y apertura real en Astah. |
+| `clases-auditoria.png` | Pendiente de exportación desde la fuente Astah y verificación visual. |
+
+Estos archivos todavía no existen. El borrador Mermaid no acredita el requisito `.asta`/`.png`, y no se presenta una imagen generada por otro medio como exportación de Astah. Al completar la fuente nativa, este documento deberá enlazarla y mostrar su PNG; se retirará el bloque Mermaid para mantener una única fuente editable del diagrama. Los diagramas generales existentes se conservan.
+
+## Borrador de referencia
+
+Las relaciones del borrador corresponden al código. `SkillService` y `TournamentService` existen, pero se muestran sin relaciones de auditoría: todavía no reciben ni llaman al logger o al ejecutor. Esa integración corresponde a OD2-113. El borrador no tiene validación visual de un export Astah.
 
 ```mermaid
 classDiagram
@@ -154,4 +165,4 @@ La corrección 3 de la review sustituye el soporte de sistema anterior: se retir
 
 La convención para todos los consumidores es que el controller obtiene el `User` autenticado de `HttpContext.Items[AuthenticatedUserContext.UserKey]` y lo pasa al servicio, que lo entrega al logger. Nunca se toma el responsable del JSON ni se confunde con OrganizerId. El logger implementa ya la entrada User y su copia histórica; la propagación por controllers y servicios sigue pendiente de OD2-113/105/109, sin un ICurrentUser ni acceso a HttpContext dentro del logger. Importación y suspensión usan esta misma convención desde sus propios tickets, sin esperar otra definición del responsable.
 
-La evidencia y los desvíos del DoD se registran en la [bitácora de OD2-112](../bitacora-de-diseno.md#2026-11-04--cierre-documental-y-contraste-del-dod-od2-112-incremento-4).
+La evolución y los desvíos del DoD se registran en la [bitácora de OD2-112](../bitacora-de-diseno.md#2026-11-04--cierre-documental-y-contraste-del-dod-od2-112-incremento-4). La [revisión documental](../bitacora-de-diseno.md#od2-112-review-documentacion) distingue la limpieza del texto, el entregable Astah pendiente y la aceptación formal del PR #53.
