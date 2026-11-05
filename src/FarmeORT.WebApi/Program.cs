@@ -29,6 +29,9 @@ builder.Services.AddDbContext<FarmeORTContext>(options =>
 
 builder.Services.AddScoped<ISkillRepository, SkillRepository>();
 builder.Services.AddScoped<ISkillService, SkillService>();
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+builder.Services.AddScoped<ITransactionRunner, TransactionRunner>();
+builder.Services.AddScoped<IAuditLogger, AuditLogger>();
 builder.Services.AddScoped<IPlayerSkillRepository, PlayerSkillRepository>();
 builder.Services.AddScoped<IPlayerSkillService, PlayerSkillService>();
 builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();

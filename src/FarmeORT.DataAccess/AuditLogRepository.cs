@@ -1,0 +1,16 @@
+using FarmeORT.Domain;
+using FarmeORT.IDataAccess;
+
+namespace FarmeORT.DataAccess;
+
+public sealed class AuditLogRepository(FarmeORTContext context) : IAuditLogRepository
+{
+    public AuditLog Add(AuditLog auditLog)
+    {
+        context.AuditLogs.Add(auditLog);
+        context.SaveChanges();
+        return auditLog;
+    }
+
+    public AuditLog? GetById(int id) => context.AuditLogs.FirstOrDefault(log => log.Id == id);
+}

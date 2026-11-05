@@ -38,6 +38,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
     public DbSet<BattleParticipant> BattleParticipants => Set<BattleParticipant>();
     public DbSet<BattleTurn> BattleTurns => Set<BattleTurn>();
     public DbSet<EloRule> EloRules => Set<EloRule>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -103,6 +104,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
         configurationBuilder.Properties<TournamentStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<RegistrationStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<BattleStatus>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<AuditEntityType>().HaveConversion<string>().HaveMaxLength(20);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -142,6 +144,10 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
             // La regla del Ob1 va en la migración para que exista también en la base vacía.
             rule.HasData(new EloRule { Id = 1, Name = "Estándar", KFactor = 32 });
         });
+
+        modelBuilder.Entity<AuditLog>()
+            .Property(log => log.OccurredAt)
+            .HasConversion(UtcDateTime);
 
         modelBuilder.Entity<PlayerSkill>(playerSkill =>
         {

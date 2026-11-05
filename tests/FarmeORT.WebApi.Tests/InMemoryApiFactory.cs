@@ -14,6 +14,7 @@ internal sealed class InMemoryApiFactory : WebApplicationFactory<Program>
     {
         builder.ConfigureServices(services =>
         {
+            ApiDatabaseIsolation.BlockConnections(services);
             services.RemoveAll<IUserRepository>();
             services.RemoveAll<ISessionRepository>();
             services.RemoveAll<ISkillRepository>();
@@ -21,6 +22,8 @@ internal sealed class InMemoryApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<ITournamentRepository>();
             services.RemoveAll<IBattleRepository>();
             services.RemoveAll<IEloRuleRepository>();
+            services.RemoveAll<ITransactionRunner>();
+            services.RemoveAll<IAuditLogRepository>();
             services.AddSingleton<IUserRepository, InMemoryUserRepository>();
             services.AddSingleton<ISessionRepository, InMemorySessionRepository>();
             services.AddSingleton<ISkillRepository, InMemorySkillRepository>();
@@ -28,6 +31,8 @@ internal sealed class InMemoryApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ITournamentRepository, InMemoryTournamentRepository>();
             services.AddSingleton<IBattleRepository, InMemoryBattleRepository>();
             services.AddSingleton<IEloRuleRepository, InMemoryEloRuleRepository>();
+            services.AddScoped<ITransactionRunner, InMemoryTransactionRunner>();
+            services.AddSingleton<IAuditLogRepository, InMemoryAuditLogRepository>();
         });
     }
 }
