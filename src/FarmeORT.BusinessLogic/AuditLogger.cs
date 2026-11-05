@@ -6,8 +6,8 @@ namespace FarmeORT.BusinessLogic;
 
 public sealed class AuditLogger(IAuditLogRepository repository, TimeProvider clock, ITransactionRunner transactions) : IAuditLogger
 {
-    public AuditLog Record(AuditEntityType entityType, int entityId, string description, int responsibleUserId, string responsibleUser) =>
-        Save(new AuditLog(clock.GetUtcNow().UtcDateTime, entityType, entityId, description, responsibleUserId, responsibleUser));
+    public AuditLog Record(AuditEntityType entityType, int entityId, string description, User responsibleUser) =>
+        Save(new AuditLog(clock.GetUtcNow().UtcDateTime, entityType, entityId, description, responsibleUser.Id, responsibleUser.Nickname));
 
     public AuditLog RecordSystem(AuditEntityType entityType, int entityId, string description, string systemSource) =>
         Save(AuditLog.ForSystem(clock.GetUtcNow().UtcDateTime, entityType, entityId, description, systemSource));

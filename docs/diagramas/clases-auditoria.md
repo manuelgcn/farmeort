@@ -1,6 +1,6 @@
 # Auditoría: clases y límite transaccional (OD2-112)
 
-Estado contrastado con el código de `87ceb3b`. Este diagrama complementa los modelos generales de Astah con el mecanismo de OD2-112; no los sustituye ni modifica.
+Diagrama del mecanismo implementado en OD2-112, incluidas sus correcciones de review. Complementa los modelos generales de Astah; no los sustituye ni modifica.
 
 Las relaciones dibujadas están implementadas. `SkillService` y `TournamentService` existen, pero se muestran sin relaciones de auditoría: todavía no reciben ni llaman al logger o al ejecutor. Esa integración corresponde a OD2-113.
 
@@ -27,6 +27,12 @@ classDiagram
         Tournament
     }
 
+    class User {
+        <<sealed>>
+        +int Id
+        +string Nickname
+    }
+
     class IAuditLogRepository {
         <<interface>>
         +Add(AuditLog auditLog) AuditLog
@@ -38,7 +44,7 @@ classDiagram
 
     class IAuditLogger {
         <<interface>>
-        +Record(AuditEntityType entityType, int entityId, string description, int responsibleUserId, string responsibleUser) AuditLog
+        +Record(AuditEntityType entityType, int entityId, string description, User responsibleUser) AuditLog
         +RecordSystem(AuditEntityType entityType, int entityId, string description, string systemSource) AuditLog
     }
     class AuditLogger {
@@ -84,6 +90,7 @@ classDiagram
     AuditLogger --> ITransactionRunner : comprueba IsActive
     AuditLogger --> TimeProvider : obtiene UTC
     AuditLogger ..> AuditLog : construye y valida
+    AuditLogger ..> User : recibe y copia identidad
     AuditLogRepository --> FarmeORTContext : contexto Scoped compartido
     AuditLogRepository ..> AuditLog : agrega y recupera
     TransactionRunner --> FarmeORTContext : transaccion y seguimiento

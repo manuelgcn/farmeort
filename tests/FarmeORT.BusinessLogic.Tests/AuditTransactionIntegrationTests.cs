@@ -48,7 +48,7 @@ public sealed class AuditTransactionIntegrationTests
             }
             else
             {
-                logger.Record(AuditEntityType.Skill, skill.Id, "Se creó la skill.", 7, "OriginalNickname");
+                logger.Record(AuditEntityType.Skill, skill.Id, "Se creó la skill.", Actor());
             }
 
             return skill.Id;
@@ -79,7 +79,7 @@ public sealed class AuditTransactionIntegrationTests
         Assert.ThrowsExactly<DbUpdateException>(() => transactions.Execute(() =>
         {
             var skill = new SkillRepository(context).Add(Skill());
-            return logger.Record(AuditEntityType.Skill, skill.Id, "Se creó la skill.", 7, "OriginalNickname");
+            return logger.Record(AuditEntityType.Skill, skill.Id, "Se creó la skill.", Actor());
         }));
 
         Assert.IsFalse(transactions.IsActive);
@@ -98,7 +98,7 @@ public sealed class AuditTransactionIntegrationTests
         var logger = new AuditLogger(new AuditLogRepository(context), clock.Object, transactions);
 
         Assert.ThrowsExactly<InvalidOperationException>(() =>
-            logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", 7, "OriginalNickname"));
+            logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor()));
 
         Assert.AreEqual(1, context.ChangeTracker.Entries<Skill>().Count());
         Assert.IsEmpty(context.ChangeTracker.Entries<AuditLog>());
@@ -109,6 +109,9 @@ public sealed class AuditTransactionIntegrationTests
 
     private FarmeORTContext NewContext() =>
         new(new DbContextOptionsBuilder<FarmeORTContext>().UseSqlite(connection).Options);
+
+    private static User Actor() =>
+        new("Audit", "Actor", "actor@farmeort.local", "OriginalNickname", "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = 7 };
 
     private static Skill Skill() => new()
     {

@@ -23,7 +23,7 @@ public sealed class AuditLoggerTests
         transactions.SetupGet(t => t.IsActive).Returns(true);
         IAuditLogger logger = new AuditLogger(repository.Object, clock.Object, transactions.Object);
 
-        var saved = logger.Record(AuditEntityType.Skill, 42, " Se creó la skill. ", 7, " OriginalNickname ");
+        var saved = logger.Record(AuditEntityType.Skill, 42, " Se creó la skill. ", Actor());
 
         Assert.AreEqual(Now.UtcDateTime, saved.OccurredAt);
         Assert.AreEqual(DateTimeKind.Utc, saved.OccurredAt.Kind);
@@ -72,7 +72,7 @@ public sealed class AuditLoggerTests
 
         Assert.ThrowsExactly<InvalidOperationException>(() => system
             ? logger.RecordSystem(AuditEntityType.Skill, 42, "Se creó la skill.", "Process")
-            : logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", 7, "Administrator"));
+            : logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor(nickname: "Administrator")));
 
         repository.VerifyNoOtherCalls();
     }
@@ -91,7 +91,7 @@ public sealed class AuditLoggerTests
 
         Assert.ThrowsExactly<ValidationException>(() => system
             ? logger.RecordSystem(AuditEntityType.Skill, 42, "Se creó la skill.", " ")
-            : logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", 0, "Administrator"));
+            : logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor(id: 0, nickname: "Administrator")));
 
         repository.VerifyNoOtherCalls();
     }
@@ -109,8 +109,11 @@ public sealed class AuditLoggerTests
         var logger = new AuditLogger(repository.Object, clock.Object, transactions.Object);
 
         var observed = Assert.ThrowsExactly<InvalidOperationException>(() =>
-            logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", 7, "Administrator"));
+            logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor(nickname: "Administrator")));
 
         Assert.AreSame(failure, observed);
     }
+
+    private static User Actor(int id = 7, string nickname = "OriginalNickname") =>
+        new("Audit", "Actor", "actor@farmeort.local", nickname, "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = id };
 }

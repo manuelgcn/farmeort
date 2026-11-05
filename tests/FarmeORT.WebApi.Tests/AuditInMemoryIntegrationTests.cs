@@ -29,7 +29,7 @@ public sealed class AuditInMemoryIntegrationTests
         var log = runner.Execute(() =>
         {
             Assert.IsTrue(runner.IsActive);
-            return logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", 7, "OriginalNickname");
+            return logger.Record(AuditEntityType.Skill, 42, "Se creó la skill.", Actor());
         });
 
         Assert.IsFalse(runner.IsActive);
@@ -62,8 +62,8 @@ public sealed class AuditInMemoryIntegrationTests
         Assert.AreSame(failure, observed);
         Assert.IsFalse(runner.IsActive);
         Assert.ThrowsExactly<InvalidOperationException>(() =>
-            logger.Record(AuditEntityType.Skill, 42, "Outside transaction", 7, "Nickname"));
-        var log = runner.Execute(() => logger.Record(AuditEntityType.Skill, 42, "Next operation", 7, "Nickname"));
+            logger.Record(AuditEntityType.Skill, 42, "Outside transaction", Actor("Nickname")));
+        var log = runner.Execute(() => logger.Record(AuditEntityType.Skill, 42, "Next operation", Actor("Nickname")));
         Assert.IsFalse(runner.IsActive);
         Assert.IsNotNull(scope.ServiceProvider.GetRequiredService<IAuditLogRepository>().GetById(log.Id));
     }
@@ -86,15 +86,15 @@ public sealed class AuditInMemoryIntegrationTests
             Assert.IsTrue(firstRunner.IsActive);
             Assert.IsFalse(secondRunner.IsActive);
             Assert.ThrowsExactly<InvalidOperationException>(() =>
-                secondLogger.Record(AuditEntityType.Skill, 42, "Inactive scope", 7, "Nickname"));
+                secondLogger.Record(AuditEntityType.Skill, 42, "Inactive scope", Actor("Nickname")));
             secondLogId = secondRunner.Execute(() =>
             {
                 Assert.IsTrue(secondRunner.IsActive);
-                return secondLogger.Record(AuditEntityType.Skill, 43, "Second scope", 7, "Nickname").Id;
+                return secondLogger.Record(AuditEntityType.Skill, 43, "Second scope", Actor("Nickname")).Id;
             });
             Assert.IsFalse(secondRunner.IsActive);
             Assert.IsTrue(firstRunner.IsActive);
-            return firstLogger.Record(AuditEntityType.Skill, 42, "First scope", 7, "Nickname");
+            return firstLogger.Record(AuditEntityType.Skill, 42, "First scope", Actor("Nickname"));
         });
 
         Assert.IsFalse(firstRunner.IsActive);
@@ -123,6 +123,9 @@ public sealed class AuditInMemoryIntegrationTests
         Assert.IsNull(otherScope.ServiceProvider.GetRequiredService<IAuditLogRepository>().GetById(id));
     }
 
+    private static User Actor(string nickname = "OriginalNickname") =>
+        new("Audit", "Actor", "actor@farmeort.local", nickname, "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = 7 };
+
     // Endpoint exclusivo del host de esta prueba; no modifica rutas ni servicios productivos.
     private sealed class AuditRequestProbe : IStartupFilter
     {
@@ -136,7 +139,7 @@ public sealed class AuditInMemoryIntegrationTests
                 {
                     var logger = context.RequestServices.GetRequiredService<IAuditLogger>();
                     var log = runner.Execute(() =>
-                        logger.Record(AuditEntityType.Skill, 42, "Request audit", 7, "Nickname"));
+                        logger.Record(AuditEntityType.Skill, 42, "Request audit", Actor("Nickname")));
                     Assert.IsFalse(runner.IsActive);
                     await context.Response.WriteAsJsonAsync(log.Id);
                 }
