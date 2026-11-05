@@ -3,7 +3,10 @@ using FarmeORT.DataAccess;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FarmeORT.WebApi.Tests;
 
@@ -11,9 +14,9 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class AuditServicesRegistrationTests
 {
     [TestMethod]
-    public void AuditServicesResolveFromProgramAndHaveScopedLifetimes()
+    public void ProductionAuditServicesResolveFromProgramAndHaveScopedLifetimes()
     {
-        using var factory = new InMemoryApiFactory();
+        using var factory = new ProductionAuditApiFactory();
         using var first = factory.Services.CreateScope();
         using var second = factory.Services.CreateScope();
 
@@ -29,5 +32,16 @@ public sealed class AuditServicesRegistrationTests
         Assert.AreNotSame(logger, second.ServiceProvider.GetRequiredService<IAuditLogger>());
         Assert.AreNotSame(transactions, second.ServiceProvider.GetRequiredService<ITransactionRunner>());
         Assert.AreNotSame(repository, second.ServiceProvider.GetRequiredService<IAuditLogRepository>());
+    }
+
+    private sealed class ProductionAuditApiFactory : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.ConfigureServices(services =>
+        {
+            ApiDatabaseIsolation.BlockConnections(services);
+            // Aísla el bootstrap; los registros de auditoría siguen siendo los de Program.
+            services.RemoveAll<IUserRepository>();
+            services.AddSingleton<IUserRepository, InMemoryUserRepository>();
+        });
     }
 }
