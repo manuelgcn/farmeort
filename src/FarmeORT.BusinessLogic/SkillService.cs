@@ -16,29 +16,31 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
         return repository.Add(skill);
     }
 
-    public Skill Create(SkillCreation creation, User responsibleUser, string? importerName)
-    {
-        var newSkill = new Skill
+    // Dueño de la transacción de cada skill: quien importa un lote no abre otra alrededor (bitácora OD2-112).
+    public Skill Create(SkillCreation creation, User responsibleUser, string? importerName) =>
+        transactions.Execute(() =>
         {
-            Code = creation.Code!,
-            Name = creation.Name!,
-            Description = creation.Description!,
-            Category = creation.Category.GetValueOrDefault(),
-            Difficulty = creation.Difficulty.GetValueOrDefault(),
-        };
-        EnsureCodeIsAvailable(newSkill.Code);
+            var newSkill = new Skill
+            {
+                Code = creation.Code!,
+                Name = creation.Name!,
+                Description = creation.Description!,
+                Category = creation.Category.GetValueOrDefault(),
+                Difficulty = creation.Difficulty.GetValueOrDefault(),
+            };
+            EnsureCodeIsAvailable(newSkill.Code);
 
-        var skill = repository.Add(newSkill);
-        auditLogger.Record(
-            AuditEntityType.Skill,
-            skill.Id,
-            importerName is null
-                ? $"Se creó la skill '{skill.Code}'."
-                : $"Se importó la skill '{skill.Code}' con el importador '{importerName}'.",
-            responsibleUser);
+            var skill = repository.Add(newSkill);
+            auditLogger.Record(
+                AuditEntityType.Skill,
+                skill.Id,
+                importerName is null
+                    ? $"Se creó la skill '{skill.Code}'."
+                    : $"Se importó la skill '{skill.Code}' con el importador '{importerName}'.",
+                responsibleUser);
 
-        return skill;
-    }
+            return skill;
+        });
 
     public Skill Update(int id, Skill changes)
     {
