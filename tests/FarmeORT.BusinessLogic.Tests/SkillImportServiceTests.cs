@@ -59,6 +59,19 @@ public sealed class SkillImportServiceTests
         importer.Verify(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>()), Times.Never);
     }
 
+    [TestMethod]
+    public void ImportCreatesEachSkillWithTheResponsibleAndTheImporterName()
+    {
+        SourceContains(Item("AURA01"), Item("AURA02", "Meme", "5"));
+
+        var result = service.Import(ImporterName, PathArgument, responsible);
+
+        Assert.AreEqual(2, result.Imported);
+        Assert.IsEmpty(result.Rejected);
+        skills.Verify(s => s.Create(new SkillCreation("AURA01", "Aura farming", Description, SkillCategory.Gestual, 3), responsible, ImporterName), Times.Once);
+        skills.Verify(s => s.Create(new SkillCreation("AURA02", "Aura farming", Description, SkillCategory.Meme, 5), responsible, ImporterName), Times.Once);
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
