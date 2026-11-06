@@ -262,9 +262,28 @@ Se prepararon datos identificados QA119 mediante la API real, persistidos en SQL
 
 También se comprobaron nombre, estado, skill inactiva, desde y hasta por separado; combinación de los cinco filtros, rango igual en el último día del torneo (superposición inclusiva), rango invertido rechazado localmente, vacío real, limpiar, recarga y Atrás/Adelante. Al detener y reiniciar la API, Reintentar recuperó Gamma con la URL aplicada aunque el borrador decía «Alfa sin aplicar». La consulta final de logs del navegador devolvió cero errores/advertencias registrados. No se usaron respuestas HTTP simuladas. La aceptación humana sigue pendiente.
 
-El siguiente recorrido queda como guía de regresión; aún faltan la comprobación deliberada de respuestas fuera de orden con red lenta, un rechazo con `details` no vacíos y la revisión de la tabla en móvil:
+El siguiente recorrido queda como guía de regresión. Las comprobaciones de solapamiento, `details` no vacíos y móvil se completaron en el cierre documentado más abajo; la aceptación humana sigue pendiente:
 
 1. Anónimo, Jugador, Organizador y Administrador: abrir desde el menú y directamente por URL; contrastar cada columna y conteo con la respuesta real. Confirmar que el anónimo no recibe Cancelados, incluso filtrándolos, y que los perfiles autenticados conservan la visibilidad autorizada por el servidor.
 2. Cada filtro individual y todos combinados, incluyendo una skill inactiva asociada a un torneo histórico. Probar desde, hasta, ambos iguales, rango por superposición y nombre sin coincidencias. Confirmar estado vacío real.
 3. Editar el borrador sin aplicar, reintentar y recargar: la URL y búsqueda aplicada deben conservarse. Probar Atrás/Adelante, limpiar y recuperar el servicio tras un error real. Verificar `message` y `details` de rechazos con cuerpo de API.
 4. Con red lenta, iniciar dos búsquedas sucesivas y comprobar que la primera no reemplaza a la segunda. Revisar carga, tabla con datos, ancho móvil y consola; conservar una captura de los resultados reales para la revisión del ticket.
+
+### Cierre de verificación del incremento 1
+
+Se reutilizaron FarmeORT y los datos QA119 existentes, sin recrear bases ni modificar FarmeORT_Dev_JMC. No hubo cambios de implementación, backend o migraciones.
+
+- **Consultas solapadas:** un proxy Node temporal en loopback:5193 reenviaba a la misma API real en localhost:5194. Programó una demora de 15 segundos para entregar el HTTP 200 real de A (`name=Alfa`). Durante esa espera se aplicó B (`name=Gamma`), sin demora. El registro muestra A recibida y retenida, B entregada y la conexión A cancelada por el navegador antes de vencer la demora. Tabla, URL y filtros aplicados terminaron en Gamma. A no se entregó después; se conservó la desuscripción del componente, que es el comportamiento esperado. No se fabricaron respuestas ni se desactivó la protección para forzar un resultado antiguo.
+- **Error real con varios detalles:** exclusivamente para la búsqueda de prueba `name=QA119DETAILS`, el proxy agregó `status=InvalidQA119`, `from=not-a-date` y `mandatorySkillId=not-an-int` antes de reenviar. La validación de modelos de la API respondió HTTP 400 con `message` y tres `details`. El cuerpo se devolvió sin modificaciones: el mensaje visible y los tres elementos de la alerta coincidieron exactamente con la respuesta real. Esta intervención no forma parte del flujo habitual del formulario.
+- **Móvil:** viewport configurado en 390 × 844, con área de captura de 375 × 812. Controles, botones y errores legibles y dentro del ancho disponible. La página midió 375 px de ancho frente a `innerWidth=390`; la tabla, 760 px dentro de un contenedor de 351 px. Se recorrió horizontalmente con teclado de `scrollLeft=0` a `409`, accediendo a las columnas finales de cupo, aceptados y organizador sin ensanchar la página.
+- **Capturas corregidas:** la imagen anterior identificada como Administrador mostraba Inicio y no acreditaba ese listado. Se reemplazó con `/tournaments`, sesión real `AdminFarmeORT (Administrador)` y las tres filas QA119. Se renovó la captura anónima con Alfa/Gamma. Se inspeccionaron los archivos guardados, además del DOM. La herramienta entregó imágenes JPEG; se codificaron como PNG sin recortar ni reescalar.
+
+El [registro HTTP](../docs/evidencias/od2-119/verificacion-http.jsonl) conserva las solicitudes y respuestas reales de esas dos pruebas, sin credenciales. El proxy fue detenido y la API se restauró directamente en localhost:5193; la instancia temporal de 5194 se detuvo y se restableció el viewport. La sesión de Administrador usada para la captura se cerró. No se repitieron builds ni suites porque solo cambiaron documentación y evidencia; whitespace y enlaces locales comprobados. No se detectó un defecto de implementación. Este recorrido no certifica todos los dispositivos o condiciones de red; la revisión del incremento sigue pendiente.
+
+| Evidencia revisada | Captura |
+|---|---|
+| Administrador, `/tournaments`, tres torneos | [Listado Administrador corregido](../docs/evidencias/od2-119/od2-119-listado-api-real.png) |
+| Anónimo, Alfa/Gamma, sin Cancelados | [Listado anónimo](../docs/evidencias/od2-119/od2-119-listado-anonimo-real.png) |
+| Móvil, controles y botones | [Controles](../docs/evidencias/od2-119/od2-119-movil-controles.png) |
+| Móvil, extremo derecho de la tabla poblada | [Últimas columnas](../docs/evidencias/od2-119/od2-119-movil-columnas-finales.png) |
+| Móvil, mensaje y tres detalles reales | [Error de validación](../docs/evidencias/od2-119/od2-119-movil-error-details.png) |
