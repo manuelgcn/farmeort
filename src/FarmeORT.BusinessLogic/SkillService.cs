@@ -29,7 +29,9 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
         auditLogger.Record(
             AuditEntityType.Skill,
             skill.Id,
-            $"Se importó la skill '{skill.Code}' con el importador '{importerName}'.",
+            importerName is null
+                ? $"Se creó la skill '{skill.Code}'."
+                : $"Se importó la skill '{skill.Code}' con el importador '{importerName}'.",
             responsibleUser);
 
         return skill;
