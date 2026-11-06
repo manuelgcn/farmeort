@@ -53,6 +53,7 @@ public sealed class TournamentService(
         tournament.EnsureIsOpen();
         EnsureCodeIsAvailable(changes.Code, excludeTournamentId: id);
         EnsureOrganizerIsValid(changes.OrganizerId);
+        GetEloRule(changes.EloRuleId);
 
         ReplaceAttributes(tournament, changes);
         tournaments.Update(tournament);
