@@ -1,0 +1,48 @@
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.SkillImporters.Abstractions;
+
+using Moq;
+
+namespace FarmeORT.BusinessLogic.Tests;
+
+[TestClass]
+public sealed class SkillImportServiceTests
+{
+    private const string ImporterName = "Json";
+    private const string Description = "Posar con calma absoluta mientras todo explota";
+
+    private static readonly Dictionary<string, string> PathArgument = new() { ["path"] = "skills.json" };
+
+    private readonly Mock<ISkillImporterProvider> provider = new();
+    private readonly Mock<ISkillService> skills = new();
+    private readonly Mock<ISkillImporter> importer = new();
+    private readonly User responsible =
+        new("Ada", "Admin", "ada@farmeort.local", "ada", "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = 7 };
+
+    private readonly SkillImportService service;
+
+    public SkillImportServiceTests()
+    {
+        importer.Setup(i => i.Name).Returns(ImporterName);
+        importer.Setup(i => i.Parameters)
+            .Returns([new ImporterParameter("path", "Ruta del archivo", ImporterParameterType.Text, Required: true)]);
+        provider.Setup(p => p.GetImporters()).Returns([importer.Object]);
+        service = new SkillImportService(provider.Object, skills.Object);
+    }
+
+    [TestMethod]
+    public void GetImportersReturnsTheImportersOfTheProvider()
+    {
+        var importers = service.GetImporters();
+
+        CollectionAssert.AreEqual(new[] { importer.Object }, importers.ToList());
+    }
+
+    private void SourceContains(params ImportedSkill[] items) =>
+        importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
+
+    private static ImportedSkill Item(string? code, string? category = "Gestual", string? difficulty = "3") =>
+        new(code, "Aura farming", Description, category, difficulty);
+}
