@@ -20,7 +20,7 @@ Para volver a empezar de cero: cerrar la ventana de la API y repetir el paso 1. 
 
 Requisitos: SQL Server Express en `.\SQLEXPRESS` (probado con SQL Server Express 2025), `sqlcmd` y el ASP.NET Core Runtime 10. Con otra instancia o nombre de base, definir antes las variables `SERVER` y `DB` en la consola y ejecutar los `.cmd` desde ella; por ejemplo `set SERVER=(localdb)\MSSQLLocalDB`.
 
-La base vacía no tiene usuarios hasta que arranca la API: el bootstrap crea el administrador y el primer organizador. Sobre la base con datos conserva esas identidades sin duplicarlas. Las dos bases traen la regla de ELO 1, `Estándar` con K = 32, que carga la migración `AddEloRules`.
+La base vacía no tiene usuarios hasta que arranca la API: el bootstrap crea el administrador y el primer organizador. Sobre la base con datos conserva esas identidades sin duplicarlas. Las dos bases traen la regla de ELO 1, `Estándar` con K = 32, que carga la migración `AddEloRules`. Ambos torneos de demostración la referencian por `EloRuleId = 1`; el torneo no guarda una copia de K. La nueva migración asigna esa misma referencia a los torneos anteriores, sin modificar las reglas guardadas.
 
 ## Sin los .cmd
 
@@ -72,6 +72,8 @@ Con la API levantada, en Postman ejecutar **toda** la colección en orden con el
 npx --yes newman run 'Datos/postman/FarmeORT API.postman_collection.json' -e Datos/postman/FarmeORT.postman_environment.json
 ```
 
+Los POST y PUT de torneos incluyen `eloRuleId`, obligatorio y positivo. La carpeta `battles` crea su propia regla K = 48, resuelve una batalla con variación ±24, cambia K a 0 durante el torneo y comprueba que la siguiente conserva ambos ELO pero cuenta victoria/derrota; también verifica que el primer fallo conserva su historia. Los rechazos por regla faltante, nula, no positiva, de tipo incorrecto e inexistente están en `tournaments`.
+
 Las carpetas preparan sus propios usuarios, códigos y tokens: no editar IDs ni tokens a mano. Se puede repetir sin recargar la base. Para otro puerto: `--env-var baseUrl=http://localhost:5198/api/v1`.
 
 La primera carpeta, `Demo video (OD2-48)`, es el recorrido corto del video: 45 pasos numerados que van del login al ranking, con al menos dos rechazos de cada funcionalidad `*`. Necesita la base con datos (usa las skills 1–4 y los jugadores `jugador5`–`jugador8`).
@@ -83,6 +85,15 @@ node Datos/sql/generar-scripts.cjs
 ```
 
 Ejecuta `dotnet ef migrations script`, agrega la creación protegida de la base y arma el script con datos con el mismo esquema más el seed. Requiere las herramientas de EF y genera salts nuevos cada vez. Regenerar después de cambiar migraciones y volver a correr la colección completa.
+
+## Validación de OD2-102 — 06/11/2026
+
+- Ambos scripts definitivos se instalaron en bases nuevas e independientes de SQL Server Express con la receta de arriba, sin añadir sqlcmd -I. El encabezado fija QUOTED_IDENTIFIER ON, necesario para el índice filtrado de inscripciones aceptadas.
+- La base vacía conserva las tablas de negocio vacías antes de iniciar la API y contiene la regla 1 precargada. La relación de torneo a regla es NOT NULL, tiene clave foránea y no deja un default implícito.
+- La base con datos mantiene los 11 usuarios, seis skills, 32 declaraciones, dos torneos referenciando la regla 1, 16 inscripciones, una ronda, cuatro batallas, ocho participantes y 32 turnos. Los resultados históricos 1216/1184 se conservan.
+- La actualización desde el esquema anterior rellena la FK de los torneos existentes y conserva exactamente las 12 tablas de datos previos, incluido el nombre/K editados de la regla 1. El backfill usa SQL dinámico para poder ejecutarse también en el script por batches que genera EF.
+
+- Newman contra la API local de OD2-102 y la base vacía recién instalada: las diez carpetas excepto Demo video completaron **553 requests y 1492 assertions, cero fallos**. La demo depende del seed del Ob1 y se excluyó de esta corrida.
 
 ## Validación realizada el 08/10/2026
 
