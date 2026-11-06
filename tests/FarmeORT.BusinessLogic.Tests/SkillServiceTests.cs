@@ -13,11 +13,14 @@ namespace FarmeORT.BusinessLogic.Tests;
 public sealed class SkillServiceTests
 {
     private readonly Mock<ISkillRepository> repository = new();
+    private readonly Mock<ITransactionRunner> transactions = new();
+    private readonly Mock<IAuditLogger> auditLogger = new();
     private readonly SkillService service;
 
     public SkillServiceTests()
     {
-        service = new SkillService(repository.Object);
+        transactions.Setup(t => t.Execute(It.IsAny<Func<Skill>>())).Returns((Func<Skill> operation) => operation());
+        service = new SkillService(repository.Object, transactions.Object, auditLogger.Object);
     }
 
     [TestMethod]
@@ -39,6 +42,21 @@ public sealed class SkillServiceTests
 
         Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(AuraFarmingSkill()));
         repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void CreateWithValuesAddsAnActiveSkillBuiltFromThem()
+    {
+        StoreAddedSkills();
+
+        var created = service.Create(AuraFarmingCreation(), Administrator(), "Json");
+
+        Assert.AreEqual("AURA01", created.Code);
+        Assert.AreEqual("Aura farming", created.Name);
+        Assert.AreEqual(SkillCategory.Gestual, created.Category);
+        Assert.AreEqual(3, created.Difficulty);
+        Assert.IsTrue(created.IsActive);
+        repository.Verify(r => r.Add(created), Times.Once);
     }
 
     [TestMethod]
@@ -216,6 +234,19 @@ public sealed class SkillServiceTests
         repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
             .Returns((Expression<Func<Skill, bool>> predicate) => catalog.Where(predicate.Compile()));
     }
+
+    private void StoreAddedSkills() =>
+        repository.Setup(r => r.Add(It.IsAny<Skill>())).Returns((Skill skill) =>
+        {
+            skill.Id = 1;
+            return skill;
+        });
+
+    private static SkillCreation AuraFarmingCreation() =>
+        new("AURA01", "Aura farming", "Posar con calma absoluta mientras todo explota", SkillCategory.Gestual, 3);
+
+    private static User Administrator() =>
+        new("Ada", "Admin", "ada@farmeort.local", "ada", "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = 7 };
 
     private static Skill AuraFarmingSkill() => new()
     {

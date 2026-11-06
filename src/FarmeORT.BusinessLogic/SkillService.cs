@@ -7,7 +7,7 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.BusinessLogic;
 
-public sealed class SkillService(ISkillRepository repository) : ISkillService
+public sealed class SkillService(ISkillRepository repository, ITransactionRunner transactions, IAuditLogger auditLogger) : ISkillService
 {
     public Skill Create(Skill skill)
     {
@@ -15,6 +15,9 @@ public sealed class SkillService(ISkillRepository repository) : ISkillService
 
         return repository.Add(skill);
     }
+
+    public Skill Create(SkillCreation creation, User responsibleUser, string? importerName) =>
+        throw new NotImplementedException();
 
     public Skill Update(int id, Skill changes)
     {
