@@ -1,6 +1,7 @@
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
+using FarmeORT.Models.EloRules;
 using FarmeORT.Models.Skills;
 using FarmeORT.Models.Tournaments;
 using FarmeORT.WebApi.Controllers;
@@ -44,7 +45,7 @@ public sealed class TournamentsControllerTests
         var summary = ((IEnumerable<TournamentSummaryResponse>)((OkObjectResult)result).Value!).Single();
         Assert.AreEqual(
             new TournamentSummaryResponse(1, "AURA2026", "Torneo de primavera", SpringDescription, TournamentStatus.Open,
-                StartDate, EndDate, 8, 1, 7, "Ana Organizadora"),
+                StartDate, EndDate, 8, 1, 7, "Ana Organizadora", new EloRuleResponse(1, "Estándar", 32)),
             summary);
     }
 
@@ -218,6 +219,8 @@ public sealed class TournamentsControllerTests
             Description = SpringDescription,
             Capacity = 8,
             OrganizerId = 7,
+            EloRuleId = 1,
+            EloRule = new EloRule { Id = 1, Name = "Estándar", KFactor = 32 },
         };
         tournament.SetDates(StartDate, EndDate);
 
@@ -233,5 +236,6 @@ public sealed class TournamentsControllerTests
         EndDate,
         8,
         7,
-        TournamentStatus.Open);
+        TournamentStatus.Open,
+        new EloRuleResponse(1, "Estándar", 32));
 }

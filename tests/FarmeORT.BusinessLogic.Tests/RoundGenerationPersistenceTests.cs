@@ -310,6 +310,7 @@ public sealed class RoundGenerationPersistenceTests
                 Description = "Torneo para verificar rondas concurrentes.",
                 Capacity = 4,
                 OrganizerId = organizerId,
+                EloRuleId = 1,
             };
             var today = DateOnly.FromDateTime(DateTime.Today);
             tournament.SetDates(today, today.AddDays(7));

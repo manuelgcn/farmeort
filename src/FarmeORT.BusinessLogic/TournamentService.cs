@@ -18,7 +18,7 @@ public sealed class TournamentService(
     {
         EnsureCodeIsAvailable(tournament.Code);
         EnsureOrganizerIsValid(tournament.OrganizerId);
-        GetEloRule(tournament.EloRuleId);
+        tournament.EloRule = GetEloRule(tournament.EloRuleId);
 
         return tournaments.Add(tournament);
     }
@@ -34,6 +34,8 @@ public sealed class TournamentService(
         tournament.Description = changes.Description;
         tournament.SetDates(changes.StartDate, changes.EndDate);
         tournament.OrganizerId = changes.OrganizerId;
+        tournament.EloRuleId = changes.EloRuleId;
+        tournament.EloRule = changes.EloRule;
     }
 
     private void EnsureOrganizerIsValid(int organizerId)
@@ -53,7 +55,7 @@ public sealed class TournamentService(
         tournament.EnsureIsOpen();
         EnsureCodeIsAvailable(changes.Code, excludeTournamentId: id);
         EnsureOrganizerIsValid(changes.OrganizerId);
-        GetEloRule(changes.EloRuleId);
+        changes.EloRule = GetEloRule(changes.EloRuleId);
 
         ReplaceAttributes(tournament, changes);
         tournaments.Update(tournament);

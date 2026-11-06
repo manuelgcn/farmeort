@@ -70,6 +70,7 @@ public sealed class TournamentQueryTranslationTests
             Description = "Torneo abierto a todos los jugadores",
             Capacity = 8,
             OrganizerId = organizerId,
+            EloRuleId = 1,
             RequiredSkillIds = [5],
         };
         var startDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);

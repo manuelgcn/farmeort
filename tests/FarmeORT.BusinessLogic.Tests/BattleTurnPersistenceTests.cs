@@ -259,6 +259,7 @@ public sealed class BattleTurnPersistenceTests
                 Description = "Torneo para verificar turnos concurrentes.",
                 Capacity = 4,
                 OrganizerId = organizer.Id,
+                EloRuleId = 1,
             };
             tournament.SetDates(today, today.AddDays(7));
             foreach (var player in players)

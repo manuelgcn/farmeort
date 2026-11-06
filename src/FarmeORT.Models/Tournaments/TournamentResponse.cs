@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 
 using FarmeORT.Domain;
+using FarmeORT.Models.EloRules;
 
 namespace FarmeORT.Models.Tournaments;
 
@@ -13,7 +14,8 @@ public sealed record TournamentResponse(
     DateOnly EndDate,
     int Capacity,
     int OrganizerId,
-    TournamentStatus Status)
+    TournamentStatus Status,
+    EloRuleResponse EloRule)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ChampionResponse? Champion { get; init; }
@@ -27,7 +29,8 @@ public sealed record TournamentResponse(
         tournament.EndDate,
         tournament.Capacity,
         tournament.OrganizerId,
-        tournament.Status)
+        tournament.Status,
+        EloRuleResponse.FromEntity(tournament.EloRule))
     {
         Champion = tournament.ChampionId is int championId
             ? new ChampionResponse(championId, tournament.Registrations.First(r => r.Player.Id == championId).Player.Nickname)

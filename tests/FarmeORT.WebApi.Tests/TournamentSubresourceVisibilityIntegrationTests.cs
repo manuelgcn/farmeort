@@ -112,7 +112,7 @@ public sealed class TournamentSubresourceVisibilityIntegrationTests
         {
             BaseAddress = new Uri("https://localhost"),
         });
-        var tournament = new Tournament { OrganizerId = 2 };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = factory.Services.GetRequiredService<IEloRuleRepository>().GetById(1)!, OrganizerId = 2 };
         tournament.Cancel();
         factory.Services.GetRequiredService<ITournamentRepository>().Add(tournament);
 
@@ -131,7 +131,7 @@ public sealed class TournamentSubresourceVisibilityIntegrationTests
         {
             BaseAddress = new Uri("https://localhost"),
         });
-        var tournament = new Tournament { OrganizerId = 2 };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = factory.Services.GetRequiredService<IEloRuleRepository>().GetById(1)!, OrganizerId = 2 };
         tournament.Cancel();
         factory.Services.GetRequiredService<ITournamentRepository>().Add(tournament);
 
@@ -148,7 +148,7 @@ public sealed class TournamentSubresourceVisibilityIntegrationTests
     private static Tournament SeedTournament(InMemoryApiFactory factory, TournamentStatus status)
     {
         var skill = factory.Services.GetRequiredService<ISkillRepository>().Add(new Skill());
-        var tournament = new Tournament { OrganizerId = 2, RequiredSkillIds = [skill.Id] };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = factory.Services.GetRequiredService<IEloRuleRepository>().GetById(1)!, OrganizerId = 2, RequiredSkillIds = [skill.Id] };
         if (status != TournamentStatus.Open)
         {
             var first = new Registration(Player(10));

@@ -371,6 +371,7 @@ public sealed class CrossTournamentEloPersistenceTests
                 Description = "Torneo abierto para diagnosticar grafos desconectados.",
                 Capacity = 4,
                 OrganizerId = organizer.Id,
+                EloRuleId = 1,
             };
             var today = DateOnly.FromDateTime(DateTime.Today);
             open.SetDates(today, today.AddDays(7));
@@ -417,6 +418,7 @@ public sealed class CrossTournamentEloPersistenceTests
                 Description = "Torneo para diagnosticar ELO entre torneos.",
                 Capacity = 4,
                 OrganizerId = organizerId,
+                EloRuleId = 1,
             };
             var today = DateOnly.FromDateTime(DateTime.Today);
             tournament.SetDates(today, today.AddDays(7));
