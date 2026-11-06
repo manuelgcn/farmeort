@@ -18,14 +18,17 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
 
     public Skill Create(SkillCreation creation, User responsibleUser, string? importerName)
     {
-        var skill = repository.Add(new Skill
+        var newSkill = new Skill
         {
             Code = creation.Code!,
             Name = creation.Name!,
             Description = creation.Description!,
             Category = creation.Category.GetValueOrDefault(),
             Difficulty = creation.Difficulty.GetValueOrDefault(),
-        });
+        };
+        EnsureCodeIsAvailable(newSkill.Code);
+
+        var skill = repository.Add(newSkill);
         auditLogger.Record(
             AuditEntityType.Skill,
             skill.Id,
