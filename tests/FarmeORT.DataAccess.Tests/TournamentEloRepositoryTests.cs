@@ -8,6 +8,45 @@ namespace FarmeORT.DataAccess.Tests;
 public sealed class TournamentEloRepositoryTests
 {
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void SavingTournamentPreservesNewerSharedEloRule(bool detached)
+    {
+        using var database = new RepositoryDatabase();
+        using (var seed = database.NewContext())
+        {
+            var organizer = RepositoryDatabase.Organizer();
+            seed.Add(organizer);
+            seed.SaveChanges();
+            new TournamentRepository(seed).Add(RepositoryDatabase.Tournament(organizer.Id));
+        }
+
+        using var stale = database.NewContext();
+        var tournament = new TournamentRepository(stale).GetById(1)!;
+        if (detached)
+        {
+            stale.ChangeTracker.Clear();
+        }
+
+        using (var newer = database.NewContext())
+        {
+            var rule = newer.EloRules.Single();
+            rule.Name = "Estándar actualizada";
+            rule.KFactor = 48;
+            newer.SaveChanges();
+        }
+
+        tournament.Name = "Nuevo nombre del torneo";
+        new TournamentRepository(stale).Update(tournament);
+
+        using var read = database.NewContext();
+        var saved = new TournamentRepository(read).GetById(1)!;
+        Assert.AreEqual("Nuevo nombre del torneo", saved.Name);
+        Assert.AreEqual("Estándar actualizada", saved.EloRule.Name);
+        Assert.AreEqual(48, saved.EloRule.KFactor);
+    }
+
+    [TestMethod]
     [DataRow("id")]
     [DataRow("all")]
     [DataRow("filter")]
