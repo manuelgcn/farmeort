@@ -31,6 +31,12 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
     {
         var trackedUsers = context.ChangeTracker.Entries<User>().Select(entry => entry.Entity).ToHashSet();
         context.Tournaments.Update(tournament);
+        // La regla es compartida: guardar el torneo no debe reescribir una versión desactualizada.
+        if (tournament.EloRule is not null)
+        {
+            context.Entry(tournament.EloRule).State = EntityState.Unchanged;
+        }
+
         // Los usuarios existentes adjuntados por el grafo son referencias, no modificaciones del torneo.
         foreach (var entry in context.ChangeTracker.Entries<User>()
                      .Where(entry => entry.State == EntityState.Modified && !trackedUsers.Contains(entry.Entity)))
