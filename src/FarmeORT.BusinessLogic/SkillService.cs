@@ -17,7 +17,14 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
     }
 
     public Skill Create(SkillCreation creation, User responsibleUser, string? importerName) =>
-        throw new NotImplementedException();
+        repository.Add(new Skill
+        {
+            Code = creation.Code!,
+            Name = creation.Name!,
+            Description = creation.Description!,
+            Category = creation.Category.GetValueOrDefault(),
+            Difficulty = creation.Difficulty.GetValueOrDefault(),
+        });
 
     public Skill Update(int id, Skill changes)
     {
