@@ -27,6 +27,22 @@ public sealed class TournamentServiceTests
     }
 
     [TestMethod]
+    public void UpdateWithUnknownEloRuleLeavesTournamentUnchanged()
+    {
+        var stored = SpringTournament();
+        tournaments.Setup(r => r.GetById(1)).Returns(stored);
+        var changes = SpringTournament();
+        changes.Name = "Nombre que no debe guardarse";
+        changes.EloRuleId = 999;
+
+        Assert.ThrowsExactly<EloRuleNotFoundException>(() => service.Update(1, changes));
+
+        Assert.AreEqual("Torneo de primavera", stored.Name);
+        Assert.AreEqual(1, stored.EloRuleId);
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
     public void CreateAddsTournamentToRepository()
     {
         var tournament = SpringTournament();
