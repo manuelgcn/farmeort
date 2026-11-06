@@ -9,6 +9,8 @@ namespace FarmeORT.WebApi.Controllers;
 
 [ApiController]
 [Route("api/v1/skill-importers")]
+[AuthenticationFilter]
+[AuthorizationFilter(Role.Administrator)]
 public sealed class SkillImportersController(ISkillImportService importService) : ControllerBase
 {
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
