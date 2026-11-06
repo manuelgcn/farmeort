@@ -14,8 +14,22 @@ public sealed class SkillImportService(ISkillImporterProvider provider, ISkillSe
         var importer = GetImporter(importerName);
         EnsureRequiredArgumentsArePresent(importer, arguments);
 
-        return new SkillImportResult(0, []);
+        var items = importer.Import(arguments);
+        foreach (var item in items)
+        {
+            skills.Create(ToCreation(item), responsibleUser, importer.Name);
+        }
+
+        return new SkillImportResult(items.Count, []);
     }
+
+    private static SkillCreation ToCreation(ImportedSkill item) =>
+        new(
+            item.Code,
+            item.Name,
+            item.Description,
+            Enum.TryParse<SkillCategory>(item.Category, ignoreCase: true, out var category) ? category : null,
+            int.TryParse(item.Difficulty, out var difficulty) ? difficulty : null);
 
     private static void EnsureRequiredArgumentsArePresent(ISkillImporter importer, IReadOnlyDictionary<string, string> arguments)
     {
