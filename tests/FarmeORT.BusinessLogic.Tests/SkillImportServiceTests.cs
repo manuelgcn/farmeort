@@ -46,6 +46,19 @@ public sealed class SkillImportServiceTests
         Assert.ThrowsExactly<SkillImporterNotFoundException>(() => service.Import("Yaml", PathArgument, responsible));
     }
 
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("   ")]
+    public void ImportWithoutARequiredArgumentThrowsNamingIt(string? value)
+    {
+        var arguments = value is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["path"] = value };
+
+        var exception = Assert.ThrowsExactly<ValidationException>(() => service.Import(ImporterName, arguments, responsible));
+
+        StringAssert.Contains(exception.Message, "Ruta del archivo");
+        importer.Verify(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>()), Times.Never);
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
