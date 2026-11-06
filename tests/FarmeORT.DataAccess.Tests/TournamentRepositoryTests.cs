@@ -29,7 +29,7 @@ public sealed class TournamentRepositoryTests
         write.ChangeTracker.Clear();
         detached.Name = "Nombre de torneo actualizado";
         var modifiedUsers = -1;
-        write.SavingChanges += (_, _, _) =>
+        write.SavingChanges += (_, _) =>
         {
             write.ChangeTracker.DetectChanges();
             modifiedUsers = write.ChangeTracker.Entries<User>().Count(entry => entry.State == EntityState.Modified);

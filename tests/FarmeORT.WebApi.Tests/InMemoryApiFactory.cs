@@ -30,7 +30,12 @@ internal sealed class InMemoryApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IPlayerSkillRepository, InMemoryPlayerSkillRepository>();
             services.AddSingleton<ITournamentRepository, InMemoryTournamentRepository>();
             services.AddSingleton<IBattleRepository, InMemoryBattleRepository>();
-            services.AddSingleton<IEloRuleRepository, InMemoryEloRuleRepository>();
+            services.AddSingleton<IEloRuleRepository>(_ =>
+            {
+                var rules = new InMemoryEloRuleRepository();
+                rules.Add(new FarmeORT.Domain.EloRule { Name = "Estándar", KFactor = 32 });
+                return rules;
+            });
             services.AddScoped<ITransactionRunner, InMemoryTransactionRunner>();
             services.AddSingleton<IAuditLogRepository, InMemoryAuditLogRepository>();
         });

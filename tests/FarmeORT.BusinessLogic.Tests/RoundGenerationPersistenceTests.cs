@@ -190,7 +190,7 @@ public sealed class RoundGenerationPersistenceTests
         new(new TournamentRepository(context), new EloPairingStrategy(), new BattleFactory(new FirstChoice()));
 
     private static TournamentService Tournaments(FarmeORTContext context) =>
-        new(new TournamentRepository(context), new UserRepository(context), new SkillRepository(context), new PlayerSkillRepository(context));
+        new(new TournamentRepository(context), new UserRepository(context), new SkillRepository(context), new PlayerSkillRepository(context), new EloRuleRepository(context));
 
     private static void ResolveRound(FarmeORTContext context, Round round, int organizerId)
     {

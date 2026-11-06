@@ -63,8 +63,8 @@ public sealed class EloRuleIntegrationTests
         Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
         using var listed = await client.GetAsync(Route);
         var rules = await listed.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.AreEqual(1, rules.GetArrayLength());
-        Assert.AreEqual(0, rules[0].GetProperty("kFactor").GetInt32());
+        Assert.AreEqual(2, rules.GetArrayLength());
+        Assert.AreEqual(0, rules.EnumerateArray().Single(r => r.GetProperty("name").GetString() == "Blitz").GetProperty("kFactor").GetInt32());
 
         using var missing = await client.GetAsync($"{Route}/9999");
         await AssertError(missing, HttpStatusCode.NotFound, "EloRuleNotFound");

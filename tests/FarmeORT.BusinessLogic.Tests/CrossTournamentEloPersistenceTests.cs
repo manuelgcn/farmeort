@@ -85,7 +85,7 @@ public sealed class CrossTournamentEloPersistenceTests
         using var first = database.NewContext();
         var administrator = stale.Users.Single(u => u.Role == Role.Administrator);
         var service = new TournamentService(new TournamentRepository(stale), new UserRepository(stale),
-            new SkillRepository(stale), new PlayerSkillRepository(stale));
+            new SkillRepository(stale), new PlayerSkillRepository(stale), new EloRuleRepository(stale));
         var secondTournamentId = LoadBattle(stale, database.SecondBattleId).Tournament.Id;
         stale.SavingChanges += (_, _) =>
         {

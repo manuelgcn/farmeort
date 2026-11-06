@@ -15,11 +15,13 @@ public sealed class TournamentServiceTests
     private readonly Mock<IUserRepository> users = new();
     private readonly Mock<ISkillRepository> skills = new();
     private readonly Mock<IPlayerSkillRepository> repertoire = new();
+    private readonly Mock<IEloRuleRepository> eloRules = new();
     private readonly TournamentService service;
 
     public TournamentServiceTests()
     {
-        service = new TournamentService(tournaments.Object, users.Object, skills.Object, repertoire.Object);
+        service = new TournamentService(tournaments.Object, users.Object, skills.Object, repertoire.Object, eloRules.Object);
+        eloRules.Setup(r => r.GetById(1)).Returns(new EloRule { Id = 1, Name = "Estándar", KFactor = 32 });
         users.Setup(r => r.GetById(OrganizerId)).Returns(UserWithRole(Role.Organizer));
         skills.Setup(r => r.GetById(It.IsAny<int>())).Returns((int id) => new Skill { Id = id });
     }
@@ -325,6 +327,7 @@ public sealed class TournamentServiceTests
             Description = "Torneo abierto a todos los jugadores",
             Capacity = 8,
             OrganizerId = OrganizerId,
+            EloRuleId = 1,
         };
         var startDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
         tournament.SetDates(startDate, startDate.AddDays(2));
