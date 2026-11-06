@@ -70,4 +70,70 @@ public sealed class SkillImporterIntegrationTests
 
         return body.GetProperty("token").GetString()!;
     }
+
+    [TestMethod]
+    public async Task AdministratorImportsPartiallyAndEachCreatedSkillIsActiveAndAudited()
+    {
+        using var factory = FactoryWithImporter(new FakeImporter(
+            new ImportedSkill("AURA01", "Aura farming", Description, "Gestual", "3"),
+            new ImportedSkill("BAD", "Aura farming", Description, "Gestual", "3"),
+            new ImportedSkill("aura01", "Aura farming", Description, "Gestual", "3"),
+            new ImportedSkill("AURA02", "Mewing", Description, "Meme", "9"),
+            new ImportedSkill("AURA03", "Mewing", Description, "meme", "5")));
+        using var client = await CreateAdministratorClient(factory);
+
+        using var response = await client.PostAsJsonAsync($"{Route}/Fake/imports", new { arguments = new { path = "skills.json" } });
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(2, body.GetProperty("imported").GetInt32());
+        var rejected = body.GetProperty("rejected").EnumerateArray().ToList();
+        CollectionAssert.AreEqual(new[] { 2, 3, 4 }, rejected.Select(r => r.GetProperty("position").GetInt32()).ToList());
+        Assert.AreEqual("BAD", rejected[0].GetProperty("code").GetString());
+        StringAssert.Contains(rejected[0].GetProperty("reason").GetString(), "código");
+        StringAssert.Contains(rejected[1].GetProperty("reason").GetString(), "Ya existe");
+        StringAssert.Contains(rejected[2].GetProperty("reason").GetString(), "dificultad");
+
+        using var skills = await client.GetAsync("/api/v1/skills?active=true");
+        var codes = (await skills.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Select(s => s.GetProperty("code").GetString()).ToList();
+        CollectionAssert.AreEquivalent(new[] { "AURA01", "AURA03" }, codes);
+
+        using var scope = factory.Services.CreateScope();
+        var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        Assert.AreEqual("Se importó la skill 'AURA01' con el importador 'Fake'.", logs.GetById(1)!.Description);
+        Assert.AreEqual("Se importó la skill 'AURA03' con el importador 'Fake'.", logs.GetById(2)!.Description);
+        Assert.IsNull(logs.GetById(3));
+    }
+
+    private static WebApplicationFactory<Program> FactoryWithImporter(ISkillImporter importer) =>
+        new InMemoryApiFactory().WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<ISkillImporterProvider>();
+            services.AddSingleton<ISkillImporterProvider>(new FakeProvider(importer));
+        }));
+
+    private static async Task<HttpClient> CreateAdministratorClient(WebApplicationFactory<Program> factory)
+    {
+        var client = CreateClient(factory);
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization",
+            await Login(client, "admin@farmeort.local", "AdminPassword#123"));
+
+        return client;
+    }
+
+    private sealed class FakeProvider(ISkillImporter importer) : ISkillImporterProvider
+    {
+        public IReadOnlyList<ISkillImporter> GetImporters() => [importer];
+    }
+
+    private sealed class FakeImporter(params ImportedSkill[] items) : ISkillImporter
+    {
+        public string Name => "Fake";
+
+        public IReadOnlyList<ImporterParameter> Parameters { get; } =
+            [new ImporterParameter("path", "Ruta del archivo", ImporterParameterType.Text, Required: true)];
+
+        public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments) =>
+            arguments["path"] == "ilegible" ? throw new SkillImportSourceException("El archivo no existe.") : items;
+    }
 }
