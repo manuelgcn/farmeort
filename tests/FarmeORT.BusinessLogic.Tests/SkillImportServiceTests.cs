@@ -40,6 +40,12 @@ public sealed class SkillImportServiceTests
         CollectionAssert.AreEqual(new[] { importer.Object }, importers.ToList());
     }
 
+    [TestMethod]
+    public void ImportWithUnknownImporterThrowsNotFound()
+    {
+        Assert.ThrowsExactly<SkillImporterNotFoundException>(() => service.Import("Yaml", PathArgument, responsible));
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
