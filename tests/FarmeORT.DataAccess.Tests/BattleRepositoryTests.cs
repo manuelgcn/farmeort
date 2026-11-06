@@ -17,7 +17,7 @@ public sealed class BattleRepositoryTests
             winnerId = TournamentRepositoryTests.PlayerId(resolved, "Player0");
             loserId = TournamentRepositoryTests.PlayerId(resolved, "Player1");
             pendingId = TournamentRepositoryTests.PlayerId(TournamentRepositoryTests.BattleOf(tournament, "Player2"), "Player2");
-            resolved.Resolve(winnerId, "Ganó por más aura.", (winner, loser) => (winner, loser));
+            resolved.Resolve(winnerId, "Ganó por más aura.", 32, (winner, loser, _) => (winner, loser));
             repository.Update(tournament);
         }
 

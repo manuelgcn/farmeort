@@ -59,14 +59,15 @@ public sealed class Battle
     }
 
     // El dominio recibe el cálculo como función porque IEloCalculator vive en IBusinessLogic.
-    public void Resolve(int winnerId, string? comment, Func<int, int, (int WinnerElo, int LoserElo)> calculateElo)
+    public void Resolve(int winnerId, string? comment, int kFactor,
+        Func<int, int, int, (int WinnerElo, int LoserElo)> calculateElo)
     {
         EnsureIsResolvable();
         var validComment = ValidVerdictComment(comment);
         var winner = ParticipantOf(winnerId);
         var loser = Participants.Single(participant => participant != winner);
 
-        var (winnerElo, loserElo) = calculateElo(winner.Registration.Player.Elo, loser.Registration.Player.Elo);
+        var (winnerElo, loserElo) = calculateElo(winner.Registration.Player.Elo, loser.Registration.Player.Elo, kFactor);
         winner.UpdateElo(winnerElo);
         loser.UpdateElo(loserElo);
         loser.Registration.Eliminate();

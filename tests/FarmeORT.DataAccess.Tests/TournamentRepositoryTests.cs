@@ -29,7 +29,7 @@ public sealed class TournamentRepositoryTests
         write.ChangeTracker.Clear();
         detached.Name = "Nombre de torneo actualizado";
         var modifiedUsers = -1;
-        write.SavingChanges += (_, _) =>
+        write.SavingChanges += (_, _, _) =>
         {
             write.ChangeTracker.DetectChanges();
             modifiedUsers = write.ChangeTracker.Entries<User>().Count(entry => entry.State == EntityState.Modified);
@@ -352,7 +352,7 @@ public sealed class TournamentRepositoryTests
             var tournament = repository.GetById(1)!;
             var battle = BattleOf(tournament, "Player0");
             winnerId = PlayerId(battle, "Player0");
-            battle.Resolve(winnerId, "Ganó por más aura.", (winner, loser) => (winner + 16, loser - 16));
+            battle.Resolve(winnerId, "Ganó por más aura.", 32, (winner, loser, _) => (winner + 16, loser - 16));
             repository.Update(tournament);
         }
 
@@ -381,7 +381,7 @@ public sealed class TournamentRepositoryTests
             var tournament = repository.GetById(1)!;
             var battle = BattleOf(tournament, "Player0");
             battle.Cast(PlayerId(battle, "Player1"), skills[0].Id, context.Skills.ToList(), []);
-            battle.Resolve(PlayerId(battle, "Player1"), "Ganó por más aura.", (winner, loser) => (winner + 16, loser - 16));
+            battle.Resolve(PlayerId(battle, "Player1"), "Ganó por más aura.", 32, (winner, loser, _) => (winner + 16, loser - 16));
             repository.Update(tournament);
         }
 

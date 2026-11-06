@@ -26,7 +26,7 @@ public sealed class BattleVerdictTests
     {
         var battle = BattleInArbitration();
 
-        battle.Resolve(SecondPlayerId, Comment, NoEloChange);
+        battle.Resolve(SecondPlayerId, Comment, 32, NoEloChange);
 
         Assert.AreEqual(BattleStatus.Finished, battle.Status);
         Assert.AreEqual(SecondPlayerId, battle.Winner!.Registration.Player.Id);
@@ -39,7 +39,7 @@ public sealed class BattleVerdictTests
     {
         var battle = BattleInArbitration();
 
-        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, "  123456789  ", NoEloChange));
+        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, "  123456789  ", 32, NoEloChange));
         Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
     }
 
@@ -48,7 +48,7 @@ public sealed class BattleVerdictTests
     {
         var battle = BattleInArbitration();
 
-        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, null, NoEloChange));
+        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, null, 32, NoEloChange));
         Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
     }
 
@@ -57,7 +57,7 @@ public sealed class BattleVerdictTests
     {
         var battle = BattleInArbitration();
 
-        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, new string('a', 501), NoEloChange));
+        Assert.ThrowsExactly<ValidationException>(() => battle.Resolve(SecondPlayerId, new string('a', 501), 32, NoEloChange));
         Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
     }
 
@@ -66,7 +66,7 @@ public sealed class BattleVerdictTests
     {
         var battle = BattleInArbitration();
 
-        Assert.ThrowsExactly<WinnerNotAParticipantException>(() => battle.Resolve(3, Comment, NoEloChange));
+        Assert.ThrowsExactly<WinnerNotAParticipantException>(() => battle.Resolve(3, Comment, 32, NoEloChange));
         Assert.AreEqual(BattleStatus.InArbitration, battle.Status);
     }
 
@@ -74,10 +74,10 @@ public sealed class BattleVerdictTests
     public void FinishedBattleCannotBeResolvedAgain()
     {
         var battle = BattleInArbitration();
-        battle.Resolve(SecondPlayerId, Comment, NoEloChange);
+        battle.Resolve(SecondPlayerId, Comment, 32, NoEloChange);
 
         Assert.ThrowsExactly<BattleNotResolvableException>(
-            () => battle.Resolve(FirstPlayerId, "Otro fallo distinto.", NoEloChange));
+            () => battle.Resolve(FirstPlayerId, "Otro fallo distinto.", 32, NoEloChange));
         Assert.AreEqual(SecondPlayerId, battle.Winner!.Registration.Player.Id);
         Assert.AreEqual(Comment, battle.VerdictComment);
     }
@@ -87,7 +87,7 @@ public sealed class BattleVerdictTests
     {
         var battle = BattleInArbitration();
 
-        battle.Resolve(SecondPlayerId, Comment, NoEloChange);
+        battle.Resolve(SecondPlayerId, Comment, 32, NoEloChange);
 
         Assert.AreEqual(RegistrationStatus.Eliminated, battle.Participants[0].Registration.Status);
         Assert.AreEqual(RegistrationStatus.Accepted, battle.Participants[1].Registration.Status);
@@ -100,7 +100,7 @@ public sealed class BattleVerdictTests
             BattleTests.RegistrationFor(SecondPlayerId, 1300), firstPlaysFirst: true);
         (int, int)? receivedElos = null;
 
-        battle.Resolve(SecondPlayerId, Comment, (winnerElo, loserElo) =>
+        battle.Resolve(SecondPlayerId, Comment, 32, (winnerElo, loserElo, _) =>
         {
             receivedElos = (winnerElo, loserElo);
             return (1324, 1476);
@@ -119,13 +119,13 @@ public sealed class BattleVerdictTests
         var battle = NewBattle();
         battle.Participants[1].Registration.Player.Elo = 1216;
 
-        battle.Resolve(SecondPlayerId, Comment, (_, _) => (1230, 1186));
+        battle.Resolve(SecondPlayerId, Comment, 32, (_, _, _) => (1230, 1186));
 
         Assert.AreEqual(1216, battle.Participants[1].EloBefore);
         Assert.AreEqual(1230, battle.Participants[1].EloAfter);
     }
 
-    private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo) => (winnerElo, loserElo);
+    private static (int WinnerElo, int LoserElo) NoEloChange(int winnerElo, int loserElo, int kFactor) => (winnerElo, loserElo);
 
     private static Battle BattleInArbitration()
     {
