@@ -121,6 +121,18 @@ public sealed class SkillServiceTests
     }
 
     [TestMethod]
+    public void CreateWithInvalidValuesThrowsTheDomainReasonWithoutSaving()
+    {
+        var invalid = AuraFarmingCreation() with { Difficulty = null };
+
+        var exception = Assert.ThrowsExactly<ValidationException>(() => service.Create(invalid, Administrator(), "Json"));
+
+        StringAssert.Contains(exception.Message, "dificultad");
+        repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);
+        auditLogger.Verify(l => l.Record(It.IsAny<AuditEntityType>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
     public void GetByIdReturnsStoredSkill()
     {
         var skill = AuraFarmingSkill();
