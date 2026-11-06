@@ -84,6 +84,17 @@ public sealed class SkillServiceTests
     }
 
     [TestMethod]
+    public void CreateWithValuesAndDuplicateCodeThrowsWithoutAuditing()
+    {
+        repository.Setup(r => r.ExistsByCode("AURA01", null)).Returns(true);
+
+        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(AuraFarmingCreation(), Administrator(), "Json"));
+
+        repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);
+        auditLogger.Verify(l => l.Record(It.IsAny<AuditEntityType>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
     public void GetByIdReturnsStoredSkill()
     {
         var skill = AuraFarmingSkill();
