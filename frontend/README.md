@@ -238,6 +238,8 @@ No hay script `test`, target Angular de tests ni runner de pruebas frontend conf
 
 ## OD2-119 — Listado público de torneos, incremento 1
 
+**Estado vigente al cierre del 06/11/2026:** los incrementos 1, 2, 3A y 3B tienen aceptación interna del coordinador. La review formal de Manuel/Rodríguez sigue pendiente. Los cortes de verificación siguientes conservan su contexto histórico; las menciones a revisiones pendientes en esos cortes no revocan las aceptaciones internas posteriores. La matriz final distingue la integración real de la presentación con fixtures.
+
 El menú **Torneos** abre `/tournaments`, sin guard de autenticación o rol. La ruta lazy carga un componente standalone con FormsModule, signals y Bootstrap. `features/tournaments/models/tournament.model.ts` tipa el resumen y los filtros; `services/tournament.service.ts` consulta `GET /tournaments` usando `environment.apiUrl` y los interceptores existentes.
 
 La tabla conserva código, nombre, descripción, fechas ISO de calendario, cupo, cantidad de inscripciones aceptadas y nombre del organizador tal como llegan de la API. Los estados actuales se muestran como Abierto, En curso, Finalizado y Cancelado; el incremento 3B prepara además la lectura de Suspendido. La API decide la visibilidad: no se filtran Cancelados por seguridad en el cliente. El incremento 2 incorpora el enlace del nombre al detalle y el 3A muestra la regla ELO real del torneo. La integración real de suspensión sigue pendiente del contrato backend compatible.
@@ -403,4 +405,23 @@ Contra la API real en 5193 y la aplicación normal en 4200 se verificaron como a
 | Regresión de lectura contra API real | [Listado](../docs/evidencias/od2-119/incremento-3b/api-real-listado.jpg), [Detalle](../docs/evidencias/od2-119/incremento-3b/api-real-detalle.jpg) |
 | Observaciones DOM, perfiles y límites | [Verificación frontend](../docs/evidencias/od2-119/incremento-3b/verificacion-frontend.json) |
 
-Las siete capturas JPEG finales se abrieron para revisión visual, sin recorte ni reescalado. Se reemplazó una primera captura móvil defectuosa y se restauró el viewport. 3B queda pendiente de revisión interna; el nombre JSON propuesto, filtro e integración real de suspensión quedan pendientes de confirmación/verificación. La ausencia de backend no es bloqueo formal de OD2-119.
+Las siete capturas JPEG finales se abrieron para revisión visual, sin recorte ni reescalado. Se reemplazó una primera captura móvil defectuosa y se restauró el viewport. 3B tiene aceptación interna del coordinador; el nombre JSON propuesto, filtro e integración real de suspensión quedan pendientes de confirmación/verificación. La review formal de Manuel/Rodríguez continúa pendiente. La ausencia de backend no es bloqueo formal de OD2-119.
+
+## OD2-119 — Matriz de cierre para revisión del equipo
+
+Corte: 06/11/2026, implementación revisada b7d6ea5. Se actualizó la referencia remota: develop sigue en 578703a (PR #54), ya ancestro de esta rama; no aparecieron avances nuevos ni se integró nada en este cierre. El diff de PR contiene 50 archivos de frontend, arnés aislado, documentación y evidencia de119, sin src/tests/Datos backend ni migraciones. OD2-102 ya pertenece a la base: su merge se conserva en el historial, pero no vuelve a formar parte del diff entregado como funcionalidad propia.
+
+| Requisito Jira/DoD y PLANS §10 | Evidencia vigente | Estado |
+|---|---|---|
+| Listado público, columnas y cinco filtros combinables | Incremento1 y cierre: API real con anónimo y tres roles, skill histórica inactiva, rango igual/invertido, limpiar y query params | Verificado contra API real |
+| Cancelados ocultos al anónimo, detalle inexistente/id inválido | Recorrido incremento2; 404 anónimo indistinguible e id inválido sin consulta | Verificado; seguridad conservada en servidor |
+| Detalle, obligatorias históricas y Accepted/nickname/ELO actual | Incremento2, JSON completo y capturas; Eliminated/rondas/batallas conservados | Verificado contra API real |
+| Regla ELO del torneo, incluidos K=0 y K=48 | Incremento3A, cuatro perfiles y comparación de respuestas | Verificado contra API real; backend102 en la base |
+| Navegación, cancelación de consultas, carga/vacío/error, reintento, message/details | Cierre1 con proxy temporal y respuesta400 real; incremento2; cambio de id/cancelación en arnés con GET reales | Verificado con los límites de instrumentación documentados; el arnés no acredita Router real |
+| Estado/motivo de suspensión públicos, texto largo seguro, ausente/null | Incremento3B, seis fixtures, anónimo/Jugador simulado y móvil | Presentación frontend verificada; no integración real |
+| JSON de motivo y filtro Suspended | suspensionReason propuesto por camelCase; API actual devuelve400 al filtro | Confirmación e integración/verificación real pendientes; no bloqueo formal para presentar119 |
+| Alojar componentes de otros tickets | Contenedor/presentación separados, TournamentDetail e updated → load documentados; componente de estado compartido | Punto de integración preparado; acciones111/122/123/127 y cuadro129 fuera de este alcance |
+| Calidad, móvil, consola, URLs y documentación | Build productivo vigente541,51kB, Prettier/whitespace y capturas; APIs de aplicación normal desde environment; QA fuera de src y sin marcadores en dist | Verificado; móvil emulado, no teléfono físico; URLs loopback solo en arnés explícito de QA |
+| PR, CI y review de equipo, merge y Jira | Plantilla frontend contrastada; incrementos aceptados internamente | Publicación no autorizada en este cierre; revisión formal y cierre del DoD global pendientes |
+
+Se reutilizan las verificaciones registradas; no se repiten builds, suites, recorridos o migraciones por este cambio documental. La aplicación no incorpora el arnés al arranque normal ni ofrece acciones de modificación de estado; la confirmación de tales acciones no aplica a este PR de lectura. No se declara completo el DoD global ni una aprobación formal. El uso significativo de Codex y las decisiones aceptadas/descartadas constan en la bitácora.
