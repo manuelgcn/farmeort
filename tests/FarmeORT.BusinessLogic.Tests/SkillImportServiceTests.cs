@@ -171,6 +171,17 @@ public sealed class SkillImportServiceTests
         CollectionAssert.AreEqual(new[] { new RejectedSkill(1, null, "Falta el código.") }, result.Rejected.ToList());
     }
 
+    [TestMethod]
+    public void ImportWithANullListOfTheImporterImportsNothing()
+    {
+        importer.Setup(i => i.Import(PathArgument)).Returns((IReadOnlyList<ImportedSkill>)null!);
+
+        var result = service.Import(ImporterName, PathArgument, responsible);
+
+        Assert.AreEqual(0, result.Imported);
+        Assert.IsEmpty(result.Rejected);
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
