@@ -100,6 +100,20 @@ public sealed class SkillImportServiceTests
         skills.Verify(s => s.Create(It.IsAny<SkillCreation>(), responsible, ImporterName), Times.Once);
     }
 
+    [TestMethod]
+    [DataRow("1")]
+    [DataRow("Gestual, Vocal")]
+    [DataRow("Ataque")]
+    [DataRow(null)]
+    public void ImportOnlyAcceptsACategoryByItsName(string? category)
+    {
+        SourceContains(Item("AURA01", category));
+
+        service.Import(ImporterName, PathArgument, responsible);
+
+        skills.Verify(s => s.Create(It.Is<SkillCreation>(c => c.Category == null), responsible, ImporterName), Times.Once);
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
