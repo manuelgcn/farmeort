@@ -25,7 +25,7 @@ public sealed class BattleService(
         var (tournament, battle) = FindBattle(battleId);
         tournament.EnsureOrganizedBy(organizerId);
 
-        battle.Resolve(winnerId, comment, elo.Calculate);
+        battle.Resolve(winnerId, comment, 32, elo.Calculate);
         // El agregado incluye ambos jugadores: un único guardado valida el token y persiste todo el fallo.
         tournaments.Update(tournament);
 
