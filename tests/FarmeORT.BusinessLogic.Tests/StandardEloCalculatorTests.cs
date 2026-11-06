@@ -6,6 +6,15 @@ public sealed class StandardEloCalculatorTests
     private readonly StandardEloCalculator calculator = new();
 
     [TestMethod]
+    public void ZeroKFactorKeepsBothRatingsUnchanged()
+    {
+        var (newWinnerElo, newLoserElo) = calculator.Calculate(1200, 1600, 0);
+
+        Assert.AreEqual(1200, newWinnerElo);
+        Assert.AreEqual(1600, newLoserElo);
+    }
+
+    [TestMethod]
     [DataRow(1200, 1200, 1216, 1184)]
     [DataRow(1600, 1200, 1603, 1197)]
     [DataRow(1200, 1600, 1229, 1571)]
