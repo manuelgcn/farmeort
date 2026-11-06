@@ -16,7 +16,7 @@ public sealed class SkillImportService(ISkillImporterProvider provider, ISkillSe
 
         var imported = 0;
         var rejected = new List<RejectedSkill>();
-        foreach (var (item, index) in importer.Import(arguments).Select((item, index) => (item, index)))
+        foreach (var (item, index) in ReadSource(importer, arguments).Select((item, index) => (item, index)))
         {
             // Afuera de la transacción de la skill, ya revertida. Otro fallo no es un rechazo y corta el lote.
             try
@@ -31,6 +31,18 @@ public sealed class SkillImportService(ISkillImporterProvider provider, ISkillSe
         }
 
         return new SkillImportResult(imported, rejected);
+    }
+
+    private static IReadOnlyList<ImportedSkill> ReadSource(ISkillImporter importer, IReadOnlyDictionary<string, string> arguments)
+    {
+        try
+        {
+            return importer.Import(arguments);
+        }
+        catch (SkillImportSourceException exception)
+        {
+            throw new SkillImportSourceUnreadableException($"El importador '{importer.Name}' no pudo leer la fuente: {exception.Message}");
+        }
     }
 
     private static SkillCreation ToCreation(ImportedSkill item) =>
