@@ -8,6 +8,28 @@ namespace FarmeORT.DataAccess.Tests;
 public sealed class TournamentEloRepositoryTests
 {
     [TestMethod]
+    public void ReferencedEloRuleCannotBeDeletedWithItsTournaments()
+    {
+        using var database = new RepositoryDatabase();
+        using (var seed = database.NewContext())
+        {
+            var organizer = RepositoryDatabase.Organizer();
+            seed.Add(organizer);
+            seed.SaveChanges();
+            new TournamentRepository(seed).Add(RepositoryDatabase.Tournament(organizer.Id));
+        }
+
+        using var write = database.NewContext();
+        write.EloRules.Remove(write.EloRules.Single());
+
+        Assert.ThrowsExactly<DbUpdateException>(() => write.SaveChanges());
+
+        using var read = database.NewContext();
+        Assert.AreEqual(1, read.Tournaments.Count());
+        Assert.AreEqual(1, read.EloRules.Count());
+    }
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public void SavingTournamentPreservesNewerSharedEloRule(bool detached)
