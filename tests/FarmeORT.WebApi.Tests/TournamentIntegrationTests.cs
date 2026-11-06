@@ -14,6 +14,36 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentIntegrationTests
 {
     [TestMethod]
+    public async Task AssignedEloRuleIsShownInWritesListAndDetail()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        var admin = await LoginAsAdministrator(client);
+        using var ruleResponse = await SendAsync(client, HttpMethod.Post, "/api/v1/elo-rules", admin,
+            new { name = "Competitiva", kFactor = 64 });
+        var rule = await ruleResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var body = JsonSerializer.SerializeToNode(TournamentRequest(2))!.AsObject();
+        body["eloRuleId"] = rule.GetProperty("id").GetInt32();
+        using var created = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", admin, body);
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var url = created.Headers.Location!.AbsolutePath;
+        Assert.AreEqual(rule.ToString(), (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("eloRule").ToString());
+
+        body["eloRuleId"] = 1;
+        using var updated = await SendAsync(client, HttpMethod.Put, url, admin, body);
+        Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
+        Assert.AreEqual(1, (await updated.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("eloRule").GetProperty("id").GetInt32());
+        using var listed = await client.GetAsync("/api/v1/tournaments");
+        using var found = await client.GetAsync(url);
+        var summary = (await listed.Content.ReadFromJsonAsync<JsonElement>())[0].GetProperty("eloRule");
+        var detail = (await found.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("eloRule");
+        Assert.AreEqual(summary.ToString(), detail.ToString());
+        Assert.AreEqual(1, detail.GetProperty("id").GetInt32());
+        Assert.AreEqual("Estándar", detail.GetProperty("name").GetString());
+        Assert.AreEqual(32, detail.GetProperty("kFactor").GetInt32());
+    }
+
+    [TestMethod]
     public async Task CreatingTournamentWithUnknownEloRuleReturnsNotFound()
     {
         using var factory = new InMemoryApiFactory();
