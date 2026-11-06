@@ -38,7 +38,7 @@ public sealed class SkillImportService(ISkillImporterProvider provider, ISkillSe
             item.Code,
             item.Name,
             item.Description,
-            Enum.TryParse<SkillCategory>(item.Category, ignoreCase: true, out var category) ? category : null,
+            ToCategory(item.Category),
             int.TryParse(item.Difficulty, out var difficulty) ? difficulty : null);
 
     private static void EnsureRequiredArgumentsArePresent(ISkillImporter importer, IReadOnlyDictionary<string, string> arguments)
@@ -51,6 +51,13 @@ public sealed class SkillImportService(ISkillImporterProvider provider, ISkillSe
             throw new ValidationException($"Falta el argumento obligatorio '{missing.Name}' ({missing.Label}).");
         }
     }
+
+    // Enum.TryParse acepta "1" y "Gestual, Vocal": valores que el alta por JSON de 2.2 no da por una categoría.
+    private static SkillCategory? ToCategory(string? text) =>
+        Enum.GetValues<SkillCategory>()
+            .Where(category => category.ToString().Equals(text?.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Select(category => (SkillCategory?)category)
+            .FirstOrDefault();
 
     private ISkillImporter GetImporter(string name) =>
         provider.GetImporters().FirstOrDefault(importer => importer.Name == name)
