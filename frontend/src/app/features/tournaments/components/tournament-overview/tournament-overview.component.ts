@@ -1,9 +1,10 @@
 import { Component, computed, input } from '@angular/core';
 import { TournamentDetail } from '../../models/tournament-detail.model';
-import { tournamentStatusNames } from '../../models/tournament.model';
+import { TournamentStatusComponent } from '../tournament-status/tournament-status.component';
 
 @Component({
   selector: 'app-tournament-overview',
+  imports: [TournamentStatusComponent],
   templateUrl: './tournament-overview.component.html',
 })
 export class TournamentOverviewComponent {
@@ -11,5 +12,4 @@ export class TournamentOverviewComponent {
   readonly acceptedPlayers = computed(() =>
     this.tournament().players.filter((player) => player.status === 'Accepted'),
   );
-  protected readonly statusNames = tournamentStatusNames;
 }

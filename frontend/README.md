@@ -240,7 +240,7 @@ No hay script `test`, target Angular de tests ni runner de pruebas frontend conf
 
 El menú **Torneos** abre `/tournaments`, sin guard de autenticación o rol. La ruta lazy carga un componente standalone con FormsModule, signals y Bootstrap. `features/tournaments/models/tournament.model.ts` tipa el resumen y los filtros; `services/tournament.service.ts` consulta `GET /tournaments` usando `environment.apiUrl` y los interceptores existentes.
 
-La tabla conserva código, nombre, descripción, fechas ISO de calendario, cupo, cantidad de inscripciones aceptadas y nombre del organizador tal como llegan de la API. Los estados actuales se muestran como Abierto, En curso, Finalizado y Cancelado. La API decide la visibilidad: no se filtran Cancelados por seguridad en el cliente. El incremento 2 incorpora el enlace del nombre al detalle y el 3A muestra la regla ELO real del torneo; la suspensión queda para otra subfase.
+La tabla conserva código, nombre, descripción, fechas ISO de calendario, cupo, cantidad de inscripciones aceptadas y nombre del organizador tal como llegan de la API. Los estados actuales se muestran como Abierto, En curso, Finalizado y Cancelado; el incremento 3B prepara además la lectura de Suspendido. La API decide la visibilidad: no se filtran Cancelados por seguridad en el cliente. El incremento 2 incorpora el enlace del nombre al detalle y el 3A muestra la regla ELO real del torneo. La integración real de suspensión sigue pendiente del contrato backend compatible.
 
 ### Filtros y navegación
 
@@ -306,7 +306,7 @@ El [registro HTTP](../docs/evidencias/od2-119/verificacion-http.jsonl) conserva 
 | Obligatorias (OD2-122) | id, status, organizerId y mandatorySkills; tras guardar, `updated`. |
 | Rondas (OD2-127) | id, status, players completos y rounds; tras generar/finalizar, `updated`. |
 | Cuadro (OD2-129) | rounds completos y players, sin GET por batalla. `eloBefore` es histórico; `players[].elo`, actual. El cuadro no se implementa aquí. |
-| Suspensión (OD2-111/109) | Necesita el contrato backend de suspensión, todavía ausente. No se define motivo ni estado ficticio. Tras una futura transición confirmada, `updated`. |
+| Suspensión (OD2-111/109) | 3B aporta `TournamentStatusComponent`, con entradas `status` y `suspensionReason`, ya usado por listado/detalle. OD2-111 agregará sus acciones sin duplicar esta lectura; tras una transición confirmada, `updated` recargará el detalle. El nombre JSON del motivo y la integración backend siguen pendientes. |
 
 La sesión sirve para presentar acciones futuras; no reemplaza la autorización del servidor. Estas salidas y componentes son un contrato de integración documentado, todavía sin callers de escritura implementados.
 
@@ -360,4 +360,47 @@ Build productivo aprobado (541,51 kB iniciales), Prettier y whitespace comprobad
 | Móvil, detalle K=0 | [Detalle cero](../docs/evidencias/od2-119/incremento-3a/od2-119-elo-detalle-cero-movil.png) |
 | Móvil, nueva columna con ambos factores | [Listado móvil](../docs/evidencias/od2-119/incremento-3a/od2-119-elo-listado-movil.png) |
 
-La aceptación interna del incremento 3A está pendiente. Suspensión se abordará en la siguiente subfase frontend contra el contrato acordado y se distinguirá su integración real cuando corresponda; OD2-109 no se convierte en un bloqueo formal de OD2-119. No se implementan ahora esa subfase, administración de reglas, acciones ajenas ni cambios de cálculo backend.
+Los incrementos 1, 2 y 3A tienen aceptación interna del coordinador; eso no equivale a review formal ni a cierre del ticket. El siguiente corte 3B prepara la lectura de suspensión, descrita abajo. OD2-109 no se convierte en un bloqueo formal de OD2-119. No se agrega administración de reglas, acciones ajenas ni cambios de cálculo backend.
+
+## OD2-119 — Incremento 3B: lectura de suspensión
+
+### Contrato propuesto y compatibilidad
+
+El 06/11/2026 se releyó [OD2-109](https://manuelgarciaconde.atlassian.net/browse/OD2-109) en Jira: exige `Suspended`, `SuspensionReason` de dominio, lectura pública de estado/motivo y filtro `status=Suspended`. No define el nombre de salida JSON del motivo; `reason` corresponde al PATCH, no acredita el nombre de lectura. Jira seguía en Tareas por hacer, sin comentarios; no se encontró PR titulado OD2-109 ni rama con 109. DTO, enum y especificación de develop remoto conservaban los cuatro estados actuales y no incluían el motivo.
+
+Se propone **`suspensionReason`**, por camelCase de `SuspensionReason`, como `string | null` opcional en `TournamentSummary` y su detalle heredado. **Pendiente de confirmación con el contrato de OD2-109; no es un acuerdo ya obtenido.** No se cambian la especificación backend, DTOs, migraciones ni datos persistidos. No se agregan suspender/reanudar/cancelar ni permisos de esas operaciones.
+
+`TournamentStatus` admite `Suspended` para representación. `TournamentFilterStatus` y `tournamentFilterStatuses` conservan exclusivamente Open/InProgress/Finished/Cancelled: el selector y la validación de query params usan ese contrato reducido. `?status=Suspended` se rechaza localmente antes de consultar; el GET directo de la API real aún devuelve 400 Validation, documentado en [respuesta real](../docs/evidencias/od2-119/incremento-3b/api-real.json). Al integrar un servidor compatible se deberá confirmar el JSON en ambos GET, ampliar el filtro y verificarlo realmente como anónimo y con los tres roles. No se exige esperar a ese backend para presentar/revisar OD2-119.
+
+### Presentación compartida con OD2-111
+
+`TournamentStatusComponent` recibe `status` y `suspensionReason`, sin autenticación ni HTTP. Listado y `TournamentOverviewComponent` lo reutilizan: etiqueta **Suspendido** y motivo visible para todos. Si falta, es null o está vacío se informa **Motivo no informado.**, sin inventar una causa. Fuera de Suspended no se muestra un motivo anterior. Interpolación de texto, preservación de saltos de línea y corte de palabras largas evitan interpretar HTML o desbordar el detalle; la tabla mantiene su scroll horizontal local. No se recorta ni sustituye el texto recibido.
+
+OD2-111 podrá agregar acciones junto a esta presentación existente, usando el `TournamentDetail` del contenedor. Solo tras una escritura confirmada notificará `updated` para recargar mediante `load()`; no debe duplicar estado/motivo ni calcularlos desde permisos del cliente. Este incremento no implementa ese emisor ni sus acciones. Se conservan ELO, fechas, jugadores Accepted/Eliminated, rondas, navegación y filtros de los incrementos aceptados.
+
+### Verificación frontend aislada y regresión real
+
+`qa/od2-119-suspension/` contiene una entrada de compilación separada con fixtures explícitos y un interceptor terminal que no reenvía ninguna solicitud. Reutiliza rutas, componentes, AuthService e interceptores centrales reales; **los datos y la sesión Jugador de esa entrada son simulados**, sin probar autorización ni persistencia. Un banner identifica siempre esta condición. `src/main.ts`, environments, configuración normal y scripts npm no se alteran; el build productivo no contiene los marcadores del arnés. El servidor de QA se cerró al terminar.
+
+Reproducción opcional desde `frontend/`, sin tocar la API ni bases:
+
+```powershell
+npx ng build --configuration development --browser qa/od2-119-suspension/main.ts --ts-config qa/od2-119-suspension/tsconfig.json --index qa/od2-119-suspension/index.html --output-path .angular/od2-119-suspension
+node qa/od2-119-suspension/serve.mjs
+```
+
+Abrir `http://127.0.0.1:4219/tournaments`. Para simular Jugador, ingresar cualquier email válido y contraseña no vacía en esa entrada únicamente; no usar credenciales reales. Interrumpir el servidor con Ctrl+C. El arnés filtra nombre/estado para estos escenarios; no es una implementación alternativa del contrato de filtros completo ni un modo de producción.
+
+Se comprobaron seis casos en listado y detalle: motivo normal, 200 caracteres con salto de línea/palabra larga/etiqueta HTML literal, motivo ausente, null, respuesta sin campos nuevos y motivo anterior en InProgress oculto. Anónimo y Jugador simulado vieron el mismo contenido; cero nodos img/script creados en el motivo. Fechas ISO, K=0 y jugador Accepted/ELO1216 permanecieron intactos; Eliminated no apareció como aceptado. La evidencia es de presentación frontend, **no integración real de suspensión**. En viewport emulado 390 × 844, documento 375 px; motivo del detalle 351 px y de tabla 192 px, legibles sin overflow global, con scroll local de tabla. No se probó un teléfono físico.
+
+Contra la API real en 5193 y la aplicación normal en 4200 se verificaron como anónimo los cinco torneos visibles, el listado filtrado `name=Detalle&status=InProgress`, detalle QA119DETALLE, sus tres Accepted/ELO1216/1200/1200, fechas y regla Estándar K32, además de regreso conservando ambos filtros. La respuesta no tiene `suspensionReason`; no aparece un motivo inventado. No se modificaron datos ni se ejecutaron migraciones o suites backend. Build productivo (541,51 kB iniciales), build aislado, Prettier y whitespace aprobados. Consola de la aplicación real sin errores/advertencias; el log de fixtures conserva un error de la página `chrome-error://` del primer intento de conexión al servidor aislado, previo a cargar Angular, sin atribuirlo a la aplicación.
+
+| Evidencia revisada | Archivo |
+|---|---|
+| Fixtures, listado anónimo | [Listado](../docs/evidencias/od2-119/incremento-3b/fixtures-listado-anonimo.jpg) |
+| Mismo motivo largo, anónimo y sesión simulada | [Anónimo](../docs/evidencias/od2-119/incremento-3b/fixtures-detalle-largo-anonimo.jpg), [Jugador simulado](../docs/evidencias/od2-119/incremento-3b/fixtures-detalle-largo-autenticado.jpg) |
+| Ancho móvil emulado, texto literal completo | [Detalle](../docs/evidencias/od2-119/incremento-3b/fixtures-detalle-largo-movil.jpg), [Tabla desplazada](../docs/evidencias/od2-119/incremento-3b/fixtures-listado-movil.jpg) |
+| Regresión de lectura contra API real | [Listado](../docs/evidencias/od2-119/incremento-3b/api-real-listado.jpg), [Detalle](../docs/evidencias/od2-119/incremento-3b/api-real-detalle.jpg) |
+| Observaciones DOM, perfiles y límites | [Verificación frontend](../docs/evidencias/od2-119/incremento-3b/verificacion-frontend.json) |
+
+Las siete capturas JPEG finales se abrieron para revisión visual, sin recorte ni reescalado. Se reemplazó una primera captura móvil defectuosa y se restauró el viewport. 3B queda pendiente de revisión interna; el nombre JSON propuesto, filtro e integración real de suspensión quedan pendientes de confirmación/verificación. La ausencia de backend no es bloqueo formal de OD2-119.

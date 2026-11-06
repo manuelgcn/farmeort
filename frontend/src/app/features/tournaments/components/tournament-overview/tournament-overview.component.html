@@ -1,8 +1,10 @@
 <h1 class="h3 text-break">{{ tournament().name }}</h1>
-<p>
-  <span class="badge text-bg-secondary">{{ statusNames[tournament().status] }}</span>
-  <span class="ms-2 text-break">{{ tournament().code }}</span>
-</p>
+<p class="text-break">{{ tournament().code }}</p>
+<app-tournament-status
+  class="mb-3"
+  [status]="tournament().status"
+  [suspensionReason]="tournament().suspensionReason"
+/>
 <p class="text-break">{{ tournament().description }}</p>
 <dl class="row">
   <dt class="col-sm-4">Inicio</dt>

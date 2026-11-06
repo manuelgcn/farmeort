@@ -8,16 +8,17 @@ import { Skill } from '../../../skills/models/skill.model';
 import { SkillService } from '../../../skills/services/skill.service';
 import {
   TournamentFilters,
-  TournamentStatus,
+  TournamentFilterStatus,
   TournamentSummary,
-  tournamentStatuses,
+  tournamentFilterStatuses,
   tournamentStatusNames,
 } from '../../models/tournament.model';
 import { TournamentService } from '../../services/tournament.service';
+import { TournamentStatusComponent } from '../tournament-status/tournament-status.component';
 
 @Component({
   selector: 'app-tournament-list',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, TournamentStatusComponent],
   templateUrl: './tournament-list.component.html',
 })
 export class TournamentListComponent implements OnInit {
@@ -28,7 +29,7 @@ export class TournamentListComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly statuses = tournamentStatuses;
+  protected readonly statuses = tournamentFilterStatuses;
   protected readonly statusNames = tournamentStatusNames;
   readonly tournaments = signal<TournamentSummary[]>([]);
   readonly skills = signal<Skill[]>([]);
@@ -145,7 +146,7 @@ export class TournamentListComponent implements OnInit {
   private filters(): TournamentFilters {
     return {
       name: this.name.trim() || undefined,
-      status: (this.status || undefined) as TournamentStatus | undefined,
+      status: (this.status || undefined) as TournamentFilterStatus | undefined,
       from: this.from || undefined,
       to: this.to || undefined,
       mandatorySkillId: this.mandatorySkillId ? Number(this.mandatorySkillId) : undefined,
@@ -153,7 +154,7 @@ export class TournamentListComponent implements OnInit {
   }
 
   private validate(): string {
-    if (this.status && !tournamentStatuses.some((status) => status === this.status)) {
+    if (this.status && !tournamentFilterStatuses.some((status) => status === this.status)) {
       return 'El estado del filtro no está soportado.';
     }
     if ((this.from && !isCalendarDate(this.from)) || (this.to && !isCalendarDate(this.to))) {

@@ -157,7 +157,10 @@
                 <div class="small text-body-secondary">{{ tournament.description }}</div>
               </td>
               <td>
-                <span class="badge text-bg-secondary">{{ statusNames[tournament.status] }}</span>
+                <app-tournament-status
+                  [status]="tournament.status"
+                  [suspensionReason]="tournament.suspensionReason"
+                />
               </td>
               <td class="text-nowrap">
                 <time [attr.datetime]="tournament.startDate">{{ tournament.startDate }}</time>
