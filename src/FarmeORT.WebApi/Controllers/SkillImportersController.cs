@@ -17,5 +17,6 @@ public sealed class SkillImportersController(ISkillImportService importService) 
     public IActionResult GetAll() => Ok(importService.GetImporters().Select(SkillImporterResponse.FromImporter));
 
     [HttpPost("{name}/imports")]
-    public IActionResult Import(string name, SkillImportRequest request) => Ok();
+    public IActionResult Import(string name, SkillImportRequest request) =>
+        Ok(SkillImportResponse.FromResult(importService.Import(name, request.ToArguments(), CurrentUser)));
 }
