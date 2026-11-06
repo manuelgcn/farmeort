@@ -168,6 +168,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
             tournament.HasIndex(t => t.Code).IsUnique();
             tournament.HasOne<User>().WithMany().HasForeignKey(t => t.OrganizerId).OnDelete(DeleteBehavior.Restrict);
             tournament.HasOne<User>().WithMany().HasForeignKey(t => t.ChampionId).OnDelete(DeleteBehavior.Restrict);
+            tournament.HasOne(t => t.EloRule).WithMany().HasForeignKey(t => t.EloRuleId).OnDelete(DeleteBehavior.Restrict);
             tournament.HasMany(t => t.Registrations).WithOne().HasForeignKey(TournamentIdColumn).OnDelete(DeleteBehavior.Cascade);
             tournament.HasMany<Round>(RoundsField).WithOne().HasForeignKey(TournamentIdColumn).IsRequired()
                 .OnDelete(DeleteBehavior.Cascade);

@@ -353,6 +353,9 @@ namespace FarmeORT.DataAccess.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int>("EloRuleId")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
 
@@ -382,6 +385,8 @@ namespace FarmeORT.DataAccess.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("EloRuleId");
 
                     b.HasIndex("OrganizerId");
 
@@ -569,11 +574,19 @@ namespace FarmeORT.DataAccess.Migrations
                         .HasForeignKey("ChampionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("FarmeORT.Domain.EloRule", "EloRule")
+                        .WithMany()
+                        .HasForeignKey("EloRuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("FarmeORT.Domain.User", null)
                         .WithMany()
                         .HasForeignKey("OrganizerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("EloRule");
                 });
 
             modelBuilder.Entity("FarmeORT.Domain.Battle", b =>
