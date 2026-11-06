@@ -176,6 +176,7 @@ public sealed class RegistrationsQueryIntegrationTests
             endDate = startDate.AddDays(2),
             capacity = 8,
             organizerId = foreignOrganizer.Id,
+            eloRuleId = 1,
         });
         var tournamentPath = (await client.SendAsync(request0)).Headers.Location!.AbsolutePath;
         var organizerToken = await Login(client, "organizador@farmeort.local", "OrganizerPassword#123");
@@ -243,6 +244,7 @@ public sealed class RegistrationsQueryIntegrationTests
             endDate = startDate.AddDays(2),
             capacity = 8,
             organizerId = 2,
+            eloRuleId = 1,
         });
 
         var response = await client.SendAsync(request);

@@ -11,12 +11,14 @@ public sealed class TournamentService(
     ITournamentRepository tournaments,
     IUserRepository users,
     ISkillRepository skills,
-    IPlayerSkillRepository repertoire) : ITournamentService
+    IPlayerSkillRepository repertoire,
+    IEloRuleRepository eloRules) : ITournamentService
 {
     public Tournament Create(Tournament tournament)
     {
         EnsureCodeIsAvailable(tournament.Code);
         EnsureOrganizerIsValid(tournament.OrganizerId);
+        tournament.EloRule = GetEloRule(tournament.EloRuleId);
 
         return tournaments.Add(tournament);
     }
@@ -32,6 +34,8 @@ public sealed class TournamentService(
         tournament.Description = changes.Description;
         tournament.SetDates(changes.StartDate, changes.EndDate);
         tournament.OrganizerId = changes.OrganizerId;
+        tournament.EloRuleId = changes.EloRuleId;
+        tournament.EloRule = changes.EloRule;
     }
 
     private void EnsureOrganizerIsValid(int organizerId)
@@ -51,6 +55,7 @@ public sealed class TournamentService(
         tournament.EnsureIsOpen();
         EnsureCodeIsAvailable(changes.Code, excludeTournamentId: id);
         EnsureOrganizerIsValid(changes.OrganizerId);
+        changes.EloRule = GetEloRule(changes.EloRuleId);
 
         ReplaceAttributes(tournament, changes);
         tournaments.Update(tournament);
@@ -152,6 +157,9 @@ public sealed class TournamentService(
 
     private User GetOrganizer(int organizerId) =>
         users.GetById(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
+
+    private EloRule GetEloRule(int id) =>
+        eloRules.GetById(id) ?? throw new EloRuleNotFoundException($"No existe una regla de ELO con id {id}.");
 
     // Un torneo ya creado sigue mostrando a su organizador aunque este haya sido dado de baja.
     private User GetOrganizerEvenIfDeleted(int organizerId) =>

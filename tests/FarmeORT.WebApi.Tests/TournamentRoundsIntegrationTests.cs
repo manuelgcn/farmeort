@@ -277,7 +277,7 @@ public sealed class TournamentRoundsIntegrationTests
 
     private static Tournament SeedTournament(InMemoryApiFactory factory)
     {
-        var tournament = new Tournament { OrganizerId = 2, Capacity = 4 };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = factory.Services.GetRequiredService<IEloRuleRepository>().GetById(1)!, OrganizerId = 2, Capacity = 4 };
         tournament.Registrations.AddRange(Enumerable.Range(10, 4).Select(id => new Registration(UserFor(id, Role.Player))));
         factory.Services.GetRequiredService<ITournamentRepository>().Add(tournament);
         return tournament;

@@ -22,7 +22,7 @@ public sealed class TournamentQueryTests
 
     public TournamentQueryTests()
     {
-        service = new TournamentService(tournaments.Object, users.Object, skills.Object, Mock.Of<IPlayerSkillRepository>());
+        service = new TournamentService(tournaments.Object, users.Object, skills.Object, Mock.Of<IPlayerSkillRepository>(), Mock.Of<IEloRuleRepository>());
         users.Setup(r => r.GetById(OrganizerId)).Returns(organizer);
         users.Setup(r => r.GetByIdIncludingDeleted(OrganizerId)).Returns(organizer);
     }

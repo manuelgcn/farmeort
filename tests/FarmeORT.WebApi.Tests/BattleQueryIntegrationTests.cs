@@ -93,7 +93,7 @@ public sealed class BattleQueryIntegrationTests
     // Torneo del organizador 2, En curso: 10 vs 11 (con un turno lanzado por 10) y 12 vs 13.
     private static (Tournament Tournament, Battle Battle) SeedTournament(InMemoryApiFactory factory)
     {
-        var tournament = new Tournament { OrganizerId = OrganizerId, Capacity = 4 };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = factory.Services.GetRequiredService<IEloRuleRepository>().GetById(1)!, OrganizerId = OrganizerId, Capacity = 4 };
         foreach (var id in Enumerable.Range(StarterId, 4))
         {
             tournament.Registrations.Add(new Registration(UserFor(id, Role.Player)));

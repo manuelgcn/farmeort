@@ -371,7 +371,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"DEMO{{demoSuffix}}\",\n  \"name\": \"Copa del video\",\n  \"description\": \"Torneo armado en vivo para el video de la entrega\",\n  \"startDate\": \"{{demoStartDate}}\",\n  \"endDate\": \"{{demoEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{demoOrganizerId}}\n}",
+              "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"DEMO{{demoSuffix}}\",\n  \"name\": \"Copa del video\",\n  \"description\": \"Torneo armado en vivo para el video de la entrega\",\n  \"startDate\": \"{{demoStartDate}}\",\n  \"endDate\": \"{{demoEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{demoOrganizerId}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6220,7 +6220,7 @@
             "url": "{{baseUrl}}/tournaments",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"T{{usersSuffix}}\",\n  \"name\": \"Torneo usuarios\",\n  \"description\": \"Torneo para validar el borrado de usuarios.\",\n  \"startDate\": \"{{usersStart}}\",\n  \"endDate\": \"{{usersEnd}}\",\n  \"capacity\": 4,\n  \"organizerId\": \"{{usersOrganizerId}}\"\n}",
+              "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"T{{usersSuffix}}\",\n  \"name\": \"Torneo usuarios\",\n  \"description\": \"Torneo para validar el borrado de usuarios.\",\n  \"startDate\": \"{{usersStart}}\",\n  \"endDate\": \"{{usersEnd}}\",\n  \"capacity\": 4,\n  \"organizerId\": \"{{usersOrganizerId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -9111,7 +9111,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9147,7 +9147,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9188,7 +9188,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9229,7 +9229,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": 2147483647\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": 2147483647\n}",
                   "mode": "raw"
                 }
               },
@@ -9270,7 +9270,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{tournamentPlayerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{tournamentPlayerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9311,7 +9311,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"AB12\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"AB12\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9352,7 +9352,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"ABCDEFGHIJKLMNOPQRSTU\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"ABCDEFGHIJKLMNOPQRSTU\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9393,7 +9393,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"AURA-2026\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"AURA-2026\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9434,7 +9434,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torn\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torn\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9475,7 +9475,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9516,7 +9516,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"aaaaaaaaaaaaaaaaaaa\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"aaaaaaaaaaaaaaaaaaa\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9557,7 +9557,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9598,7 +9598,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 5,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 5,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9639,7 +9639,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 2,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 2,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9680,7 +9680,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 128,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 128,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9721,7 +9721,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{pastDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{pastDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9762,7 +9762,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{endDate}}\",\n  \"endDate\": \"{{startDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{endDate}}\",\n  \"endDate\": \"{{startDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9803,7 +9803,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{startDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{startDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9844,7 +9844,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9885,7 +9885,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8\n}",
                   "mode": "raw"
                 }
               },
@@ -9926,7 +9926,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"23/10/2026\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"23/10/2026\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -9967,7 +9967,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 },
                 "auth": {
@@ -10011,7 +10011,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 },
                 "auth": {
@@ -10033,6 +10033,240 @@
                       "type": "string"
                     }
                   ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - sin regla de ELO -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('Validation');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - regla de ELO nula -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('Validation');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": null,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - regla de ELO cero -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('Validation');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": 0,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - regla de ELO negativa -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('Validation');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": -1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - regla de ELO como texto -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('Validation');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": \"abc\",\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - regla de ELO inexistente -> 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error EloRuleNotFound con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('EloRuleNotFound');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": 2147483647,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
                 }
               },
               "response": []
@@ -10130,7 +10364,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de verano\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 16,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de verano\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 16,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -10171,7 +10405,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{secondTournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{secondTournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -10212,7 +10446,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -10253,7 +10487,241 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 128,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 128,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - sin regla de ELO -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('Validation');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de verano\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 16,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - regla de ELO nula -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('Validation');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": null,\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de verano\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 16,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - regla de ELO cero -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('Validation');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": 0,\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de verano\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 16,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - regla de ELO negativa -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('Validation');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": -1,\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de verano\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 16,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - regla de ELO como texto -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error Validation con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('Validation');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": \"abc\",\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de verano\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 16,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Regla de ELO - regla de ELO inexistente -> 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error EloRuleNotFound con motivo', () => {",
+                      "  pm.expect(pm.response.json().error).to.eql('EloRuleNotFound');",
+                      "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": 2147483647,\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de verano\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 16,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -10458,7 +10926,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo de primavera\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -10579,7 +11047,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo con skills obligatorias\",\n  \"description\": \"Torneo para probar las skills obligatorias\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo con skills obligatorias\",\n  \"description\": \"Torneo para probar las skills obligatorias\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -11582,7 +12050,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Consulta {{uniqueCode}}\",\n  \"description\": \"Torneo para probar la consulta publica\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Consulta {{uniqueCode}}\",\n  \"description\": \"Torneo para probar la consulta publica\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -11709,7 +12177,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Cancelado {{uniqueCode}}\",\n  \"description\": \"Torneo que se cancela para probar su visibilidad\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Cancelado {{uniqueCode}}\",\n  \"description\": \"Torneo que se cancela para probar su visibilidad\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
                   "mode": "raw"
                 }
               },
@@ -11764,9 +12232,12 @@
                       "pm.test('no incluye el torneo Cancelado', () => pm.expect(ids).to.not.include(Number(pm.collectionVariables.get('cancelledTournamentId'))));",
                       "pm.test('cada torneo trae la salida de la letra', () => {",
                       "    const tournament = pm.response.json().find(t => t.id === Number(pm.collectionVariables.get('queryTournamentId')));",
-                      "    pm.expect(tournament).to.have.all.keys('id', 'code', 'name', 'description', 'status', 'startDate', 'endDate', 'capacity', 'acceptedRegistrations', 'organizerId', 'organizerName');",
+                      "    pm.expect(tournament).to.have.all.keys('id', 'code', 'name', 'description', 'status', 'startDate', 'endDate', 'capacity', 'acceptedRegistrations', 'organizerId', 'organizerName', 'eloRule');",
                       "    pm.expect(tournament.acceptedRegistrations).to.eql(0);",
                       "    pm.expect(tournament.organizerName).to.eql('Organizador FarmeORT');",
+                      "});",
+                      "pm.test('El listado muestra la regla completa de cada torneo', () => {",
+                      "  pm.response.json().forEach(t => pm.expect(t.eloRule).to.have.all.keys('id', 'name', 'kFactor'));",
                       "});"
                     ],
                     "type": "text/javascript"
@@ -12936,7 +13407,7 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de inscripciones\",\n  \"description\": \"Torneo para probar inscripciones y cupo\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{organizerId}}\n}",
+              "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo de inscripciones\",\n  \"description\": \"Torneo para probar inscripciones y cupo\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{organizerId}}\n}",
               "mode": "raw"
             },
             "auth": {
@@ -13048,7 +13519,7 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo con obligatoria\",\n  \"description\": \"Torneo que exige una skill en el repertorio\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+              "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{uniqueCode}}\",\n  \"name\": \"Torneo con obligatoria\",\n  \"description\": \"Torneo que exige una skill en el repertorio\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
               "mode": "raw"
             },
             "auth": {
@@ -14027,7 +14498,7 @@
                 "url": "{{baseUrl}}/tournaments",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"code\": \"RIVAL{{$timestamp}}\",\n  \"name\": \"Torneo rival\",\n  \"description\": \"Torneo de otro organizador para probar el 403\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{rivalOrganizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"RIVAL{{$timestamp}}\",\n  \"name\": \"Torneo rival\",\n  \"description\": \"Torneo de otro organizador para probar el 403\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{rivalOrganizerId}}\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -14800,7 +15271,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"code\": \"R{{roundsSuffix}}\",\n  \"name\": \"Torneo de rondas R\",\n  \"description\": \"Torneo de prueba de generación y finalización de rondas\",\n  \"startDate\": \"{{roundsStartDate}}\",\n  \"endDate\": \"{{roundsEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{roundsOwnerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"R{{roundsSuffix}}\",\n  \"name\": \"Torneo de rondas R\",\n  \"description\": \"Torneo de prueba de generación y finalización de rondas\",\n  \"startDate\": \"{{roundsStartDate}}\",\n  \"endDate\": \"{{roundsEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{roundsOwnerId}}\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -14856,7 +15327,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"code\": \"C{{roundsSuffix}}\",\n  \"name\": \"Torneo de rondas C\",\n  \"description\": \"Torneo de prueba de generación y finalización de rondas\",\n  \"startDate\": \"{{roundsStartDate}}\",\n  \"endDate\": \"{{roundsEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{roundsOwnerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"C{{roundsSuffix}}\",\n  \"name\": \"Torneo de rondas C\",\n  \"description\": \"Torneo de prueba de generación y finalización de rondas\",\n  \"startDate\": \"{{roundsStartDate}}\",\n  \"endDate\": \"{{roundsEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{roundsOwnerId}}\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -16898,7 +17369,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"code\": \"F{{finishSuffix}}\",\n  \"name\": \"Torneo de finalización\",\n  \"description\": \"Torneo de prueba para la ronda posterior y la finalización\",\n  \"startDate\": \"{{finishStartDate}}\",\n  \"endDate\": \"{{finishEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{finishOrganizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"F{{finishSuffix}}\",\n  \"name\": \"Torneo de finalización\",\n  \"description\": \"Torneo de prueba para la ronda posterior y la finalización\",\n  \"startDate\": \"{{finishStartDate}}\",\n  \"endDate\": \"{{finishEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{finishOrganizerId}}\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -17650,6 +18121,62 @@
               "response": []
             },
             {
+              "name": "Preparación batallas - regla de ELO K 48",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('battlesEloRuleId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Batallas {{battlesSuffix}}\",\n  \"kFactor\": 48\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Preparación batallas - crear torneo",
               "event": [
                 {
@@ -17658,7 +18185,12 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                      "pm.collectionVariables.set('battlesTournamentId', pm.response.json().id);"
+                      "pm.collectionVariables.set('battlesTournamentId', pm.response.json().id);",
+                      "pm.test('El torneo expone su regla de ELO', () => {",
+                      "  pm.expect(pm.response.json().eloRule).to.have.all.keys('id', 'name', 'kFactor');",
+                      "  pm.expect(pm.response.json().eloRule.id).to.eql(Number(pm.collectionVariables.get('battlesEloRuleId')));",
+                      "  pm.expect(pm.response.json().eloRule.kFactor).to.eql(48);",
+                      "});"
                     ]
                   }
                 }
@@ -17695,7 +18227,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"code\": \"B{{battlesSuffix}}\",\n  \"name\": \"Torneo de batallas\",\n  \"description\": \"Torneo de prueba para lanzar skills en batalla\",\n  \"startDate\": \"{{battlesStartDate}}\",\n  \"endDate\": \"{{battlesEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{battlesOrganizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": {{battlesEloRuleId}},\n  \"code\": \"B{{battlesSuffix}}\",\n  \"name\": \"Torneo de batallas\",\n  \"description\": \"Torneo de prueba para lanzar skills en batalla\",\n  \"startDate\": \"{{battlesStartDate}}\",\n  \"endDate\": \"{{battlesEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{battlesOrganizerId}}\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -20427,9 +20959,10 @@
                       " const winner = verdict.participants.find(p => p.playerId === Number(pm.collectionVariables.get('battlesPendingWinnerId')));",
                       " const loser = verdict.participants.find(p => p.playerId === Number(pm.collectionVariables.get('battlesPendingLoserId')));",
                       " pm.expect(winner.isWinner).to.eql(true); pm.expect(loser.isWinner).to.eql(false);",
-                      " pm.expect(winner.eloAfter).to.be.above(winner.eloBefore);",
-                      " pm.expect(loser.eloAfter).to.be.below(loser.eloBefore);",
-                      "});"
+                      " pm.expect(winner.eloAfter - winner.eloBefore).to.eql(24);",
+                      " pm.expect(loser.eloAfter - loser.eloBefore).to.eql(-24);",
+                      "});",
+                      "pm.collectionVariables.set('battlesFirstVerdict', JSON.stringify(pm.response.json().participants));"
                     ]
                   }
                 }
@@ -20589,6 +21122,62 @@
               "response": []
             },
             {
+              "name": "Cambiar K a 0 con torneo En curso -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('K vigente es 0', () => pm.expect(pm.response.json().kFactor).to.eql(0));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/elo-rules/{{battlesEloRuleId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Batallas {{battlesSuffix}}\",\n  \"kFactor\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Fallar la batalla En arbitraje con campo redundante -> 200",
               "event": [
                 {
@@ -20605,9 +21194,11 @@
                       " const winner = verdict.participants.find(p => p.playerId === Number(pm.collectionVariables.get('battlesSecondId')));",
                       " const loser = verdict.participants.find(p => p.playerId === Number(pm.collectionVariables.get('battlesFirstId')));",
                       " pm.expect(winner.isWinner).to.eql(true); pm.expect(loser.isWinner).to.eql(false);",
-                      " pm.expect(winner.eloAfter).to.be.above(winner.eloBefore);",
-                      " pm.expect(loser.eloAfter).to.be.below(loser.eloBefore);",
-                      "});"
+                      " pm.expect(winner.eloAfter).to.eql(winner.eloBefore);",
+                      " pm.expect(loser.eloAfter).to.eql(loser.eloBefore);",
+                      "});",
+                      "pm.collectionVariables.set('battlesZeroWinnerNickname', pm.response.json().participants.find(p => p.isWinner).nickname);",
+                      "pm.collectionVariables.set('battlesZeroLoserNickname', pm.response.json().participants.find(p => !p.isWinner).nickname);"
                     ]
                   }
                 }
@@ -20651,7 +21242,7 @@
                     }
                   }
                 },
-                "description": "El campo redundante se ignora."
+                "description": "El campo redundante se ignora. Con K vigente = 0 se resuelve normalmente sin cambiar el ELO."
               },
               "response": []
             },
@@ -20766,6 +21357,85 @@
                       "type": "string"
                     }
                   ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cambiar K conserva el fallo histórico -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('El fallo con K 48 conserva ambos ELO', () => {",
+                      "  const previous = JSON.parse(pm.collectionVariables.get('battlesFirstVerdict'));",
+                      "  for (const participant of pm.response.json().participants) {",
+                      "    const old = previous.find(p => p.playerId === participant.playerId);",
+                      "    pm.expect(participant.eloBefore).to.eql(old.eloBefore);",
+                      "    pm.expect(participant.eloAfter).to.eql(old.eloAfter);",
+                      "  }",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/battles/{{battlesPendingBattleId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "K 0 cuenta victoria y derrota en ranking -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('La batalla con K 0 cuenta para el ranking', () => {",
+                      "  const ranking = pm.response.json();",
+                      "  const winner = ranking.find(p => p.nickname === pm.collectionVariables.get('battlesZeroWinnerNickname'));",
+                      "  const loser = ranking.find(p => p.nickname === pm.collectionVariables.get('battlesZeroLoserNickname'));",
+                      "  pm.expect(winner.elo).to.eql(1200); pm.expect(loser.elo).to.eql(1200);",
+                      "  pm.expect(winner.battlesWon).to.eql(1); pm.expect(winner.battlesLost).to.eql(0);",
+                      "  pm.expect(loser.battlesWon).to.eql(0); pm.expect(loser.battlesLost).to.eql(1);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/ranking?tournamentId={{battlesTournamentId}}",
+                "auth": {
+                  "type": "noauth"
                 }
               },
               "response": []
@@ -21620,12 +22290,12 @@
                       "  pm.expect(new Date(t.castAt).toString()).to.not.eql('Invalid Date');",
                       " });",
                       "});",
-                      "pm.test('ELO ganado por el ganador y perdido por el perdedor', () => {",
+                      "pm.test('Con K 0 el fallo conserva el ELO de ambos', () => {",
                       " const winner = detail.participants.find(p => p.isWinner);",
                       " const loser = detail.participants.find(p => !p.isWinner);",
                       " pm.expect(winner.playerId).to.eql(Number(pm.collectionVariables.get('battlesSecondId')));",
-                      " pm.expect(winner.eloDelta).to.eql(winner.eloAfter - winner.eloBefore).and.to.be.above(0);",
-                      " pm.expect(loser.eloDelta).to.eql(loser.eloAfter - loser.eloBefore).and.to.be.below(0);",
+                      " pm.expect(winner.eloDelta).to.eql(winner.eloAfter - winner.eloBefore).and.to.eql(0);",
+                      " pm.expect(loser.eloDelta).to.eql(loser.eloAfter - loser.eloBefore).and.to.eql(0);",
                       "});"
                     ]
                   }
@@ -22166,7 +22836,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"code\": \"R{{rankingSuffix}}\",\n  \"name\": \"Torneo de ranking\",\n  \"description\": \"Torneo de prueba para el ranking por ELO\",\n  \"startDate\": \"{{rankingStartDate}}\",\n  \"endDate\": \"{{rankingEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{rankingOrganizerId}}\n}"
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"R{{rankingSuffix}}\",\n  \"name\": \"Torneo de ranking\",\n  \"description\": \"Torneo de prueba para el ranking por ELO\",\n  \"startDate\": \"{{rankingStartDate}}\",\n  \"endDate\": \"{{rankingEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{rankingOrganizerId}}\n}"
                 },
                 "url": "{{baseUrl}}/tournaments"
               },
@@ -22541,7 +23211,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"code\": \"RC{{rankingSuffix}}\",\n  \"name\": \"Torneo de ranking con cancelada\",\n  \"description\": \"Torneo de prueba con una inscripción cancelada\",\n  \"startDate\": \"{{rankingStartDate}}\",\n  \"endDate\": \"{{rankingEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{rankingOrganizerId}}\n}",
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"RC{{rankingSuffix}}\",\n  \"name\": \"Torneo de ranking con cancelada\",\n  \"description\": \"Torneo de prueba con una inscripción cancelada\",\n  \"startDate\": \"{{rankingStartDate}}\",\n  \"endDate\": \"{{rankingEndDate}}\",\n  \"capacity\": 4,\n  \"organizerId\": {{rankingOrganizerId}}\n}",
                   "options": {
                     "raw": {
                       "language": "json"

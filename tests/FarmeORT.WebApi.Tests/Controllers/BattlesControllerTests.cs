@@ -74,7 +74,7 @@ public sealed class BattlesControllerTests
         const string comment = "El rival abandonó la batalla.";
         var rival = Player(11);
         var battle = new Battle(new Registration(player), new Registration(rival), firstPlaysFirst: true) { Id = BattleId };
-        battle.Resolve(rival.Id, comment, (_, _) => (1216, 1184));
+        battle.Resolve(rival.Id, comment, 32, (_, _, _) => (1216, 1184));
         var organizer = Player(20);
         controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = organizer;
         service.Setup(s => s.Resolve(BattleId, organizer.Id, rival.Id, comment)).Returns(battle);
@@ -136,7 +136,7 @@ public sealed class BattlesControllerTests
         var skill = new Skill { Id = SkillId, Code = "AURA01", Name = "Aura farming" };
         var battle = new Battle(new Registration(player), new Registration(rival), firstPlaysFirst: true) { Id = BattleId };
         var turn = battle.Cast(player.Id, SkillId, [skill], []);
-        battle.Resolve(player.Id, comment, (_, _) => (1216, 1184));
+        battle.Resolve(player.Id, comment, 32, (_, _, _) => (1216, 1184));
         service.Setup(s => s.GetDetail(BattleId, player)).Returns(new BattleDetail(1, 2, battle));
 
         var result = controller.GetById(BattleId);

@@ -24,6 +24,8 @@ USE [$(DatabaseName)];
 GO
 SET XACT_ABORT ON;
 GO
+SET QUOTED_IDENTIFIER ON;
+GO
 `;
 const schema = '\uFEFF' + header + fs.readFileSync(schemaPath, 'utf8').replace(/^\uFEFF/, '').trimEnd() + '\n';
 fs.writeFileSync(schemaPath, schema);
@@ -70,9 +72,9 @@ SELECT u.Id, s.Id, s.Id + 1, DATEADD(day, -10, @Today)
 FROM [Users] u CROSS JOIN [Skills] s WHERE u.Role = N'Player' AND s.IsActive = 1;
 
 SET IDENTITY_INSERT [Tournaments] ON;
-INSERT INTO [Tournaments] ([Id], [Name], [Code], [Description], [StartDate], [EndDate], [Status], [OrganizerId], [Capacity], [RequiredSkillIds], [ChampionId]) VALUES
-(1, N'Copa abierta de prueba', N'COPA01', N'Torneo abierto con ocho plazas ocupadas y dos skills obligatorias.', DATEADD(day, 7, @Today), DATEADD(day, 14, @Today), N'Open', 2, 8, N'[1,2]', NULL),
-(2, N'Copa en curso de prueba', N'COPA02', N'Primera ronda jugada con dos fallos y dos batallas en arbitraje.', DATEADD(day, -1, @Today), DATEADD(day, 7, @Today), N'InProgress', 3, 8, N'[1,2]', NULL);
+INSERT INTO [Tournaments] ([Id], [Name], [Code], [Description], [StartDate], [EndDate], [Status], [OrganizerId], [Capacity], [RequiredSkillIds], [ChampionId], [EloRuleId]) VALUES
+(1, N'Copa abierta de prueba', N'COPA01', N'Torneo abierto con ocho plazas ocupadas y dos skills obligatorias.', DATEADD(day, 7, @Today), DATEADD(day, 14, @Today), N'Open', 2, 8, N'[1,2]', NULL, 1),
+(2, N'Copa en curso de prueba', N'COPA02', N'Primera ronda jugada con dos fallos y dos batallas en arbitraje.', DATEADD(day, -1, @Today), DATEADD(day, 7, @Today), N'InProgress', 3, 8, N'[1,2]', NULL, 1);
 SET IDENTITY_INSERT [Tournaments] OFF;
 SET IDENTITY_INSERT [Registrations] ON;
 INSERT INTO [Registrations] ([Id], [PlayerId], [Status], [TournamentId], [RegisteredAt])

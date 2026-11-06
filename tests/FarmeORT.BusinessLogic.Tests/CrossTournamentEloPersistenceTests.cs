@@ -85,7 +85,7 @@ public sealed class CrossTournamentEloPersistenceTests
         using var first = database.NewContext();
         var administrator = stale.Users.Single(u => u.Role == Role.Administrator);
         var service = new TournamentService(new TournamentRepository(stale), new UserRepository(stale),
-            new SkillRepository(stale), new PlayerSkillRepository(stale));
+            new SkillRepository(stale), new PlayerSkillRepository(stale), new EloRuleRepository(stale));
         var secondTournamentId = LoadBattle(stale, database.SecondBattleId).Tournament.Id;
         stale.SavingChanges += (_, _) =>
         {
@@ -371,6 +371,7 @@ public sealed class CrossTournamentEloPersistenceTests
                 Description = "Torneo abierto para diagnosticar grafos desconectados.",
                 Capacity = 4,
                 OrganizerId = organizer.Id,
+                EloRuleId = 1,
             };
             var today = DateOnly.FromDateTime(DateTime.Today);
             open.SetDates(today, today.AddDays(7));
@@ -417,6 +418,7 @@ public sealed class CrossTournamentEloPersistenceTests
                 Description = "Torneo para diagnosticar ELO entre torneos.",
                 Capacity = 4,
                 OrganizerId = organizerId,
+                EloRuleId = 1,
             };
             var today = DateOnly.FromDateTime(DateTime.Today);
             tournament.SetDates(today, today.AddDays(7));

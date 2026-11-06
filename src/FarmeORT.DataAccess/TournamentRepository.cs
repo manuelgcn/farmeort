@@ -31,6 +31,12 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
     {
         var trackedUsers = context.ChangeTracker.Entries<User>().Select(entry => entry.Entity).ToHashSet();
         context.Tournaments.Update(tournament);
+        // La regla es compartida: guardar el torneo no debe reescribir una versión desactualizada.
+        if (tournament.EloRule is not null)
+        {
+            context.Entry(tournament.EloRule).State = EntityState.Unchanged;
+        }
+
         // Los usuarios existentes adjuntados por el grafo son referencias, no modificaciones del torneo.
         foreach (var entry in context.ChangeTracker.Entries<User>()
                      .Where(entry => entry.State == EntityState.Modified && !trackedUsers.Contains(entry.Entity)))
@@ -54,6 +60,7 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
     // AsSplitQuery: en una sola consulta, inscripciones × batallas y participantes × turnos se multiplican entre sí.
     private IQueryable<Tournament> WithAggregate() => context.Tournaments
         .AsSplitQuery()
+        .Include(tournament => tournament.EloRule)
         .Include(tournament => tournament.Registrations).ThenInclude(registration => registration.Player)
         .Include(tournament => EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField))
             .ThenInclude(round => round.Battles).ThenInclude(battle => battle.Participants)

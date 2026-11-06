@@ -47,6 +47,7 @@ internal sealed class RepositoryDatabase : IDisposable
             Description = "Torneo de batallas de aura de prueba.",
             Capacity = 4,
             OrganizerId = organizerId,
+            EloRuleId = 1,
         };
         tournament.SetDates(DateOnly.FromDateTime(DateTime.Today), DateOnly.FromDateTime(DateTime.Today.AddDays(7)));
         return tournament;

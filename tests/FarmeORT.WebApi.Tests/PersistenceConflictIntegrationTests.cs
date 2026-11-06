@@ -169,6 +169,7 @@ public sealed class PersistenceConflictIntegrationTests
             Description = "Torneo para verificar conflictos HTTP.",
             Capacity = 4,
             OrganizerId = organizer.Id,
+            EloRuleId = 1,
         };
         var today = DateOnly.FromDateTime(DateTime.Today);
         tournament.SetDates(today, today.AddDays(7));

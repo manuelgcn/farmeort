@@ -119,6 +119,7 @@ public sealed class BattleResolutionPersistenceTests
                 Description = "Torneo para verificar persistencia atómica de fallos.",
                 Capacity = 4,
                 OrganizerId = organizer.Id,
+                EloRuleId = 1,
             };
             var today = DateOnly.FromDateTime(DateTime.Today);
             tournament.SetDates(today, today.AddDays(7));

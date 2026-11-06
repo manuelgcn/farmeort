@@ -100,7 +100,7 @@ public sealed class BattleVerdictIntegrationTests
     // Torneo del organizador 2, En curso, con una batalla Pendiente entre 10 y 11 (fallarla es un abandono).
     private static Battle SeedBattle(InMemoryApiFactory factory)
     {
-        var tournament = new Tournament { OrganizerId = OrganizerId, Capacity = 4 };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = factory.Services.GetRequiredService<IEloRuleRepository>().GetById(1)!, OrganizerId = OrganizerId, Capacity = 4 };
         foreach (var id in Enumerable.Range(StarterId, 4))
         {
             tournament.Registrations.Add(new Registration(UserFor(id, Role.Player)));

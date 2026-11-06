@@ -18,7 +18,7 @@ public sealed class BattleModelsTests
         var round = new Round(1, [battle]);
         Assert.IsNull(RoundResponse.FromEntity(round).Battles.Single().WinnerId);
 
-        battle.Resolve(SecondPlayerId, "El rival abandonó la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        battle.Resolve(SecondPlayerId, "El rival abandonó la batalla.", 32, (winnerElo, loserElo, _) => (winnerElo, loserElo));
 
         Assert.AreEqual(SecondPlayerId, RoundResponse.FromEntity(round).Battles.Single().WinnerId);
     }
@@ -32,7 +32,7 @@ public sealed class BattleModelsTests
         battle.Cast(FirstPlayerId, 1, [new Skill { Id = 1 }], []);
         Assert.AreEqual(SecondPlayerId, SummaryOf(battle).CurrentPlayerId);
 
-        battle.Resolve(FirstPlayerId, "El rival abandonó la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        battle.Resolve(FirstPlayerId, "El rival abandonó la batalla.", 32, (winnerElo, loserElo, _) => (winnerElo, loserElo));
         Assert.IsNull(SummaryOf(battle).CurrentPlayerId);
     }
 

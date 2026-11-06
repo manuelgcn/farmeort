@@ -15,13 +15,31 @@ public sealed class TournamentServiceTests
     private readonly Mock<IUserRepository> users = new();
     private readonly Mock<ISkillRepository> skills = new();
     private readonly Mock<IPlayerSkillRepository> repertoire = new();
+    private readonly Mock<IEloRuleRepository> eloRules = new();
     private readonly TournamentService service;
 
     public TournamentServiceTests()
     {
-        service = new TournamentService(tournaments.Object, users.Object, skills.Object, repertoire.Object);
+        service = new TournamentService(tournaments.Object, users.Object, skills.Object, repertoire.Object, eloRules.Object);
+        eloRules.Setup(r => r.GetById(1)).Returns(new EloRule { Id = 1, Name = "Estándar", KFactor = 32 });
         users.Setup(r => r.GetById(OrganizerId)).Returns(UserWithRole(Role.Organizer));
         skills.Setup(r => r.GetById(It.IsAny<int>())).Returns((int id) => new Skill { Id = id });
+    }
+
+    [TestMethod]
+    public void UpdateWithUnknownEloRuleLeavesTournamentUnchanged()
+    {
+        var stored = SpringTournament();
+        tournaments.Setup(r => r.GetById(1)).Returns(stored);
+        var changes = SpringTournament();
+        changes.Name = "Nombre que no debe guardarse";
+        changes.EloRuleId = 999;
+
+        Assert.ThrowsExactly<EloRuleNotFoundException>(() => service.Update(1, changes));
+
+        Assert.AreEqual("Torneo de primavera", stored.Name);
+        Assert.AreEqual(1, stored.EloRuleId);
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
@@ -325,6 +343,7 @@ public sealed class TournamentServiceTests
             Description = "Torneo abierto a todos los jugadores",
             Capacity = 8,
             OrganizerId = OrganizerId,
+            EloRuleId = 1,
         };
         var startDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
         tournament.SetDates(startDate, startDate.AddDays(2));

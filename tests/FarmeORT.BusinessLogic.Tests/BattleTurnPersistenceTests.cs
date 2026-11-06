@@ -113,7 +113,7 @@ public sealed class BattleTurnPersistenceTests
         {
             var tournaments = new TournamentService(new TournamentRepository(cancellationContext),
                 new UserRepository(cancellationContext), new SkillRepository(cancellationContext),
-                new PlayerSkillRepository(cancellationContext));
+                new PlayerSkillRepository(cancellationContext), new EloRuleRepository(cancellationContext));
             var administrator = cancellationContext.Users.Single(u => u.Role == Role.Administrator);
             winningToken = tournaments.SetStatus(database.TournamentId, TournamentStatus.Cancelled, administrator).ConcurrencyToken;
         };
@@ -259,6 +259,7 @@ public sealed class BattleTurnPersistenceTests
                 Description = "Torneo para verificar turnos concurrentes.",
                 Capacity = 4,
                 OrganizerId = organizer.Id,
+                EloRuleId = 1,
             };
             tournament.SetDates(today, today.AddDays(7));
             foreach (var player in players)

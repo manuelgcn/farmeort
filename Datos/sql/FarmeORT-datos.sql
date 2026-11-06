@@ -12,6 +12,8 @@ USE [$(DatabaseName)];
 GO
 SET XACT_ABORT ON;
 GO
+SET QUOTED_IDENTIFIER ON;
+GO
 IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
 BEGIN
     CREATE TABLE [__EFMigrationsHistory] (
@@ -278,6 +280,74 @@ VALUES (N'20261021193433_AddEloRules', N'10.0.12');
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+ALTER TABLE [Tournaments] ADD [ConcurrencyToken] uniqueidentifier NOT NULL DEFAULT '00000000-0000-0000-0000-000000000000';
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261102230322_AddTournamentConcurrencyToken', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+CREATE UNIQUE INDEX [IX_Registrations_TournamentId_PlayerId] ON [Registrations] ([TournamentId], [PlayerId]) WHERE [Status] = 'Accepted' AND [TournamentId] IS NOT NULL;
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261103005020_AddAcceptedRegistrationUniqueIndex', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+ALTER TABLE [Users] ADD [ConcurrencyToken] uniqueidentifier NOT NULL DEFAULT '00000000-0000-0000-0000-000000000000';
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261103021619_AddUserConcurrencyToken', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+CREATE TABLE [AuditLogs] (
+    [Id] int NOT NULL IDENTITY,
+    [OccurredAt] datetime2 NOT NULL,
+    [EntityType] nvarchar(20) NOT NULL,
+    [EntityId] int NOT NULL,
+    [Description] nvarchar(max) NOT NULL,
+    [ResponsibleUserId] int NOT NULL,
+    [ResponsibleUser] nvarchar(max) NOT NULL,
+    CONSTRAINT [PK_AuditLogs] PRIMARY KEY ([Id])
+);
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261105010633_AddAuditLogs', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+ALTER TABLE [Tournaments] ADD [EloRuleId] int NULL;
+
+EXEC(N'UPDATE [Tournaments] SET [EloRuleId] = 1;');
+
+DECLARE @var2 nvarchar(max);
+SELECT @var2 = QUOTENAME([d].[name])
+FROM [sys].[default_constraints] [d]
+INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Tournaments]') AND [c].[name] = N'EloRuleId');
+IF @var2 IS NOT NULL EXEC(N'ALTER TABLE [Tournaments] DROP CONSTRAINT ' + @var2 + ';');
+ALTER TABLE [Tournaments] ALTER COLUMN [EloRuleId] int NOT NULL;
+
+CREATE INDEX [IX_Tournaments_EloRuleId] ON [Tournaments] ([EloRuleId]);
+
+ALTER TABLE [Tournaments] ADD CONSTRAINT [FK_Tournaments_EloRules_EloRuleId] FOREIGN KEY ([EloRuleId]) REFERENCES [EloRules] ([Id]) ON DELETE NO ACTION;
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261106161116_AddTournamentEloRule', N'10.0.12');
+
+COMMIT;
+GO
+
 
 -- Datos de demostración. Fechas relativas a la restauración; horas en UTC.
 BEGIN TRANSACTION;
@@ -285,17 +355,17 @@ DECLARE @Now datetime2 = SYSUTCDATETIME();
 DECLARE @Today date = CONVERT(date, @Now);
 SET IDENTITY_INSERT [Users] ON;
 INSERT INTO [Users] ([Id], [Name], [LastName], [Email], [Nickname], [PasswordHash], [BirthDate], [Role], [Elo], [IsDeleted]) VALUES
-(1, N'Admin', N'FarmeORT', N'admin@farmeort.local', N'AdminFarmeORT', N'AQAAAAIAAYagAAAAENCvSUhsMjJHi2m4xtzqRS2FrLiiq0r/w0Mmr2r5lbLWlUQu8wljEOWw5y9i1kJJJA==', '19900101', N'Administrator', 1200, 0),
-(2, N'Organizador', N'FarmeORT', N'organizador@farmeort.local', N'OrganizaFarmeORT', N'AQAAAAIAAYagAAAAEMs1oMqhg8JgjhUK9TNidOENLt8989UC1n8wG9LsfD8bvm/GbnQh9A4zrdWAbawBfw==', '19900101', N'Organizer', 1200, 0),
-(3, N'Organizadora', N'FarmeORT', N'organizador2@farmeort.local', N'OrganizaDos', N'AQAAAAIAAYagAAAAEGIeMy4bBAWhjIetiYWIFDhbfrrnY1P/A9yLktxxV2jtp3tknMcuNQvwSYOgxClWCw==', '19900101', N'Organizer', 1200, 0),
-(4, N'Jugador1', N'Prueba', N'jugador1@farmeort.local', N'Jugador1', N'AQAAAAIAAYagAAAAENPhLzu5HbzUNpwJpclGNd44ZDHITIY5a9ovaJw+s+4CUoRWIgpjmXYvYkWwN0RFRg==', '19900101', N'Player', 1216, 0),
-(5, N'Jugador2', N'Prueba', N'jugador2@farmeort.local', N'Jugador2', N'AQAAAAIAAYagAAAAEKHfW3wlqdtW8iEs0sjDIgG98UDwe6KNWWU9WjlwtyApPK2pmoSp/9ij+O17QzYkSQ==', '19900101', N'Player', 1184, 0),
-(6, N'Jugador3', N'Prueba', N'jugador3@farmeort.local', N'Jugador3', N'AQAAAAIAAYagAAAAENBMR3Yc18/WWp6hISMvyEBTVs3H3pOUZaHu8shloLy2map04TsKlruTugHVBFx5QA==', '19900101', N'Player', 1216, 0),
-(7, N'Jugador4', N'Prueba', N'jugador4@farmeort.local', N'Jugador4', N'AQAAAAIAAYagAAAAEN68/Z3kgJMucI9S4tfMucRXHjqtv9kqfvnXFql+GOW+CsI805ongrTXRE3N3Weviw==', '19900101', N'Player', 1184, 0),
-(8, N'Jugador5', N'Prueba', N'jugador5@farmeort.local', N'Jugador5', N'AQAAAAIAAYagAAAAECzxRSr4QfaozGkNb7zHoxcOp8d2jRhCAtc2KtakTyIAZHxGKBDL/P8UajSFLcn9WQ==', '19900101', N'Player', 1200, 0),
-(9, N'Jugador6', N'Prueba', N'jugador6@farmeort.local', N'Jugador6', N'AQAAAAIAAYagAAAAEE4lKI7PbGsk88UtZ0iETFae9EwJhwAYG4RbQUB/wh9E9WipngzATsIGJLBUrM53mw==', '19900101', N'Player', 1200, 0),
-(10, N'Jugador7', N'Prueba', N'jugador7@farmeort.local', N'Jugador7', N'AQAAAAIAAYagAAAAEEj5jNJKv0iVCNuDtnfrAWgwE+eBHJ9IQ+zhZBEOa8Nv+4nsADkyeVvHVlSC/CDctg==', '19900101', N'Player', 1200, 0),
-(11, N'Jugador8', N'Prueba', N'jugador8@farmeort.local', N'Jugador8', N'AQAAAAIAAYagAAAAEFz91GL5vgajLo7U2Uk1fgo1CI9dMBldIIS448j38XTgOgJaOCK0tepvmvZMedDSxw==', '19900101', N'Player', 1200, 0);
+(1, N'Admin', N'FarmeORT', N'admin@farmeort.local', N'AdminFarmeORT', N'AQAAAAIAAYagAAAAENel/4dNnKfAzYQPITAyAqRjfq7ciOCQB0rLEoXA7vcy1NerbWLQ7B0g7HeIpiTSsQ==', '19900101', N'Administrator', 1200, 0),
+(2, N'Organizador', N'FarmeORT', N'organizador@farmeort.local', N'OrganizaFarmeORT', N'AQAAAAIAAYagAAAAEEi1fYYUp/lgiuzC/XE/xx2+DI7diqn7wgyQm+Wbj6GZoDapQJn7F1ZuYKrH2hnRTQ==', '19900101', N'Organizer', 1200, 0),
+(3, N'Organizadora', N'FarmeORT', N'organizador2@farmeort.local', N'OrganizaDos', N'AQAAAAIAAYagAAAAEGbKolxNS+eyv6nZIpvJcUMqHI0zpIdm65ZkKCAywZB0uawd6JtUfhU7DnkYLkKZLQ==', '19900101', N'Organizer', 1200, 0),
+(4, N'Jugador1', N'Prueba', N'jugador1@farmeort.local', N'Jugador1', N'AQAAAAIAAYagAAAAEJtb56n5j14Nm0jb7F0soQ4vJTAMeqEfzrS5blBpyh+W6UX7b/D+GY2yp22sPDiRuQ==', '19900101', N'Player', 1216, 0),
+(5, N'Jugador2', N'Prueba', N'jugador2@farmeort.local', N'Jugador2', N'AQAAAAIAAYagAAAAEEiuRsV2z2KEYBxjI6/51wfgHglFVtym8QOEOwZaqJeHqQ8l+VAz+tMkE6It7U0Xkg==', '19900101', N'Player', 1184, 0),
+(6, N'Jugador3', N'Prueba', N'jugador3@farmeort.local', N'Jugador3', N'AQAAAAIAAYagAAAAEELnS542eoa2SOcHGyW6ly58X9qBWyaYB2ggxIuWjDj1uzOfJ+ZSt5yPxLHkZQ42nQ==', '19900101', N'Player', 1216, 0),
+(7, N'Jugador4', N'Prueba', N'jugador4@farmeort.local', N'Jugador4', N'AQAAAAIAAYagAAAAEMWPiQV7IuAPOj53mRDI+/jl2lzMNZyI3ToWRr2dJT8O2vGtcndBm7UNh/J8Wx5YzA==', '19900101', N'Player', 1184, 0),
+(8, N'Jugador5', N'Prueba', N'jugador5@farmeort.local', N'Jugador5', N'AQAAAAIAAYagAAAAENE3DLUjTS3xwMmFhWARWTcYmL4bPGcY12cGoQTegIkrltCblW0AuORJU6JMGGEkyA==', '19900101', N'Player', 1200, 0),
+(9, N'Jugador6', N'Prueba', N'jugador6@farmeort.local', N'Jugador6', N'AQAAAAIAAYagAAAAELeLCScQeD5bjlnrc5vFOdeQYhpDkjRdEZXVeOCCMRcAgBiwQrQDXIISN04Bx+mrTw==', '19900101', N'Player', 1200, 0),
+(10, N'Jugador7', N'Prueba', N'jugador7@farmeort.local', N'Jugador7', N'AQAAAAIAAYagAAAAEDi4RyUI2Zuibv6XuLT3GtvdmCsr8RHaR0eZ+rFlYMQmQKUWY2ndMD+6IDw3F5wNSw==', '19900101', N'Player', 1200, 0),
+(11, N'Jugador8', N'Prueba', N'jugador8@farmeort.local', N'Jugador8', N'AQAAAAIAAYagAAAAEOrl3epF365OgpjwZ1mak4WF2TYKak88Bv1QfJ4fJEN+bXkpQUb7nT63EIe6Arp41g==', '19900101', N'Player', 1200, 0);
 SET IDENTITY_INSERT [Users] OFF;
 SET IDENTITY_INSERT [Skills] ON;
 INSERT INTO [Skills] ([Id], [Code], [Name], [Description], [Category], [Difficulty], [IsActive]) VALUES
@@ -311,9 +381,9 @@ SELECT u.Id, s.Id, s.Id + 1, DATEADD(day, -10, @Today)
 FROM [Users] u CROSS JOIN [Skills] s WHERE u.Role = N'Player' AND s.IsActive = 1;
 
 SET IDENTITY_INSERT [Tournaments] ON;
-INSERT INTO [Tournaments] ([Id], [Name], [Code], [Description], [StartDate], [EndDate], [Status], [OrganizerId], [Capacity], [RequiredSkillIds], [ChampionId]) VALUES
-(1, N'Copa abierta de prueba', N'COPA01', N'Torneo abierto con ocho plazas ocupadas y dos skills obligatorias.', DATEADD(day, 7, @Today), DATEADD(day, 14, @Today), N'Open', 2, 8, N'[1,2]', NULL),
-(2, N'Copa en curso de prueba', N'COPA02', N'Primera ronda jugada con dos fallos y dos batallas en arbitraje.', DATEADD(day, -1, @Today), DATEADD(day, 7, @Today), N'InProgress', 3, 8, N'[1,2]', NULL);
+INSERT INTO [Tournaments] ([Id], [Name], [Code], [Description], [StartDate], [EndDate], [Status], [OrganizerId], [Capacity], [RequiredSkillIds], [ChampionId], [EloRuleId]) VALUES
+(1, N'Copa abierta de prueba', N'COPA01', N'Torneo abierto con ocho plazas ocupadas y dos skills obligatorias.', DATEADD(day, 7, @Today), DATEADD(day, 14, @Today), N'Open', 2, 8, N'[1,2]', NULL, 1),
+(2, N'Copa en curso de prueba', N'COPA02', N'Primera ronda jugada con dos fallos y dos batallas en arbitraje.', DATEADD(day, -1, @Today), DATEADD(day, 7, @Today), N'InProgress', 3, 8, N'[1,2]', NULL, 1);
 SET IDENTITY_INSERT [Tournaments] OFF;
 SET IDENTITY_INSERT [Registrations] ON;
 INSERT INTO [Registrations] ([Id], [PlayerId], [Status], [TournamentId], [RegisteredAt])
