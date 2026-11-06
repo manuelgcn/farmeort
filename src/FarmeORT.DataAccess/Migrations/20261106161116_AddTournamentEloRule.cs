@@ -17,7 +17,7 @@ namespace FarmeORT.DataAccess.Migrations
                 nullable: true);
 
             // Solo los torneos previos reciben Estándar; las altas nuevas deben elegir regla.
-            migrationBuilder.Sql("UPDATE [Tournaments] SET [EloRuleId] = 1;");
+            migrationBuilder.Sql("EXEC(N'UPDATE [Tournaments] SET [EloRuleId] = 1;');");
 
             migrationBuilder.AlterColumn<int>(
                 name: "EloRuleId",
