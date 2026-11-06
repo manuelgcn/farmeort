@@ -29,6 +29,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'tournaments',
+        loadChildren: () =>
+          import('./features/tournaments/tournaments.routes').then((m) => m.tournamentsRoutes),
+      },
+      {
         path: 'skills',
         loadChildren: () => import('./features/skills/skills.routes').then((m) => m.skillsRoutes),
       },

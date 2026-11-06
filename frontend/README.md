@@ -235,3 +235,30 @@ No hay script `test`, target Angular de tests ni runner de pruebas frontend conf
 - `features/auth/models/player.model.ts` tipa request y respuesta. `features/auth/services/player.service.ts` hace `POST /players` con `HttpClient`, inyectado en el componente: cumple el papel de un módulo de acceso HTTP en React.
 - `core/services/auth.service.ts` ya maneja login/logout y el estado con signals y sessionStorage (similar a un store/context compartido). Los interceptores adjuntan el token y traducen errores a la alerta del layout.
 - `app.routes.ts` define rutas lazy, con `anonymousGuard`; los guards de rol y el menú existentes se conservan. Es comparable a las rutas y restricciones de React Router.
+
+## OD2-119 — Listado público de torneos, incremento 1
+
+El menú **Torneos** abre `/tournaments`, sin guard de autenticación o rol. La ruta lazy carga un componente standalone con FormsModule, signals y Bootstrap. `features/tournaments/models/tournament.model.ts` tipa el resumen y los filtros; `services/tournament.service.ts` consulta `GET /tournaments` usando `environment.apiUrl` y los interceptores existentes.
+
+La tabla conserva código, nombre, descripción, fechas ISO de calendario, cupo, cantidad de inscripciones aceptadas y nombre del organizador tal como llegan de la API. Los estados actuales se muestran como Abierto, En curso, Finalizado y Cancelado. La API decide la visibilidad: no se filtran Cancelados por seguridad en el cliente. No hay enlaces al detalle, que corresponde al siguiente incremento, ni estados de suspensión o campos ELO anticipados.
+
+### Filtros y navegación
+
+- Nombre, estado, fecha desde/hasta y skill obligatoria se combinan con los parámetros reales `name`, `status`, `from`, `to` y `mandatorySkillId`. Los valores vacíos no se envían.
+- Las fechas viajan como `AAAA-MM-DD`, sin convertirlas a `Date` ni aplicar zona horaria. Se permite un solo extremo o ambos iguales. Desde posterior a hasta se rechaza antes de consultar. El servidor resuelve la superposición del período.
+- El selector reutiliza `SkillService.getAll()` sin filtro `active`, incluye inactivas y las identifica como tales. Si el catálogo no contiene un id aplicado mediante URL, se conserva y muestra `Skill #id`; no se elimina silenciosamente el filtro.
+- **Filtrar** guarda la búsqueda aplicada en query params. Escribir en el formulario solo modifica el borrador. **Reintentar** consulta los filtros aplicados; **Limpiar** borra filtros y query params. Recargar o usar Atrás/Adelante restaura la búsqueda desde la URL. Una URL con estado, fechas o id inválidos muestra un rechazo local y permite corregir o limpiar.
+- Carga, vacío y error son estados distintos. Una nueva búsqueda cancela el HTTP anterior y las suscripciones se cierran al salir. El interceptor/layout muestra `message` y `details`; el componente ofrece reintento, también independiente para el catálogo de skills.
+
+### Verificación de este corte y recorrido pendiente
+
+El 05/11/2026 pasó el build productivo con `node node_modules/@angular/cli/bin/ng.js build --configuration production` (Node 24.22.2), junto con la comprobación Prettier de los archivos afectados y whitespace. No hay runner de tests frontend configurado ni se atribuyen ciclos TDD a este cambio.
+
+En el navegador real, como anónimo y con la API no disponible, se comprobaron el destino del menú, presentación del formulario y error central de conexión, Filtrar/Limpiar/Reintentar, combinación de nombre/estado/fechas, rango igual e invertido, extremo desde sin hasta, recarga de query params y separación del borrador. La consola consultada no registró una excepción Angular; el fallo de navegación inicial al servidor Angular todavía inaccesible se distinguió de la pantalla ya cargada.
+
+**La integración real todavía no está verificada.** La API predeterminada no pudo iniciar: SQL Server rechazó abrir `FarmeORT` en SQLEXPRESS con error 4060. No se ejecutaron migraciones, no se alteraron bases ni se sustituyó el servidor por respuestas simuladas. Este corte queda pendiente de revisión y de repetir con una API/base de pruebas disponible:
+
+1. Anónimo, Jugador, Organizador y Administrador: abrir desde el menú y directamente por URL; contrastar cada columna y conteo con la respuesta real. Confirmar que el anónimo no recibe Cancelados, incluso filtrándolos, y que los perfiles autenticados conservan la visibilidad autorizada por el servidor.
+2. Cada filtro individual y todos combinados, incluyendo una skill inactiva asociada a un torneo histórico. Probar desde, hasta, ambos iguales, rango por superposición y nombre sin coincidencias. Confirmar estado vacío real.
+3. Editar el borrador sin aplicar, reintentar y recargar: la URL y búsqueda aplicada deben conservarse. Probar Atrás/Adelante, limpiar y recuperar el servicio tras un error real. Verificar `message` y `details` de rechazos con cuerpo de API.
+4. Con red lenta, iniciar dos búsquedas sucesivas y comprobar que la primera no reemplaza a la segunda. Revisar carga, tabla con datos, ancho móvil y consola; conservar una captura de los resultados reales para la revisión del ticket.

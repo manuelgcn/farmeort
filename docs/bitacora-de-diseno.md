@@ -1522,3 +1522,23 @@ Se inventarió la instancia local SQLEXPRESS en solo lectura. La única base de 
 **Propuesto por IA:** sí, Claude Code generó el proyecto con la API de Astah a pedido de Manuel. El programa generador no se versiona, porque la fuente es el `.asta`.
 
 **Aceptado/Rechazado:** Manuel, responsable de OD2-151, pidió generarlo por este medio. Falta la review del PR.
+
+## 2026-11-05 — Listado público y filtros de torneos (OD2-119, incremento 1)
+
+**Problema y base.** El menú ya ofrecía Torneos pero no existía su ruta. Se actualizó develop por fast-forward a `b595e9e`, que integra el PR #53, y se creó `feature/OD2-119-consulta-torneos` desde esa base limpia. Este incremento conecta solo el listado con el GET existente; el detalle y las integraciones de otros tickets conservan su alcance separado.
+
+**Alternativas, decisión y justificación.** Se comparó guardar filtros solo en memoria o conservarlos en query params. Se eligió la URL como fuente de la búsqueda aplicada para admitir recarga y navegación, con un borrador de formulario independiente: editar no consulta y Reintentar no aplica cambios sin enviar. Filtrar valida y navega; Limpiar elimina filtros. Una búsqueda nueva cancela la suscripción HTTP anterior, y al destruir el componente se cancelan suscripciones, evitando que respuestas antiguas reemplacen la consulta vigente.
+
+Se reutilizaron componentes standalone, rutas lazy, FormsModule, signals y Bootstrap, sin dependencias adicionales. El servicio tipado usa environment.apiUrl y los parámetros status/from/to/name/mandatorySkillId; omite vacíos. Las fechas permanecen como strings ISO de calendario tanto al consultar como al mostrar, evitando desplazamientos de zona horaria. Ambos extremos son opcionales; el rango igual es válido y el invertido se rechaza localmente. La superposición corresponde al servidor.
+
+El catálogo de obligatorias reutiliza SkillService sin filtrar activas: una skill histórica inactiva sigue siendo buscable y se identifica en el selector. Un id aplicado no presente en el catálogo se conserva explícitamente. La tabla muestra los datos y conteos originales, sin recomputar inscripciones ni inventar valores. Solo se ofrecen los estados actuales Open/InProgress/Finished/Cancelled, con nombres en español. La ruta es pública y la API mantiene la autorización y exclusión de Cancelados para anónimos; el cliente no simula esa regla ni agrega guard de rol.
+
+**Estados y límites.** Se distinguen carga, vacío y error, con reintento del listado y del catálogo. Los rechazos usan el interceptor y la alerta centrales para message/details. No se conectan detalle, ELO, suspensión, cuadro, escrituras ni auditoría. No hay enlaces a un detalle inexistente ni cambios backend o de esquema. Los contratos futuros no se presentan como implementados.
+
+**Conceptos del curso.** Separación entre presentación y acceso HTTP, tipado del contrato, composición por inyección y reutilización de infraestructura transversal; estado reactivo de UI y cancelación de trabajo obsoleto. La URL expresa la consulta aplicada y el formulario conserva su estado transitorio.
+
+**Evidencia y aceptación pendiente.** Build Angular productivo aprobado con Node 24.22.2, sin errores (541,34 kB iniciales), y formato/whitespace verificados. Se recorrió la pantalla real como anónimo con el servidor API no disponible: formulario, error central de conexión, filtros combinados, rango igual/invertido, extremo desde opcional, limpiar, reintentar con borrador distinto y recarga de query params. Se inspeccionó la presentación y consultó la consola, sin excepciones Angular registradas; el error previo de navegación al servidor Angular aún inaccesible no acredita un defecto de la aplicación.
+
+La API predeterminada no pudo iniciar porque SQL Server rechazó abrir FarmeORT en SQLEXPRESS (4060). No se aplicaron migraciones ni se alteraron bases para superar ese impedimento. No se usaron datos simulados como evidencia. Quedan pendientes el listado y catálogo con datos reales, los cuatro perfiles, filtros contra resultados persistidos, vacío real, message/details con cuerpo API, recuperación después de restablecer la API y comprobación de respuestas fuera de orden con red lenta. La guía frontend detalla el recorrido pendiente; el ticket no se declara aceptado ni terminado.
+
+**Uso significativo de IA.** Codex implementó la ruta, modelo, servicio y presentación, propuso la separación URL/borrador y verificó build y comportamientos locales. Se eligieron cancelación HTTP y fechas ISO sin conversión por sus efectos observables sobre consultas sucesivas y fechas de calendario. No se atribuyen commits rojo/verde: el frontend no exige TDD. La revisión humana y la verificación funcional contra API real permanecen pendientes.
