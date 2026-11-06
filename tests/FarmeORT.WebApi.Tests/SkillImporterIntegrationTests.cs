@@ -105,6 +105,43 @@ public sealed class SkillImporterIntegrationTests
         Assert.IsNull(logs.GetById(3));
     }
 
+    [TestMethod]
+    public async Task GetListsTheImportersWithTheirParameterTypesAsText()
+    {
+        using var factory = FactoryWithImporter(new FakeImporter());
+        using var client = await CreateAdministratorClient(factory);
+
+        using var response = await client.GetAsync(Route);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var importer = (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Single();
+        Assert.AreEqual("Fake", importer.GetProperty("name").GetString());
+        var parameter = importer.GetProperty("parameters").EnumerateArray().Single();
+        Assert.AreEqual("path", parameter.GetProperty("name").GetString());
+        Assert.AreEqual("Ruta del archivo", parameter.GetProperty("label").GetString());
+        Assert.AreEqual("Text", parameter.GetProperty("type").GetString());
+        Assert.IsTrue(parameter.GetProperty("required").GetBoolean());
+    }
+
+    [TestMethod]
+    [DataRow("/Yaml/imports", "{\"arguments\":{\"path\":\"skills.yaml\"}}", HttpStatusCode.NotFound, "SkillImporterNotFound")]
+    [DataRow("/Fake/imports", "{}", HttpStatusCode.BadRequest, "Validation")]
+    [DataRow("/Fake/imports", "{\"arguments\":{\"path\":null}}", HttpStatusCode.BadRequest, "Validation")]
+    [DataRow("/Fake/imports", "{\"arguments\":{\"path\":\"  \"}}", HttpStatusCode.BadRequest, "Validation")]
+    [DataRow("/Fake/imports", "{\"arguments\":{\"path\":1}}", HttpStatusCode.BadRequest, "Validation")]
+    [DataRow("/Fake/imports", "{\"arguments\":{\"path\":\"ilegible\"}}", HttpStatusCode.BadRequest, "SkillImportSourceUnreadable")]
+    public async Task ImportRejectionsUseTheirStatusAndCode(string path, string body, HttpStatusCode status, string code)
+    {
+        using var factory = FactoryWithImporter(new FakeImporter());
+        using var client = await CreateAdministratorClient(factory);
+
+        using var response = await client.PostAsync(Route + path, new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+
+        Assert.AreEqual(status, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(code, error.GetProperty("error").GetString());
+    }
+
     private static WebApplicationFactory<Program> FactoryWithImporter(ISkillImporter importer) =>
         new InMemoryApiFactory().WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
