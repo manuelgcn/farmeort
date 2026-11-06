@@ -16,8 +16,9 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
         return repository.Add(skill);
     }
 
-    public Skill Create(SkillCreation creation, User responsibleUser, string? importerName) =>
-        repository.Add(new Skill
+    public Skill Create(SkillCreation creation, User responsibleUser, string? importerName)
+    {
+        var skill = repository.Add(new Skill
         {
             Code = creation.Code!,
             Name = creation.Name!,
@@ -25,6 +26,14 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
             Category = creation.Category.GetValueOrDefault(),
             Difficulty = creation.Difficulty.GetValueOrDefault(),
         });
+        auditLogger.Record(
+            AuditEntityType.Skill,
+            skill.Id,
+            $"Se importó la skill '{skill.Code}' con el importador '{importerName}'.",
+            responsibleUser);
+
+        return skill;
+    }
 
     public Skill Update(int id, Skill changes)
     {
