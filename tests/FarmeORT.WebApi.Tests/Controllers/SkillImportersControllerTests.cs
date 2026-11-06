@@ -43,4 +43,19 @@ public sealed class SkillImportersControllerTests
         Assert.AreEqual("Json", response.Name);
         Assert.AreEqual(new SkillImporterParameterResponse("path", "Ruta del archivo", ImporterParameterType.Text, true), response.Parameters.Single());
     }
+
+    [TestMethod]
+    public void ImportPassesTheCurrentUserAndReturnsTheResult()
+    {
+        var arguments = new Dictionary<string, string?> { ["path"] = "skills.json" };
+        service.Setup(s => s.Import("Json", It.Is<IReadOnlyDictionary<string, string>>(a => a["path"] == "skills.json"), administrator))
+            .Returns(new SkillImportResult(1, [new RejectedSkill(2, "BAD", "Código inválido.")]));
+
+        var result = controller.Import("Json", new SkillImportRequest(arguments));
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        var response = (SkillImportResponse)((OkObjectResult)result).Value!;
+        Assert.AreEqual(1, response.Imported);
+        Assert.AreEqual(new RejectedSkillResponse(2, "BAD", "Código inválido."), response.Rejected.Single());
+    }
 }
