@@ -114,6 +114,31 @@ public sealed class SkillImportServiceTests
         skills.Verify(s => s.Create(It.Is<SkillCreation>(c => c.Category == null), responsible, ImporterName), Times.Once);
     }
 
+    [TestMethod]
+    [DataRow("baile", SkillCategory.Baile)]
+    [DataRow("  Vocal ", SkillCategory.Vocal)]
+    public void ImportIgnoresCaseAndSurroundingSpacesOfTheCategory(string category, SkillCategory expected)
+    {
+        SourceContains(Item("AURA01", category));
+
+        service.Import(ImporterName, PathArgument, responsible);
+
+        skills.Verify(s => s.Create(It.Is<SkillCreation>(c => c.Category == expected), responsible, ImporterName), Times.Once);
+    }
+
+    [TestMethod]
+    [DataRow("alta")]
+    [DataRow("3,5")]
+    [DataRow(null)]
+    public void ImportTreatsANonIntegerDifficultyAsMissing(string? difficulty)
+    {
+        SourceContains(Item("AURA01", difficulty: difficulty));
+
+        service.Import(ImporterName, PathArgument, responsible);
+
+        skills.Verify(s => s.Create(It.Is<SkillCreation>(c => c.Difficulty == null), responsible, ImporterName), Times.Once);
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
