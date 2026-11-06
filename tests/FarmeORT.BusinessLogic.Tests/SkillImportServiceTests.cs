@@ -89,6 +89,17 @@ public sealed class SkillImportServiceTests
             result.Rejected.ToList());
     }
 
+    [TestMethod]
+    public void ImportStopsOnAFailureThatIsNotARejection()
+    {
+        SourceContains(Item("AURA01"), Item("AURA02"));
+        skills.Setup(s => s.Create(It.IsAny<SkillCreation>(), responsible, ImporterName)).Throws(new InvalidOperationException("Sin conexión."));
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => service.Import(ImporterName, PathArgument, responsible));
+
+        skills.Verify(s => s.Create(It.IsAny<SkillCreation>(), responsible, ImporterName), Times.Once);
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
