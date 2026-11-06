@@ -85,12 +85,12 @@ public sealed class BattleServiceTests
     public void ResolvingAppliesTheInjectedEloCalculatorAndPersistsBothPlayersAndTheTournament()
     {
         var tournament = GivenTournamentWithBattle();
-        elo.Setup(e => e.Calculate(User.InitialElo, User.InitialElo)).Returns((1216, 1184));
+        elo.Setup(e => e.Calculate(User.InitialElo, User.InitialElo, 32)).Returns((1216, 1184));
 
         var battle = service.Resolve(BattleId, OrganizerId, SecondPlayerId, Comment);
 
         var (first, second) = (battle.Participants[0], battle.Participants[1]);
-        elo.Verify(e => e.Calculate(User.InitialElo, User.InitialElo), Times.Once);
+        elo.Verify(e => e.Calculate(User.InitialElo, User.InitialElo, 32), Times.Once);
         Assert.AreEqual(BattleStatus.Finished, battle.Status);
         Assert.AreSame(second, battle.Winner);
         Assert.AreEqual(1216, second.Registration.Player.Elo);
@@ -205,7 +205,7 @@ public sealed class BattleServiceTests
     [TestMethod]
     public void AcceptedPlayerListsNoBattlesBeforeTheFirstRound()
     {
-        var tournament = new Tournament { Id = TournamentId, OrganizerId = OrganizerId };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = new EloRule { Id = 1, Name = "Estándar", KFactor = 32 }, Id = TournamentId, OrganizerId = OrganizerId };
         tournament.Registrations.Add(new Registration(Player(5)));
         tournaments.Setup(t => t.GetById(TournamentId)).Returns(tournament);
 
@@ -298,7 +298,7 @@ public sealed class BattleServiceTests
     {
         var first = new Registration(Player(FirstPlayerId));
         var second = new Registration(Player(SecondPlayerId));
-        var tournament = new Tournament { Id = 1, OrganizerId = OrganizerId, RequiredSkillIds = [.. mandatorySkillIds] };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = new EloRule { Id = 1, Name = "Estándar", KFactor = 32 }, Id = 1, OrganizerId = OrganizerId, RequiredSkillIds = [.. mandatorySkillIds] };
         tournament.Registrations.AddRange([first, second]);
         tournament.AddRound([new Battle(first, second, firstPlaysFirst: true) { Id = BattleId }]);
         tournaments.Setup(t => t.GetByBattleId(BattleId)).Returns(tournament);
@@ -310,10 +310,10 @@ public sealed class BattleServiceTests
     private Tournament GivenTournamentWithTwoRounds()
     {
         var registrations = Enumerable.Range(FirstPlayerId, 4).Select(id => new Registration(Player(id))).ToList();
-        var tournament = new Tournament { Id = TournamentId, OrganizerId = OrganizerId };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = new EloRule { Id = 1, Name = "Estándar", KFactor = 32 }, Id = TournamentId, OrganizerId = OrganizerId };
         tournament.Registrations.AddRange(registrations);
         var finished = new Battle(registrations[0], registrations[1], firstPlaysFirst: true) { Id = 1 };
-        finished.Resolve(FirstPlayerId, Comment, (winnerElo, loserElo) => (winnerElo, loserElo));
+        finished.Resolve(FirstPlayerId, Comment, 32, (winnerElo, loserElo, _) => (winnerElo, loserElo));
         tournament.AddRound([finished, new Battle(registrations[2], registrations[3], firstPlaysFirst: true) { Id = 2 }]);
         tournament.AddRound([new Battle(registrations[0], registrations[2], firstPlaysFirst: true) { Id = 3 }]);
         tournaments.Setup(t => t.GetById(TournamentId)).Returns(tournament);

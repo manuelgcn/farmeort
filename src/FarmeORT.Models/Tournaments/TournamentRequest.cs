@@ -10,11 +10,17 @@ public sealed record TournamentRequest(
     DateOnly? StartDate,
     DateOnly? EndDate,
     int? Capacity,
-    int? OrganizerId)
+    int? OrganizerId,
+    int? EloRuleId)
 {
     // Los campos faltantes llegan al dominio tal cual para que Tournament los rechace con su propio mensaje.
     public Tournament ToEntity()
     {
+        if (EloRuleId is null or <= 0)
+        {
+            throw new ValidationException("La regla de ELO del torneo es requerida y debe tener un id positivo: eloRuleId.");
+        }
+
         if (OrganizerId is null)
         {
             throw new ValidationException("El organizador del torneo es requerido: organizerId.");
@@ -27,6 +33,7 @@ public sealed record TournamentRequest(
             Description = Description!,
             Capacity = Capacity.GetValueOrDefault(),
             OrganizerId = OrganizerId.Value,
+            EloRuleId = EloRuleId.Value,
         };
         if (StartDate is null || EndDate is null)
         {

@@ -48,7 +48,7 @@ public sealed class TournamentQueryTranslationTests
         var users = new Mock<IUserRepository>();
         users.Setup(r => r.GetByIdIncludingDeleted(organizer.Id)).Returns(organizer);
         var service = new TournamentService(tournaments.Object, users.Object,
-            Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>());
+            Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>(), Mock.Of<IEloRuleRepository>());
         var today = DateOnly.FromDateTime(DateTime.Today);
         var filter = new TournamentFilter(null, today, today.AddDays(30), name, mandatorySkillId);
 
@@ -70,6 +70,7 @@ public sealed class TournamentQueryTranslationTests
             Description = "Torneo abierto a todos los jugadores",
             Capacity = 8,
             OrganizerId = organizerId,
+            EloRuleId = 1,
             RequiredSkillIds = [5],
         };
         var startDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);

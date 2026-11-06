@@ -190,7 +190,7 @@ public sealed class RoundGenerationPersistenceTests
         new(new TournamentRepository(context), new EloPairingStrategy(), new BattleFactory(new FirstChoice()));
 
     private static TournamentService Tournaments(FarmeORTContext context) =>
-        new(new TournamentRepository(context), new UserRepository(context), new SkillRepository(context), new PlayerSkillRepository(context));
+        new(new TournamentRepository(context), new UserRepository(context), new SkillRepository(context), new PlayerSkillRepository(context), new EloRuleRepository(context));
 
     private static void ResolveRound(FarmeORTContext context, Round round, int organizerId)
     {
@@ -310,6 +310,7 @@ public sealed class RoundGenerationPersistenceTests
                 Description = "Torneo para verificar rondas concurrentes.",
                 Capacity = 4,
                 OrganizerId = organizerId,
+                EloRuleId = 1,
             };
             var today = DateOnly.FromDateTime(DateTime.Today);
             tournament.SetDates(today, today.AddDays(7));

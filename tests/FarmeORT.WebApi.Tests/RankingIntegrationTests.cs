@@ -60,7 +60,7 @@ public sealed class RankingIntegrationTests
         var organizer = SeedUser(factory, "organizer", Role.Organizer);
         var player = SeedUser(factory, "player1");
         var rival = SeedUser(factory, "player2");
-        var selectedTournament = new Tournament { OrganizerId = organizer.Id };
+        var selectedTournament = new Tournament { EloRuleId = 1, EloRule = factory.Services.GetRequiredService<IEloRuleRepository>().GetById(1)!, OrganizerId = organizer.Id };
         selectedTournament.Registrations.Add(new Registration(player));
         factory.Services.GetRequiredService<ITournamentRepository>().Add(selectedTournament);
         var firstBattle = SeedBattle(factory, organizer.Id, player, rival);
@@ -86,7 +86,7 @@ public sealed class RankingIntegrationTests
 
     private static Battle SeedBattle(InMemoryApiFactory factory, int organizerId, User first, User second)
     {
-        var tournament = new Tournament { OrganizerId = organizerId };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = factory.Services.GetRequiredService<IEloRuleRepository>().GetById(1)!, OrganizerId = organizerId };
         var firstRegistration = new Registration(first);
         var secondRegistration = new Registration(second);
         tournament.Registrations.AddRange([firstRegistration, secondRegistration]);
