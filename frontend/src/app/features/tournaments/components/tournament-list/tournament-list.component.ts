@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ErrorService } from '../../../../core/services/error.service';
 import { Skill } from '../../../skills/models/skill.model';
@@ -17,7 +17,7 @@ import { TournamentService } from '../../services/tournament.service';
 
 @Component({
   selector: 'app-tournament-list',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './tournament-list.component.html',
 })
 export class TournamentListComponent implements OnInit {

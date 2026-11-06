@@ -1,0 +1,90 @@
+{
+  "id": 4,
+  "code": "QA119DETALLE",
+  "name": "QA119 Detalle con historial",
+  "description": "Torneo adicional para verificar aceptados y eliminados sin cambiar QA119 previos.",
+  "status": "InProgress",
+  "startDate": "2030-03-01",
+  "endDate": "2030-03-05",
+  "capacity": 4,
+  "acceptedRegistrations": 3,
+  "organizerId": 2,
+  "organizerName": "Organizador FarmeORT",
+  "mandatorySkills": [],
+  "players": [
+    {
+      "id": 4,
+      "nickname": "QA119Detalle1",
+      "elo": 1216,
+      "status": "Accepted"
+    },
+    {
+      "id": 5,
+      "nickname": "QA119Detalle2",
+      "elo": 1200,
+      "status": "Accepted"
+    },
+    {
+      "id": 6,
+      "nickname": "QA119Detalle3",
+      "elo": 1200,
+      "status": "Accepted"
+    },
+    {
+      "id": 7,
+      "nickname": "QA119Detalle4",
+      "elo": 1184,
+      "status": "Eliminated"
+    }
+  ],
+  "rounds": [
+    {
+      "id": 1,
+      "number": 1,
+      "battles": [
+        {
+          "id": 1,
+          "status": "Finished",
+          "participants": [
+            {
+              "registrationId": 2,
+              "playerId": 4,
+              "nickname": "QA119Detalle1",
+              "eloBefore": 1200,
+              "playsFirst": true
+            },
+            {
+              "registrationId": 5,
+              "playerId": 7,
+              "nickname": "QA119Detalle4",
+              "eloBefore": 1200,
+              "playsFirst": false
+            }
+          ],
+          "winnerId": 4
+        },
+        {
+          "id": 2,
+          "status": "Pending",
+          "participants": [
+            {
+              "registrationId": 3,
+              "playerId": 5,
+              "nickname": "QA119Detalle2",
+              "eloBefore": 1200,
+              "playsFirst": true
+            },
+            {
+              "registrationId": 4,
+              "playerId": 6,
+              "nickname": "QA119Detalle3",
+              "eloBefore": 1200,
+              "playsFirst": false
+            }
+          ],
+          "winnerId": null
+        }
+      ]
+    }
+  ]
+}

@@ -240,7 +240,7 @@ No hay script `test`, target Angular de tests ni runner de pruebas frontend conf
 
 El menú **Torneos** abre `/tournaments`, sin guard de autenticación o rol. La ruta lazy carga un componente standalone con FormsModule, signals y Bootstrap. `features/tournaments/models/tournament.model.ts` tipa el resumen y los filtros; `services/tournament.service.ts` consulta `GET /tournaments` usando `environment.apiUrl` y los interceptores existentes.
 
-La tabla conserva código, nombre, descripción, fechas ISO de calendario, cupo, cantidad de inscripciones aceptadas y nombre del organizador tal como llegan de la API. Los estados actuales se muestran como Abierto, En curso, Finalizado y Cancelado. La API decide la visibilidad: no se filtran Cancelados por seguridad en el cliente. No hay enlaces al detalle, que corresponde al siguiente incremento, ni estados de suspensión o campos ELO anticipados.
+La tabla conserva código, nombre, descripción, fechas ISO de calendario, cupo, cantidad de inscripciones aceptadas y nombre del organizador tal como llegan de la API. Los estados actuales se muestran como Abierto, En curso, Finalizado y Cancelado. La API decide la visibilidad: no se filtran Cancelados por seguridad en el cliente. El incremento 2 incorpora el enlace del nombre al detalle; no se anticipan estados de suspensión ni campos de regla ELO.
 
 ### Filtros y navegación
 
@@ -287,3 +287,48 @@ El [registro HTTP](../docs/evidencias/od2-119/verificacion-http.jsonl) conserva 
 | Móvil, controles y botones | [Controles](../docs/evidencias/od2-119/od2-119-movil-controles.png) |
 | Móvil, extremo derecho de la tabla poblada | [Últimas columnas](../docs/evidencias/od2-119/od2-119-movil-columnas-finales.png) |
 | Móvil, mensaje y tres detalles reales | [Error de validación](../docs/evidencias/od2-119/od2-119-movil-error-details.png) |
+
+## OD2-119 — Detalle público, incremento 2
+
+`/tournaments/:id` es una ruta pública lazy. El nombre en el listado abre el detalle conservando los filtros **aplicados**, aunque el formulario tenga un borrador distinto. Esos filtros viajan en query params del detalle y Volver al listado los recupera incluso después de recargar o abrir ese enlace directamente. Sin query params se vuelve al listado sin filtros.
+
+`TournamentDetail` extiende el resumen, reutiliza `Skill` para las obligatorias y conserva `players` y `rounds` completos: rondas, batallas, participantes, `eloBefore`, `playsFirst` y `winnerId` nullable. Los modelos reflejan `TournamentDetailResponse` y `Models/Rounds`; no se consulta cada batalla por separado. La vista solo muestra los jugadores `Accepted` y su `players[].elo` actual; los `Eliminated` permanecen en el objeto recibido para el cuadro futuro, sin aparecer ni contarse como aceptados. El conteo general sigue siendo `acceptedRegistrations` de la API. Las obligatorias históricas inactivas se muestran como Inactiva, sin descartarlas.
+
+### Carga y presentación
+
+- `TournamentDetailComponent` valida el id como entero positivo dentro de Int32 antes del GET. Observa `paramMap`, limpia datos anteriores y cancela la consulta al cambiar el id, reintentar o destruirse. Diferencia carga, identificador inválido, 404 y otros errores, y reutiliza alerta/interceptores centrales. El 404 local es el mismo para inexistente y Cancelled anónimo; no intenta descubrir su estado mediante otra petición.
+- `TournamentOverviewComponent` recibe `tournament: TournamentDetail` mediante input requerido y solo presenta los datos. No consulta HTTP ni muta colecciones. El filtro Accepted es una proyección de presentación, no una modificación del modelo completo.
+- `load()` es el punto concreto de recarga del contenedor. En sus tickets, los futuros componentes emitirán `updated = output<void>()` únicamente tras confirmar una escritura exitosa; el contenedor enlazará `(updated)="load()"`. Los errores no emiten éxito y siguen mostrando el rechazo central. No hay registro dinámico de extensiones, componentes vacíos ni botones de acciones anticipadas.
+
+| Futuro componente | Datos de entrada desde el detalle y notificación |
+|---|---|
+| Inscripción (OD2-123) | id, status, cupo/conteo, mandatorySkills y players del mismo `TournamentDetail`; sesión desde AuthService. Tras inscripción/cancelación confirmada, `updated`. |
+| Obligatorias (OD2-122) | id, status, organizerId y mandatorySkills; tras guardar, `updated`. |
+| Rondas (OD2-127) | id, status, players completos y rounds; tras generar/finalizar, `updated`. |
+| Cuadro (OD2-129) | rounds completos y players, sin GET por batalla. `eloBefore` es histórico; `players[].elo`, actual. El cuadro no se implementa aquí. |
+| Suspensión (OD2-111/109) | Necesita el contrato backend de suspensión, todavía ausente. No se define motivo ni estado ficticio. Tras una futura transición confirmada, `updated`. |
+
+La sesión sirve para presentar acciones futuras; no reemplaza la autorización del servidor. Estas salidas y componentes son un contrato de integración documentado, todavía sin callers de escritura implementados.
+
+### Contratos pendientes y verificación
+
+El 06/11/2026 se contrastaron DTOs/especificación locales, DTO y enum de `develop` remoto en lectura y respuestas de la API real: no hay `eloRule` en el detalle ni `Suspended`/motivo en los estados. La regla ELO de torneo y suspensión siguen dependiendo de OD2-102 y OD2-109. El ELO **actual del jugador** sí existe y se muestra; no supone que la integración de la regla esté terminada.
+
+Build productivo aprobado (541,51 kB iniciales), Prettier y whitespace comprobados. Sin suites backend ni TDD frontend. Recorrido real en FarmeORT existente, sin recrear bases ni tocar FarmeORT_Dev_JMC:
+
+- Anónimo, Jugador, Organizador y Administrador: detalle poblado accesible. Cancelled (Beta) responde 404 genérico al anónimo y se consulta con los tres roles. Un id inexistente muestra el mismo tipo de 404, sin revelar Cancelled. `abc` se rechaza localmente.
+- Alfa conserva obligatoria inactiva y un aceptado. Gamma muestra vacíos reales de obligatorias/jugadores. El enlace desde el listado, recarga y Volver conservaron nombre/estado/skill aplicados.
+- Se agregó por la API el torneo separado QA119DETALLE (id 4), cuatro jugadores y tres skills adicionales, conservando Alfa/Beta/Gamma. Tras generar una ronda y resolver una batalla, la respuesta conserva tres Accepted, un Eliminated y dos batallas con ganador/null. La vista muestra tres aceptados; el ganador tiene ELO actual **1216**, frente a `eloBefore=1200`, y el eliminado no aparece como aceptado. Son datos de prueba reales, sin respuestas simuladas ni acciones nuevas en la UI.
+- Error/reintento: se detuvo solo la API del chat, se recargó Alfa y se observó error central de conexión. Tras restablecerla, Reintentar recuperó el detalle y conservó su URL/filtros. API quedó nuevamente en 5193.
+- Un arnés temporal ignorado instanció la clase real del contenedor una sola vez, con eventos de ActivatedRoute controlados y un adaptador Observable que hace GET reales. Verificó 1→3→4, cancelación de 1, rechazo de 0/-1/abc/fuera de Int32 sin GET y cancelación al destruir; también conservación de eliminados, rondas y ganadores. [Resultado y límite del arnés](../docs/evidencias/od2-119/incremento-2/comprobacion-contenedor.json): no es un recorrido del Router en el navegador ni una prueba del HttpClient real. Complementa, no sustituye, el recorrido UI.
+- En viewport 390 × 844, el documento midió 375 px de ancho, con enlace, textos, obligatoria y jugadores legibles, sin overflow global. Capturas de área visible 375 × 812; no se ensayó un teléfono físico. Viewport restaurado y sesión Administrador cerrada. Consulta final de logs del navegador sin errores/advertencias registrados.
+
+| Evidencia | Archivo |
+|---|---|
+| Administrador, tres aceptados y ELO actual | [Detalle con historial](../docs/evidencias/od2-119/incremento-2/od2-119-detalle-admin.png) |
+| Anónimo, obligatoria inactiva y aceptado | [Detalle Alfa](../docs/evidencias/od2-119/incremento-2/od2-119-detalle-alfa.png) |
+| Móvil, datos generales y obligatoria | [Vista general](../docs/evidencias/od2-119/incremento-2/od2-119-detalle-movil-general.png) |
+| Móvil, obligatoria y tabla de aceptados | [Jugadores](../docs/evidencias/od2-119/incremento-2/od2-119-detalle-movil-jugadores.png) |
+| GET real con Eliminated, rounds y winnerId | [Respuesta QA119DETALLE](../docs/evidencias/od2-119/incremento-2/detalle-api-qa119.json) |
+
+Las capturas guardadas se abrieron para comprobar su contenido; se codificaron como PNG sin recortar ni reescalar. La aceptación del incremento 2 sigue pendiente. No se inicia el incremento 3 ni se declara completo OD2-119.
