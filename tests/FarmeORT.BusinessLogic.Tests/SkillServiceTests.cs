@@ -95,6 +95,32 @@ public sealed class SkillServiceTests
     }
 
     [TestMethod]
+    public void CreateWithValuesSavesAndAuditsInsideOneTransaction()
+    {
+        var insideTransaction = false;
+        transactions.Setup(t => t.Execute(It.IsAny<Func<Skill>>())).Returns((Func<Skill> operation) =>
+        {
+            insideTransaction = true;
+            var result = operation();
+            insideTransaction = false;
+            return result;
+        });
+        StoreAddedSkills();
+        var checkedInside = false;
+        var auditedInside = false;
+        repository.Setup(r => r.ExistsByCode("AURA01", null)).Callback(() => checkedInside = insideTransaction).Returns(false);
+        auditLogger
+            .Setup(l => l.Record(AuditEntityType.Skill, 1, It.IsAny<string>(), It.IsAny<User>()))
+            .Callback(() => auditedInside = insideTransaction);
+
+        service.Create(AuraFarmingCreation(), Administrator(), "Json");
+
+        Assert.IsTrue(checkedInside);
+        Assert.IsTrue(auditedInside);
+        transactions.Verify(t => t.Execute(It.IsAny<Func<Skill>>()), Times.Once);
+    }
+
+    [TestMethod]
     public void GetByIdReturnsStoredSkill()
     {
         var skill = AuraFarmingSkill();
