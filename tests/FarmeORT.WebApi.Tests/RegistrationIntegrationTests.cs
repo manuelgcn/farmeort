@@ -105,6 +105,7 @@ public sealed class RegistrationIntegrationTests
             endDate = startDate.AddDays(2),
             capacity = 8,
             organizerId = 2,
+            eloRuleId = 1,
         };
     }
 }

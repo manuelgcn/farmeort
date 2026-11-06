@@ -62,6 +62,7 @@ public sealed class Tournament
     public DateOnly EndDate { get; private set; }
     public TournamentStatus Status { get; set; }
     public int OrganizerId { get; set; }
+    public int EloRuleId { get; set; }
 
     public int Capacity
     {

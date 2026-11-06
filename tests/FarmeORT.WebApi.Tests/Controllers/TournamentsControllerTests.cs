@@ -206,7 +206,7 @@ public sealed class TournamentsControllerTests
         tournament.OrganizerId == 7;
 
     private static TournamentRequest SpringRequest() =>
-        new("AURA2026", "Torneo de primavera", SpringDescription, StartDate, EndDate, 8, 7);
+        new("AURA2026", "Torneo de primavera", SpringDescription, StartDate, EndDate, 8, 7, 1);
 
     private static Tournament SpringTournament()
     {

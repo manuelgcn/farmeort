@@ -262,6 +262,7 @@ public sealed class TournamentIntegrationTests
             endDate = startDate.AddDays(2),
             capacity = 8,
             organizerId,
+            eloRuleId = 1,
         };
     }
 }
