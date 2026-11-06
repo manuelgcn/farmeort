@@ -1,3 +1,5 @@
+import { EloRule } from '../../../shared/models/elo-rule.model';
+
 export const tournamentStatuses = ['Open', 'InProgress', 'Finished', 'Cancelled'] as const;
 export type TournamentStatus = (typeof tournamentStatuses)[number];
 
@@ -21,6 +23,7 @@ export interface TournamentSummary {
   acceptedRegistrations: number;
   organizerId: number;
   organizerName: string;
+  eloRule: EloRule;
 }
 
 export interface TournamentFilters {

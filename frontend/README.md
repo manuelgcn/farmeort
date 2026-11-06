@@ -240,7 +240,7 @@ No hay script `test`, target Angular de tests ni runner de pruebas frontend conf
 
 El menú **Torneos** abre `/tournaments`, sin guard de autenticación o rol. La ruta lazy carga un componente standalone con FormsModule, signals y Bootstrap. `features/tournaments/models/tournament.model.ts` tipa el resumen y los filtros; `services/tournament.service.ts` consulta `GET /tournaments` usando `environment.apiUrl` y los interceptores existentes.
 
-La tabla conserva código, nombre, descripción, fechas ISO de calendario, cupo, cantidad de inscripciones aceptadas y nombre del organizador tal como llegan de la API. Los estados actuales se muestran como Abierto, En curso, Finalizado y Cancelado. La API decide la visibilidad: no se filtran Cancelados por seguridad en el cliente. El incremento 2 incorpora el enlace del nombre al detalle; no se anticipan estados de suspensión ni campos de regla ELO.
+La tabla conserva código, nombre, descripción, fechas ISO de calendario, cupo, cantidad de inscripciones aceptadas y nombre del organizador tal como llegan de la API. Los estados actuales se muestran como Abierto, En curso, Finalizado y Cancelado. La API decide la visibilidad: no se filtran Cancelados por seguridad en el cliente. El incremento 2 incorpora el enlace del nombre al detalle y el 3A muestra la regla ELO real del torneo; la suspensión queda para otra subfase.
 
 ### Filtros y navegación
 
@@ -312,7 +312,7 @@ La sesión sirve para presentar acciones futuras; no reemplaza la autorización 
 
 ### Contratos pendientes y verificación
 
-El 06/11/2026 se contrastaron DTOs/especificación locales, DTO y enum de `develop` remoto en lectura y respuestas de la API real: no hay `eloRule` en el detalle ni `Suspended`/motivo en los estados. La regla ELO de torneo y suspensión siguen dependiendo de OD2-102 y OD2-109. El ELO **actual del jugador** sí existe y se muestra; no supone que la integración de la regla esté terminada.
+En el corte del incremento 2, el 06/11/2026, se contrastaron DTOs/especificación, `develop` remoto y API real: todavía no había `eloRule` ni `Suspended`/motivo. El ELO **actual del jugador** sí existía. La brecha de regla ELO se resuelve en el incremento 3A documentado abajo; suspensión continúa en una subfase separada, sin ser un bloqueo formal de OD2-119.
 
 Build productivo aprobado (541,51 kB iniciales), Prettier y whitespace comprobados. Sin suites backend ni TDD frontend. Recorrido real en FarmeORT existente, sin recrear bases ni tocar FarmeORT_Dev_JMC:
 
@@ -331,4 +331,33 @@ Build productivo aprobado (541,51 kB iniciales), Prettier y whitespace comprobad
 | Móvil, obligatoria y tabla de aceptados | [Jugadores](../docs/evidencias/od2-119/incremento-2/od2-119-detalle-movil-jugadores.png) |
 | GET real con Eliminated, rounds y winnerId | [Respuesta QA119DETALLE](../docs/evidencias/od2-119/incremento-2/detalle-api-qa119.json) |
 
-Las capturas guardadas se abrieron para comprobar su contenido; se codificaron como PNG sin recortar ni reescalar. La aceptación del incremento 2 sigue pendiente. No se inicia el incremento 3 ni se declara completo OD2-119.
+Las capturas guardadas se abrieron para comprobar su contenido; se codificaron como PNG sin recortar ni reescalar. Los incrementos 1 y 2 tienen aceptación interna del coordinador; eso no equivale a revisión formal del PR ni a cierre de OD2-119. El siguiente corte es el incremento 3A.
+
+## OD2-119 — Incremento 3A: integración de develop y regla ELO
+
+### Integración y entorno
+
+El PR #54 de OD2-102 se verificó mergeado en `develop` `578703abdfb031bf5821386615adc8b46de8de03`. El merge `c6c7ff865b0fa14d05fb0bb8ecdb1ff7445dd87a` lo incorpora a OD2-119, con `253bfe9` como primer padre y sin reescribir sus commits. Hubo un conflicto al final de la bitácora: se conservaron íntegramente las entradas de OD2-119 y OD2-102. El backend coincide con develop y el frontend previo quedó preservado antes de este cambio.
+
+Se compiló la solución actualizada en Release antes de usar `--no-build`. Aprobó con 12 advertencias existentes y cero errores. También aprobaron 23 pruebas dirigidas (8 de cálculo, 7 de repositorio ELO y 8 de contrato/validación API) y `dotnet format --verify-no-changes`, con su aviso de carga del workspace. Esto no se presenta como una ejecución de la suite completa.
+
+Se verificó el destino efectivo `.\SQLEXPRESS / FarmeORT`, con 13 migraciones, y se guardaron los cuatro detalles QA119 antes de actualizar. Se aplicó únicamente `20261106161116_AddTournamentEloRule`, desde los binarios Release nuevos: agregó la FK obligatoria y asignó la regla 1 a los torneos anteriores. La base quedó con 14 migraciones; no se recreó ni se modificó FarmeORT_Dev_JMC. EF no detectó cambios de modelo pendientes. La API Release se restableció en 5193.
+
+La comparación de los GET anteriores y posteriores, excluyendo solo la nueva propiedad `eloRule`, conservó íntegros los datos de Alfa/Beta/Gamma/Detalle. Antes de agregar fixtures seguían las cinco inscripciones, una ronda y dos batallas. Listado y detalle devolvieron la misma regla `{ id, name, kFactor }` para cada torneo. [Resultado de preservación](../docs/evidencias/od2-119/incremento-3a/preservacion-qa119.json).
+
+### Presentación y verificación real
+
+`shared/models/elo-rule.model.ts` tipa `EloRule`, reutilizado por `TournamentSummary` y, por herencia, `TournamentDetail`. Ambos muestran **Regla ELO del torneo**, con nombre y factor K de la API. La interpolación directa muestra **K = 0**; no hay evaluación por truthiness, sustitución por Estándar/K32 ni recálculo frontend. El ELO actual de jugadores conserva su tabla y etiqueta separadas. No se agregan consultas al catálogo de reglas, administración ni selector de alta/modificación.
+
+Se agregaron por API dos reglas identificadas QA119 (ids 2 y 3, K=0 y K=48) y dos torneos nuevos QA119K0/QA119K48 (ids 5 y 6), conservando los existentes. En el segundo se inscribió al jugador de prueba con ELO 1216. El recorrido real como anónimo, Jugador, Organizador y Administrador verificó ambos factores en listado y detalle, sin fijar los valores de presentación. Recargar el detalle K=0 y volver conservó nombre/estado/desde/hasta aplicados. La regla K=48 y el ELO actual 1216 se mostraron como datos distintos. [Respuestas reales](../docs/evidencias/od2-119/incremento-3a/reglas-api.json) y [recorrido por perfiles](../docs/evidencias/od2-119/incremento-3a/recorrido-ui.json).
+
+Build productivo aprobado (541,51 kB iniciales), Prettier y whitespace comprobados. En viewport 390 × 844, el detalle K=0 se leyó sin overflow; el listado conservó el scroll dentro de la tabla (documento 375 px, tabla 807 en contenedor 351, scrollLeft hasta 456). Las capturas guardadas se abrieron para verificar su contenido y se codificaron como PNG sin recorte/reescalado. Es emulación de ancho, no prueba en teléfono físico. Se restauró el viewport y se cerraron las sesiones de prueba; logs finales del navegador sin errores/advertencias registrados.
+
+| Evidencia | Captura |
+|---|---|
+| Administrador, listado con K=0 y K=48 | [Listado ELO](../docs/evidencias/od2-119/incremento-3a/od2-119-elo-listado-admin.png) |
+| Regla K=48 y jugador con ELO actual 1216 | [Detalle ELO](../docs/evidencias/od2-119/incremento-3a/od2-119-elo-detalle-admin.png) |
+| Móvil, detalle K=0 | [Detalle cero](../docs/evidencias/od2-119/incremento-3a/od2-119-elo-detalle-cero-movil.png) |
+| Móvil, nueva columna con ambos factores | [Listado móvil](../docs/evidencias/od2-119/incremento-3a/od2-119-elo-listado-movil.png) |
+
+La aceptación interna del incremento 3A está pendiente. Suspensión se abordará en la siguiente subfase frontend contra el contrato acordado y se distinguirá su integración real cuando corresponda; OD2-109 no se convierte en un bloqueo formal de OD2-119. No se implementan ahora esa subfase, administración de reglas, acciones ajenas ni cambios de cálculo backend.

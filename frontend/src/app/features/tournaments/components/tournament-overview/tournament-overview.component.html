@@ -19,6 +19,10 @@
   <dd class="col-sm-8">{{ tournament().acceptedRegistrations }}</dd>
   <dt class="col-sm-4">Organizador</dt>
   <dd class="col-sm-8 text-break">{{ tournament().organizerName }}</dd>
+  <dt class="col-sm-4">Regla ELO del torneo</dt>
+  <dd class="col-sm-8 text-break">
+    {{ tournament().eloRule.name }} (K = {{ tournament().eloRule.kFactor }})
+  </dd>
 </dl>
 
 <section class="mt-4" aria-labelledby="mandatory-title">

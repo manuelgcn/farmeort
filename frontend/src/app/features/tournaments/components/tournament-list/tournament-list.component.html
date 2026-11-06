@@ -143,6 +143,7 @@
             <th scope="col">Cupo</th>
             <th scope="col">Inscripciones aceptadas</th>
             <th scope="col">Organizador</th>
+            <th scope="col">Regla ELO del torneo</th>
           </tr>
         </thead>
         <tbody>
@@ -167,6 +168,10 @@
               <td>{{ tournament.capacity }}</td>
               <td>{{ tournament.acceptedRegistrations }}</td>
               <td>{{ tournament.organizerName }}</td>
+              <td class="text-break">
+                {{ tournament.eloRule.name }}
+                <div class="small text-body-secondary">K = {{ tournament.eloRule.kFactor }}</div>
+              </td>
             </tr>
           }
         </tbody>
