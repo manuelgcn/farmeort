@@ -37,7 +37,7 @@ public sealed class SkillImportService(ISkillImporterProvider provider, ISkillSe
     {
         try
         {
-            return importer.Import(arguments);
+            return importer.Import(arguments) ?? [];
         }
         catch (SkillImportSourceException exception)
         {
