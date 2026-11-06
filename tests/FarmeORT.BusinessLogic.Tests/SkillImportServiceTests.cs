@@ -150,6 +150,14 @@ public sealed class SkillImportServiceTests
         StringAssert.Contains(exception.Message, "El archivo no existe.");
     }
 
+    [TestMethod]
+    public void ImportLetsABugOfTheImporterGoUp()
+    {
+        importer.Setup(i => i.Import(PathArgument)).Throws(new NullReferenceException());
+
+        Assert.ThrowsExactly<NullReferenceException>(() => service.Import(ImporterName, PathArgument, responsible));
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
