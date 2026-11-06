@@ -72,6 +72,23 @@ public sealed class SkillImportServiceTests
         skills.Verify(s => s.Create(new SkillCreation("AURA02", "Aura farming", Description, SkillCategory.Meme, 5), responsible, ImporterName), Times.Once);
     }
 
+    [TestMethod]
+    public void ImportRejectsOneSkillWithItsReasonAndContinues()
+    {
+        SourceContains(Item("BAD"), Item("TAKEN1"), Item("AURA01"));
+        var invalid = new SkillCreation("BAD", "Aura farming", Description, SkillCategory.Gestual, 3);
+        var taken = new SkillCreation("TAKEN1", "Aura farming", Description, SkillCategory.Gestual, 3);
+        skills.Setup(s => s.Create(invalid, responsible, ImporterName)).Throws(new ValidationException("Código inválido."));
+        skills.Setup(s => s.Create(taken, responsible, ImporterName)).Throws(new SkillCodeAlreadyExistsException("Código repetido."));
+
+        var result = service.Import(ImporterName, PathArgument, responsible);
+
+        Assert.AreEqual(1, result.Imported);
+        CollectionAssert.AreEqual(
+            new[] { new RejectedSkill(1, "BAD", "Código inválido."), new RejectedSkill(2, "TAKEN1", "Código repetido.") },
+            result.Rejected.ToList());
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
