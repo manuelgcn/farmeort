@@ -12,8 +12,20 @@ public sealed class SkillImportService(ISkillImporterProvider provider, ISkillSe
     public SkillImportResult Import(string importerName, IReadOnlyDictionary<string, string> arguments, User responsibleUser)
     {
         var importer = GetImporter(importerName);
+        EnsureRequiredArgumentsArePresent(importer, arguments);
 
         return new SkillImportResult(0, []);
+    }
+
+    private static void EnsureRequiredArgumentsArePresent(ISkillImporter importer, IReadOnlyDictionary<string, string> arguments)
+    {
+        var missing = importer.Parameters.FirstOrDefault(parameter =>
+            parameter.Required && string.IsNullOrWhiteSpace(arguments.GetValueOrDefault(parameter.Name)));
+
+        if (missing is not null)
+        {
+            throw new ValidationException($"Falta el argumento obligatorio '{missing.Name}' ({missing.Label}).");
+        }
     }
 
     private ISkillImporter GetImporter(string name) =>
