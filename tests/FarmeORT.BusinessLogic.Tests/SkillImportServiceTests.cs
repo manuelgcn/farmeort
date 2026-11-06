@@ -158,6 +158,19 @@ public sealed class SkillImportServiceTests
         Assert.ThrowsExactly<NullReferenceException>(() => service.Import(ImporterName, PathArgument, responsible));
     }
 
+    [TestMethod]
+    public void ImportRejectsANullItemOfTheImporter()
+    {
+        SourceContains(null!, Item("AURA01"));
+        skills.Setup(s => s.Create(new SkillCreation(null, null, null, null, null), responsible, ImporterName))
+            .Throws(new ValidationException("Falta el código."));
+
+        var result = service.Import(ImporterName, PathArgument, responsible);
+
+        Assert.AreEqual(1, result.Imported);
+        CollectionAssert.AreEqual(new[] { new RejectedSkill(1, null, "Falta el código.") }, result.Rejected.ToList());
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
