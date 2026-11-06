@@ -10,6 +10,18 @@ public sealed class BattleVerdictTests
     private const string Comment = "El rival abandonó la batalla.";
 
     [TestMethod]
+    public void ResolvePassesTheCurrentKFactorToTheCalculation()
+    {
+        var battle = NewBattle();
+
+        battle.Resolve(SecondPlayerId, Comment, 64,
+            (winnerElo, loserElo, kFactor) => (winnerElo + (kFactor / 2), loserElo - (kFactor / 2)));
+
+        Assert.AreEqual(1232, battle.Participants[1].EloAfter);
+        Assert.AreEqual(1168, battle.Participants[0].EloAfter);
+    }
+
+    [TestMethod]
     public void ResolvingDeclaresTheWinnerAndFinishesTheBattle()
     {
         var battle = BattleInArbitration();
