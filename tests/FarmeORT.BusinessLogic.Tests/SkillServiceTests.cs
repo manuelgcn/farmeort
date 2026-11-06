@@ -60,6 +60,19 @@ public sealed class SkillServiceTests
     }
 
     [TestMethod]
+    public void CreateWithValuesRecordsOneAuditLogNamingTheImporter()
+    {
+        StoreAddedSkills();
+        var responsible = Administrator();
+
+        service.Create(AuraFarmingCreation(), responsible, "Json");
+
+        auditLogger.Verify(
+            l => l.Record(AuditEntityType.Skill, 1, "Se importó la skill 'AURA01' con el importador 'Json'.", responsible),
+            Times.Once);
+    }
+
+    [TestMethod]
     public void GetByIdReturnsStoredSkill()
     {
         var skill = AuraFarmingSkill();
