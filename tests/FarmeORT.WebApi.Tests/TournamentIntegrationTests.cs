@@ -14,6 +14,23 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentIntegrationTests
 {
     [TestMethod]
+    public async Task CreatingTournamentWithUnknownEloRuleReturnsNotFound()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        var body = JsonSerializer.SerializeToNode(TournamentRequest(2))!.AsObject();
+        body["eloRuleId"] = 999;
+
+        using var response = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments",
+            await LoginAsAdministrator(client), body);
+
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("EloRuleNotFound", error.GetProperty("error").GetString());
+        Assert.IsEmpty(factory.Services.GetRequiredService<ITournamentRepository>().GetAll());
+    }
+
+    [TestMethod]
     public async Task CreatingTournamentWithoutEloRuleIsRejected()
     {
         using var factory = new InMemoryApiFactory();
