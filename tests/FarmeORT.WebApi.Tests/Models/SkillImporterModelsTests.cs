@@ -16,7 +16,7 @@ public sealed class SkillImporterModelsTests
     {
         var arguments = new SkillImportRequest(new Dictionary<string, string?> { ["path"] = "skills.json", ["encoding"] = null }).ToArguments();
 
-        Assert.AreEqual(1, arguments.Count);
+        Assert.HasCount(1, arguments);
         Assert.AreEqual("skills.json", arguments["path"]);
     }
 }
