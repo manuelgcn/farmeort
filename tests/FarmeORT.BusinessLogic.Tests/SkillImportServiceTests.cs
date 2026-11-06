@@ -139,6 +139,17 @@ public sealed class SkillImportServiceTests
         skills.Verify(s => s.Create(It.Is<SkillCreation>(c => c.Difficulty == null), responsible, ImporterName), Times.Once);
     }
 
+    [TestMethod]
+    public void ImportWithAnUnreadableSourceThrowsWithTheReasonOfTheImporter()
+    {
+        importer.Setup(i => i.Import(PathArgument)).Throws(new SkillImportSourceException("El archivo no existe."));
+
+        var exception = Assert.ThrowsExactly<SkillImportSourceUnreadableException>(() => service.Import(ImporterName, PathArgument, responsible));
+
+        StringAssert.Contains(exception.Message, "Json");
+        StringAssert.Contains(exception.Message, "El archivo no existe.");
+    }
+
     private void SourceContains(params ImportedSkill[] items) =>
         importer.Setup(i => i.Import(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(items);
 
