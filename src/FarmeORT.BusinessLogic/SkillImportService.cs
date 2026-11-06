@@ -14,13 +14,23 @@ public sealed class SkillImportService(ISkillImporterProvider provider, ISkillSe
         var importer = GetImporter(importerName);
         EnsureRequiredArgumentsArePresent(importer, arguments);
 
-        var items = importer.Import(arguments);
-        foreach (var item in items)
+        var imported = 0;
+        var rejected = new List<RejectedSkill>();
+        foreach (var (item, index) in importer.Import(arguments).Select((item, index) => (item, index)))
         {
-            skills.Create(ToCreation(item), responsibleUser, importer.Name);
+            // Afuera de la transacción de la skill, ya revertida. Otro fallo no es un rechazo y corta el lote.
+            try
+            {
+                skills.Create(ToCreation(item), responsibleUser, importer.Name);
+                imported++;
+            }
+            catch (Exception exception) when (exception is ValidationException or BusinessRuleException)
+            {
+                rejected.Add(new RejectedSkill(index + 1, item.Code, exception.Message));
+            }
         }
 
-        return new SkillImportResult(items.Count, []);
+        return new SkillImportResult(imported, rejected);
     }
 
     private static SkillCreation ToCreation(ImportedSkill item) =>
