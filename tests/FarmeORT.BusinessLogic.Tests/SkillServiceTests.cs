@@ -73,6 +73,17 @@ public sealed class SkillServiceTests
     }
 
     [TestMethod]
+    public void CreateWithValuesWithoutImporterDescribesAManualCreation()
+    {
+        StoreAddedSkills();
+        var responsible = Administrator();
+
+        service.Create(AuraFarmingCreation(), responsible, importerName: null);
+
+        auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 1, "Se creó la skill 'AURA01'.", responsible), Times.Once);
+    }
+
+    [TestMethod]
     public void GetByIdReturnsStoredSkill()
     {
         var skill = AuraFarmingSkill();
