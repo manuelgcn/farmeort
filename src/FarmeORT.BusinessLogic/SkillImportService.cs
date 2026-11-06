@@ -26,7 +26,7 @@ public sealed class SkillImportService(ISkillImporterProvider provider, ISkillSe
             }
             catch (Exception exception) when (exception is ValidationException or BusinessRuleException)
             {
-                rejected.Add(new RejectedSkill(index + 1, item.Code, exception.Message));
+                rejected.Add(new RejectedSkill(index + 1, item?.Code, exception.Message));
             }
         }
 
@@ -45,13 +45,14 @@ public sealed class SkillImportService(ISkillImporterProvider provider, ISkillSe
         }
     }
 
-    private static SkillCreation ToCreation(ImportedSkill item) =>
+    // Los plugins son código de terceros: un elemento nulo llega al alta como una skill sin datos.
+    private static SkillCreation ToCreation(ImportedSkill? item) =>
         new(
-            item.Code,
-            item.Name,
-            item.Description,
-            ToCategory(item.Category),
-            int.TryParse(item.Difficulty, out var difficulty) ? difficulty : null);
+            item?.Code,
+            item?.Name,
+            item?.Description,
+            ToCategory(item?.Category),
+            int.TryParse(item?.Difficulty, out var difficulty) ? difficulty : null);
 
     private static void EnsureRequiredArgumentsArePresent(ISkillImporter importer, IReadOnlyDictionary<string, string> arguments)
     {
