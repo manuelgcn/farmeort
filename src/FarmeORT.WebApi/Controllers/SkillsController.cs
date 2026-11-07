@@ -11,12 +11,13 @@ namespace FarmeORT.WebApi.Controllers;
 [Route("api/v1/skills")]
 public sealed class SkillsController(ISkillService skillService) : ControllerBase
 {
+    private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
     [HttpPost]
     [AuthenticationFilter]
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Create(SkillRequest request)
     {
-        var createdSkill = skillService.Create(request.ToEntity());
+        var createdSkill = skillService.Create(new SkillCreation(request.Code, request.Name, request.Description, request.Category, request.Difficulty), CurrentUser, importerName: null);
 
         return CreatedAtAction(nameof(GetById), new { id = createdSkill.Id }, SkillResponse.FromEntity(createdSkill));
     }
