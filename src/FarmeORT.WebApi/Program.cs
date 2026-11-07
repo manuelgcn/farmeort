@@ -29,6 +29,7 @@ builder.Services.AddDbContext<FarmeORTContext>(options =>
 
 builder.Services.AddScoped<ISkillRepository, SkillRepository>();
 builder.Services.AddScoped<ISkillService, SkillService>();
+builder.Services.AddScoped<ISkillImportService, SkillImportService>();
 builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 builder.Services.AddScoped<ITransactionRunner, TransactionRunner>();
 builder.Services.AddScoped<IAuditLogger, AuditLogger>();
