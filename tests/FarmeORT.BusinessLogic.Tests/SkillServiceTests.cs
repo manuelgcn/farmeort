@@ -27,12 +27,12 @@ public sealed class SkillServiceTests
     public void CreateAddsSkillToRepository()
     {
         var skill = AuraFarmingSkill();
-        repository.Setup(r => r.Add(skill)).Returns(skill);
+        StoreAddedSkills();
 
-        var createdSkill = service.Create(skill);
+        var createdSkill = service.Create(AuraFarmingCreation(), Administrator(), null);
 
-        Assert.AreSame(skill, createdSkill);
-        repository.Verify(r => r.Add(skill), Times.Once);
+        Assert.AreEqual(skill.Code, createdSkill.Code);
+        repository.Verify(r => r.Add(createdSkill), Times.Once);
     }
 
     [TestMethod]
@@ -40,7 +40,7 @@ public sealed class SkillServiceTests
     {
         repository.Setup(r => r.ExistsByCode("AURA01", null)).Returns(true);
 
-        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(AuraFarmingSkill()));
+        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(AuraFarmingCreation(), Administrator(), null));
         repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);
     }
 
@@ -337,6 +337,31 @@ public sealed class SkillServiceTests
             skill.Id = 1;
             return skill;
         });
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void RepeatedStateRequestsAreSuccessfulWithoutDuplicateAudit(bool active)
+    {
+        var skill = AuraFarmingSkill();
+        skill.Id = 9;
+        repository.Setup(r => r.GetById(9)).Returns(skill);
+        var actor = Administrator();
+        if (active) skill.Deactivate();
+        service.SetActive(9, active, actor);
+        service.SetActive(9, active, actor);
+        auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 9, It.IsAny<string>(), actor), Times.Once);
+        Assert.AreEqual(active, skill.IsActive);
+    }
+
+    [TestMethod]
+    public void UnchangedUpdateSucceedsWithoutInventingAnAuditEvent()
+    {
+        var skill = AuraFarmingSkill();
+        repository.Setup(r => r.GetById(9)).Returns(skill);
+        Assert.AreSame(skill, service.Update(9, AuraFarmingSkill(), Administrator()));
+        auditLogger.VerifyNoOtherCalls();
+    }
 
     private static SkillCreation AuraFarmingCreation() =>
         new("AURA01", "Aura farming", "Posar con calma absoluta mientras todo explota", SkillCategory.Gestual, 3);

@@ -9,13 +9,6 @@ namespace FarmeORT.BusinessLogic;
 
 public sealed class SkillService(ISkillRepository repository, ITransactionRunner transactions, IAuditLogger auditLogger) : ISkillService
 {
-    public Skill Create(Skill skill)
-    {
-        EnsureCodeIsAvailable(skill.Code);
-
-        return repository.Add(skill);
-    }
-
     // Dueño de la transacción de cada skill: quien importa un lote no abre otra alrededor (bitácora OD2-112).
     public Skill Create(SkillCreation creation, User responsibleUser, string? importerName) =>
         transactions.Execute(() =>

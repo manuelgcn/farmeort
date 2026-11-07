@@ -4,8 +4,6 @@ namespace FarmeORT.IBusinessLogic;
 
 public interface ISkillService
 {
-    Skill Create(Skill skill);
-
     // Sin importerName es un alta manual; con él, una importada.
     Skill Create(SkillCreation creation, User responsibleUser, string? importerName);
 
