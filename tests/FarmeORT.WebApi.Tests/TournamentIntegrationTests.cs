@@ -14,6 +14,28 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentIntegrationTests
 {
     [TestMethod]
+    public async Task CancellationAuditsEffectiveTransitionAndRejectsRepeatWithoutLog()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        var admin = await LoginAsAdministrator(client);
+        using var created = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", admin, TournamentRequest(2));
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var url = created.Headers.Location!.AbsolutePath;
+        using var cancelled = await SendAsync(client, HttpMethod.Patch, url, admin, new { status = "Cancelled" });
+        Assert.AreEqual(HttpStatusCode.OK, cancelled.StatusCode);
+        using var rejected = await SendAsync(client, HttpMethod.Patch, url, admin, new { status = "Cancelled" });
+        Assert.AreEqual(HttpStatusCode.Conflict, rejected.StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var log = logs.GetById(2);
+        Assert.IsNotNull(log);
+        Assert.AreEqual("Se cambió el estado del torneo: Abierto → Cancelado.", log.Description);
+        Assert.AreEqual(logs.GetById(1)!.ResponsibleUserId, log.ResponsibleUserId);
+        Assert.IsNull(logs.GetById(3));
+    }
+
+    [TestMethod]
     public async Task UpdateAuditsOnlyChangedValuesAndKeepsIdenticalPutWithoutEvent()
     {
         using var factory = new InMemoryApiFactory();
