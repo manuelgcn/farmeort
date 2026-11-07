@@ -3,6 +3,7 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { distinctUntilChanged, map, Subscription } from 'rxjs';
+import { AuthService } from '../../../../core/services/auth.service';
 import { ErrorService } from '../../../../core/services/error.service';
 import { TournamentDetail } from '../../models/tournament-detail.model';
 import { TournamentService } from '../../services/tournament.service';
@@ -18,6 +19,8 @@ export class TournamentDetailComponent implements OnInit {
   private readonly service = inject(TournamentService);
   private readonly errors = inject(ErrorService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly auth = inject(AuthService);
   private request?: Subscription;
   private id: number | null = null;
 

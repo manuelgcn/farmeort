@@ -1679,3 +1679,9 @@ Fetch confirmó origin/develop578703a sin avances nuevos. Es ancestro de la rama
 Para concentrar el diff en la funcionalidad y su documentación, se retiraron el arnés temporal y los archivos de evidencia. El README resume el contrato vigente y distingue las verificaciones previas con API real de la presentación de suspensión con fixtures. Se reservaron dos capturas para adjuntar al PR.
 
 **Uso de IA.** Codex ejecutó el recorte solicitado por JMC y verificó que los cambios se limitaran a documentación, arnés y evidencia. Las decisiones de diseño y el alcance de las comprobaciones previas se conservan en esta bitácora.
+
+## 2026-11-07 — Puntos de integración del detalle de torneos (OD2-119, PR #56)
+
+Las acciones futuras se agrupan junto a la vista general en un contenedor Angular que no agrega un elemento al DOM. La plantilla usa la sesión reactiva para separar las acciones del Jugador, las del Organizador dueño y la cancelación del Administrador. Los hijos recibirán el detalle cargado y emitirán `updated` tras una acción exitosa. El padre conectará `(updated)="load()"`. El cuadro gráfico público usará `detail.rounds`.
+
+**Uso de IA.** Codex preparó los puntos de inserción solicitados por JMC y verificó en el navegador que el detalle conserva la carga, el reintento y el regreso con filtros. La separación mantiene una sola carga de detalle bajo responsabilidad del padre.

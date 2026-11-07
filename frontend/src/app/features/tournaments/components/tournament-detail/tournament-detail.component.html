@@ -24,5 +24,24 @@
     <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
   } @else if (tournament(); as detail) {
     <app-tournament-overview [tournament]="detail" />
+
+    <ng-container>
+      <!-- Acciones: los hijos reciben detail y, tras una acción exitosa, emiten updated.
+           El padre conectará (updated)="load()" para volver a cargar el detalle. -->
+      @let user = auth.user();
+      @if (user?.role === 'Player') {
+        <!-- OD2-123: inscripción y cancelación propia. -->
+      }
+      @if (user?.role === 'Organizer' && user.id === detail.organizerId) {
+        <!-- OD2-122: gestionar skills obligatorias. -->
+        <!-- OD2-127: generar ronda y finalizar el torneo. -->
+        <!-- OD2-111: suspender y reanudar el torneo. -->
+      }
+      @if (user?.role === 'Administrator') {
+        <!-- OD2-111: cancelar el torneo. -->
+      }
+    </ng-container>
+
+    <!-- OD2-129: cuadro gráfico público con detail.rounds. -->
   }
 </section>
