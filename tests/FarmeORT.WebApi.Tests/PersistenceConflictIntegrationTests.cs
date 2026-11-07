@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -25,13 +26,15 @@ public sealed class PersistenceConflictIntegrationTests
         using var factory = new SqliteApiFactory();
         using var client = factory.CreateClient();
         var data = Seed(factory, start: false);
-        factory.BeforeSave = _ =>
+        Guid winningToken = default;
+        factory.BeforeBegin = () =>
         {
             using var competing = factory.NewContext();
             var repository = new TournamentRepository(competing);
             var current = repository.GetById(data.TournamentId)!;
             current.Name = "Nombre concurrente";
             repository.Update(current);
+            winningToken = current.ConcurrencyToken;
         };
 
         using var response = await Send(client, HttpMethod.Patch, $"/api/v1/tournaments/{data.TournamentId}",
@@ -42,6 +45,8 @@ public sealed class PersistenceConflictIntegrationTests
         var saved = new TournamentRepository(read).GetById(data.TournamentId)!;
         Assert.AreEqual(TournamentStatus.Open, saved.Status);
         Assert.AreEqual("Nombre concurrente", saved.Name);
+        Assert.AreEqual(winningToken, saved.ConcurrencyToken);
+        Assert.IsEmpty(read.AuditLogs.ToList());
         Assert.IsTrue(saved.Registrations.All(r => r.Status == RegistrationStatus.Accepted));
     }
 
@@ -210,6 +215,7 @@ public sealed class PersistenceConflictIntegrationTests
         }
 
         public Action<FarmeORTContext>? BeforeSave { get; set; }
+        public Action? BeforeBegin { get; set; }
 
         public FarmeORTContext NewContext() => new(new DbContextOptionsBuilder<FarmeORTContext>().UseSqlite(connection).Options);
 
@@ -218,7 +224,7 @@ public sealed class PersistenceConflictIntegrationTests
             services.RemoveAll<FarmeORTContext>();
             services.RemoveAll<DbContextOptions<FarmeORTContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<FarmeORTContext>>();
-            services.AddDbContext<FarmeORTContext>(options => options.UseSqlite(connection).AddInterceptors(new SaveHook(this)));
+            services.AddDbContext<FarmeORTContext>(options => options.UseSqlite(connection).AddInterceptors(new SaveHook(this), new BeginHook(this)));
         });
 
         protected override void Dispose(bool disposing)
@@ -227,6 +233,18 @@ public sealed class PersistenceConflictIntegrationTests
             if (disposing)
             {
                 connection.Dispose();
+            }
+        }
+
+        private sealed class BeginHook(SqliteApiFactory factory) : DbTransactionInterceptor
+        {
+            public override InterceptionResult<DbTransaction> TransactionStarting(DbConnection connection,
+                TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result)
+            {
+                var callback = factory.BeforeBegin;
+                factory.BeforeBegin = null;
+                callback?.Invoke();
+                return result;
             }
         }
 
