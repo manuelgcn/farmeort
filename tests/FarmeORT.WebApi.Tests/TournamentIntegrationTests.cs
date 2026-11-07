@@ -14,6 +14,31 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentIntegrationTests
 {
     [TestMethod]
+    public async Task CreationAuditsAuthenticatedAdministratorAndPersistedTournamentId()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        var token = await LoginAsAdministrator(client);
+        var body = JsonSerializer.SerializeToNode(TournamentRequest(2))!.AsObject();
+        body["responsibleUserId"] = 2;
+        using var response = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", token, body);
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        using var scope = factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        var actor = users.GetByEmail("admin@farmeort.local")!;
+        var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var log = logs.GetById(1);
+        Assert.IsNotNull(log);
+        Assert.AreEqual(AuditEntityType.Tournament, log.EntityType);
+        Assert.AreEqual(result.GetProperty("id").GetInt32(), log.EntityId);
+        Assert.AreEqual(actor.Id, log.ResponsibleUserId);
+        Assert.AreEqual(actor.Nickname, log.ResponsibleUser);
+        Assert.AreNotEqual(result.GetProperty("organizerId").GetInt32(), log.ResponsibleUserId);
+        Assert.IsNull(logs.GetById(2));
+    }
+
+    [TestMethod]
     public async Task AssignedEloRuleIsShownInWritesListAndDetail()
     {
         using var factory = new InMemoryApiFactory();
