@@ -43,14 +43,14 @@ public sealed class RoundGenerationPersistenceTests
         using var winner = database.NewContext();
         Round? winningRound = null;
         Guid winningToken = default;
-        stale.SavingChanges += (_, _) =>
+        Action compete = () =>
         {
             winningRound = Rounds(winner).Generate(database.TournamentId, winner.Users.Single(u => u.Id == database.OrganizerId));
             winningToken = new TournamentRepository(winner).GetById(database.TournamentId)!.ConcurrencyToken;
         };
 
         Assert.ThrowsExactly<ConcurrentModificationException>(() =>
-            Rounds(stale).Generate(database.TournamentId, stale.Users.Single(u => u.Id == database.OrganizerId)));
+            Rounds(stale, compete).Generate(database.TournamentId, stale.Users.Single(u => u.Id == database.OrganizerId)));
 
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(database.TournamentId)!;
@@ -76,14 +76,14 @@ public sealed class RoundGenerationPersistenceTests
         using var stale = database.NewContext();
         using var cancellation = database.NewContext();
         Guid winningToken = default;
-        stale.SavingChanges += (_, _) =>
+        Action compete = () =>
         {
             var admin = cancellation.Users.Single(u => u.Role == Role.Administrator);
             winningToken = Tournaments(cancellation).SetStatus(database.TournamentId, TournamentStatus.Cancelled, admin).ConcurrencyToken;
         };
 
         Assert.ThrowsExactly<ConcurrentModificationException>(() =>
-            Rounds(stale).Generate(database.TournamentId, stale.Users.Single(u => u.Id == database.OrganizerId)));
+            Rounds(stale, compete).Generate(database.TournamentId, stale.Users.Single(u => u.Id == database.OrganizerId)));
 
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(database.TournamentId)!;
@@ -109,7 +109,7 @@ public sealed class RoundGenerationPersistenceTests
         using var cancellation = database.NewContext();
         var playerId = database.PlayerIds.Last();
         Guid winningToken = default;
-        stale.SavingChanges += (_, _) =>
+        Action compete = () =>
         {
             var repository = new TournamentRepository(cancellation);
             var tournament = repository.GetById(database.TournamentId)!;
@@ -120,7 +120,7 @@ public sealed class RoundGenerationPersistenceTests
         };
 
         Assert.ThrowsExactly<ConcurrentModificationException>(() =>
-            Rounds(stale).Generate(database.TournamentId, stale.Users.Single(u => u.Id == database.OrganizerId)));
+            Rounds(stale, compete).Generate(database.TournamentId, stale.Users.Single(u => u.Id == database.OrganizerId)));
 
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(database.TournamentId)!;
@@ -139,7 +139,7 @@ public sealed class RoundGenerationPersistenceTests
         using var stale = database.NewContext();
         using var modification = database.NewContext();
         Guid winningToken = default;
-        stale.SavingChanges += (_, _) =>
+        Action compete = () =>
         {
             var changes = RoundDatabase.NewTournament(database.OrganizerId);
             changes.Capacity = 8;
@@ -148,7 +148,7 @@ public sealed class RoundGenerationPersistenceTests
         };
 
         Assert.ThrowsExactly<ConcurrentModificationException>(() =>
-            Rounds(stale).Generate(database.TournamentId, stale.Users.Single(u => u.Id == database.OrganizerId)));
+            Rounds(stale, compete).Generate(database.TournamentId, stale.Users.Single(u => u.Id == database.OrganizerId)));
 
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(database.TournamentId)!;
@@ -169,7 +169,7 @@ public sealed class RoundGenerationPersistenceTests
         using var stale = database.NewContext();
         using var completion = database.NewContext();
         Guid winningToken = default;
-        stale.SavingChanges += (_, _) =>
+        Action compete = () =>
         {
             var final = Rounds(completion).Generate(database.TournamentId, completion.Users.Single(u => u.Id == database.OrganizerId));
             ResolveRound(completion, final, database.OrganizerId);
@@ -178,7 +178,7 @@ public sealed class RoundGenerationPersistenceTests
         };
 
         Assert.ThrowsExactly<ConcurrentModificationException>(() =>
-            Rounds(stale).Generate(database.TournamentId, stale.Users.Single(u => u.Id == database.OrganizerId)));
+            Rounds(stale, compete).Generate(database.TournamentId, stale.Users.Single(u => u.Id == database.OrganizerId)));
 
         using var read = database.NewContext();
         var saved = new TournamentRepository(read).GetById(database.TournamentId)!;
@@ -208,11 +208,18 @@ public sealed class RoundGenerationPersistenceTests
         AssertCompletedTournament(read, new TournamentRepository(read).GetById(database.TournamentId)!, database);
     }
 
-    private static RoundService Rounds(FarmeORTContext context) =>
-        new(new TournamentRepository(context), new EloPairingStrategy(), new BattleFactory(new FirstChoice()), new TournamentTestTransactions(), Moq.Mock.Of<IAuditLogger>());
+    private static RoundService Rounds(FarmeORTContext context, Action? beforeBegin = null)
+    {
+        var runner = TournamentTestTransactions.Relational(context, out var audit, beforeBegin);
+        return new RoundService(new TournamentRepository(context), new EloPairingStrategy(), new BattleFactory(new FirstChoice()), runner, audit);
+    }
 
-    private static TournamentService Tournaments(FarmeORTContext context) =>
-        new(new TournamentRepository(context), new UserRepository(context), new SkillRepository(context), new PlayerSkillRepository(context), new EloRuleRepository(context), new TournamentTestTransactions(), Moq.Mock.Of<IAuditLogger>());
+    private static TournamentService Tournaments(FarmeORTContext context)
+    {
+        var runner = TournamentTestTransactions.Relational(context, out var audit);
+        return new TournamentService(new TournamentRepository(context), new UserRepository(context), new SkillRepository(context),
+            new PlayerSkillRepository(context), new EloRuleRepository(context), runner, audit);
+    }
 
     private static void ResolveRound(FarmeORTContext context, Round round, int organizerId)
     {

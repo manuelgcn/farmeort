@@ -1,4 +1,3 @@
-using FarmeORT.IBusinessLogic;
 using FarmeORT.DataAccess;
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
@@ -85,15 +84,16 @@ public sealed class CrossTournamentEloPersistenceTests
         using var stale = database.NewContext();
         using var first = database.NewContext();
         var administrator = stale.Users.Single(u => u.Role == Role.Administrator);
+        var transactions = TournamentTestTransactions.Relational(stale, out var audit,
+            () => ResolveFirstAndCheckDatabase(first, database));
         var service = new TournamentService(new TournamentRepository(stale), new UserRepository(stale),
-            new SkillRepository(stale), new PlayerSkillRepository(stale), new EloRuleRepository(stale), new TournamentTestTransactions(), Moq.Mock.Of<IAuditLogger>());
+            new SkillRepository(stale), new PlayerSkillRepository(stale), new EloRuleRepository(stale), transactions, audit);
         var secondTournamentId = LoadBattle(stale, database.SecondBattleId).Tournament.Id;
         stale.SavingChanges += (_, _) =>
         {
             stale.ChangeTracker.DetectChanges();
             var user = stale.Users.Local.Single(u => u.Id == database.SharedPlayerId);
             TestContext.WriteLine($"Cancelación B antes del SQL: User.State={stale.Entry(user).State}; Elo.IsModified={stale.Entry(user).Property(u => u.Elo).IsModified}.");
-            ResolveFirstAndCheckDatabase(first, database);
         };
         ConcurrentModificationException? conflict = null;
 
