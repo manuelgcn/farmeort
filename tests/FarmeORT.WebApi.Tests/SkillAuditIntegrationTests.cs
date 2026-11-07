@@ -12,6 +12,65 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class SkillAuditIntegrationTests
 {
     [TestMethod]
+    public async Task UpdatesStateChangesAndRejectionsKeepOneLogPerEffectiveOperation()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        using var login = await client.PostAsJsonAsync("/api/v1/sessions", new { email = "admin@farmeort.local", password = "AdminPassword#123" });
+        var session = await login.Content.ReadFromJsonAsync<JsonElement>();
+        client.DefaultRequestHeaders.Add("Authorization", session.GetProperty("token").GetString());
+        var values = new { code = "AUDIT113", name = "Aura manual", description = "Una habilidad creada manualmente para auditoría.", category = "Gestual", difficulty = 3 };
+        using var created = await client.PostAsJsonAsync("/api/v1/skills", values);
+        var skill = await created.Content.ReadFromJsonAsync<JsonElement>();
+        var route = $"/api/v1/skills/{skill.GetProperty("id").GetInt32()}";
+        using var unchanged = await client.PutAsJsonAsync(route, values);
+        Assert.AreEqual(HttpStatusCode.OK, unchanged.StatusCode);
+        using var changed = await client.PutAsJsonAsync(route, new { values.code, name = "Aura cambiada", values.description, values.category, values.difficulty });
+        Assert.AreEqual(HttpStatusCode.OK, changed.StatusCode);
+        foreach (var active in new[] { false, false, true, true })
+        {
+            using var response = await client.PatchAsJsonAsync(route, new { isActive = active });
+            Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        using var duplicate = await client.PostAsJsonAsync("/api/v1/skills", values);
+        Assert.AreEqual(HttpStatusCode.Conflict, duplicate.StatusCode);
+        using var invalid = await client.PutAsJsonAsync(route, new { name = "x" });
+        Assert.AreEqual(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        Assert.IsNotNull(logs.GetById(4));
+        Assert.IsNull(logs.GetById(5));
+        Assert.AreEqual("Se modificó la skill: Name: 'Aura manual' → 'Aura cambiada'.", logs.GetById(2)!.Description);
+        for (var id = 1; id <= 4; id++) Assert.AreEqual(session.GetProperty("user").GetProperty("id").GetInt32(), logs.GetById(id)!.ResponsibleUserId);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task WritesRequireAdministratorAndNeverAuditRejectedRequests(bool authenticated)
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        if (authenticated)
+        {
+            using var login = await client.PostAsJsonAsync("/api/v1/sessions", new { email = "organizador@farmeort.local", password = "OrganizerPassword#123" });
+            var session = await login.Content.ReadFromJsonAsync<JsonElement>();
+            client.DefaultRequestHeaders.Add("Authorization", session.GetProperty("token").GetString());
+        }
+
+        foreach (var method in new[] { HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch })
+        {
+            using var request = new HttpRequestMessage(method, "/api/v1/skills" + (method == HttpMethod.Post ? "" : "/1")) { Content = JsonContent.Create(new { }) };
+            using var response = await client.SendAsync(request);
+            Assert.AreEqual(authenticated ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        using var scope = factory.Services.CreateScope();
+        Assert.IsNull(scope.ServiceProvider.GetRequiredService<IAuditLogRepository>().GetById(1));
+    }
+
+    [TestMethod]
     public async Task ManualCreationRecordsExactlyOneAuditForAuthenticatedActor()
     {
         using var factory = new InMemoryApiFactory();
