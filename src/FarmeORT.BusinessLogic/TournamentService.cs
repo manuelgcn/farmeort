@@ -16,14 +16,17 @@ public sealed class TournamentService(
     ITransactionRunner transactions,
     IAuditLogger auditLogger) : ITournamentService
 {
-    public Tournament Create(Tournament tournament, User actor)
-    {
-        EnsureCodeIsAvailable(tournament.Code);
-        EnsureOrganizerIsValid(tournament.OrganizerId);
-        tournament.EloRule = GetEloRule(tournament.EloRuleId);
+    public Tournament Create(Tournament tournament, User actor) =>
+        transactions.Execute(() =>
+        {
+            EnsureCodeIsAvailable(tournament.Code);
+            EnsureOrganizerIsValid(tournament.OrganizerId);
+            tournament.EloRule = GetEloRule(tournament.EloRuleId);
 
-        return tournaments.Add(tournament);
-    }
+            var saved = tournaments.Add(tournament);
+            auditLogger.Record(AuditEntityType.Tournament, saved.Id, $"Se creó el torneo '{saved.Code}'.", actor);
+            return saved;
+        });
 
     // Las skills obligatorias se asocian aparte (2.4), así que el PUT no las reemplaza.
     // El cupo va primero: es lo único que puede chocar con las inscripciones del torneo guardado,
