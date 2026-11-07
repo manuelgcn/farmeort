@@ -12,6 +12,141 @@ namespace FarmeORT.BusinessLogic.Tests;
 public sealed class RoundGenerationPersistenceTests
 {
     [TestMethod]
+    [DataRow("create")]
+    [DataRow("update")]
+    [DataRow("cancel")]
+    [DataRow("finish")]
+    [DataRow("start")]
+    public void FailedAuditInsertRollsBackSavedTournamentAndAggregate(string operation)
+    {
+        using var database = new RoundDatabase();
+        using (var setup = database.NewContext())
+        {
+            var organizer = setup.Users.Single(u => u.Id == database.OrganizerId);
+            if (operation is "cancel" or "finish")
+            {
+                var first = Rounds(setup).Generate(database.TournamentId, organizer);
+                if (operation == "finish")
+                {
+                    ResolveRound(setup, first, organizer.Id);
+                    var final = Rounds(setup).Generate(database.TournamentId, organizer);
+                    ResolveRound(setup, final, organizer.Id);
+                }
+            }
+
+            setup.EloRules.Add(new EloRule { Name = "Competitiva", KFactor = 48 });
+            setup.SaveChanges();
+        }
+
+        string before;
+        using (var read = database.NewContext())
+        {
+            before = Snapshot(read, database.TournamentId);
+        }
+
+        using var context = database.NewContext();
+        context.Database.ExecuteSqlRaw("""
+            CREATE TRIGGER RejectTournamentAudit BEFORE INSERT ON AuditLogs
+            BEGIN SELECT RAISE(ABORT, 'Tournament audit rejected'); END;
+            """);
+        var admin = context.Users.Single(u => u.Role == Role.Administrator);
+        var owner = context.Users.Single(u => u.Id == database.OrganizerId);
+        var changes = RoundDatabase.NewTournament(owner.Id);
+        changes.Code = "AUDIT113B";
+        changes.Name = "Copa actualizada";
+        changes.Capacity = 8;
+        changes.EloRuleId = context.EloRules.Single(r => r.Name == "Competitiva").Id;
+        var businessSaveObserved = false;
+
+        context.SavingChanges += (_, _) =>
+        {
+            if (!context.ChangeTracker.Entries<AuditLog>().Any(e => e.State == EntityState.Added))
+            {
+                return;
+            }
+
+            Assert.IsNotNull(context.Database.CurrentTransaction);
+            // Estas consultas SQL ven el guardado previo dentro de la transacción, no entidades rastreadas.
+            var saved = context.Tournaments.AsNoTracking().Single(t => t.Id == database.TournamentId);
+            switch (operation)
+            {
+                case "create":
+                    Assert.IsTrue(context.Tournaments.Any(t => t.Code == changes.Code && t.Id != database.TournamentId));
+                    break;
+                case "update":
+                    Assert.AreEqual(changes.Name, saved.Name);
+                    Assert.AreEqual(changes.Capacity, saved.Capacity);
+                    Assert.AreEqual(changes.EloRuleId, saved.EloRuleId);
+                    break;
+                case "cancel":
+                    Assert.AreEqual(TournamentStatus.Cancelled, saved.Status);
+                    Assert.AreEqual(4, context.Registrations.Count(r => r.Status == RegistrationStatus.Cancelled));
+                    Assert.AreEqual(2, context.Battles.Count(b => b.Status == BattleStatus.Cancelled));
+                    break;
+                case "finish":
+                    Assert.AreEqual(TournamentStatus.Finished, saved.Status);
+                    Assert.AreEqual(database.PlayerIds[0], saved.ChampionId);
+                    break;
+                case "start":
+                    Assert.AreEqual(TournamentStatus.InProgress, saved.Status);
+                    Assert.AreEqual(1, context.Rounds.Count());
+                    Assert.AreEqual(2, context.Battles.Count());
+                    Assert.AreEqual(4, context.BattleParticipants.Count());
+                    break;
+            }
+
+            businessSaveObserved = true;
+        };
+
+        var failure = Assert.ThrowsExactly<DbUpdateException>(() =>
+        {
+            switch (operation)
+            {
+                case "create": Tournaments(context).Create(changes, admin); break;
+                case "update": Tournaments(context).Update(database.TournamentId, changes, admin); break;
+                case "cancel": Tournaments(context).SetStatus(database.TournamentId, TournamentStatus.Cancelled, admin); break;
+                case "finish": Tournaments(context).SetStatus(database.TournamentId, TournamentStatus.Finished, owner); break;
+                case "start": Rounds(context).Generate(database.TournamentId, owner); break;
+            }
+        });
+
+        StringAssert.Contains(failure.InnerException!.Message, "Tournament audit rejected");
+        Assert.IsTrue(businessSaveObserved);
+        Assert.IsNull(context.Database.CurrentTransaction);
+        Assert.IsEmpty(context.ChangeTracker.Entries());
+        using var verification = database.NewContext();
+        Assert.AreEqual(before, Snapshot(verification, database.TournamentId));
+    }
+
+    private static string Snapshot(FarmeORTContext context, int id)
+    {
+        var tournament = new TournamentRepository(context).GetById(id)!;
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            TournamentIds = context.Tournaments.OrderBy(t => t.Id).Select(t => t.Id).ToArray(),
+            tournament.Code, tournament.Name, tournament.Description, tournament.Capacity, tournament.OrganizerId,
+            tournament.EloRuleId, tournament.StartDate, tournament.EndDate, tournament.Status, tournament.ChampionId, tournament.ConcurrencyToken,
+            Registrations = tournament.Registrations.OrderBy(r => r.Id).Select(r => new { r.Id, r.Status, PlayerId = r.Player.Id, r.Player.Elo }).ToArray(),
+            Rounds = tournament.GetRounds().OrderBy(r => r.Number).Select(r => new
+            {
+                r.Id, r.Number,
+                Battles = r.Battles.OrderBy(b => b.Id).Select(b => new
+                {
+                    b.Id, b.Status, b.FinishedAt, b.VerdictComment, WinnerId = b.Winner?.Registration.Id,
+                    Participants = b.Participants.OrderBy(p => p.Registration.Id).Select(p => new
+                    {
+                        RegistrationId = p.Registration.Id, p.EloBefore, p.EloAfter, p.PlaysFirst,
+                    }).ToArray(),
+                }).ToArray(),
+            }).ToArray(),
+            RoundCount = context.Rounds.Count(),
+            BattleCount = context.Battles.Count(),
+            ParticipantCount = context.BattleParticipants.Count(),
+            Audits = context.AuditLogs.OrderBy(a => a.Id).ToArray(),
+        });
+    }
+
+    [TestMethod]
     public void FirstRoundAuditsStartWithAuthenticatedOrganizer()
     {
         using var database = new RoundDatabase();
@@ -56,6 +191,7 @@ public sealed class RoundGenerationPersistenceTests
         var saved = new TournamentRepository(read).GetById(database.TournamentId)!;
         Assert.IsNotNull(winningRound);
         Assert.AreEqual(winningToken, saved.ConcurrencyToken);
+        Assert.AreEqual(1, read.AuditLogs.Count());
         Assert.AreEqual(TournamentStatus.InProgress, saved.Status);
         AssertBracket(read, saved, database, nextRound ? 2 : 1);
         var latest = saved.GetRounds().Single(r => r.Number == (nextRound ? 2 : 1));
@@ -206,6 +342,13 @@ public sealed class RoundGenerationPersistenceTests
 
         using var read = database.NewContext();
         AssertCompletedTournament(read, new TournamentRepository(read).GetById(database.TournamentId)!, database);
+        var logs = read.AuditLogs.OrderBy(a => a.Id).ToArray();
+        CollectionAssert.AreEqual(new[]
+        {
+            "Se cambió el estado del torneo: Abierto → En curso.",
+            "Se cambió el estado del torneo: En curso → Finalizado.",
+        }, logs.Select(a => a.Description).ToArray());
+        Assert.IsTrue(logs.All(a => a.ResponsibleUserId == database.OrganizerId));
     }
 
     private static RoundService Rounds(FarmeORTContext context, Action? beforeBegin = null)
