@@ -9,9 +9,9 @@ public interface ISkillService
     // Sin importerName es un alta manual; con él, una importada.
     Skill Create(SkillCreation creation, User responsibleUser, string? importerName);
 
-    Skill Update(int id, Skill changes);
+    Skill Update(int id, Skill changes, User responsibleUser);
 
-    Skill SetActive(int id, bool isActive);
+    Skill SetActive(int id, bool isActive, User responsibleUser);
 
     Skill GetById(int id);
 

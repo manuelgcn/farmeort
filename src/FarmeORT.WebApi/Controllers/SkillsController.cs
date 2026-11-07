@@ -26,13 +26,13 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
     [AuthenticationFilter]
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Update(int id, SkillRequest request) =>
-        Ok(SkillResponse.FromEntity(skillService.Update(id, request.ToEntity())));
+        Ok(SkillResponse.FromEntity(skillService.Update(id, request.ToEntity(), CurrentUser)));
 
     [HttpPatch("{id:int}")]
     [AuthenticationFilter]
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult SetActive(int id, SetSkillActiveRequest request) =>
-        Ok(SkillResponse.FromEntity(skillService.SetActive(id, request.ToIsActive())));
+        Ok(SkillResponse.FromEntity(skillService.SetActive(id, request.ToIsActive(), CurrentUser)));
 
     [HttpGet]
     public IActionResult GetAll(

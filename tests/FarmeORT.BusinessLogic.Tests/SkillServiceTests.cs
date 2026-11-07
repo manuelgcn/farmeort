@@ -155,7 +155,7 @@ public sealed class SkillServiceTests
         var storedSkill = AuraFarmingSkill();
         repository.Setup(r => r.GetById(1)).Returns(storedSkill);
 
-        var updatedSkill = service.Update(1, MewingSkill());
+        var updatedSkill = service.Update(1, MewingSkill(), Administrator());
 
         Assert.AreSame(storedSkill, updatedSkill);
         Assert.AreEqual("MEWING7", updatedSkill.Code);
@@ -169,7 +169,7 @@ public sealed class SkillServiceTests
     [TestMethod]
     public void UpdateOfMissingSkillThrows()
     {
-        Assert.ThrowsExactly<SkillNotFoundException>(() => service.Update(9999, MewingSkill()));
+        Assert.ThrowsExactly<SkillNotFoundException>(() => service.Update(9999, MewingSkill(), Administrator()));
     }
 
     [TestMethod]
@@ -178,7 +178,7 @@ public sealed class SkillServiceTests
         repository.Setup(r => r.GetById(1)).Returns(AuraFarmingSkill());
         repository.Setup(r => r.ExistsByCode("MEWING7", It.IsAny<int?>())).Returns(true);
 
-        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Update(1, MewingSkill()));
+        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Update(1, MewingSkill(), Administrator()));
         repository.Verify(r => r.Update(It.IsAny<Skill>()), Times.Never);
     }
 
@@ -192,7 +192,7 @@ public sealed class SkillServiceTests
         var changes = AuraFarmingSkill();
         changes.Name = "Aura farming extremo";
 
-        var updatedSkill = service.Update(1, changes);
+        var updatedSkill = service.Update(1, changes, Administrator());
 
         Assert.AreEqual("Aura farming extremo", updatedSkill.Name);
         repository.Verify(r => r.Update(storedSkill), Times.Once);
@@ -205,7 +205,7 @@ public sealed class SkillServiceTests
         storedSkill.Deactivate();
         repository.Setup(r => r.GetById(1)).Returns(storedSkill);
 
-        var updatedSkill = service.Update(1, MewingSkill());
+        var updatedSkill = service.Update(1, MewingSkill(), Administrator());
 
         Assert.IsFalse(updatedSkill.IsActive);
     }
@@ -216,7 +216,7 @@ public sealed class SkillServiceTests
         var storedSkill = AuraFarmingSkill();
         repository.Setup(r => r.GetById(1)).Returns(storedSkill);
 
-        var deactivatedSkill = service.SetActive(1, isActive: false);
+        var deactivatedSkill = service.SetActive(1, isActive: false, Administrator());
 
         Assert.AreSame(storedSkill, deactivatedSkill);
         Assert.IsFalse(deactivatedSkill.IsActive);
@@ -232,7 +232,7 @@ public sealed class SkillServiceTests
         storedSkill.Deactivate();
         repository.Setup(r => r.GetById(1)).Returns(storedSkill);
 
-        var activatedSkill = service.SetActive(1, isActive: true);
+        var activatedSkill = service.SetActive(1, isActive: true, Administrator());
 
         Assert.IsTrue(activatedSkill.IsActive);
         repository.Verify(r => r.Update(storedSkill), Times.Once);
@@ -241,7 +241,7 @@ public sealed class SkillServiceTests
     [TestMethod]
     public void SetActiveOfMissingSkillThrows()
     {
-        Assert.ThrowsExactly<SkillNotFoundException>(() => service.SetActive(9999, isActive: false));
+        Assert.ThrowsExactly<SkillNotFoundException>(() => service.SetActive(9999, isActive: false, Administrator()));
     }
 
     [TestMethod]

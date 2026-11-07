@@ -42,7 +42,7 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
             return skill;
         });
 
-    public Skill Update(int id, Skill changes)
+    public Skill Update(int id, Skill changes, User responsibleUser)
     {
         var skill = GetById(id);
         EnsureCodeIsAvailable(changes.Code, excludeSkillId: id);
@@ -53,7 +53,7 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
         return skill;
     }
 
-    public Skill SetActive(int id, bool isActive)
+    public Skill SetActive(int id, bool isActive, User responsibleUser)
     {
         var skill = GetById(id);
 
