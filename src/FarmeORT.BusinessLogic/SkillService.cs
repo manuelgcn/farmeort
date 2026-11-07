@@ -7,7 +7,7 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.BusinessLogic;
 
-public sealed class SkillService(ISkillRepository repository) : ISkillService
+public sealed class SkillService(ISkillRepository repository, ITransactionRunner transactions, IAuditLogger auditLogger) : ISkillService
 {
     public Skill Create(Skill skill)
     {
@@ -15,6 +15,32 @@ public sealed class SkillService(ISkillRepository repository) : ISkillService
 
         return repository.Add(skill);
     }
+
+    // Dueño de la transacción de cada skill: quien importa un lote no abre otra alrededor (bitácora OD2-112).
+    public Skill Create(SkillCreation creation, User responsibleUser, string? importerName) =>
+        transactions.Execute(() =>
+        {
+            var newSkill = new Skill
+            {
+                Code = creation.Code!,
+                Name = creation.Name!,
+                Description = creation.Description!,
+                Category = creation.Category.GetValueOrDefault(),
+                Difficulty = creation.Difficulty.GetValueOrDefault(),
+            };
+            EnsureCodeIsAvailable(newSkill.Code);
+
+            var skill = repository.Add(newSkill);
+            auditLogger.Record(
+                AuditEntityType.Skill,
+                skill.Id,
+                importerName is null
+                    ? $"Se creó la skill '{skill.Code}'."
+                    : $"Se importó la skill '{skill.Code}' con el importador '{importerName}'.",
+                responsibleUser);
+
+            return skill;
+        });
 
     public Skill Update(int id, Skill changes)
     {
