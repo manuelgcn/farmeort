@@ -115,9 +115,7 @@ public sealed class TournamentService(
             }
 
             var cancelledTournament = GetById(id);
-            cancelledTournament.Cancel();
-            tournaments.Update(cancelledTournament);
-            return cancelledTournament;
+            return ChangeStatus(cancelledTournament, cancelledTournament.Cancel, actor);
         }
 
         if (status != TournamentStatus.Finished)
@@ -136,6 +134,17 @@ public sealed class TournamentService(
         tournaments.Update(tournament);
         return tournament;
     }
+
+    private Tournament ChangeStatus(Tournament tournament, Action transition, User actor) =>
+        transactions.Execute(() =>
+        {
+            var previous = tournament.Status;
+            transition();
+            tournaments.Update(tournament);
+            auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
+                TournamentAuditDescription.StatusChange(previous, tournament.Status), actor);
+            return tournament;
+        });
 
     public Tournament GetById(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
