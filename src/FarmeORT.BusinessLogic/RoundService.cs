@@ -14,7 +14,8 @@ public sealed class RoundService(
 {
     public Round Generate(int tournamentId, User actor)
     {
-        Tournament tournament = GetTournament(tournamentId);
+        // Se conserva la versión leída: el guardado valida su token de concurrencia.
+        var tournament = GetTournament(tournamentId);
 
         return transactions.Execute(() =>
         {

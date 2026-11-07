@@ -124,18 +124,35 @@ public sealed class RoundGenerationPersistenceTests
         return System.Text.Json.JsonSerializer.Serialize(new
         {
             TournamentIds = context.Tournaments.OrderBy(t => t.Id).Select(t => t.Id).ToArray(),
-            tournament.Code, tournament.Name, tournament.Description, tournament.Capacity, tournament.OrganizerId,
-            tournament.EloRuleId, tournament.StartDate, tournament.EndDate, tournament.Status, tournament.ChampionId, tournament.ConcurrencyToken,
+            tournament.Code,
+            tournament.Name,
+            tournament.Description,
+            tournament.Capacity,
+            tournament.OrganizerId,
+            tournament.EloRuleId,
+            tournament.StartDate,
+            tournament.EndDate,
+            tournament.Status,
+            tournament.ChampionId,
+            tournament.ConcurrencyToken,
             Registrations = tournament.Registrations.OrderBy(r => r.Id).Select(r => new { r.Id, r.Status, PlayerId = r.Player.Id, r.Player.Elo }).ToArray(),
             Rounds = tournament.GetRounds().OrderBy(r => r.Number).Select(r => new
             {
-                r.Id, r.Number,
+                r.Id,
+                r.Number,
                 Battles = r.Battles.OrderBy(b => b.Id).Select(b => new
                 {
-                    b.Id, b.Status, b.FinishedAt, b.VerdictComment, WinnerId = b.Winner?.Registration.Id,
+                    b.Id,
+                    b.Status,
+                    b.FinishedAt,
+                    b.VerdictComment,
+                    WinnerId = b.Winner?.Registration.Id,
                     Participants = b.Participants.OrderBy(p => p.Registration.Id).Select(p => new
                     {
-                        RegistrationId = p.Registration.Id, p.EloBefore, p.EloAfter, p.PlaysFirst,
+                        RegistrationId = p.Registration.Id,
+                        p.EloBefore,
+                        p.EloAfter,
+                        p.PlaysFirst,
                     }).ToArray(),
                 }).ToArray(),
             }).ToArray(),
