@@ -25,7 +25,7 @@
   } @else if (tournament(); as detail) {
     <app-tournament-overview [tournament]="detail" />
 
-    <ng-container>
+    <section>
       <!-- Acciones: los hijos reciben detail y, tras una acción exitosa, emiten updated.
            El padre conectará (updated)="load()" para volver a cargar el detalle. -->
       @let user = auth.user();
@@ -40,7 +40,7 @@
       @if (user?.role === 'Administrator') {
         <!-- OD2-111: cancelar el torneo. -->
       }
-    </ng-container>
+    </section>
 
     <!-- OD2-129: cuadro gráfico público con detail.rounds. -->
   }
