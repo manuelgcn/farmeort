@@ -14,6 +14,38 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentIntegrationTests
 {
     [TestMethod]
+    public async Task UpdateAuditsOnlyChangedValuesAndKeepsIdenticalPutWithoutEvent()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        var admin = await LoginAsAdministrator(client);
+        using var ruleResponse = await SendAsync(client, HttpMethod.Post, "/api/v1/elo-rules", admin,
+            new { name = "Competitiva", kFactor = 64 });
+        var rule = await ruleResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var ruleId = rule.GetProperty("id").GetInt32();
+        var body = JsonSerializer.SerializeToNode(TournamentRequest(2))!.AsObject();
+        var previousName = body["name"]!.GetValue<string>();
+        using var created = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", admin, body);
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var url = created.Headers.Location!.AbsolutePath;
+        body["name"] = "Copa renovada";
+        body["eloRuleId"] = ruleId;
+        body["responsibleUserId"] = 2;
+        using var updated = await SendAsync(client, HttpMethod.Put, url, admin, body);
+        using var identical = await SendAsync(client, HttpMethod.Put, url, admin, body);
+        Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, identical.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var log = logs.GetById(2);
+        Assert.IsNotNull(log);
+        Assert.AreEqual($"Se modificó el torneo: Nombre: '{previousName}' → 'Copa renovada'; Regla ELO: 'Estándar (#1)' → 'Competitiva (#{ruleId})'.", log.Description);
+        Assert.AreEqual(logs.GetById(1)!.ResponsibleUserId, log.ResponsibleUserId);
+        Assert.IsNull(logs.GetById(3));
+    }
+
+    [TestMethod]
     public async Task CreationAuditsAuthenticatedAdministratorAndPersistedTournamentId()
     {
         using var factory = new InMemoryApiFactory();
