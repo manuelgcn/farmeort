@@ -289,7 +289,7 @@ public sealed class SkillServiceTests
         var actor = Administrator();
         service.Update(9, MewingSkill(), actor);
         auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 9,
-            "Se modificó la skill: Code: 'AURA01' → 'MEWING7'; Name: 'Aura farming' → 'Mewing'; Description: 'Posar con calma absoluta mientras todo explota' → 'Apretar la lengua contra el paladar en silencio'; Category: 'Gestual' → 'Meme'; Difficulty: '3' → '5'.", actor), Times.Once);
+            "Se modificó la skill: Código: 'AURA01' → 'MEWING7'; Nombre: 'Aura farming' → 'Mewing'; Descripción: 'Posar con calma absoluta mientras todo explota' → 'Apretar la lengua contra el paladar en silencio'; Categoría: 'Gestual' → 'Meme'; Dificultad: '3' → '5'.", actor), Times.Once);
     }
 
     [TestMethod]
@@ -328,7 +328,7 @@ public sealed class SkillServiceTests
         repository.Setup(r => r.GetById(9)).Returns(skill);
         var actor = Administrator();
         service.SetActive(9, false, actor);
-        auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 9, "Se cambió IsActive: 'True' → 'False'.", actor), Times.Once);
+        auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 9, "Se cambió el estado de la skill: Activa → Inactiva.", actor), Times.Once);
     }
 
     private void StoreAddedSkills() =>

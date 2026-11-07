@@ -41,11 +41,11 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
             var skill = GetById(id);
             EnsureCodeIsAvailable(changes.Code, excludeSkillId: id);
             var differences = new List<string>();
-            DescribeChange(differences, "Code", skill.Code, changes.Code);
-            DescribeChange(differences, "Name", skill.Name, changes.Name);
-            DescribeChange(differences, "Description", skill.Description, changes.Description);
-            DescribeChange(differences, "Category", skill.Category, changes.Category);
-            DescribeChange(differences, "Difficulty", skill.Difficulty, changes.Difficulty);
+            DescribeChange(differences, "Código", skill.Code, changes.Code);
+            DescribeChange(differences, "Nombre", skill.Name, changes.Name);
+            DescribeChange(differences, "Descripción", skill.Description, changes.Description);
+            DescribeChange(differences, "Categoría", skill.Category, changes.Category);
+            DescribeChange(differences, "Dificultad", skill.Difficulty, changes.Difficulty);
             ReplaceAttributes(skill, changes);
             repository.Update(skill);
             if (differences.Count > 0)
@@ -76,11 +76,13 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
             if (before != skill.IsActive)
             {
                 auditLogger.Record(AuditEntityType.Skill, skill.Id,
-                    $"Se cambió IsActive: '{before}' → '{skill.IsActive}'.", responsibleUser);
+                    $"Se cambió el estado de la skill: {ActivityLabel(before)} → {ActivityLabel(skill.IsActive)}.", responsibleUser);
             }
 
             return skill;
         });
+
+    private static string ActivityLabel(bool active) => active ? "Activa" : "Inactiva";
 
     public Skill GetById(int id) =>
         repository.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
