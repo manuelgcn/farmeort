@@ -4,7 +4,7 @@ Este documento explica el mecanismo implementado. La fuente editable del diagram
 
 ![Clases del mecanismo de auditoría](clases-auditoria.png)
 
-Las relaciones del diagrama corresponden al código. `SkillService` y `TournamentService` no aparecen porque el diagrama muestra el mecanismo. `SkillService` ya usa el logger y el ejecutor en el alta por valores (OD2-105, [`secuencia-importar-skills.png`](secuencia-importar-skills.png)); el resto de la integración corresponde a OD2-113.
+El diagrama de OD2-151 muestra el mecanismo. Su nota sobre servicios aún sin integrar quedó desfasada después de OD2-105 y OD2-113. La tabla de consumidores de abajo documenta las relaciones vigentes y los cambios a trasladar a Astah. La fuente y la exportación de OD2-151 conservan su corte original. [Secuencia de importación](secuencia-importar-skills.png).
 
 Las operaciones de las implementaciones se muestran en sus interfaces para evitar repetir las mismas firmas. Se omiten los miembros de `FarmeORTContext` ajenos a la auditoría. Las flechas de uso no representan relaciones ni claves foráneas entre tablas.
 
@@ -15,11 +15,24 @@ Las operaciones de las implementaciones se muestran en sus interfaces para evita
 | Domain | `AuditLog`, `AuditEntityType`, `User` como entrada del logger |
 | IBusinessLogic / BusinessLogic | `IAuditLogger` / `AuditLogger` |
 | IDataAccess / DataAccess | `IAuditLogRepository`, `ITransactionRunner` / `AuditLogRepository`, `TransactionRunner`, `FarmeORTContext` |
-| WebApi | `Program.cs` registra las implementaciones; los controllers todavía no las usan |
+| WebApi | `Program.cs` registra las implementaciones y los controllers pasan el usuario autenticado a los servicios |
 
 `Program.cs` registra logger, repositorio y ejecutor como Scoped, junto con el contexto. `TimeProvider.System` es Singleton. El ejecutor recibe también `ILogger<TransactionRunner>` de la infraestructura de logging. Las interfaces de negocio y de transacciones no exponen tipos de EF.
 
-## Uso que deberán respetar los futuros consumidores
+## Consumidores vigentes
+
+| Origen | Dependencia | Uso |
+|---|---|---|
+| `SkillsController` | `ISkillService` | Pasa el Administrador autenticado para altas, ediciones y cambios de actividad. |
+| `SkillImportService` | `ISkillService` | Usa el mismo camino de alta por valores con el actor y el nombre del importador. |
+| `TournamentsController` | `ITournamentService` | Pasa el actor autenticado para altas, ediciones, cancelaciones y finalizaciones. |
+| `RoundsController` | `IRoundService` | Pasa el Organizador autenticado y el servicio comprueba la propiedad por ID. |
+| `SkillService`, `TournamentService`, `RoundService` | `ITransactionRunner`, `IAuditLogger` | El servicio coordina el guardado y registra un evento cuando corresponde. |
+| Repositorios EF de negocio, `AuditLogRepository`, `TransactionRunner` | `FarmeORTContext` | Comparten el contexto Scoped y la transacción abierta por el ejecutor. |
+
+Al actualizar el archivo Astah, agregar estas dependencias y sustituir la nota de integración. Las dependencias internas del mecanismo siguen representadas por el diagrama de OD2-151. [Flujo de cancelación para trasladar a Astah](secuencia-auditoria-torneo.md).
+
+## Uso del mecanismo
 
 La secuencia pertenece al camino dueño de la operación. Un caller de ese camino no debe abrir otra transacción alrededor de la llamada.
 
@@ -36,9 +49,9 @@ No se admiten transacciones anidadas ni cambios pendientes al entrar. Se rechaza
 
 ## Convención de composición para OD2-113, OD2-105 y OD2-109
 
-La creación manual y la importada usarán un único camino de creación de Skill, implementado por el servicio de creación compartido. Ese camino será dueño de `Execute` por skill: lo abrirá antes de construir o mutar la entidad, guardará la skill, generará exactamente un registro y confirmará ambos juntos. El importador no abrirá otro `Execute` alrededor del lote ni de la llamada de creación, ni agregará un segundo registro por su cuenta.
+La creación manual y la importada comparten un camino en `SkillService`. El servicio abre `Execute` por skill antes de construir la entidad, la guarda, registra la auditoría y confirma ambos cambios. El importador delega la creación de cada ítem a ese camino.
 
-El contrato futuro de entrada deberá transportar:
+El contrato de entrada transporta los siguientes datos.
 
 | Dato | Convención |
 |---|---|
@@ -46,13 +59,11 @@ El contrato futuro de entrada deberá transportar:
 | Responsable | El mismo `User` autenticado para la acción manual o cada ítem importado. Es obligatorio y su identidad debe ser válida; no se envían id y apodo independientes. |
 | Metadatos del importador | Nombre opcional: ausente en el alta manual, presente y no vacío en la importación. Lo obtiene el servidor del `ISkillImporter.Name` seleccionado, no del JSON del cliente. El nombre integra la descripción del único registro, sin agregar columnas. |
 
-OD2-105 implementó ese camino como `ISkillService.Create(SkillCreation creation, User responsibleUser, string? importerName)`; `SkillCreation` es el comando de entrada de negocio con los cinco valores de alta. `ISkillService.Create(Skill)` sigue existiendo para el alta manual, sin auditar, hasta que OD2-113 la pase a este camino y lo retire.
-
-OD2-113 conectará el alta manual a ese camino con importerName ausente. OD2-105 ya invoca el mismo camino por cada elemento, pasando User y el nombre real del importador, sin envolverlo en otra transacción. La descripción distingue el alta manual de la importada y contiene el importador cuando corresponde; hay un solo `Record` en el camino de creación, no otro en el bucle de importación.
+OD2-105 implementó `ISkillService.Create(SkillCreation creation, User responsibleUser, string? importerName)`. OD2-113 conectó el alta manual con `importerName` ausente y retiró `Create(Skill)`. El único `Record` del camino compartido incorpora el nombre real del importador cuando corresponde.
 
 El error de validación o guardado debe salir del delegado y de `Execute`. Solo después de la reversión y limpieza el importador puede capturar el rechazo de ese ítem, informar su motivo y continuar con el siguiente. No se captura el error dentro del delegado para devolver éxito. Si no puede asegurarse el resultado por un fallo de infraestructura, commit o limpieza, se interrumpe el procesamiento y se descarta el scope; no se continúa ni reintenta ciegamente.
 
-Para modificación, cambios de estado y suspensión/reanudación, el caso de uso dueño abre un único `Execute` antes de mutar, guarda y llama al logger una vez por el cambio que le corresponde. Los métodos internos que ese caso de uso utilice no vuelven a abrirlo. El rechazo actual del runner a transacciones anidadas se conserva. La importación (OD2-105) es la primera operación auditada implementada; las demás siguen pendientes de OD2-113 y OD2-109.
+La edición y las transiciones de OD2-113 siguen el mismo límite transaccional. La [matriz de operaciones](../especificacion-api.md#317-registro-de-auditoría) delimita eventos implementados y decisiones pendientes. OD2-109 es dueño de suspensión y reanudación.
 
 ## Persistencia e integración pendiente
 
@@ -60,6 +71,6 @@ Para modificación, cambios de estado y suspensión/reanudación, el caso de uso
 
 La corrección 3 de la review sustituye el soporte de sistema anterior: se retiraron RecordSystem, ForSystem y el constructor nullable. La evidencia de aquella versión permanece como historia en la bitácora. Se ajustó AddAuditLogs sin cambiar el identificador 20261105010633_AddAuditLogs: una base que ya lo tenga en su historial no recibirá automáticamente el cambio de nulabilidad al ejecutar database update. Antes de actualizar una instalación anterior se debe revisar su esquema/datos y aprobar un cambio de esquema hacia adelante; no se debe revertir y recrear AuditLogs perdiendo registros. El procedimiento de evaluación sin ejecución está en la bitácora de esta corrección.
 
-La convención para todos los consumidores es que el controller obtiene el `User` autenticado de `HttpContext.Items[AuthenticatedUserContext.UserKey]` y lo pasa al servicio, que lo entrega al logger. Nunca se toma el responsable del JSON ni se confunde con OrganizerId. El logger implementa ya la entrada User y su copia histórica; la propagación por controllers y servicios ya está en la importación (OD2-105) y sigue pendiente de OD2-113/109, sin un ICurrentUser ni acceso a HttpContext dentro del logger. Importación y suspensión usan esta misma convención desde sus propios tickets, sin esperar otra definición del responsable.
+Los controllers de OD2-105 y OD2-113 obtienen el `User` autenticado de `HttpContext.Items[AuthenticatedUserContext.UserKey]`. Los servicios pasan ese actor al logger, que guarda su ID y nickname históricos. `OrganizerId` identifica al organizador asignado al torneo y conserva su propósito de negocio.
 
 La evolución y los desvíos del DoD se registran en la [bitácora de OD2-112](../bitacora-de-diseno.md#2026-11-04--cierre-documental-y-contraste-del-dod-od2-112-incremento-4). La [revisión documental](../bitacora-de-diseno.md#od2-112-review-documentacion) distingue la limpieza del texto y la aceptación formal del PR #53. El diagrama en Astah se registra en la [entrada de OD2-151](../bitacora-de-diseno.md#2026-11-05--diagrama-de-clases-de-auditoría-en-astah-od2-151).

@@ -470,6 +470,27 @@ La importación **no es todo o nada**: cada skill pasa por las validaciones del 
 | Headers: Authorization, Content-Type: application/json<br>Path: name (string, obligatorio, exacto, como lo devuelve el GET)<br>Body: { "arguments": { "<parámetro>": string } }. Los argumentos que el importador no declara se ignoran; uno en null equivale a no enviarlo. En el importador de archivos, la ruta es una ruta en el servidor (supuesto de `aclaraciones-foro-ob2.md`) | 200 OK También si se rechazaron todas. { "imported": int, "rejected": [ { "position": int, "code": string \| null, "reason": string } ] }<br>400 Validation: falta un argumento obligatorio o está en blanco; JSON malformado o argumento de tipo incorrecto<br>400 SkillImportSourceUnreadable: el importador no pudo leer la fuente (no existe o está mal formada)<br>403 No es Administrator<br>404 SkillImporterNotFound: no hay un importador con ese nombre<br>401 sin token o token inválido · 500 error no previsto |
 | **Ejemplo real** (API local contra SQL Server, 2026-11-06, con un importador de prueba `E2E`). Request: POST {{baseUrl}}/skill-importers/E2E/imports con Authorization: <token del administrador> y { "arguments": { "path": "<ruta del archivo>" } }<br>Response: 200 OK { "imported": 2, "rejected": [ { "position": 2, "code": "BAD", "reason": "El código de la skill debe tener entre 5 y 20 caracteres." }, { "position": 3, "code": "import01", "reason": "Ya existe una skill con el código 'import01'." }, { "position": 4, "code": "IMPORT02", "reason": "La dificultad de la skill debe ser un entero entre 1 y 5." }, { "position": 5, "code": "IMPORT03", "reason": "La categoría de la skill es requerida: Gestual, Vocal, Baile o Meme." } ] }<br>Con una ruta inexistente responde 400 Bad Request: { "status": 400, "error": "SkillImportSourceUnreadable", "message": "El importador 'E2E' no pudo leer la fuente: El archivo no existe o está mal formado.", "details": [] } |
 
+### 3.17 Registro de auditoría
+
+La auditoría se escribe dentro de la transacción de cada operación. Cada evento conserva tipo e ID de entidad, fecha y hora UTC, ID y nickname históricos del actor autenticado y una descripción. Las modificaciones incluyen únicamente valores que cambiaron. Los rechazos, las solicitudes redundantes y las rondas posteriores al inicio carecen de evento propio.
+
+| Operación | Responsable | Evento | Verificación |
+|---|---|---|---|
+| Alta manual de skill | Administrador autenticado | Código de la skill creada | API, SQLite y SQL Server |
+| Edición de skill | Administrador autenticado | Antes y después de Código, Nombre, Descripción, Categoría o Dificultad cuando cambian | API, SQLite y SQL Server |
+| Activar o desactivar skill | Administrador autenticado | Activa → Inactiva o Inactiva → Activa | API, SQLite y SQL Server |
+| Importar skill (OD2-105) | Administrador autenticado | Un alta por ítem exitoso con nombre del importador | Regresión de importación en la suite |
+| Alta de torneo | Administrador autenticado | Código e ID persistido del torneo | API, SQLite y SQL Server |
+| Edición de torneo | Administrador autenticado | Antes y después por campo. La reasignación ELO identifica las dos reglas por nombre e ID | API, SQLite y regresión HTTP en SQL Server |
+| Primera ronda | Organizador dueño autenticado | Abierto → En curso | API, SQLite y SQL Server |
+| Finalización | Organizador dueño autenticado | En curso → Finalizado | API, SQLite y SQL Server |
+| Cancelación | Administrador autenticado | Estado anterior → Cancelado | API, SQLite y SQL Server |
+| Cambiar obligatorias | Organizador dueño autenticado | Decisión de auditoría pendiente de aclaración o acuerdo verificable | OD2-113 conserva la condición del foro |
+
+La evidencia SQLite fuerza un fallo al guardar auditoría después del guardado de negocio y comprueba rollback de alta, edición y actividad de skills, y de alta, edición, cancelación, finalización y primera ronda de torneos. SQL Server verifica dos fallos específicos de auditoría, en edición de skill y cancelación de torneo. Los recorridos de Postman comprueban el contrato HTTP y los resultados de negocio. [Cierre y evidencia](bitacora-de-diseno.md#2026-11-07--cierre-de-auditoría-de-skills-y-torneos-od2-113-c).
+
+Suspender y reanudar corresponden a OD2-109. La consulta y la pantalla corresponden a OD2-114 y OD2-115. [Secuencia representativa de cancelación](diagramas/secuencia-auditoria-torneo.md).
+
 ## 4. Referencias bibliográficas
 
 [1] R. T. Fielding, "Architectural Styles and the Design of Network-based Software Architectures," Ph.D. dissertation, Univ. of California, Irvine, CA, USA, 2000.
