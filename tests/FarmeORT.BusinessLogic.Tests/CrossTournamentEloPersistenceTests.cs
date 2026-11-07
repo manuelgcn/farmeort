@@ -1,3 +1,4 @@
+using FarmeORT.IBusinessLogic;
 using FarmeORT.DataAccess;
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
@@ -85,7 +86,7 @@ public sealed class CrossTournamentEloPersistenceTests
         using var first = database.NewContext();
         var administrator = stale.Users.Single(u => u.Role == Role.Administrator);
         var service = new TournamentService(new TournamentRepository(stale), new UserRepository(stale),
-            new SkillRepository(stale), new PlayerSkillRepository(stale), new EloRuleRepository(stale));
+            new SkillRepository(stale), new PlayerSkillRepository(stale), new EloRuleRepository(stale), new TournamentTestTransactions(), Moq.Mock.Of<IAuditLogger>());
         var secondTournamentId = LoadBattle(stale, database.SecondBattleId).Tournament.Id;
         stale.SavingChanges += (_, _) =>
         {

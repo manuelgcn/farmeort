@@ -17,9 +17,11 @@ public sealed class RoundServiceTests
     private readonly Mock<IBattleFactory> factory = new();
     private readonly IRoundService service;
 
+    private static User Organizer(int id) => new("Ada", "Organizer", "ada@test.local", "Ada", "hash", new DateTime(1990, 1, 1), Role.Organizer) { Id = id };
+
     public RoundServiceTests()
     {
-        service = new RoundService(tournaments.Object, pairing.Object, factory.Object);
+        service = new RoundService(tournaments.Object, pairing.Object, factory.Object, new TournamentTestTransactions(), Mock.Of<IAuditLogger>());
     }
 
     [TestMethod]
@@ -34,7 +36,7 @@ public sealed class RoundServiceTests
         }
         UseBlockTwoComponents();
 
-        var exception = Assert.Throws<BusinessRuleException>(() => service.Generate(TournamentId, OrganizerId));
+        var exception = Assert.Throws<BusinessRuleException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
 
         Assert.AreEqual("Se necesitan al menos dos inscripciones Aceptadas para generar una ronda.", exception.Message);
         AssertUnchanged(tournament, TournamentStatus.InProgress, previous);
@@ -48,7 +50,7 @@ public sealed class RoundServiceTests
         tournament.Registrations[2].Eliminate();
         tournament.Registrations[3].Cancel();
 
-        Assert.ThrowsExactly<TournamentCapacityNotFilledException>(() => service.Generate(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentCapacityNotFilledException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.Open);
         pairing.Verify(p => p.Pair(It.IsAny<IEnumerable<Registration>>()), Times.Never);
@@ -65,7 +67,7 @@ public sealed class RoundServiceTests
         pairing.Setup(p => p.Pair(It.IsAny<IEnumerable<Registration>>()))
             .Returns([(tournament.Registrations[0], tournament.Registrations[1])]);
 
-        Assert.ThrowsExactly<ValidationException>(() => service.Generate(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<ValidationException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.Open);
     }
@@ -83,7 +85,7 @@ public sealed class RoundServiceTests
         factory.Setup(f => f.Create(registrations[2], registrations[3]))
             .Throws(new ValidationException("No se pudo crear la batalla."));
 
-        Assert.ThrowsExactly<ValidationException>(() => service.Generate(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<ValidationException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.Open);
         factory.Verify(f => f.Create(registrations[0], registrations[1]), Times.Once);
@@ -99,7 +101,7 @@ public sealed class RoundServiceTests
         pairing.Setup(p => p.Pair(It.IsAny<IEnumerable<Registration>>()))
             .Returns([(registrations[0], registrations[1]), (registrations[0], registrations[2])]);
 
-        Assert.ThrowsExactly<RoundParticipantRepeatedException>(() => service.Generate(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<RoundParticipantRepeatedException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.Open);
     }
@@ -113,7 +115,7 @@ public sealed class RoundServiceTests
             tournament.Registrations[0], tournament.Registrations[1], BattleStatus.InArbitration)]);
         UseBlockTwoComponents();
 
-        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Generate(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.InProgress, previous);
         pairing.Verify(p => p.Pair(It.IsAny<IEnumerable<Registration>>()), Times.Never);
@@ -129,7 +131,7 @@ public sealed class RoundServiceTests
         var latest = tournament.AddRound([BattleWithStatus(registrations[2], registrations[3], BattleStatus.Finished)]);
         UseBlockTwoComponents();
 
-        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Generate(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentHasUnresolvedBattlesException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.InProgress, earlier, latest);
         pairing.Verify(p => p.Pair(It.IsAny<IEnumerable<Registration>>()), Times.Never);
@@ -149,7 +151,7 @@ public sealed class RoundServiceTests
         registrations[3].Cancel();
         UseBlockTwoComponents();
 
-        var round = service.Generate(TournamentId, OrganizerId);
+        var round = service.Generate(TournamentId, Organizer(OrganizerId));
 
         Assert.AreEqual(2, round.Number);
         CollectionAssert.AreEqual(new[] { previous, round }, tournament.GetRounds().ToArray());
@@ -182,7 +184,7 @@ public sealed class RoundServiceTests
         tournament.Status = status;
         UseBlockTwoComponents();
 
-        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.Generate(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, status, previous);
     }
@@ -200,7 +202,7 @@ public sealed class RoundServiceTests
         tournament.Registrations.AddRange([cancelled, eliminated]);
         UseBlockTwoComponents();
 
-        var round = service.Generate(TournamentId, OrganizerId);
+        var round = service.Generate(TournamentId, Organizer(OrganizerId));
 
         pairing.Verify(p => p.Pair(It.Is<IEnumerable<Registration>>(r => r.SequenceEqual(accepted))), Times.Once);
         CollectionAssert.AreEquivalent(accepted,
@@ -229,7 +231,7 @@ public sealed class RoundServiceTests
         factory.Setup(f => f.Create(registrations[0], registrations[3])).Returns(first);
         factory.Setup(f => f.Create(registrations[1], registrations[2])).Returns(second);
 
-        var round = service.Generate(TournamentId, OrganizerId);
+        var round = service.Generate(TournamentId, Organizer(OrganizerId));
 
         Assert.AreEqual(1, round.Number);
         CollectionAssert.AreEqual(new[] { first, second }, round.Battles.ToArray());
@@ -255,7 +257,7 @@ public sealed class RoundServiceTests
         var tournament = GivenTournament();
         tournament.Registrations.Add(RegistrationFor(1));
 
-        Assert.ThrowsExactly<TournamentCapacityNotFilledException>(() => service.Generate(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentCapacityNotFilledException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, TournamentStatus.Open);
     }
@@ -275,7 +277,7 @@ public sealed class RoundServiceTests
         var tournament = GivenTournament();
         tournament.Status = status;
 
-        Assert.ThrowsExactly<TournamentNotOpenException>(() => service.Generate(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
 
         AssertUnchanged(tournament, status);
     }
@@ -286,7 +288,7 @@ public sealed class RoundServiceTests
     {
         var tournament = GivenTournament();
 
-        Assert.ThrowsExactly<NotTournamentOrganizerException>(() => service.Generate(TournamentId, 99));
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(() => service.Generate(TournamentId, Organizer(99)));
 
         AssertUnchanged(tournament, TournamentStatus.Open);
     }
@@ -309,7 +311,7 @@ public sealed class RoundServiceTests
     [TestMethod]
     public void UnknownTournamentThrowsWithoutUpdating()
     {
-        Assert.ThrowsExactly<TournamentNotFoundException>(() => service.Generate(TournamentId, OrganizerId));
+        Assert.ThrowsExactly<TournamentNotFoundException>(() => service.Generate(TournamentId, Organizer(OrganizerId)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 }

@@ -1,3 +1,4 @@
+using FarmeORT.IBusinessLogic;
 using FarmeORT.DataAccess;
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
@@ -113,7 +114,7 @@ public sealed class BattleTurnPersistenceTests
         {
             var tournaments = new TournamentService(new TournamentRepository(cancellationContext),
                 new UserRepository(cancellationContext), new SkillRepository(cancellationContext),
-                new PlayerSkillRepository(cancellationContext), new EloRuleRepository(cancellationContext));
+                new PlayerSkillRepository(cancellationContext), new EloRuleRepository(cancellationContext), new TournamentTestTransactions(), Moq.Mock.Of<IAuditLogger>());
             var administrator = cancellationContext.Users.Single(u => u.Role == Role.Administrator);
             winningToken = tournaments.SetStatus(database.TournamentId, TournamentStatus.Cancelled, administrator).ConcurrencyToken;
         };

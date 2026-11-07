@@ -12,9 +12,11 @@ public sealed class TournamentService(
     IUserRepository users,
     ISkillRepository skills,
     IPlayerSkillRepository repertoire,
-    IEloRuleRepository eloRules) : ITournamentService
+    IEloRuleRepository eloRules,
+    ITransactionRunner transactions,
+    IAuditLogger auditLogger) : ITournamentService
 {
-    public Tournament Create(Tournament tournament)
+    public Tournament Create(Tournament tournament, User actor)
     {
         EnsureCodeIsAvailable(tournament.Code);
         EnsureOrganizerIsValid(tournament.OrganizerId);
@@ -49,7 +51,7 @@ public sealed class TournamentService(
         }
     }
 
-    public Tournament Update(int id, Tournament changes)
+    public Tournament Update(int id, Tournament changes, User actor)
     {
         var tournament = GetById(id);
         tournament.EnsureIsOpen();

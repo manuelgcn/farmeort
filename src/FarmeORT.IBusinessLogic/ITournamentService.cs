@@ -4,9 +4,9 @@ namespace FarmeORT.IBusinessLogic;
 
 public interface ITournamentService
 {
-    Tournament Create(Tournament tournament);
+    Tournament Create(Tournament tournament, User actor);
 
-    Tournament Update(int id, Tournament changes);
+    Tournament Update(int id, Tournament changes, User actor);
 
     Tournament SetStatus(int id, TournamentStatus status, User actor);
 

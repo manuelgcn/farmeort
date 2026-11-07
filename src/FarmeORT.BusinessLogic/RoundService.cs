@@ -8,13 +8,15 @@ namespace FarmeORT.BusinessLogic;
 public sealed class RoundService(
     ITournamentRepository tournaments,
     IPairingStrategy pairing,
-    IBattleFactory factory) : IRoundService
+    IBattleFactory factory,
+    ITransactionRunner transactions,
+    IAuditLogger auditLogger) : IRoundService
 {
-    public Round Generate(int tournamentId, int organizerId)
+    public Round Generate(int tournamentId, User actor)
     {
         Tournament tournament = GetTournament(tournamentId);
 
-        tournament.EnsureOrganizedBy(organizerId);
+        tournament.EnsureOrganizedBy(actor.Id);
         EnsureSubsequentRoundState(tournament);
         var battles = CreateBattles(tournament);
         var round = tournament.GetRounds().Count == 0

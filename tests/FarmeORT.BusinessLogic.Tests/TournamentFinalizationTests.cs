@@ -17,7 +17,7 @@ public sealed class TournamentFinalizationTests
 
     public TournamentFinalizationTests()
     {
-        service = new TournamentService(tournaments.Object, Mock.Of<IUserRepository>(), Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>(), Mock.Of<IEloRuleRepository>());
+        service = new TournamentService(tournaments.Object, Mock.Of<IUserRepository>(), Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>(), Mock.Of<IEloRuleRepository>(), new TournamentTestTransactions(), Mock.Of<IAuditLogger>());
     }
 
     [TestMethod]

@@ -1,3 +1,4 @@
+using FarmeORT.IBusinessLogic;
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IDataAccess;
@@ -20,7 +21,7 @@ public sealed class TournamentServiceTests
 
     public TournamentServiceTests()
     {
-        service = new TournamentService(tournaments.Object, users.Object, skills.Object, repertoire.Object, eloRules.Object);
+        service = new TournamentService(tournaments.Object, users.Object, skills.Object, repertoire.Object, eloRules.Object, new TournamentTestTransactions(), Mock.Of<IAuditLogger>());
         eloRules.Setup(r => r.GetById(1)).Returns(new EloRule { Id = 1, Name = "Estándar", KFactor = 32 });
         users.Setup(r => r.GetById(OrganizerId)).Returns(UserWithRole(Role.Organizer));
         skills.Setup(r => r.GetById(It.IsAny<int>())).Returns((int id) => new Skill { Id = id });
@@ -35,7 +36,7 @@ public sealed class TournamentServiceTests
         changes.Name = "Nombre que no debe guardarse";
         changes.EloRuleId = 999;
 
-        Assert.ThrowsExactly<EloRuleNotFoundException>(() => service.Update(1, changes));
+        Assert.ThrowsExactly<EloRuleNotFoundException>(() => service.Update(1, changes, UserWithRole(Role.Administrator)));
 
         Assert.AreEqual("Torneo de primavera", stored.Name);
         Assert.AreEqual(1, stored.EloRuleId);
@@ -48,7 +49,7 @@ public sealed class TournamentServiceTests
         var tournament = SpringTournament();
         tournaments.Setup(r => r.Add(tournament)).Returns(tournament);
 
-        var createdTournament = service.Create(tournament);
+        var createdTournament = service.Create(tournament, UserWithRole(Role.Administrator));
 
         Assert.AreSame(tournament, createdTournament);
         tournaments.Verify(r => r.Add(tournament), Times.Once);
@@ -59,7 +60,7 @@ public sealed class TournamentServiceTests
     {
         tournaments.Setup(r => r.ExistsByCode("AURA2026", null)).Returns(true);
 
-        Assert.ThrowsExactly<TournamentCodeAlreadyExistsException>(() => service.Create(SpringTournament()));
+        Assert.ThrowsExactly<TournamentCodeAlreadyExistsException>(() => service.Create(SpringTournament(), UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -69,7 +70,7 @@ public sealed class TournamentServiceTests
         var tournament = SpringTournament();
         tournament.OrganizerId = 99;
 
-        Assert.ThrowsExactly<UserNotFoundException>(() => service.Create(tournament));
+        Assert.ThrowsExactly<UserNotFoundException>(() => service.Create(tournament, UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -78,7 +79,7 @@ public sealed class TournamentServiceTests
     {
         users.Setup(r => r.GetById(OrganizerId)).Returns(UserWithRole(Role.Player));
 
-        Assert.ThrowsExactly<OrganizerRoleRequiredException>(() => service.Create(SpringTournament()));
+        Assert.ThrowsExactly<OrganizerRoleRequiredException>(() => service.Create(SpringTournament(), UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -97,7 +98,7 @@ public sealed class TournamentServiceTests
         changes.Name = "Torneo de verano";
         changes.Capacity = 16;
 
-        var updatedTournament = service.Update(1, changes);
+        var updatedTournament = service.Update(1, changes, UserWithRole(Role.Administrator));
 
         Assert.AreSame(storedTournament, updatedTournament);
         Assert.AreEqual("Torneo de verano", storedTournament.Name);
@@ -112,7 +113,7 @@ public sealed class TournamentServiceTests
         storedTournament.Status = TournamentStatus.InProgress;
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
 
-        Assert.ThrowsExactly<TournamentNotOpenException>(() => service.Update(1, SpringTournament()));
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => service.Update(1, SpringTournament(), UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -122,7 +123,7 @@ public sealed class TournamentServiceTests
         tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
         tournaments.Setup(r => r.ExistsByCode("AURA2026", 1)).Returns(true);
 
-        Assert.ThrowsExactly<TournamentCodeAlreadyExistsException>(() => service.Update(1, SpringTournament()));
+        Assert.ThrowsExactly<TournamentCodeAlreadyExistsException>(() => service.Update(1, SpringTournament(), UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -132,7 +133,7 @@ public sealed class TournamentServiceTests
         tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
         users.Setup(r => r.GetById(OrganizerId)).Returns(UserWithRole(Role.Player));
 
-        Assert.ThrowsExactly<OrganizerRoleRequiredException>(() => service.Update(1, SpringTournament()));
+        Assert.ThrowsExactly<OrganizerRoleRequiredException>(() => service.Update(1, SpringTournament(), UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -195,7 +196,7 @@ public sealed class TournamentServiceTests
         var changes = SpringTournament();
         changes.Capacity = 4;
 
-        Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => service.Update(1, changes));
+        Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => service.Update(1, changes, UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -213,7 +214,7 @@ public sealed class TournamentServiceTests
         changes.Name = "Torneo de verano";
         changes.Capacity = 4;
 
-        Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => service.Update(1, changes));
+        Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => service.Update(1, changes, UserWithRole(Role.Administrator)));
         Assert.AreEqual("Torneo de primavera", storedTournament.Name);
     }
 
