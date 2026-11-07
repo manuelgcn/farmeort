@@ -42,15 +42,34 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
             return skill;
         });
 
-    public Skill Update(int id, Skill changes, User responsibleUser)
+    public Skill Update(int id, Skill changes, User responsibleUser) =>
+        transactions.Execute(() =>
+        {
+            var skill = GetById(id);
+            EnsureCodeIsAvailable(changes.Code, excludeSkillId: id);
+            var differences = new List<string>();
+            DescribeChange(differences, "Code", skill.Code, changes.Code);
+            DescribeChange(differences, "Name", skill.Name, changes.Name);
+            DescribeChange(differences, "Description", skill.Description, changes.Description);
+            DescribeChange(differences, "Category", skill.Category, changes.Category);
+            DescribeChange(differences, "Difficulty", skill.Difficulty, changes.Difficulty);
+            ReplaceAttributes(skill, changes);
+            repository.Update(skill);
+            if (differences.Count > 0)
+            {
+                auditLogger.Record(AuditEntityType.Skill, skill.Id,
+                    $"Se modificó la skill: {string.Join("; ", differences)}.", responsibleUser);
+            }
+
+            return skill;
+        });
+
+    private static void DescribeChange<T>(List<string> differences, string field, T before, T after)
     {
-        var skill = GetById(id);
-        EnsureCodeIsAvailable(changes.Code, excludeSkillId: id);
-
-        ReplaceAttributes(skill, changes);
-        repository.Update(skill);
-
-        return skill;
+        if (!EqualityComparer<T>.Default.Equals(before, after))
+        {
+            differences.Add($"{field}: '{before}' → '{after}'");
+        }
     }
 
     public Skill SetActive(int id, bool isActive, User responsibleUser)
