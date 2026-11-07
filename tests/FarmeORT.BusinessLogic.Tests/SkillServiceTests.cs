@@ -281,6 +281,18 @@ public sealed class SkillServiceTests
     }
 
     [TestMethod]
+    public void UpdateRecordsChangedValuesBeforeAndAfterWithResponsibleActor()
+    {
+        var stored = AuraFarmingSkill();
+        stored.Id = 9;
+        repository.Setup(r => r.GetById(9)).Returns(stored);
+        var actor = Administrator();
+        service.Update(9, MewingSkill(), actor);
+        auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 9,
+            "Se modificó la skill: Code: 'AURA01' → 'MEWING7'; Name: 'Aura farming' → 'Mewing'; Description: 'Posar con calma absoluta mientras todo explota' → 'Apretar la lengua contra el paladar en silencio'; Category: 'Gestual' → 'Meme'; Difficulty: '3' → '5'.", actor), Times.Once);
+    }
+
+    [TestMethod]
     public void GetAllFiltersByDifficulty()
     {
         var hardestSkill = MewingSkill();
