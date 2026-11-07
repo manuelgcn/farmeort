@@ -72,23 +72,22 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
         }
     }
 
-    public Skill SetActive(int id, bool isActive, User responsibleUser)
-    {
-        var skill = GetById(id);
-
-        if (isActive)
+    public Skill SetActive(int id, bool isActive, User responsibleUser) =>
+        transactions.Execute(() =>
         {
-            skill.Activate();
-        }
-        else
-        {
-            skill.Deactivate();
-        }
+            var skill = GetById(id);
+            var before = skill.IsActive;
+            if (isActive) skill.Activate();
+            else skill.Deactivate();
+            repository.Update(skill);
+            if (before != skill.IsActive)
+            {
+                auditLogger.Record(AuditEntityType.Skill, skill.Id,
+                    $"Se cambió IsActive: '{before}' → '{skill.IsActive}'.", responsibleUser);
+            }
 
-        repository.Update(skill);
-
-        return skill;
-    }
+            return skill;
+        });
 
     public Skill GetById(int id) =>
         repository.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
