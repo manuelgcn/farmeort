@@ -130,9 +130,7 @@ public sealed class TournamentService(
 
         var tournament = GetById(id);
         tournament.EnsureOrganizedBy(actor.Id);
-        tournament.Finish();
-        tournaments.Update(tournament);
-        return tournament;
+        return ChangeStatus(tournament, tournament.Finish, actor);
     }
 
     private Tournament ChangeStatus(Tournament tournament, Action transition, User actor) =>
