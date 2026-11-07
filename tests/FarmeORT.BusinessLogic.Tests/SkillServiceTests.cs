@@ -320,6 +320,17 @@ public sealed class SkillServiceTests
             .Returns((Expression<Func<Skill, bool>> predicate) => catalog.Where(predicate.Compile()));
     }
 
+    [TestMethod]
+    public void DeactivationRecordsOneEffectiveTransition()
+    {
+        var skill = AuraFarmingSkill();
+        skill.Id = 9;
+        repository.Setup(r => r.GetById(9)).Returns(skill);
+        var actor = Administrator();
+        service.SetActive(9, false, actor);
+        auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 9, "Se cambió IsActive: 'True' → 'False'.", actor), Times.Once);
+    }
+
     private void StoreAddedSkills() =>
         repository.Setup(r => r.Add(It.IsAny<Skill>())).Returns((Skill skill) =>
         {
