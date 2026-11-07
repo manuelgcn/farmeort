@@ -41,7 +41,9 @@ public sealed class SkillAuditIntegrationTests
         var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
         Assert.IsNotNull(logs.GetById(4));
         Assert.IsNull(logs.GetById(5));
-        Assert.AreEqual("Se modificó la skill: Name: 'Aura manual' → 'Aura cambiada'.", logs.GetById(2)!.Description);
+        Assert.AreEqual("Se modificó la skill: Nombre: 'Aura manual' → 'Aura cambiada'.", logs.GetById(2)!.Description);
+        Assert.AreEqual("Se cambió el estado de la skill: Activa → Inactiva.", logs.GetById(3)!.Description);
+        Assert.AreEqual("Se cambió el estado de la skill: Inactiva → Activa.", logs.GetById(4)!.Description);
         for (var id = 1; id <= 4; id++) Assert.AreEqual(session.GetProperty("user").GetProperty("id").GetInt32(), logs.GetById(id)!.ResponsibleUserId);
     }
 
