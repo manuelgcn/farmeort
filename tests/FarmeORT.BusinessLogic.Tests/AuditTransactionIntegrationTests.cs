@@ -103,6 +103,54 @@ public sealed class AuditTransactionIntegrationTests
     private FarmeORTContext NewContext() =>
         new(new DbContextOptionsBuilder<FarmeORTContext>().UseSqlite(connection).Options);
 
+    [TestMethod]
+    [DataRow("create", false)]
+    [DataRow("update", false)]
+    [DataRow("state", false)]
+    [DataRow("create", true)]
+    [DataRow("update", true)]
+    [DataRow("state", true)]
+    public void SkillOperationsCommitOrRollbackWithTheirAudit(string operation, bool rejectAudit)
+    {
+        int id;
+        using (var seed = NewContext())
+        {
+            var original = new SkillRepository(seed).Add(Skill());
+            id = original.Id;
+        }
+
+        using var context = NewContext();
+        if (rejectAudit)
+        {
+            context.Database.ExecuteSqlRaw("CREATE TRIGGER RejectSkillAudit BEFORE INSERT ON AuditLogs BEGIN SELECT RAISE(ABORT, 'Audit rejected'); END;");
+        }
+
+        var runner = new TransactionRunner(context, NullLogger<TransactionRunner>.Instance);
+        var service = new SkillService(new SkillRepository(context), runner,
+            new AuditLogger(new AuditLogRepository(context), clock.Object, runner));
+        var changes = Skill();
+        changes.Code = "OTHER113";
+        changes.Name = "Aura nueva";
+        Skill Execute() => operation switch
+        {
+            "create" => service.Create(new SkillCreation(changes.Code, changes.Name, changes.Description, changes.Category, changes.Difficulty), Actor(), null),
+            "update" => service.Update(id, changes, Actor()),
+            _ => service.SetActive(id, false, Actor()),
+        };
+        if (rejectAudit) Assert.ThrowsExactly<DbUpdateException>(() => Execute());
+        else Execute();
+
+        Assert.IsFalse(runner.IsActive);
+        using var read = NewContext();
+        Assert.AreEqual(rejectAudit ? 0 : 1, read.AuditLogs.Count());
+        Assert.AreEqual(!rejectAudit && operation == "create" ? 2 : 1, read.Skills.Count());
+        var saved = read.Skills.Single(s => s.Id == id);
+        Assert.AreEqual(!rejectAudit && operation == "update" ? "Aura nueva" : "Aura farming", saved.Name);
+        Assert.AreEqual(rejectAudit || operation != "state", saved.IsActive);
+        if (rejectAudit) Assert.IsEmpty(context.ChangeTracker.Entries());
+        else Assert.AreEqual(7, read.AuditLogs.Single().ResponsibleUserId);
+    }
+
     private static User Actor(int id = 7, string nickname = "OriginalNickname") =>
         new("Audit", "Actor", "actor@farmeort.local", nickname, "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = id };
 
