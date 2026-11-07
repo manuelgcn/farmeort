@@ -12,6 +12,28 @@ namespace FarmeORT.BusinessLogic.Tests;
 public sealed class RoundGenerationPersistenceTests
 {
     [TestMethod]
+    public void FirstRoundAuditsStartWithAuthenticatedOrganizer()
+    {
+        using var database = new RoundDatabase();
+        using var context = database.NewContext();
+        var runner = new TransactionRunner(context, Microsoft.Extensions.Logging.Abstractions.NullLogger<TransactionRunner>.Instance);
+        var logger = new AuditLogger(new AuditLogRepository(context), TimeProvider.System, runner);
+        var service = new RoundService(new TournamentRepository(context), new EloPairingStrategy(),
+            new BattleFactory(new FirstChoice()), runner, logger);
+        var actor = context.Users.Single(u => u.Id == database.OrganizerId);
+
+        var round = service.Generate(database.TournamentId, actor);
+
+        Assert.AreEqual(1, round.Number);
+        using var read = database.NewContext();
+        var log = read.AuditLogs.SingleOrDefault();
+        Assert.IsNotNull(log);
+        Assert.AreEqual(database.TournamentId, log.EntityId);
+        Assert.AreEqual(database.OrganizerId, log.ResponsibleUserId);
+        Assert.AreEqual("Se cambió el estado del torneo: Abierto → En curso.", log.Description);
+    }
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public void CompetingGenerationsPersistOnlyTheWinningRoundAndItsBattles(bool nextRound)
