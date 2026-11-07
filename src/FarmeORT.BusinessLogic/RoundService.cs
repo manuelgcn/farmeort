@@ -16,15 +16,24 @@ public sealed class RoundService(
     {
         Tournament tournament = GetTournament(tournamentId);
 
-        tournament.EnsureOrganizedBy(actor.Id);
-        EnsureSubsequentRoundState(tournament);
-        var battles = CreateBattles(tournament);
-        var round = tournament.GetRounds().Count == 0
-            ? tournament.Start(battles)
-            : tournament.AddRound(battles);
-        tournaments.Update(tournament);
+        return transactions.Execute(() =>
+        {
+            tournament.EnsureOrganizedBy(actor.Id);
+            EnsureSubsequentRoundState(tournament);
+            var before = tournament.Status;
+            var battles = CreateBattles(tournament);
+            var round = tournament.GetRounds().Count == 0
+                ? tournament.Start(battles)
+                : tournament.AddRound(battles);
+            tournaments.Update(tournament);
+            if (before == TournamentStatus.Open && tournament.Status == TournamentStatus.InProgress)
+            {
+                auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
+                    TournamentAuditDescription.StatusChange(before, tournament.Status), actor);
+            }
 
-        return round;
+            return round;
+        });
     }
 
     private Tournament GetTournament(int tournamentId)
