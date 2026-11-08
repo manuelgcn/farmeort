@@ -16,7 +16,7 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Create(SkillRequest request)
     {
-        var createdSkill = skillService.Create(request.ToEntity());
+        var createdSkill = skillService.Create(request.ToCreation(), CurrentUser, importerName: null);
 
         return CreatedAtAction(nameof(GetById), new { id = createdSkill.Id }, SkillResponse.FromEntity(createdSkill));
     }
@@ -25,13 +25,13 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
     [AuthenticationFilter]
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Update(int id, SkillRequest request) =>
-        Ok(SkillResponse.FromEntity(skillService.Update(id, request.ToEntity())));
+        Ok(SkillResponse.FromEntity(skillService.Update(id, request.ToEntity(), CurrentUser)));
 
     [HttpPatch("{id:int}")]
     [AuthenticationFilter]
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult SetActive(int id, SetSkillActiveRequest request) =>
-        Ok(SkillResponse.FromEntity(skillService.SetActive(id, request.ToIsActive())));
+        Ok(SkillResponse.FromEntity(skillService.SetActive(id, request.ToIsActive(), CurrentUser)));
 
     [HttpGet]
     public IActionResult GetAll(
@@ -47,4 +47,6 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
 
     [HttpGet("{id:int}")]
     public IActionResult GetById(int id) => Ok(SkillResponse.FromEntity(skillService.GetById(id)));
+
+    private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }

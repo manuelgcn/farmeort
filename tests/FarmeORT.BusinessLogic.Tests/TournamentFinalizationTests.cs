@@ -17,7 +17,26 @@ public sealed class TournamentFinalizationTests
 
     public TournamentFinalizationTests()
     {
-        service = new TournamentService(tournaments.Object, Mock.Of<IUserRepository>(), Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>(), Mock.Of<IEloRuleRepository>());
+        service = new TournamentService(tournaments.Object, Mock.Of<IUserRepository>(), Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>(), Mock.Of<IEloRuleRepository>(), new TournamentTestTransactions(), Mock.Of<IAuditLogger>());
+    }
+
+    [TestMethod]
+    public void FinalizationAuditsTransitionWithOrganizerAfterSelectingChampion()
+    {
+        var tournament = GivenTournament();
+        tournament.Registrations.Add(RegistrationFor(42));
+        var actor = Organizer(OrganizerId);
+        var audit = new Mock<IAuditLogger>();
+        var auditedService = new TournamentService(tournaments.Object, Mock.Of<IUserRepository>(),
+            Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>(), Mock.Of<IEloRuleRepository>(),
+            new TournamentTestTransactions(), audit.Object);
+
+        var result = auditedService.SetStatus(TournamentId, TournamentStatus.Finished, actor);
+
+        Assert.AreEqual(42, result.ChampionId);
+        audit.Verify(l => l.Record(AuditEntityType.Tournament, TournamentId,
+            "Se cambió el estado del torneo: En curso → Finalizado.", actor), Times.Once);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]

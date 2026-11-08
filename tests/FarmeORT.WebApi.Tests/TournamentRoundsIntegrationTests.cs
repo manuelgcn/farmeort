@@ -38,6 +38,8 @@ public sealed class TournamentRoundsIntegrationTests
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.AreSame(previous, tournament.GetRounds().Single());
         Assert.IsNull(tournament.ChampionId);
+        using var scope = factory.Services.CreateScope();
+        Assert.IsNull(scope.ServiceProvider.GetRequiredService<IAuditLogRepository>().GetById(1));
     }
 
     [TestMethod]
@@ -133,6 +135,8 @@ public sealed class TournamentRoundsIntegrationTests
         Assert.AreEqual(JsonValueKind.Array, error.GetProperty("details").ValueKind);
         Assert.AreEqual(TournamentStatus.Open, tournament.Status);
         Assert.IsEmpty(tournament.GetRounds());
+        using var scope = factory.Services.CreateScope();
+        Assert.IsNull(scope.ServiceProvider.GetRequiredService<IAuditLogRepository>().GetById(1));
     }
 
 
@@ -194,6 +198,7 @@ public sealed class TournamentRoundsIntegrationTests
         Assert.AreEqual(10, result.GetProperty("champion").GetProperty("id").GetInt32());
         Assert.AreEqual("user10", result.GetProperty("champion").GetProperty("nickname").GetString());
         Assert.AreEqual(10, tournament.ChampionId);
+        AssertSingleAudit(factory, tournament.Id, "En curso → Finalizado");
     }
 
 
@@ -263,6 +268,19 @@ public sealed class TournamentRoundsIntegrationTests
         Assert.AreEqual(1, battle.GetProperty("participants").EnumerateArray()
             .Count(p => p.GetProperty("playsFirst").GetBoolean()));
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        AssertSingleAudit(factory, tournament.Id, "Abierto → En curso");
+    }
+
+    private static void AssertSingleAudit(InMemoryApiFactory factory, int tournamentId, string transition)
+    {
+        using var scope = factory.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var log = repository.GetById(1);
+        Assert.IsNotNull(log);
+        Assert.AreEqual(tournamentId, log.EntityId);
+        Assert.AreEqual(2, log.ResponsibleUserId);
+        Assert.AreEqual($"Se cambió el estado del torneo: {transition}.", log.Description);
+        Assert.IsNull(repository.GetById(2));
     }
 
     private static HttpClient CreateClient(InMemoryApiFactory factory) =>

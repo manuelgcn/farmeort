@@ -48,7 +48,7 @@ public sealed class TournamentQueryTranslationTests
         var users = new Mock<IUserRepository>();
         users.Setup(r => r.GetByIdIncludingDeleted(organizer.Id)).Returns(organizer);
         var service = new TournamentService(tournaments.Object, users.Object,
-            Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>(), Mock.Of<IEloRuleRepository>());
+            Mock.Of<ISkillRepository>(), Mock.Of<IPlayerSkillRepository>(), Mock.Of<IEloRuleRepository>(), new TournamentTestTransactions(), Mock.Of<IAuditLogger>());
         var today = DateOnly.FromDateTime(DateTime.Today);
         var filter = new TournamentFilter(null, today, today.AddDays(30), name, mandatorySkillId);
 

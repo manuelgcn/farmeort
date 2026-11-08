@@ -17,7 +17,7 @@ public sealed class TournamentsController(ITournamentService tournamentService) 
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Create(TournamentRequest request)
     {
-        var createdTournament = tournamentService.Create(request.ToEntity());
+        var createdTournament = tournamentService.Create(request.ToEntity(), CurrentUser);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -29,7 +29,7 @@ public sealed class TournamentsController(ITournamentService tournamentService) 
     [AuthenticationFilter]
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Update(int id, TournamentRequest request) =>
-        Ok(TournamentResponse.FromEntity(tournamentService.Update(id, request.ToEntity())));
+        Ok(TournamentResponse.FromEntity(tournamentService.Update(id, request.ToEntity(), CurrentUser)));
 
     [HttpPatch("{id:int}")]
     [AuthenticationFilter]
