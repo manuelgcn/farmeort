@@ -13,7 +13,6 @@ internal static class TournamentAuditDescription
         AddChange(differences, "Fecha de inicio", $"{before.StartDate:yyyy-MM-dd}", $"{after.StartDate:yyyy-MM-dd}");
         AddChange(differences, "Fecha de fin", $"{before.EndDate:yyyy-MM-dd}", $"{after.EndDate:yyyy-MM-dd}");
         AddChange(differences, "Cupo", before.Capacity, after.Capacity);
-        AddChange(differences, "Organizador (id)", before.OrganizerId, after.OrganizerId);
         if (before.EloRuleId != after.EloRuleId)
         {
             AddChange(differences, "Regla ELO", DescribeRule(before.EloRuleId, before.EloRule), DescribeRule(rule.Id, rule));

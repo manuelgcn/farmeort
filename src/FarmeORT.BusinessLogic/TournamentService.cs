@@ -63,6 +63,12 @@ public sealed class TournamentService(
             EnsureOrganizerIsValid(changes.OrganizerId);
             var rule = GetEloRule(changes.EloRuleId);
             var differences = TournamentAuditDescription.DescribeChanges(tournament, changes, rule);
+            if (tournament.OrganizerId != changes.OrganizerId)
+            {
+                var previousOrganizer = GetOrganizerEvenIfDeleted(tournament.OrganizerId);
+                var nextOrganizer = GetOrganizer(changes.OrganizerId);
+                differences.Add($"Organizador: '{previousOrganizer.Nickname} (#{previousOrganizer.Id})' → '{nextOrganizer.Nickname} (#{nextOrganizer.Id})'");
+            }
 
             changes.EloRule = rule;
             ReplaceAttributes(tournament, changes);
