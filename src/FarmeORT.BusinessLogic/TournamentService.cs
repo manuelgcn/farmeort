@@ -20,7 +20,7 @@ public sealed class TournamentService(
         transactions.Execute(() =>
         {
             EnsureCodeIsAvailable(tournament.Code);
-            EnsureOrganizerIsValid(tournament.OrganizerId);
+            EnsureHasOrganizerRole(GetOrganizer(tournament.OrganizerId));
             tournament.EloRule = GetEloRule(tournament.EloRuleId);
 
             var saved = tournaments.Add(tournament);
@@ -43,14 +43,12 @@ public sealed class TournamentService(
         tournament.EloRule = changes.EloRule;
     }
 
-    private void EnsureOrganizerIsValid(int organizerId)
+    private static void EnsureHasOrganizerRole(User organizer)
     {
-        var organizer = GetOrganizer(organizerId);
-
         if (organizer.Role != Role.Organizer)
         {
             throw new OrganizerRoleRequiredException(
-                $"El usuario {organizerId} no tiene rol Organizador y no puede organizar torneos.");
+                $"El usuario {organizer.Id} no tiene rol Organizador y no puede organizar torneos.");
         }
     }
 
@@ -60,13 +58,13 @@ public sealed class TournamentService(
             var tournament = GetById(id);
             tournament.EnsureIsOpen();
             EnsureCodeIsAvailable(changes.Code, excludeTournamentId: id);
-            EnsureOrganizerIsValid(changes.OrganizerId);
+            var nextOrganizer = GetOrganizer(changes.OrganizerId);
+            EnsureHasOrganizerRole(nextOrganizer);
             var rule = GetEloRule(changes.EloRuleId);
             var differences = TournamentAuditDescription.DescribeChanges(tournament, changes, rule);
             if (tournament.OrganizerId != changes.OrganizerId)
             {
                 var previousOrganizer = GetOrganizerEvenIfDeleted(tournament.OrganizerId);
-                var nextOrganizer = GetOrganizer(changes.OrganizerId);
                 differences.Add($"Organizador: '{previousOrganizer.Nickname} (#{previousOrganizer.Id})' → '{nextOrganizer.Nickname} (#{nextOrganizer.Id})'");
             }
 
