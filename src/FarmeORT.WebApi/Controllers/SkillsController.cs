@@ -48,4 +48,6 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
 
     [HttpGet("{id:int}")]
     public IActionResult GetById(int id) => Ok(SkillResponse.FromEntity(skillService.GetById(id)));
+
+    private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }

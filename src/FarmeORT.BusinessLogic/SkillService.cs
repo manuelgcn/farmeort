@@ -41,11 +41,11 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
             var skill = GetById(id);
             EnsureCodeIsAvailable(changes.Code, excludeSkillId: id);
             var differences = new List<string>();
-            DescribeChange(differences, "Código", skill.Code, changes.Code);
-            DescribeChange(differences, "Nombre", skill.Name, changes.Name);
-            DescribeChange(differences, "Descripción", skill.Description, changes.Description);
-            DescribeChange(differences, "Categoría", skill.Category, changes.Category);
-            DescribeChange(differences, "Dificultad", skill.Difficulty, changes.Difficulty);
+            AuditDescription.AddChange(differences, "Código", skill.Code, changes.Code);
+            AuditDescription.AddChange(differences, "Nombre", skill.Name, changes.Name);
+            AuditDescription.AddChange(differences, "Descripción", skill.Description, changes.Description);
+            AuditDescription.AddChange(differences, "Categoría", skill.Category, changes.Category);
+            AuditDescription.AddChange(differences, "Dificultad", skill.Difficulty, changes.Difficulty);
             ReplaceAttributes(skill, changes);
             repository.Update(skill);
             if (differences.Count > 0)
@@ -57,21 +57,19 @@ public sealed class SkillService(ISkillRepository repository, ITransactionRunner
             return skill;
         });
 
-    private static void DescribeChange<T>(List<string> differences, string field, T before, T after)
-    {
-        if (!EqualityComparer<T>.Default.Equals(before, after))
-        {
-            differences.Add($"{field}: '{before}' → '{after}'");
-        }
-    }
-
     public Skill SetActive(int id, bool isActive, User responsibleUser) =>
         transactions.Execute(() =>
         {
             var skill = GetById(id);
             var before = skill.IsActive;
-            if (isActive) skill.Activate();
-            else skill.Deactivate();
+            if (isActive)
+            {
+                skill.Activate();
+            }
+            else
+            {
+                skill.Deactivate();
+            }
             repository.Update(skill);
             if (before != skill.IsActive)
             {
