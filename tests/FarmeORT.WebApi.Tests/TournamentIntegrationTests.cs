@@ -264,6 +264,27 @@ public sealed class TournamentIntegrationTests
         var anotherOrganizerToken = await Login(client, "ana@farmeort.com", "ClaveSegura#2026");
         using var notOwner = await SendAsync(client, HttpMethod.Put, url, anotherOrganizerToken, new { skillIds = Array.Empty<int>() });
         Assert.AreEqual(HttpStatusCode.Forbidden, notOwner.StatusCode);
+        using var identical = await SendAsync(client, HttpMethod.Put, url, organizerToken,
+            new { skillIds = new[] { skillId }, responsibleUserId = 999 });
+        Assert.AreEqual(HttpStatusCode.OK, identical.StatusCode);
+        using var invalid = await SendAsync(client, HttpMethod.Put, url, organizerToken,
+            new { skillIds = new[] { skillId, skillId } });
+        Assert.AreEqual(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using var cleared = await SendAsync(client, HttpMethod.Put, url, organizerToken,
+            new { skillIds = Array.Empty<int>() });
+        Assert.AreEqual(HttpStatusCode.OK, cleared.StatusCode);
+        Assert.AreEqual(0, (await cleared.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength());
+        using var scope = factory.Services.CreateScope();
+        var actor = scope.ServiceProvider.GetRequiredService<IUserRepository>().GetByEmail("organizador@farmeort.local")!;
+        var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var added = logs.GetById(3)!;
+        var removed = logs.GetById(4)!;
+        Assert.AreEqual(actor.Id, added.ResponsibleUserId);
+        Assert.AreEqual(actor.Nickname, added.ResponsibleUser);
+        Assert.AreEqual(actor.Id, removed.ResponsibleUserId);
+        Assert.AreEqual("Se modificaron las skills obligatorias: ninguna → GESTO01.", added.Description);
+        Assert.AreEqual("Se modificaron las skills obligatorias: GESTO01 → ninguna.", removed.Description);
+        Assert.IsNull(logs.GetById(5));
     }
 
     [TestMethod]
