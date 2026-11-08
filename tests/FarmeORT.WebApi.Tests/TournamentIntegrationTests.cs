@@ -14,6 +14,85 @@ namespace FarmeORT.WebApi.Tests;
 public sealed class TournamentIntegrationTests
 {
     [TestMethod]
+    public async Task CancellationAuditsEffectiveTransitionAndRejectsRepeatWithoutLog()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        var admin = await LoginAsAdministrator(client);
+        using var created = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", admin, TournamentRequest(2));
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var url = created.Headers.Location!.AbsolutePath;
+        using var cancelled = await SendAsync(client, HttpMethod.Patch, url, admin, new { status = "Cancelled" });
+        Assert.AreEqual(HttpStatusCode.OK, cancelled.StatusCode);
+        using var rejected = await SendAsync(client, HttpMethod.Patch, url, admin, new { status = "Cancelled" });
+        Assert.AreEqual(HttpStatusCode.Conflict, rejected.StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var log = logs.GetById(2);
+        Assert.IsNotNull(log);
+        Assert.AreEqual("Se cambió el estado del torneo: Abierto → Cancelado.", log.Description);
+        Assert.AreEqual(logs.GetById(1)!.ResponsibleUserId, log.ResponsibleUserId);
+        Assert.IsNull(logs.GetById(3));
+    }
+
+    [TestMethod]
+    public async Task UpdateAuditsOnlyChangedValuesAndKeepsIdenticalPutWithoutEvent()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        var admin = await LoginAsAdministrator(client);
+        using var ruleResponse = await SendAsync(client, HttpMethod.Post, "/api/v1/elo-rules", admin,
+            new { name = "Competitiva", kFactor = 64 });
+        var rule = await ruleResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var ruleId = rule.GetProperty("id").GetInt32();
+        var body = JsonSerializer.SerializeToNode(TournamentRequest(2))!.AsObject();
+        var previousName = body["name"]!.GetValue<string>();
+        using var created = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", admin, body);
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var url = created.Headers.Location!.AbsolutePath;
+        body["name"] = "Copa renovada";
+        body["eloRuleId"] = ruleId;
+        body["responsibleUserId"] = 2;
+        using var updated = await SendAsync(client, HttpMethod.Put, url, admin, body);
+        using var identical = await SendAsync(client, HttpMethod.Put, url, admin, body);
+        Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, identical.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var log = logs.GetById(2);
+        Assert.IsNotNull(log);
+        Assert.AreEqual($"Se modificó el torneo: Nombre: '{previousName}' → 'Copa renovada'; Regla ELO: 'Estándar (#1)' → 'Competitiva (#{ruleId})'.", log.Description);
+        Assert.AreEqual(logs.GetById(1)!.ResponsibleUserId, log.ResponsibleUserId);
+        Assert.IsNull(logs.GetById(3));
+    }
+
+    [TestMethod]
+    public async Task CreationAuditsAuthenticatedAdministratorAndPersistedTournamentId()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        var token = await LoginAsAdministrator(client);
+        var body = JsonSerializer.SerializeToNode(TournamentRequest(2))!.AsObject();
+        body["responsibleUserId"] = 2;
+        using var response = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", token, body);
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        using var scope = factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        var actor = users.GetByEmail("admin@farmeort.local")!;
+        var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var log = logs.GetById(1);
+        Assert.IsNotNull(log);
+        Assert.AreEqual(AuditEntityType.Tournament, log.EntityType);
+        Assert.AreEqual(result.GetProperty("id").GetInt32(), log.EntityId);
+        Assert.AreEqual(actor.Id, log.ResponsibleUserId);
+        Assert.AreEqual(actor.Nickname, log.ResponsibleUser);
+        Assert.AreNotEqual(result.GetProperty("organizerId").GetInt32(), log.ResponsibleUserId);
+        Assert.IsNull(logs.GetById(2));
+    }
+
+    [TestMethod]
     public async Task AssignedEloRuleIsShownInWritesListAndDetail()
     {
         using var factory = new InMemoryApiFactory();
@@ -185,6 +264,27 @@ public sealed class TournamentIntegrationTests
         var anotherOrganizerToken = await Login(client, "ana@farmeort.com", "ClaveSegura#2026");
         using var notOwner = await SendAsync(client, HttpMethod.Put, url, anotherOrganizerToken, new { skillIds = Array.Empty<int>() });
         Assert.AreEqual(HttpStatusCode.Forbidden, notOwner.StatusCode);
+        using var identical = await SendAsync(client, HttpMethod.Put, url, organizerToken,
+            new { skillIds = new[] { skillId }, responsibleUserId = 999 });
+        Assert.AreEqual(HttpStatusCode.OK, identical.StatusCode);
+        using var invalid = await SendAsync(client, HttpMethod.Put, url, organizerToken,
+            new { skillIds = new[] { skillId, skillId } });
+        Assert.AreEqual(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using var cleared = await SendAsync(client, HttpMethod.Put, url, organizerToken,
+            new { skillIds = Array.Empty<int>() });
+        Assert.AreEqual(HttpStatusCode.OK, cleared.StatusCode);
+        Assert.AreEqual(0, (await cleared.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength());
+        using var scope = factory.Services.CreateScope();
+        var actor = scope.ServiceProvider.GetRequiredService<IUserRepository>().GetByEmail("organizador@farmeort.local")!;
+        var logs = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var added = logs.GetById(3)!;
+        var removed = logs.GetById(4)!;
+        Assert.AreEqual(actor.Id, added.ResponsibleUserId);
+        Assert.AreEqual(actor.Nickname, added.ResponsibleUser);
+        Assert.AreEqual(actor.Id, removed.ResponsibleUserId);
+        Assert.AreEqual("Se modificaron las skills obligatorias: ninguna → GESTO01.", added.Description);
+        Assert.AreEqual("Se modificaron las skills obligatorias: GESTO01 → ninguna.", removed.Description);
+        Assert.IsNull(logs.GetById(5));
     }
 
     [TestMethod]

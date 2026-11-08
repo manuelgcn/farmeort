@@ -4,5 +4,5 @@ namespace FarmeORT.IBusinessLogic;
 
 public interface IRoundService
 {
-    Round Generate(int tournamentId, int organizerId);
+    Round Generate(int tournamentId, User actor);
 }

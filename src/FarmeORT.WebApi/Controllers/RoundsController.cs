@@ -15,7 +15,7 @@ public sealed class RoundsController(IRoundService rounds, ITournamentService to
     [AuthenticationFilter]
     [AuthorizationFilter(Role.Organizer)]
     public IActionResult Generate(int id) =>
-        StatusCode(StatusCodes.Status201Created, RoundResponse.FromEntity(rounds.Generate(id, CurrentUser.Id)));
+        StatusCode(StatusCodes.Status201Created, RoundResponse.FromEntity(rounds.Generate(id, CurrentUser)));
 
     [HttpGet]
     [AuthenticationFilter(optional: true)]

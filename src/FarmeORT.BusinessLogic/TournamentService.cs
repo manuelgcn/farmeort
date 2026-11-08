@@ -12,16 +12,21 @@ public sealed class TournamentService(
     IUserRepository users,
     ISkillRepository skills,
     IPlayerSkillRepository repertoire,
-    IEloRuleRepository eloRules) : ITournamentService
+    IEloRuleRepository eloRules,
+    ITransactionRunner transactions,
+    IAuditLogger auditLogger) : ITournamentService
 {
-    public Tournament Create(Tournament tournament)
-    {
-        EnsureCodeIsAvailable(tournament.Code);
-        EnsureOrganizerIsValid(tournament.OrganizerId);
-        tournament.EloRule = GetEloRule(tournament.EloRuleId);
+    public Tournament Create(Tournament tournament, User actor) =>
+        transactions.Execute(() =>
+        {
+            EnsureCodeIsAvailable(tournament.Code);
+            EnsureHasOrganizerRole(GetOrganizer(tournament.OrganizerId));
+            tournament.EloRule = GetEloRule(tournament.EloRuleId);
 
-        return tournaments.Add(tournament);
-    }
+            var saved = tournaments.Add(tournament);
+            auditLogger.Record(AuditEntityType.Tournament, saved.Id, $"Se creó el torneo '{saved.Code}'.", actor);
+            return saved;
+        });
 
     // Las skills obligatorias se asocian aparte (2.4), así que el PUT no las reemplaza.
     // El cupo va primero: es lo único que puede chocar con las inscripciones del torneo guardado,
@@ -38,30 +43,42 @@ public sealed class TournamentService(
         tournament.EloRule = changes.EloRule;
     }
 
-    private void EnsureOrganizerIsValid(int organizerId)
+    private static void EnsureHasOrganizerRole(User organizer)
     {
-        var organizer = GetOrganizer(organizerId);
-
         if (organizer.Role != Role.Organizer)
         {
             throw new OrganizerRoleRequiredException(
-                $"El usuario {organizerId} no tiene rol Organizador y no puede organizar torneos.");
+                $"El usuario {organizer.Id} no tiene rol Organizador y no puede organizar torneos.");
         }
     }
 
-    public Tournament Update(int id, Tournament changes)
-    {
-        var tournament = GetById(id);
-        tournament.EnsureIsOpen();
-        EnsureCodeIsAvailable(changes.Code, excludeTournamentId: id);
-        EnsureOrganizerIsValid(changes.OrganizerId);
-        changes.EloRule = GetEloRule(changes.EloRuleId);
+    public Tournament Update(int id, Tournament changes, User actor) =>
+        transactions.Execute(() =>
+        {
+            var tournament = GetById(id);
+            tournament.EnsureIsOpen();
+            EnsureCodeIsAvailable(changes.Code, excludeTournamentId: id);
+            var nextOrganizer = GetOrganizer(changes.OrganizerId);
+            EnsureHasOrganizerRole(nextOrganizer);
+            var rule = GetEloRule(changes.EloRuleId);
+            var differences = TournamentAuditDescription.DescribeChanges(tournament, changes, rule);
+            if (tournament.OrganizerId != changes.OrganizerId)
+            {
+                var previousOrganizer = GetOrganizerEvenIfDeleted(tournament.OrganizerId);
+                differences.Add($"Organizador: '{previousOrganizer.Nickname} (#{previousOrganizer.Id})' → '{nextOrganizer.Nickname} (#{nextOrganizer.Id})'");
+            }
 
-        ReplaceAttributes(tournament, changes);
-        tournaments.Update(tournament);
+            changes.EloRule = rule;
+            ReplaceAttributes(tournament, changes);
+            tournaments.Update(tournament);
+            if (differences.Count > 0)
+            {
+                auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
+                    $"Se modificó el torneo: {string.Join("; ", differences)}.", actor);
+            }
 
-        return tournament;
-    }
+            return tournament;
+        });
 
     public Tournament SetStatus(int id, TournamentStatus status, User actor)
     {
@@ -73,9 +90,7 @@ public sealed class TournamentService(
             }
 
             var cancelledTournament = GetById(id);
-            cancelledTournament.Cancel();
-            tournaments.Update(cancelledTournament);
-            return cancelledTournament;
+            return ChangeStatus(cancelledTournament, cancelledTournament.Cancel, actor);
         }
 
         if (status != TournamentStatus.Finished)
@@ -90,10 +105,19 @@ public sealed class TournamentService(
 
         var tournament = GetById(id);
         tournament.EnsureOrganizedBy(actor.Id);
-        tournament.Finish();
-        tournaments.Update(tournament);
-        return tournament;
+        return ChangeStatus(tournament, tournament.Finish, actor);
     }
+
+    private Tournament ChangeStatus(Tournament tournament, Action transition, User actor) =>
+        transactions.Execute(() =>
+        {
+            var previous = tournament.Status;
+            transition();
+            tournaments.Update(tournament);
+            auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
+                TournamentAuditDescription.StatusChange(previous, tournament.Status), actor);
+            return tournament;
+        });
 
     public Tournament GetById(int id) =>
         tournaments.GetById(id) ?? throw new TournamentNotFoundException($"No existe un torneo con id {id}.");
@@ -165,20 +189,32 @@ public sealed class TournamentService(
     private User GetOrganizerEvenIfDeleted(int organizerId) =>
         users.GetByIdIncludingDeleted(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
 
-    public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
-    {
-        var tournament = GetById(id);
-        tournament.EnsureOrganizedBy(organizer.Id);
-        tournament.EnsureIsOpen();
-        var mandatorySkills = skillIds.Select(GetSkill).ToList();
-        EnsureSkillsAreActive(mandatorySkills);
-        EnsurePlayersHaveSkills(tournament.Registrations, skillIds);
+    public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer) =>
+        transactions.Execute(() =>
+        {
+            var tournament = GetById(id);
+            tournament.EnsureOrganizedBy(organizer.Id);
+            tournament.EnsureIsOpen();
+            var mandatorySkills = skillIds.Select(GetSkill).ToList();
+            EnsureSkillsAreActive(mandatorySkills);
+            EnsurePlayersHaveSkills(tournament.Registrations, skillIds);
+            var changed = !tournament.RequiredSkillIds.ToHashSet().SetEquals(skillIds);
+            var previous = DescribeMandatorySkills(tournament.RequiredSkillIds.Select(GetSkill).ToList());
 
-        tournament.RequiredSkillIds = skillIds;
-        tournaments.Update(tournament);
+            tournament.RequiredSkillIds = skillIds;
+            tournaments.Update(tournament);
+            if (changed)
+            {
+                var current = DescribeMandatorySkills(mandatorySkills);
+                auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
+                    $"Se modificaron las skills obligatorias: {previous} → {current}.", organizer);
+            }
 
-        return mandatorySkills;
-    }
+            return mandatorySkills;
+        });
+
+    private static string DescribeMandatorySkills(List<Skill> mandatorySkills) =>
+        mandatorySkills.Count == 0 ? "ninguna" : string.Join(", ", mandatorySkills.Select(skill => skill.Code));
 
     private Skill GetSkill(int id) =>
         skills.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");

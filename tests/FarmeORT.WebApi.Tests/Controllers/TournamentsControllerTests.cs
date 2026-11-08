@@ -17,6 +17,8 @@ namespace FarmeORT.WebApi.Tests.Controllers;
 [TestClass]
 public sealed class TournamentsControllerTests
 {
+    private static User AdminActor() => new("Ada", "Admin", "ada@test.local", "Ada", "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = 7 };
+
     private const string SpringDescription = "Torneo abierto a todos los jugadores";
 
     private static readonly DateOnly StartDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
@@ -28,6 +30,7 @@ public sealed class TournamentsControllerTests
     public TournamentsControllerTests()
     {
         controller = new TournamentsController(service.Object);
+        controller.ControllerContext.HttpContext = new DefaultHttpContext();
     }
 
     [TestMethod]
@@ -81,9 +84,10 @@ public sealed class TournamentsControllerTests
     [TestMethod]
     public void PostReturnsCreatedTournamentWithItsLocation()
     {
-        service.Setup(s => s.Create(It.Is<Tournament>(tournament => HasSpringAttributes(tournament))))
+        service.Setup(s => s.Create(It.Is<Tournament>(tournament => HasSpringAttributes(tournament)), It.Is<User>(u => u.Role == Role.Administrator)))
             .Returns(SpringTournament());
 
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = AdminActor();
         var result = controller.Create(SpringRequest());
 
         Assert.IsInstanceOfType<CreatedAtActionResult>(result);
@@ -96,9 +100,10 @@ public sealed class TournamentsControllerTests
     [TestMethod]
     public void PutReturnsUpdatedTournament()
     {
-        service.Setup(s => s.Update(1, It.Is<Tournament>(tournament => HasSpringAttributes(tournament))))
+        service.Setup(s => s.Update(1, It.Is<Tournament>(tournament => HasSpringAttributes(tournament)), It.Is<User>(u => u.Role == Role.Administrator)))
             .Returns(SpringTournament());
 
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = AdminActor();
         var result = controller.Update(1, SpringRequest());
 
         Assert.IsInstanceOfType<OkObjectResult>(result);

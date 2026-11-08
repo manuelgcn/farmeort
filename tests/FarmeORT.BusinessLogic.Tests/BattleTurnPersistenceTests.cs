@@ -111,9 +111,10 @@ public sealed class BattleTurnPersistenceTests
         Guid winningToken = default;
         staleContext.SavingChanges += (_, _) =>
         {
+            var transactions = TournamentTestTransactions.Relational(cancellationContext, out var audit);
             var tournaments = new TournamentService(new TournamentRepository(cancellationContext),
                 new UserRepository(cancellationContext), new SkillRepository(cancellationContext),
-                new PlayerSkillRepository(cancellationContext), new EloRuleRepository(cancellationContext));
+                new PlayerSkillRepository(cancellationContext), new EloRuleRepository(cancellationContext), transactions, audit);
             var administrator = cancellationContext.Users.Single(u => u.Role == Role.Administrator);
             winningToken = tournaments.SetStatus(database.TournamentId, TournamentStatus.Cancelled, administrator).ConcurrencyToken;
         };
