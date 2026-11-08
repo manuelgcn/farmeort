@@ -11,7 +11,6 @@ namespace FarmeORT.WebApi.Controllers;
 [Route("api/v1/skills")]
 public sealed class SkillsController(ISkillService skillService) : ControllerBase
 {
-    private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
     [HttpPost]
     [AuthenticationFilter]
     [AuthorizationFilter(Role.Administrator)]
@@ -51,3 +50,4 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
 
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }
+
