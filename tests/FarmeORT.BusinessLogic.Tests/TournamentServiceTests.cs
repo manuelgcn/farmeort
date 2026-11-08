@@ -29,6 +29,22 @@ public sealed class TournamentServiceTests
     }
 
     [TestMethod]
+    public void RemovingAllMandatorySkillsDescribesTheEmptySet()
+    {
+        var tournament = SpringTournament();
+        tournament.Id = 42;
+        tournament.RequiredSkillIds = [1];
+        tournaments.Setup(r => r.GetById(42)).Returns(tournament);
+        skills.Setup(r => r.GetById(1)).Returns(new Skill { Id = 1, Code = "OLD01" });
+        var actor = Organizer();
+
+        Assert.IsEmpty(service.SetMandatorySkills(42, [], actor));
+
+        audit.Verify(a => a.Record(AuditEntityType.Tournament, 42,
+            "Se modificaron las skills obligatorias: OLD01 → ninguna.", actor), Times.Once);
+    }
+
+    [TestMethod]
     public void OrganizerChangeDescribesDeletedPreviousOrganizerAndNewOrganizer()
     {
         var tournament = SpringTournament();
