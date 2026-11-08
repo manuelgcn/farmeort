@@ -185,20 +185,29 @@ public sealed class TournamentService(
     private User GetOrganizerEvenIfDeleted(int organizerId) =>
         users.GetByIdIncludingDeleted(organizerId) ?? throw new UserNotFoundException($"No existe un usuario con id {organizerId}.");
 
-    public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer)
-    {
-        var tournament = GetById(id);
-        tournament.EnsureOrganizedBy(organizer.Id);
-        tournament.EnsureIsOpen();
-        var mandatorySkills = skillIds.Select(GetSkill).ToList();
-        EnsureSkillsAreActive(mandatorySkills);
-        EnsurePlayersHaveSkills(tournament.Registrations, skillIds);
+    public IEnumerable<Skill> SetMandatorySkills(int id, List<int> skillIds, User organizer) =>
+        transactions.Execute(() =>
+        {
+            var tournament = GetById(id);
+            tournament.EnsureOrganizedBy(organizer.Id);
+            tournament.EnsureIsOpen();
+            var mandatorySkills = skillIds.Select(GetSkill).ToList();
+            EnsureSkillsAreActive(mandatorySkills);
+            EnsurePlayersHaveSkills(tournament.Registrations, skillIds);
+            var changed = !tournament.RequiredSkillIds.ToHashSet().SetEquals(skillIds);
+            var previous = string.Join(", ", tournament.RequiredSkillIds.Select(GetSkill).Select(skill => skill.Code));
 
-        tournament.RequiredSkillIds = skillIds;
-        tournaments.Update(tournament);
+            tournament.RequiredSkillIds = skillIds;
+            tournaments.Update(tournament);
+            if (changed)
+            {
+                var current = string.Join(", ", mandatorySkills.Select(skill => skill.Code));
+                auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
+                    $"Se modificaron las skills obligatorias: {previous} → {current}.", organizer);
+            }
 
-        return mandatorySkills;
-    }
+            return mandatorySkills;
+        });
 
     private Skill GetSkill(int id) =>
         skills.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
