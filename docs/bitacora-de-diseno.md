@@ -1624,7 +1624,7 @@ Una restricción CHECK temporal con función de lectura del estado guardado rech
 
 ## 2026-11-08 — Corrección local de review de OD2-113, PR #57
 
-**Fuente y alcance.** La review establece el acuerdo del equipo de que modificar las skills obligatorias cuenta como modificación auditada. Sustituye la decisión pendiente registrada en el cierre 113-C del 07/11. No se encontró `aclaraciones-foro-ob2.md` §5 en el workspace; no se atribuye el acuerdo al docente. Se mantiene el alcance local: sin push, edición del PR ni Jira.
+**Fuente y alcance.** La review establece el acuerdo del equipo de que modificar las skills obligatorias cuenta como modificación auditada. Sustituye la decisión pendiente registrada en el cierre 113-C del 07/11. No se encontró `aclaraciones-foro-ob2.md` §5 en el workspace; no se atribuye el acuerdo al docente. Los cambios se subieron después al PR #57.
 
 **Decisión y fundamento.** `SetMandatorySkills` reutiliza `ITransactionRunner.Execute`: carga, validaciones, captura anterior, mutación, persistencia y `IAuditLogger.Record` pertenecen a una operación atómica. El responsable es el Organizador autenticado recibido por el método; se conserva la autorización por dueño y los rechazos vigentes. Se materializan los códigos anteriores antes de asignar `RequiredSkillIds`. Agregar, reemplazar y quitar todas muestran antes → después, con `ninguna` para un extremo vacío. El contrato define un conjunto de 0–2 skills únicas, sin prioridad por orden: `SetEquals` detecta cambio de pertenencia; una solicitud idéntica o una permutación válida conserva respuesta, orden y guardado existentes pero no crea un evento ficticio. Se descartó auditar cada PUT sin distinguir cambios efectivos.
 
