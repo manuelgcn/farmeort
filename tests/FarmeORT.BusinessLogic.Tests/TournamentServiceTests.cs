@@ -17,16 +17,34 @@ public sealed class TournamentServiceTests
     private readonly Mock<ISkillRepository> skills = new();
     private readonly Mock<IPlayerSkillRepository> repertoire = new();
     private readonly Mock<IEloRuleRepository> eloRules = new();
+    private readonly Mock<IAuditLogger> audit = new();
     private readonly TournamentService service;
 
     public TournamentServiceTests()
     {
-        service = new TournamentService(tournaments.Object, users.Object, skills.Object, repertoire.Object, eloRules.Object, new TournamentTestTransactions(), Mock.Of<IAuditLogger>());
+        service = new TournamentService(tournaments.Object, users.Object, skills.Object, repertoire.Object, eloRules.Object, new TournamentTestTransactions(), audit.Object);
         eloRules.Setup(r => r.GetById(1)).Returns(new EloRule { Id = 1, Name = "Estándar", KFactor = 32 });
         users.Setup(r => r.GetById(OrganizerId)).Returns(UserWithRole(Role.Organizer));
         skills.Setup(r => r.GetById(It.IsAny<int>())).Returns((int id) => new Skill { Id = id });
     }
 
+    [TestMethod]
+    public void MandatorySkillsChangeRecordsOrganizerAndPreviousAndNewCodes()
+    {
+        var tournament = SpringTournament();
+        tournament.Id = 42;
+        tournament.RequiredSkillIds = [1];
+        tournaments.Setup(r => r.GetById(42)).Returns(tournament);
+        skills.Setup(r => r.GetById(1)).Returns(new Skill { Id = 1, Code = "OLD01" });
+        skills.Setup(r => r.GetById(2)).Returns(new Skill { Id = 2, Code = "NEW02" });
+        var actor = Organizer();
+
+        var result = service.SetMandatorySkills(42, [2], actor).ToList();
+
+        CollectionAssert.AreEqual(new[] { 2 }, result.Select(s => s.Id).ToArray());
+        audit.Verify(a => a.Record(AuditEntityType.Tournament, 42,
+            "Se modificaron las skills obligatorias: OLD01 → NEW02.", actor), Times.Once);
+    }
     [TestMethod]
     public void UpdateWithUnknownEloRuleLeavesTournamentUnchanged()
     {
