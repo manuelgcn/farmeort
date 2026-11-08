@@ -10,7 +10,7 @@ public sealed record SkillRequest(
     SkillCategory? Category,
     int? Difficulty)
 {
-    public SkillCreation ToCreation() => throw new NotImplementedException();
+    public SkillCreation ToCreation() => new(Code, Name, Description, Category, Difficulty);
 
     // Los campos faltantes llegan al dominio tal cual para que Skill los rechace con su propio mensaje.
     public Skill ToEntity() => new()
@@ -22,3 +22,4 @@ public sealed record SkillRequest(
         Difficulty = Difficulty.GetValueOrDefault(),
     };
 }
+

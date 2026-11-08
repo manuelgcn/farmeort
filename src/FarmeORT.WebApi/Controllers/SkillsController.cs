@@ -17,7 +17,7 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
     [AuthorizationFilter(Role.Administrator)]
     public IActionResult Create(SkillRequest request)
     {
-        var createdSkill = skillService.Create(new SkillCreation(request.Code, request.Name, request.Description, request.Category, request.Difficulty), CurrentUser, importerName: null);
+        var createdSkill = skillService.Create(request.ToCreation(), CurrentUser, importerName: null);
 
         return CreatedAtAction(nameof(GetById), new { id = createdSkill.Id }, SkillResponse.FromEntity(createdSkill));
     }
