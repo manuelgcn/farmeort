@@ -1,0 +1,188 @@
+<h1 class="h3 mb-3">Torneos</h1>
+<p class="text-body-secondary">
+  Consultá los torneos y combiná los filtros. Las fechas buscan torneos que se superponen con el
+  período indicado.
+</p>
+
+<form #filtersForm="ngForm" class="row g-3 mb-4" (ngSubmit)="search(filtersForm)">
+  <div class="col-sm-6 col-lg-4">
+    <label for="tournament-name" class="form-label">Nombre</label>
+    <input id="tournament-name" name="name" class="form-control" [(ngModel)]="name" />
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label for="tournament-status" class="form-label">Estado</label>
+    <select id="tournament-status" name="status" class="form-select" [(ngModel)]="status">
+      <option value="">Todos</option>
+      @for (value of statuses; track value) {
+        <option [value]="value">{{ statusNames[value] }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label for="mandatory-skill" class="form-label">Skill obligatoria</label>
+    <select
+      id="mandatory-skill"
+      name="mandatorySkillId"
+      class="form-select"
+      [(ngModel)]="mandatorySkillId"
+      [disabled]="skillsLoading() || skillsFailed()"
+    >
+      <option value="">Todas</option>
+      @for (skill of skills(); track skill.id) {
+        <option [value]="skill.id">
+          {{ skill.name }} ({{ skill.code }}){{ skill.isActive ? '' : ' — Inactiva' }}
+        </option>
+      }
+      @if (mandatorySkillId && !hasSelectedSkill()) {
+        <option [value]="mandatorySkillId">Skill #{{ mandatorySkillId }}</option>
+      }
+    </select>
+    @if (skillsLoading()) {
+      <p class="small text-body-secondary mt-1" role="status">Cargando skills…</p>
+    } @else if (skillsFailed()) {
+      <p class="small text-danger mt-1">No se pudo cargar el selector de skills.</p>
+      <button type="button" class="btn btn-sm btn-outline-primary mt-1" (click)="loadSkills()">
+        Reintentar skills
+      </button>
+    }
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label for="tournament-from" class="form-label">Fecha desde</label>
+    <input
+      id="tournament-from"
+      name="from"
+      class="form-control"
+      type="date"
+      min="0001-01-01"
+      max="9999-12-31"
+      [(ngModel)]="from"
+    />
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label for="tournament-to" class="form-label">Fecha hasta</label>
+    <input
+      id="tournament-to"
+      name="to"
+      class="form-control"
+      type="date"
+      min="0001-01-01"
+      max="9999-12-31"
+      [(ngModel)]="to"
+    />
+  </div>
+  <div class="col-sm-6 col-lg-4 d-flex align-items-end gap-2">
+    <button type="submit" class="btn btn-primary">Filtrar</button>
+    <button type="button" class="btn btn-outline-secondary" (click)="clearFilters()">
+      Limpiar
+    </button>
+  </div>
+  @if (validationError()) {
+    <div class="col-12">
+      <p class="text-danger mb-0" role="alert">{{ validationError() }}</p>
+    </div>
+  }
+</form>
+
+<p class="small text-body-secondary">
+  Resultados de la última búsqueda aplicada. Los cambios del formulario se aplican al pulsar
+  Filtrar.
+</p>
+@if (
+  applied().name || applied().status || applied().from || applied().to || applied().mandatorySkillId
+) {
+  <p class="small">
+    Filtros aplicados:
+    @if (applied().name) {
+      Nombre: {{ applied().name }}.
+    }
+    @if (applied().status; as value) {
+      Estado: {{ statusNames[value] }}.
+    }
+    @if (applied().from) {
+      Desde: {{ applied().from | date: 'dd/MM/yyyy' }}.
+    }
+    @if (applied().to) {
+      Hasta: {{ applied().to | date: 'dd/MM/yyyy' }}.
+    }
+    @if (applied().mandatorySkillId; as skillId) {
+      Skill: {{ skillLabel(skillId) }}.
+    }
+  </p>
+}
+
+<section aria-label="Resultados de torneos" [attr.aria-busy]="loading()">
+  @if (invalidQuery()) {
+    <p>Corregí los filtros de la URL o pulsá Limpiar para consultar.</p>
+  } @else if (loading()) {
+    <div class="d-flex align-items-center gap-2" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Cargando torneos…
+    </div>
+  } @else if (failed()) {
+    <p role="status">
+      No se pudieron cargar los torneos. El motivo aparece en la alerta de errores.
+    </p>
+    <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+  } @else if (tournaments().length === 0) {
+    <p class="text-body-secondary" role="status">
+      No hay torneos que cumplan los filtros aplicados.
+    </p>
+  } @else {
+    <p role="status">{{ tournaments().length }} torneos encontrados.</p>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <caption>
+          Listado público de torneos según los filtros aplicados.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Código</th>
+            <th scope="col">Nombre y descripción</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Inicio</th>
+            <th scope="col">Fin</th>
+            <th scope="col">Cupo</th>
+            <th scope="col">Inscripciones aceptadas</th>
+            <th scope="col">Organizador</th>
+            <th scope="col">Regla ELO del torneo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tournament of tournaments(); track tournament.id) {
+            <tr>
+              <td class="text-nowrap">{{ tournament.code }}</td>
+              <td class="text-break">
+                <a [routerLink]="['/tournaments', tournament.id]" [queryParams]="applied()">{{
+                  tournament.name
+                }}</a>
+                <div class="small text-body-secondary">{{ tournament.description }}</div>
+              </td>
+              <td>
+                <app-tournament-status
+                  [status]="tournament.status"
+                  [suspensionReason]="tournament.suspensionReason"
+                />
+              </td>
+              <td class="text-nowrap">
+                <time [attr.datetime]="tournament.startDate">{{
+                  tournament.startDate | date: 'dd/MM/yyyy'
+                }}</time>
+              </td>
+              <td class="text-nowrap">
+                <time [attr.datetime]="tournament.endDate">{{
+                  tournament.endDate | date: 'dd/MM/yyyy'
+                }}</time>
+              </td>
+              <td>{{ tournament.capacity }}</td>
+              <td>{{ tournament.acceptedRegistrations }}</td>
+              <td>{{ tournament.organizerName }}</td>
+              <td class="text-break">
+                {{ tournament.eloRule.name }}
+                <div class="small text-body-secondary">K = {{ tournament.eloRule.kFactor }}</div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

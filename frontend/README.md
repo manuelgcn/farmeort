@@ -235,3 +235,11 @@ No hay script `test`, target Angular de tests ni runner de pruebas frontend conf
 - `features/auth/models/player.model.ts` tipa request y respuesta. `features/auth/services/player.service.ts` hace `POST /players` con `HttpClient`, inyectado en el componente: cumple el papel de un módulo de acceso HTTP en React.
 - `core/services/auth.service.ts` ya maneja login/logout y el estado con signals y sessionStorage (similar a un store/context compartido). Los interceptores adjuntan el token y traducen errores a la alerta del layout.
 - `app.routes.ts` define rutas lazy, con `anonymousGuard`; los guards de rol y el menú existentes se conservan. Es comparable a las rutas y restricciones de React Router.
+
+## Consulta pública de torneos (OD2-119)
+
+Con la API y el frontend levantados según los pasos anteriores, abrí `http://localhost:4200/tournaments`. El listado conserva los filtros en la URL al recargar o volver desde el detalle.
+
+- La SPA consulta `GET /api/v1/tournaments` con `name`, `status`, `from`, `to` y `mandatorySkillId`, y `GET /api/v1/tournaments/{id}` para el detalle. Las fechas usan `AAAA-MM-DD`. El interceptor agrega `Authorization` con el token de sesión cuando corresponde. La API oculta los torneos cancelados al visitante anónimo.
+- El filtro admite `Open`, `InProgress`, `Finished` y `Cancelled`. Listado y detalle reciben `eloRule` con `id`, `name` y `kFactor`, incluido cero. El detalle también presenta las skills obligatorias históricas y el ELO actual de los jugadores con inscripción `Accepted`. El contrato HTTP está en la [especificación de la API](../docs/especificacion-api.md).
+- La vista puede representar `Suspended` y un motivo opcional `suspensionReason`, cuyo nombre JSON queda por confirmar con OD2-109. La API actual devuelve 400 para `status=Suspended`. El selector y la validación de la URL siguen el contrato vigente.

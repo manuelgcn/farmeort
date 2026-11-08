@@ -1,0 +1,26 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { TournamentDetail } from '../models/tournament-detail.model';
+import { TournamentFilters, TournamentSummary } from '../models/tournament.model';
+
+@Injectable({ providedIn: 'root' })
+export class TournamentService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${environment.apiUrl}/tournaments`;
+
+  getAll(filters: TournamentFilters = {}): Observable<TournamentSummary[]> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(filters)) {
+      if (value !== undefined && value !== '') {
+        params = params.set(key, String(value));
+      }
+    }
+    return this.http.get<TournamentSummary[]>(this.url, { params });
+  }
+
+  getById(id: number): Observable<TournamentDetail> {
+    return this.http.get<TournamentDetail>(`${this.url}/${id}`);
+  }
+}

@@ -1,0 +1,47 @@
+<a
+  class="btn btn-outline-secondary mb-3"
+  routerLink="/tournaments"
+  [queryParams]="listQueryParams()"
+  >Volver al listado</a
+>
+
+<section aria-label="Detalle del torneo" [attr.aria-busy]="loading()">
+  @if (invalidId()) {
+    <h1 class="h3">Identificador inválido</h1>
+    <p role="alert">El identificador del torneo debe ser un entero positivo válido.</p>
+  } @else if (loading() && !tournament()) {
+    <h1 class="h3">Detalle del torneo</h1>
+    <div class="d-flex align-items-center gap-2" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Cargando torneo…
+    </div>
+  } @else if (errorStatus() !== null) {
+    <h1 class="h3">Detalle del torneo</h1>
+    @if (errorStatus() === 404) {
+      <p role="status">No se encontró el torneo solicitado.</p>
+    } @else {
+      <p role="status">No se pudo cargar el torneo. El motivo aparece en la alerta de errores.</p>
+    }
+    <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+  } @else if (tournament(); as detail) {
+    <app-tournament-overview [tournament]="detail" />
+
+    <section aria-label="Acciones del torneo">
+      <!-- Acciones: los hijos reciben detail y, tras una acción exitosa, emiten updated.
+           El padre conectará (updated)="load()" para volver a cargar el detalle. -->
+      @let user = auth.user();
+      @if (user?.role === 'Player') {
+        <!-- OD2-123: inscripción y cancelación propia. -->
+      }
+      @if (user?.role === 'Organizer' && user.id === detail.organizerId) {
+        <!-- OD2-122: gestionar skills obligatorias. -->
+        <!-- OD2-127: generar ronda y finalizar el torneo. -->
+        <!-- OD2-111: suspender y reanudar el torneo. -->
+      }
+      @if (user?.role === 'Administrator') {
+        <!-- OD2-111: cancelar el torneo. -->
+      }
+    </section>
+
+    <!-- OD2-129: cuadro gráfico público con detail.rounds. -->
+  }
+</section>
