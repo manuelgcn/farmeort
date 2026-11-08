@@ -491,7 +491,7 @@ La auditoría se escribe dentro de la transacción de cada operación. Cada even
 
 La evidencia SQLite fuerza un fallo al guardar auditoría después del guardado de negocio y comprueba rollback de alta, edición y actividad de skills, y de alta, edición, cancelación, finalización y primera ronda de torneos. SQL Server verificó en 113-C dos fallos específicos de auditoría, en edición de skill y cancelación de torneo. La corrección de PR #57 agrega evidencia HTTP, SQLite y SQL Server de obligatorias, incluidos cambios efectivos, solicitudes idénticas/reordenadas y rollback de la lista cuando falla el INSERT de auditoría. Los recorridos de Postman comprueban el contrato HTTP y los resultados de negocio. [Cierre y evidencia](bitacora-de-diseno.md#2026-11-07--cierre-de-auditoría-de-skills-y-torneos-od2-113-c).
 
-Suspender y reanudar corresponden a OD2-109. La consulta y la pantalla corresponden a OD2-114 y OD2-115. [Secuencia representativa de obligatorias](diagramas/secuencia-auditoria-torneo.md).
+Suspender y reanudar corresponden a OD2-109. La consulta y la pantalla corresponden a OD2-114 y OD2-115. [Secuencia representativa de obligatorias](diagramas/secuencia-auditoria-torneo.png).
 
 ## 4. Referencias bibliográficas
 

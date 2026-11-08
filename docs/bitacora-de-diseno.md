@@ -1636,6 +1636,29 @@ Una restricción CHECK temporal con función de lectura del estado guardado rech
 
 En SQL Server se creó una base QA aislada para esta corrección y se aplicaron las migraciones vigentes. La API real verificó agregar, ampliar, repetir, reordenar y vaciar el conjunto. Para el rollback se instaló temporalmente una restricción de AuditLogs con función que rechaza únicamente al observar ya guardada la nueva lista del torneo. Se comprobó HTTP 500, error SQL de ese INSERT y lectura independiente con lista/token y conteo de eventos anteriores intactos. La restricción y función se retiraron. Newman ejecutó la carpeta tournaments contra esa API: 104 solicitudes, 305 aserciones, cero fallos. Un primer intento usó baseUrl sin /api/v1 y falló con 404; se corrigió la variable y se ejecutó de nuevo. La API se detuvo al terminar. La base QA se retiene para revisión; las rutas de evidencias locales se registran en PROGRESO. Los resultados de SQL Server/colecciones de 113-C siguen siendo evidencia histórica, distinta de esta ejecución.
 
-**Diagramas y DoD pendientes.** No se encontró Astah en PATH, ubicaciones de instalación consultadas ni aplicaciones registradas. Se conservaron los binarios existentes `docs/diagramas/clases-auditoria.asta` y `docs/diagramas/clases-auditoria.png`. La [guía de clases](diagramas/clases-auditoria.md) especifica operaciones, dependencias y notas a incorporar; el [guion de secuencia](diagramas/secuencia-auditoria-torneo.md) detalla actor, validaciones, BEGIN, guardado, Record, commit y caminos de rollback. Falta actualizar las dos piezas de clases y producir `docs/diagramas/secuencia-auditoria-torneo.asta` con su PNG homónimo en un equipo con Astah. Los Markdown no son fuentes Astah ni completan ese DoD. Aceptación interna pendiente.
+**Diagramas y DoD pendientes.** No se encontró Astah en PATH, ubicaciones de instalación consultadas ni aplicaciones registradas. Se conservaron los binarios existentes `docs/diagramas/clases-auditoria.asta` y `docs/diagramas/clases-auditoria.png`. La [guía de clases](diagramas/clases-auditoria.md) especifica operaciones, dependencias y notas a incorporar; el guion de secuencia (retirado al generar el `.asta`, ver la entrada siguiente) detallaba actor, validaciones, BEGIN, guardado, Record, commit y caminos de rollback. Falta actualizar las dos piezas de clases y producir `docs/diagramas/secuencia-auditoria-torneo.asta` con su PNG homónimo en un equipo con Astah. Los Markdown no son fuentes Astah ni completan ese DoD. Aceptación interna pendiente.
 
 **Uso significativo de IA.** Codex asistió en diseño de tests, implementación, comparación de helpers, comprobaciones y documentación. Se adoptaron comparación por conjunto, snapshot previo y extracción mínima por coherencia con el contrato y las pruebas; se descartó generar un artefacto sustituto y presentarlo como fuente Astah. La aceptación del código y de las decisiones sigue a cargo del equipo; esta ejecución no constituye revisión formal del PR.
+
+## 2026-11-08 — Diagramas de auditoría en Astah (OD2-113)
+
+**Problema.** El ítem 4 del DoD de OD2-113 pide el diagrama de secuencia de una operación auditada, y la regla de `docs/diagramas/` exige fuente `.asta` con su `.png`. La corrección anterior dejó un guion en Markdown (`secuencia-auditoria-torneo.md`) y una lista de cambios para `clases-auditoria.asta`, cuya nota todavía decía que los servicios no usaban el mecanismo.
+
+**Alternativas.** Dibujar los diagramas a mano en Astah o generarlos con su API, como en OD2-151. Para el diagrama de clases, agregar los servicios dentro del diagrama del mecanismo o en uno aparte del mismo `.asta`.
+
+**Decisión y justificación.**
+- Se generaron con la API de Astah, igual que OD2-151, para que sean proyectos nativos y editables. Los PNG se exportaron con `astah-command`.
+- `secuencia-auditoria-torneo.asta` («Ob2 5 Modificar skills obligatorias con auditoría») muestra `PUT /tournaments/{id}/mandatory-skills`: las validaciones y la captura de códigos anteriores dentro de `Execute`, el `Update` y el `Record` dentro de un `opt [changed]`, y una nota con los rechazos, el rollback y la descripción. Se eligió esta operación porque es la última que se agregó a la auditoría y la única con comparación por conjunto.
+- En `clases-auditoria.asta` se conservó el diagrama del mecanismo, y solo se actualizó su nota vencida. Los consumidores (`SkillService`, `TournamentService`, `RoundService`, `AuditDescription` y `TournamentAuditDescription`) van en un segundo diagrama, «Consumidores de la auditoría», exportado a `clases-auditoria-consumidores.png`. Agregarlos al primero lo llenaba de cruces de líneas.
+- Se retiró el guion Markdown, porque el `.asta` lo reemplaza. Esta entrada sustituye el párrafo «Diagramas y DoD pendientes» de la entrada anterior.
+
+**Conceptos del curso.** Vista lógica y vista de procesos de 4+1. Transacción como unidad de trabajo. Dependencia de los servicios hacia abstracciones (DIP).
+
+**Evidencia.**
+- Los `.asta` se reabrieron con la API y se revisaron.
+- Los PNG se revisaron a tamaño real: sin etiquetas tachadas por lifelines ni bordes de fragmentos, y con tildes y flechas legibles.
+- Las firmas se contrastaron con el código de la rama: `SetMandatorySkills`, `DescribeMandatorySkills`, `AddChange<T>`, `DescribeChanges`, `StatusChange` y `Generate`.
+
+**Propuesto por IA:** sí. Claude Code generó los diagramas con la API de Astah a pedido de Manuel, durante la review del PR #57. El programa generador no se versiona, porque la fuente es el `.asta`.
+
+**Aceptado/Rechazado:** pendiente de la review de Ciapessoni, responsable de OD2-113.
