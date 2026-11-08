@@ -98,6 +98,7 @@ public sealed class TournamentServiceTests
         Assert.AreEqual("Torneo de primavera", stored.Name);
         Assert.AreEqual(1, stored.EloRuleId);
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -172,6 +173,7 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<TournamentNotOpenException>(() => service.Update(1, SpringTournament(), UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -182,6 +184,7 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<TournamentCodeAlreadyExistsException>(() => service.Update(1, SpringTournament(), UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -192,6 +195,7 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<OrganizerRoleRequiredException>(() => service.Update(1, SpringTournament(), UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -214,6 +218,7 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<ValidationException>(() => service.SetStatus(1, TournamentStatus.InProgress, UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -226,6 +231,7 @@ public sealed class TournamentServiceTests
         Assert.ThrowsExactly<TournamentCannotBeCancelledException>(
             () => service.SetStatus(1, TournamentStatus.Cancelled, UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -255,6 +261,7 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<TournamentCapacityBelowRegistrationsException>(() => service.Update(1, changes, UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -298,6 +305,7 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<NotTournamentOrganizerException>(() => service.SetMandatorySkills(1, [3], anotherOrganizer));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -309,6 +317,7 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<TournamentNotOpenException>(() => service.SetMandatorySkills(1, [3], Organizer()));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -319,6 +328,7 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<SkillNotFoundException>(() => service.SetMandatorySkills(1, [3, 99], Organizer()));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -331,6 +341,7 @@ public sealed class TournamentServiceTests
 
         Assert.ThrowsExactly<InactiveSkillException>(() => service.SetMandatorySkills(1, [3, 5], Organizer()));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -350,6 +361,7 @@ public sealed class TournamentServiceTests
 
         StringAssert.EndsWith(exception.Message, ": pepe, juan.");
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -364,6 +376,39 @@ public sealed class TournamentServiceTests
         service.SetMandatorySkills(1, [3], Organizer());
 
         CollectionAssert.AreEqual(new List<int> { 3 }, storedTournament.RequiredSkillIds);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void IdenticalMandatorySetIncludingReorderingDoesNotCreateAnEvent(bool reorder)
+    {
+        var tournament = SpringTournament();
+        tournament.RequiredSkillIds = [1, 2];
+        tournaments.Setup(r => r.GetById(42)).Returns(tournament);
+        List<int> requested = reorder ? [2, 1] : [1, 2];
+
+        var result = service.SetMandatorySkills(42, requested, Organizer());
+
+        CollectionAssert.AreEqual(requested, result.Select(s => s.Id).ToList());
+        CollectionAssert.AreEqual(requested, tournament.RequiredSkillIds);
+        audit.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void AddingMandatorySkillsDescribesPreviouslyEmptySet()
+    {
+        var tournament = SpringTournament();
+        tournament.Id = 42;
+        tournaments.Setup(r => r.GetById(42)).Returns(tournament);
+        skills.Setup(r => r.GetById(1)).Returns(new Skill { Id = 1, Code = "FIRST" });
+        skills.Setup(r => r.GetById(2)).Returns(new Skill { Id = 2, Code = "SECOND" });
+        var actor = Organizer();
+
+        service.SetMandatorySkills(42, [1, 2], actor);
+
+        audit.Verify(a => a.Record(AuditEntityType.Tournament, 42,
+            "Se modificaron las skills obligatorias: ninguna → FIRST, SECOND.", actor), Times.Once);
     }
 
     private static User Player(int id, string nickname)
@@ -409,3 +454,4 @@ public sealed class TournamentServiceTests
         return tournament;
     }
 }
+
