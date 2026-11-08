@@ -201,19 +201,22 @@ public sealed class TournamentService(
             EnsureSkillsAreActive(mandatorySkills);
             EnsurePlayersHaveSkills(tournament.Registrations, skillIds);
             var changed = !tournament.RequiredSkillIds.ToHashSet().SetEquals(skillIds);
-            var previous = string.Join(", ", tournament.RequiredSkillIds.Select(GetSkill).Select(skill => skill.Code));
+            var previous = DescribeMandatorySkills(tournament.RequiredSkillIds.Select(GetSkill).ToList());
 
             tournament.RequiredSkillIds = skillIds;
             tournaments.Update(tournament);
             if (changed)
             {
-                var current = string.Join(", ", mandatorySkills.Select(skill => skill.Code));
+                var current = DescribeMandatorySkills(mandatorySkills);
                 auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
                     $"Se modificaron las skills obligatorias: {previous} → {current}.", organizer);
             }
 
             return mandatorySkills;
         });
+
+    private static string DescribeMandatorySkills(List<Skill> mandatorySkills) =>
+        mandatorySkills.Count == 0 ? "ninguna" : string.Join(", ", mandatorySkills.Select(skill => skill.Code));
 
     private Skill GetSkill(int id) =>
         skills.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");
