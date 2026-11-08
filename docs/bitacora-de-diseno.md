@@ -1682,6 +1682,37 @@ Para concentrar el diff en la funcionalidad y su documentación, se retiraron el
 
 ## 2026-11-07 — Puntos de integración del detalle de torneos (OD2-119, PR #56)
 
-Las acciones futuras se agrupan junto a la vista general en un contenedor Angular que no agrega un elemento al DOM. La plantilla usa la sesión reactiva para separar las acciones del Jugador, las del Organizador dueño y la cancelación del Administrador. Los hijos recibirán el detalle cargado y emitirán `updated` tras una acción exitosa. El padre conectará `(updated)="load()"`. El cuadro gráfico público usará `detail.rounds`.
+**Problema.** Varias pantallas se enchufan en el detalle del torneo:
+- OD2-123: inscribirse y cancelar la inscripción;
+- OD2-122: skills obligatorias;
+- OD2-127: generar ronda y finalizar;
+- OD2-111: suspender, reanudar y cancelar;
+- OD2-129: cuadro gráfico.
 
-**Uso de IA.** Codex preparó los puntos de inserción solicitados por JMC y verificó en el navegador que el detalle conserva la carga, el reintento y el regreso con filtros. La separación mantiene una sola carga de detalle bajo responsabilidad del padre.
+Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue el detalle, tres PRs editan la misma plantilla a la vez.
+
+**Alternativas.**
+1. Que cada ticket agregue su bloque cuando llegue.
+2. Dejar ahora los lugares por rol y fijar un contrato de recarga.
+3. Que cada hijo vuelva a pedir el torneo por su cuenta.
+
+**Decisión y justificación.** Se eligió la 2.
+- Debajo de `<app-tournament-overview>` hay una `<section aria-label="Acciones del torneo">` con un `@if` por rol: Jugador, Organizador dueño (`user.id === detail.organizerId`) y Administrador. Hoy está vacía.
+- El cuadro va afuera de esos `@if`, porque también lo ve el anónimo, y usa `detail.rounds`.
+- Los hijos reciben el detalle y, tras una acción exitosa, emiten `updated`. El padre lo conecta con `(updated)="load()"`, así hay una sola carga del detalle y un solo dueño.
+- **`load()` no vacía el detalle al recargar.** El spinner solo aparece en la primera carga (`loading() && !tournament()`). Si `load()` hiciera `tournament.set(null)`, la sección de acciones se destruiría en cada recarga, y el hijo que emitió `updated` perdería su estado (por ejemplo, el mensaje de éxito) y la pantalla parpadearía. Un error de la recarga sí reemplaza el detalle por el aviso y el botón de reintento.
+
+**Conceptos del curso.** Composición de componentes con entradas y salidas (`input`/`output`). Responsabilidad única: el padre carga y los hijos actúan. Estado con signals.
+
+**Evidencia.** Recorrido contra la API real con una base descartable:
+- el listado muestra los filtros aplicados con fechas `dd/MM/yyyy` y la skill por nombre;
+- el detalle muestra la regla, las obligatorias y los jugadores aceptados;
+- llamar a `load()` con el detalle cargado mantiene montados `app-tournament-overview` y la sección de acciones durante la recarga;
+- la consola queda sin errores y `ng build` pasa.
+
+**Limpieza de la review.**
+- La validación de ids enteros positivos de 32 bits quedó en `shared/utils/positive-id.ts`, compartida por el detalle y el filtro de skill.
+- Reintentar las skills ya no borra la alerta de un fallo de torneos.
+- Se quitaron del README los párrafos de verificación, que quedan en esta bitácora.
+
+**Uso de IA.** Codex preparó los puntos de inserción a pedido de JMC. En la review del PR #56, Claude Code corrigió la recarga del detalle y la limpieza a pedido de Manuel. El equipo revisa el resultado en el PR.
