@@ -1,9 +1,11 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ErrorService } from '../../../../core/services/error.service';
+import { parsePositiveId } from '../../../../shared/utils/positive-id';
 import { Skill } from '../../../skills/models/skill.model';
 import { SkillService } from '../../../skills/services/skill.service';
 import {
@@ -18,7 +20,7 @@ import { TournamentStatusComponent } from '../tournament-status/tournament-statu
 
 @Component({
   selector: 'app-tournament-list',
-  imports: [FormsModule, RouterLink, TournamentStatusComponent],
+  imports: [DatePipe, FormsModule, RouterLink, TournamentStatusComponent],
   templateUrl: './tournament-list.component.html',
 })
 export class TournamentListComponent implements OnInit {
@@ -109,7 +111,8 @@ export class TournamentListComponent implements OnInit {
   }
 
   loadSkills(): void {
-    this.errors.clear();
+    // Si fallaron los torneos, la alerta es la de ellos y la pantalla remite a ella.
+    if (!this.failed()) this.errors.clear();
     this.skillsLoading.set(true);
     this.skillsFailed.set(false);
     // Sin active: incluye las inactivas que pueden estar asociadas a torneos históricos.
@@ -126,6 +129,12 @@ export class TournamentListComponent implements OnInit {
           this.skillsLoading.set(false);
         },
       });
+  }
+
+  // El nombre si las skills ya cargaron; si no, el id.
+  skillLabel(id: number): string {
+    const skill = this.skills().find((candidate) => candidate.id === id);
+    return skill ? `${skill.name} (${skill.code})` : `#${id}`;
   }
 
   hasSelectedSkill(): boolean {
@@ -163,12 +172,7 @@ export class TournamentListComponent implements OnInit {
     if (this.from && this.to && this.from > this.to) {
       return 'La fecha desde debe ser anterior o igual a la fecha hasta.';
     }
-    if (
-      this.mandatorySkillId &&
-      (!/^\d+$/.test(this.mandatorySkillId) ||
-        Number(this.mandatorySkillId) < 1 ||
-        Number(this.mandatorySkillId) > 2147483647)
-    ) {
+    if (this.mandatorySkillId && parsePositiveId(this.mandatorySkillId) === null) {
       return 'La skill obligatoria debe tener un identificador entero positivo válido.';
     }
     return '';

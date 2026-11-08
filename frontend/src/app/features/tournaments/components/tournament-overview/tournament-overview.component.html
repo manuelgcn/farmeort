@@ -9,11 +9,15 @@
 <dl class="row">
   <dt class="col-sm-4">Inicio</dt>
   <dd class="col-sm-8">
-    <time [attr.datetime]="tournament().startDate">{{ tournament().startDate }}</time>
+    <time [attr.datetime]="tournament().startDate">{{
+      tournament().startDate | date: 'dd/MM/yyyy'
+    }}</time>
   </dd>
   <dt class="col-sm-4">Fin</dt>
   <dd class="col-sm-8">
-    <time [attr.datetime]="tournament().endDate">{{ tournament().endDate }}</time>
+    <time [attr.datetime]="tournament().endDate">{{
+      tournament().endDate | date: 'dd/MM/yyyy'
+    }}</time>
   </dd>
   <dt class="col-sm-4">Cupo</dt>
   <dd class="col-sm-8">{{ tournament().capacity }}</dd>

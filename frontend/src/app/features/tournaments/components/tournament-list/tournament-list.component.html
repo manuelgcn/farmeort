@@ -99,13 +99,13 @@
       Estado: {{ statusNames[value] }}.
     }
     @if (applied().from) {
-      Desde: {{ applied().from }}.
+      Desde: {{ applied().from | date: 'dd/MM/yyyy' }}.
     }
     @if (applied().to) {
-      Hasta: {{ applied().to }}.
+      Hasta: {{ applied().to | date: 'dd/MM/yyyy' }}.
     }
-    @if (applied().mandatorySkillId) {
-      Skill: #{{ applied().mandatorySkillId }}.
+    @if (applied().mandatorySkillId; as skillId) {
+      Skill: {{ skillLabel(skillId) }}.
     }
   </p>
 }
@@ -163,10 +163,14 @@
                 />
               </td>
               <td class="text-nowrap">
-                <time [attr.datetime]="tournament.startDate">{{ tournament.startDate }}</time>
+                <time [attr.datetime]="tournament.startDate">{{
+                  tournament.startDate | date: 'dd/MM/yyyy'
+                }}</time>
               </td>
               <td class="text-nowrap">
-                <time [attr.datetime]="tournament.endDate">{{ tournament.endDate }}</time>
+                <time [attr.datetime]="tournament.endDate">{{
+                  tournament.endDate | date: 'dd/MM/yyyy'
+                }}</time>
               </td>
               <td>{{ tournament.capacity }}</td>
               <td>{{ tournament.acceptedRegistrations }}</td>

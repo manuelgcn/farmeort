@@ -9,7 +9,7 @@
   @if (invalidId()) {
     <h1 class="h3">Identificador inválido</h1>
     <p role="alert">El identificador del torneo debe ser un entero positivo válido.</p>
-  } @else if (loading()) {
+  } @else if (loading() && !tournament()) {
     <h1 class="h3">Detalle del torneo</h1>
     <div class="d-flex align-items-center gap-2" role="status">
       <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Cargando torneo…
@@ -25,7 +25,7 @@
   } @else if (tournament(); as detail) {
     <app-tournament-overview [tournament]="detail" />
 
-    <section>
+    <section aria-label="Acciones del torneo">
       <!-- Acciones: los hijos reciben detail y, tras una acción exitosa, emiten updated.
            El padre conectará (updated)="load()" para volver a cargar el detalle. -->
       @let user = auth.user();

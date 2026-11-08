@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { distinctUntilChanged, map, Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ErrorService } from '../../../../core/services/error.service';
+import { parsePositiveId } from '../../../../shared/utils/positive-id';
 import { TournamentDetail } from '../../models/tournament-detail.model';
 import { TournamentService } from '../../services/tournament.service';
 import { TournamentOverviewComponent } from '../tournament-overview/tournament-overview.component';
@@ -51,10 +52,7 @@ export class TournamentDetailComponent implements OnInit {
       )
       .subscribe((rawId) => {
         this.request?.unsubscribe();
-        this.id =
-          /^\d+$/.test(rawId) && Number(rawId) > 0 && Number(rawId) <= 2147483647
-            ? Number(rawId)
-            : null;
+        this.id = parsePositiveId(rawId);
         this.invalidId.set(this.id === null);
         this.tournament.set(null);
         this.errorStatus.set(null);
@@ -67,7 +65,7 @@ export class TournamentDetailComponent implements OnInit {
   load(): void {
     if (this.id === null) return;
     this.request?.unsubscribe();
-    this.tournament.set(null);
+    // No se vacía el detalle: al recargar tras una acción, los hijos siguen montados y no parpadean.
     this.errorStatus.set(null);
     this.errors.clear();
     this.loading.set(true);

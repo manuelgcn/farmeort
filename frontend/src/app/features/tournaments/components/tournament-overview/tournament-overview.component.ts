@@ -1,10 +1,11 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { TournamentDetail } from '../../models/tournament-detail.model';
 import { TournamentStatusComponent } from '../tournament-status/tournament-status.component';
 
 @Component({
   selector: 'app-tournament-overview',
-  imports: [TournamentStatusComponent],
+  imports: [DatePipe, TournamentStatusComponent],
   templateUrl: './tournament-overview.component.html',
 })
 export class TournamentOverviewComponent {
