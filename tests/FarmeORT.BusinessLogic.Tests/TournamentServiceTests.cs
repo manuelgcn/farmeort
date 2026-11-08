@@ -454,4 +454,3 @@ public sealed class TournamentServiceTests
         return tournament;
     }
 }
-

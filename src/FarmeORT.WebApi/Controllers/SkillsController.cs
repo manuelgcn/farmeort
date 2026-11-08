@@ -50,4 +50,3 @@ public sealed class SkillsController(ISkillService skillService) : ControllerBas
 
     private User CurrentUser => (User)HttpContext.Items[AuthenticatedUserContext.UserKey]!;
 }
-

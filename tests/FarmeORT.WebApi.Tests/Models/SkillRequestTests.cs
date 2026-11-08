@@ -19,4 +19,3 @@ public sealed class SkillRequestTests
         Assert.AreEqual(new SkillCreation(request.Code, request.Name, request.Description, request.Category, request.Difficulty), request.ToCreation());
     }
 }
-

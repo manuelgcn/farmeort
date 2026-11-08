@@ -22,4 +22,3 @@ public sealed record SkillRequest(
         Difficulty = Difficulty.GetValueOrDefault(),
     };
 }
-

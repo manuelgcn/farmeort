@@ -175,9 +175,12 @@ public sealed class AuditTransactionIntegrationTests
             nextId = next.Id;
             var tournament = new Tournament
             {
-                Code = "AUDIT113", Name = "Torneo auditado",
+                Code = "AUDIT113",
+                Name = "Torneo auditado",
                 Description = "Torneo para verificar rollback de obligatorias",
-                Capacity = 8, OrganizerId = organizer.Id, EloRuleId = rule.Id,
+                Capacity = 8,
+                OrganizerId = organizer.Id,
+                EloRuleId = rule.Id,
                 RequiredSkillIds = [previousId],
             };
             var start = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
@@ -236,4 +239,3 @@ public sealed class AuditTransactionIntegrationTests
         Difficulty = 3,
     };
 }
-
