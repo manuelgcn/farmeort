@@ -29,6 +29,29 @@ public sealed class TournamentServiceTests
     }
 
     [TestMethod]
+    public void OrganizerChangeDescribesDeletedPreviousOrganizerAndNewOrganizer()
+    {
+        var tournament = SpringTournament();
+        tournament.Id = 42;
+        var previous = Organizer();
+        previous.MarkDeleted();
+        var next = UserWithRole(Role.Organizer);
+        next.Id = 8;
+        next.Nickname = "NuevaOrganizadora";
+        users.Setup(r => r.GetByIdIncludingDeleted(OrganizerId)).Returns(previous);
+        users.Setup(r => r.GetById(8)).Returns(next);
+        tournaments.Setup(r => r.GetById(42)).Returns(tournament);
+        var changes = SpringTournament();
+        changes.OrganizerId = 8;
+        var actor = UserWithRole(Role.Administrator);
+
+        service.Update(42, changes, actor);
+
+        audit.Verify(a => a.Record(AuditEntityType.Tournament, 42,
+            "Se modificó el torneo: Organizador: 'AnaOrganiza (#7)' → 'NuevaOrganizadora (#8)'.", actor), Times.Once);
+    }
+
+    [TestMethod]
     public void MandatorySkillsChangeRecordsOrganizerAndPreviousAndNewCodes()
     {
         var tournament = SpringTournament();
