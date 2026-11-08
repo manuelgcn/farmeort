@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.IBusinessLogic;
 
 namespace FarmeORT.Models.Skills;
 
@@ -9,6 +10,8 @@ public sealed record SkillRequest(
     SkillCategory? Category,
     int? Difficulty)
 {
+    public SkillCreation ToCreation() => throw new NotImplementedException();
+
     // Los campos faltantes llegan al dominio tal cual para que Skill los rechace con su propio mensaje.
     public Skill ToEntity() => new()
     {
