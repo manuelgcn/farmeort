@@ -280,6 +280,8 @@ Los datos textuales se almacenan removiendo espacios sobrantes en las extremidad
 
 ### 3.7 Skills obligatorias de un torneo
 
+**Auditoría (acuerdo del equipo en la review de PR #57).** Cambiar el conjunto cuenta como modificación del torneo. Validaciones de negocio, captura de códigos anteriores, reemplazo, persistencia y registro se ejecutan dentro de una única transacción. El responsable es el Organizador autenticado que ya recibe el servicio. La descripción muestra los códigos antes → después, usando `ninguna` para el conjunto vacío. Repetir IDs o enviar más de dos sigue siendo inválido; repetir una solicitud válida o cambiar únicamente su orden no genera un evento. La igualdad se define por pertenencia al conjunto, pues el contrato no asigna prioridad al orden; se conserva el orden recibido en la respuesta y el guardado existentes. Los rechazos no generan auditoría. Este acuerdo sustituye la decisión pendiente de 113-C: no se encontró `aclaraciones-foro-ob2.md` §5 en el workspace y no se atribuye el criterio al docente.
+
 **Resource:** /tournaments/{tournamentId}/mandatory-skills — **Description:** Skills (0 a 2, activas y sin repetir) que todo inscripto Accepted debe tener declaradas en su repertorio. Solo el organizador del torneo las define y solo con el torneo Open; si algún inscripto no tiene alguna, se rechaza indicando qué jugadores no cumplen. Sub-recurso de torneo: la obligatoriedad es de la relación torneo–skill. Se definen con un PUT del conjunto completo ({ "skillIds": [...] }) en lugar de POST y DELETE /{skillId} por skill: el máximo de 2 y la no repetición son reglas del conjunto, el PUT es idempotente, permite pasar de {A, B} a {C, D} sin estados intermedios y [] deja el torneo sin obligatorias. No van en el PUT /tournaments/{id} de 3.6 porque las define otro actor (el Organizador del torneo, no el Administrador). La consulta comparte la visibilidad del detalle de torneo (3.6): es anónima salvo para torneos Cancelled, que requieren una sesión válida de cualquier rol. Si se envía un token inválido, responde 401.
 
 **Tabla 3-7.** Recurso Skills obligatorias de un torneo: endpoints, parámetros y responses
@@ -481,15 +483,15 @@ La auditoría se escribe dentro de la transacción de cada operación. Cada even
 | Activar o desactivar skill | Administrador autenticado | Activa → Inactiva o Inactiva → Activa | API, SQLite y SQL Server |
 | Importar skill (OD2-105) | Administrador autenticado | Un alta por ítem exitoso con nombre del importador | Regresión de importación en la suite |
 | Alta de torneo | Administrador autenticado | Código e ID persistido del torneo | API, SQLite y SQL Server |
-| Edición de torneo | Administrador autenticado | Antes y después por campo. La reasignación ELO identifica las dos reglas por nombre e ID | API, SQLite y regresión HTTP en SQL Server |
+| Edición de torneo | Administrador autenticado | Antes y después por campo. La reasignación ELO identifica las dos reglas por nombre e ID; la de Organizador incluye nickname e ID de ambos, aun si el anterior fue dado de baja | API, SQLite y regresión HTTP en SQL Server |
 | Primera ronda | Organizador dueño autenticado | Abierto → En curso | API, SQLite y SQL Server |
 | Finalización | Organizador dueño autenticado | En curso → Finalizado | API, SQLite y SQL Server |
 | Cancelación | Administrador autenticado | Estado anterior → Cancelado | API, SQLite y SQL Server |
-| Cambiar obligatorias | Organizador dueño autenticado | Decisión de auditoría pendiente de aclaración o acuerdo verificable | OD2-113 conserva la condición del foro |
+| Cambiar obligatorias | Organizador dueño autenticado | Códigos antes → después; conjunto vacío: ninguna. Sin evento si el conjunto no cambia | HTTP, SQLite y SQL Server en la corrección de PR #57 |
 
-La evidencia SQLite fuerza un fallo al guardar auditoría después del guardado de negocio y comprueba rollback de alta, edición y actividad de skills, y de alta, edición, cancelación, finalización y primera ronda de torneos. SQL Server verifica dos fallos específicos de auditoría, en edición de skill y cancelación de torneo. Los recorridos de Postman comprueban el contrato HTTP y los resultados de negocio. [Cierre y evidencia](bitacora-de-diseno.md#2026-11-07--cierre-de-auditoría-de-skills-y-torneos-od2-113-c).
+La evidencia SQLite fuerza un fallo al guardar auditoría después del guardado de negocio y comprueba rollback de alta, edición y actividad de skills, y de alta, edición, cancelación, finalización y primera ronda de torneos. SQL Server verificó en 113-C dos fallos específicos de auditoría, en edición de skill y cancelación de torneo. La corrección de PR #57 agrega evidencia HTTP, SQLite y SQL Server de obligatorias, incluidos cambios efectivos, solicitudes idénticas/reordenadas y rollback de la lista cuando falla el INSERT de auditoría. Los recorridos de Postman comprueban el contrato HTTP y los resultados de negocio. [Cierre y evidencia](bitacora-de-diseno.md#2026-11-07--cierre-de-auditoría-de-skills-y-torneos-od2-113-c).
 
-Suspender y reanudar corresponden a OD2-109. La consulta y la pantalla corresponden a OD2-114 y OD2-115. [Secuencia representativa de cancelación](diagramas/secuencia-auditoria-torneo.md).
+Suspender y reanudar corresponden a OD2-109. La consulta y la pantalla corresponden a OD2-114 y OD2-115. [Secuencia representativa de obligatorias](diagramas/secuencia-auditoria-torneo.md).
 
 ## 4. Referencias bibliográficas
 

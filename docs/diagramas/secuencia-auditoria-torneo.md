@@ -1,54 +1,31 @@
-# Secuencia de cancelación auditada de un torneo
+# Secuencia de modificación auditada de obligatorias
 
-Esta secuencia describe el flujo de OD2-113-B para trasladarlo a Astah. Quedan pendientes `secuencia-auditoria-torneo.asta`, su exportación PNG y la actualización de la fuente y exportación del diagrama de clases de OD2-151. El entorno de revisión de 113-C carece de Astah.
+Guion exacto para producir el diagrama en Astah. **Pendiente:** `docs/diagramas/secuencia-auditoria-torneo.asta` y su exportación `docs/diagramas/secuencia-auditoria-torneo.png`. Astah no está disponible en el entorno de esta corrección de PR #57; este Markdown no sustituye la fuente `.asta` ni acredita el DoD. El diagrama de clases existente también requiere los [cambios indicados](clases-auditoria.md#cambios-de-clases-requeridos-por-la-review-de-pr-57-07112026).
 
-```mermaid
-sequenceDiagram
-    actor A as Administrador
-    participant F as Filtros de autenticación y autorización
-    participant C as TournamentsController
-    participant S as TournamentService
-    participant T as TransactionRunner
-    participant R as TournamentRepository
-    participant L as AuditLogger
-    participant AR as AuditLogRepository
-    participant DB as FarmeORTContext / base relacional
+## Participantes y disposición
 
-    A->>F: PATCH /api/v1/tournaments/{id} con Cancelled
-    F->>C: User autenticado en AuthenticatedUserContext
-    C->>S: SetStatus(id, Cancelled, actor)
-    S->>R: GetById(id) con agregado y token
-    R-->>S: Torneo y versión leída
-    S->>T: Execute(operación)
-    T->>DB: BEGIN
-    T->>S: Ejecutar delegado
-    opt Validación y guardado de negocio exitosos
-        S->>S: Capturar estado anterior y cancelar agregado
-        S->>R: Update(torneo)
-        R->>DB: SaveChanges con token original
-        DB-->>R: Guardado de negocio dentro de la transacción
-        S->>L: Record(Tournament, id, transición, actor)
-        L->>L: Comprobar transacción y copiar ID, nickname y UTC
-        L->>AR: Add(AuditLog)
-        AR->>DB: SaveChanges de auditoría
-    end
-    alt El delegado retorna y el commit se confirma
-        S-->>T: Torneo actualizado
-        T->>DB: COMMIT
-        T-->>S: Resultado confirmado
-        S-->>C: Torneo actualizado
-        C-->>A: HTTP 200
-    else Falla el delegado o el commit
-        Note over S,T: La excepción interrumpe los pasos siguientes
-        T->>DB: Intentar rollback y limpiar ChangeTracker
-        T-->>S: Propagar la excepción original
-        S-->>C: Excepción
-        C-->>A: Respuesta del filtro de errores
-    end
-```
+De izquierda a derecha: actor «Organizador dueño», «Filtros de autenticación/autorización», `TournamentsController`, `SetMandatorySkillsRequest`, `TournamentService`, `TransactionRunner : ITransactionRunner`, «Repositorios de consulta» (`ITournamentRepository`, `ISkillRepository`, `IPlayerSkillRepository`), `Tournament`, `TournamentRepository`, `AuditLogger : IAuditLogger`, `AuditLogRepository`, `FarmeORTContext / SQL relacional`, «Filtro de excepciones».
 
-El servicio comprueba el rol antes de cargar el torneo. Una cancelación válida muta estado, inscripciones aceptadas y batallas sin resolver dentro del delegado. Ambos repositorios guardan en el mismo contexto Scoped. El éxito se devuelve después del commit.
+Usar activaciones para Controller, Service, Execute y Record. Las llamadas son síncronas; respuestas discontinuas. Delimitar BEGIN–COMMIT/ROLLBACK como una única transacción del contexto Scoped. El actor de Record es el mismo User autenticado, no un dato del JSON.
 
-Una validación fallida interrumpe el flujo en el paso que la detecta. Un token obsoleto se traduce a `ConcurrentModificationException` y HTTP 409. Un fallo de auditoría de infraestructura después del guardado de negocio revierte la operación y el filtro devuelve HTTP 500. El ejecutor conserva la excepción principal al intentar limpiar y liberar la transacción.
+## Mensajes y fragmentos UML
 
-La prueba SQLite compara el agregado completo desde otro contexto. La comprobación SQL Server de 113-C fuerza el rechazo de la auditoría solo cuando ya se ven la cancelación y sus efectos dentro de la transacción. [Matriz y evidencia](../especificacion-api.md#317-registro-de-auditoría).
+1. Actor → Filtros: `PUT /api/v1/tournaments/{id}/mandatory-skills {skillIds:[newId]}`. Autenticar y exigir rol Organizer. Filtros → Controller: continuar con User en `AuthenticatedUserContext.UserKey`. Rama de rechazo: 401/403 sin llamada al servicio ni Record.
+2. Controller → Request: `ToSkillIds()`; retorna la lista. Un fallo de request va al filtro de excepciones (400); no inicia transacción.
+3. Controller → Service: `SetMandatorySkills(id, skillIds, CurrentUser)`.
+4. Service → Runner: `Execute(delegado)`. Runner comprueba no anidamiento ni cambios pendientes; Runner → Contexto: `BeginTransaction()`; Contexto → SQL: `BEGIN`. Runner → Service: ejecutar delegado.
+5. Service → Repositorios de consulta: `GetById(id)`; devuelve agregado con su token de concurrencia. Service → Tournament: `EnsureOrganizedBy(organizer.Id)`, `EnsureIsOpen()`. Service → Skills: `GetById` de cada id; comprobar activas. Service → repertorios: comprobar cada inscripción Accepted. Las validaciones de cantidad y duplicados también siguen vigentes al asignar RequiredSkillIds.
+6. Service → Service: materializar skills solicitadas; comparar `RequiredSkillIds.ToHashSet().SetEquals(skillIds)`; obtener y materializar códigos anteriores **antes** de reemplazar la lista. Ejemplo `OLD01 → NEW02`, vacío `ninguna`.
+7. Service → Tournament: `RequiredSkillIds = skillIds`; Service → TournamentRepository: `Update(tournament)`; Repository → Contexto: `SaveChanges()`; Contexto → SQL: UPDATE con token original. Respuesta: cambio guardado dentro de la transacción, todavía sin commit.
+8. Fragmento `opt [conjunto distinto]`: Service → Logger: `Record(Tournament, id, "Se modificaron las skills obligatorias: OLD01 → NEW02.", organizer)`. Logger comprueba `IsActive`, copia ID/nickname y fecha UTC; Logger → AuditRepository: `Add(AuditLog)`; AuditRepository → Contexto: `SaveChanges()`; Contexto → SQL: `INSERT AuditLogs`.
+9. Fragmento `alt` con tres caminos:
+   - `[validaciones y guardados exitosos]`: Service → Runner: lista materializada de skills; Runner → SQL: `COMMIT`; Runner → Service → Controller: resultado confirmado; Controller → Actor: HTTP 200 con skills. Si la solicitud era idéntica o solo reordenaba, se omitió Record, conservando respuesta/orden y guardado vigentes.
+   - `[falla INSERT AuditLogs después del UPDATE]`: SQL devuelve error de inserción; la excepción atraviesa repositorio, logger y delegado; Runner → SQL: `ROLLBACK`; Runner → Contexto: `ChangeTracker.Clear()`; liberar transacción, propagar excepción original; filtro → Actor: HTTP 500. Nota: «Otro contexto observa las obligatorias anteriores y ningún evento nuevo».
+   - `[rechazo de negocio o conflicto de concurrencia]`: interrumpir los mensajes siguientes, sin Record; Runner intenta rollback, limpia y libera; filtro traduce la excepción existente (400/403/404/409 según causa; token obsoleto: 409 ConcurrentModification). No inventar una respuesta exitosa.
+10. Nota al Runner: ante fallo de commit también intenta rollback/limpieza; conserva la excepción principal. Un fallo de comunicación en commit puede dejar resultado desconocido: sin promesa de reintento automático. Dispose falla tras commit: los datos ya pueden estar confirmados.
+
+## Producción y comprobación pendientes
+
+Crear un proyecto Astah con diagrama «Modificar obligatorias con auditoría», dibujar participantes/mensajes y fragmentos anteriores, guardar exactamente `docs/diagramas/secuencia-auditoria-torneo.asta` y exportar `docs/diagramas/secuencia-auditoria-torneo.png`. Reabrir la fuente y verificar que todos los caminos están editables y que el PNG completo permite leer actor, validaciones, transacción, guardado, Record, commit y rollback. No dibujar el fallo como un camino que continúa hasta commit.
+
+Las pruebas actuales comprueban el flujo HTTP con WebApplicationFactory y la atomicidad con SQLite usando el runner real. La evidencia histórica de 113-C sobre cancelación y skills permanece en la bitácora; no prueba por sí sola el nuevo caso de obligatorias. [Matriz y verificaciones](../especificacion-api.md#317-registro-de-auditoría).

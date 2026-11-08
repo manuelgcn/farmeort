@@ -30,7 +30,7 @@ Las operaciones de las implementaciones se muestran en sus interfaces para evita
 | `SkillService`, `TournamentService`, `RoundService` | `ITransactionRunner`, `IAuditLogger` | El servicio coordina el guardado y registra un evento cuando corresponde. |
 | Repositorios EF de negocio, `AuditLogRepository`, `TransactionRunner` | `FarmeORTContext` | Comparten el contexto Scoped y la transacción abierta por el ejecutor. |
 
-Al actualizar el archivo Astah, agregar estas dependencias y sustituir la nota de integración. Las dependencias internas del mecanismo siguen representadas por el diagrama de OD2-151. [Flujo de cancelación para trasladar a Astah](secuencia-auditoria-torneo.md).
+Al actualizar el archivo Astah, agregar estas dependencias y sustituir la nota de integración. Las dependencias internas del mecanismo siguen representadas por el diagrama de OD2-151. [Flujo de obligatorias para trasladar a Astah](secuencia-auditoria-torneo.md).
 
 ## Uso del mecanismo
 
@@ -74,3 +74,17 @@ La corrección 3 de la review sustituye el soporte de sistema anterior: se retir
 Los controllers de OD2-105 y OD2-113 obtienen el `User` autenticado de `HttpContext.Items[AuthenticatedUserContext.UserKey]`. Los servicios pasan ese actor al logger, que guarda su ID y nickname históricos. `OrganizerId` identifica al organizador asignado al torneo y conserva su propósito de negocio.
 
 La evolución y los desvíos del DoD se registran en la [bitácora de OD2-112](../bitacora-de-diseno.md#2026-11-04--cierre-documental-y-contraste-del-dod-od2-112-incremento-4). La [revisión documental](../bitacora-de-diseno.md#od2-112-review-documentacion) distingue la limpieza del texto y la aceptación formal del PR #53. El diagrama en Astah se registra en la [entrada de OD2-151](../bitacora-de-diseno.md#2026-11-05--diagrama-de-clases-de-auditoría-en-astah-od2-151).
+
+## Cambios de clases requeridos por la review de PR #57 (07/11/2026)
+
+Astah no está disponible en este entorno. Esta guía **no es una fuente Astah**. Se conservaron sin alterar `docs/diagramas/clases-auditoria.asta` y `docs/diagramas/clases-auditoria.png`; su actualización permanece pendiente junto con `docs/diagramas/secuencia-auditoria-torneo.asta` y `docs/diagramas/secuencia-auditoria-torneo.png`.
+
+En un equipo con Astah, abrir la fuente existente, conservar las clases y relaciones del mecanismo de OD2-151 y aplicar exactamente lo siguiente:
+
+1. En `TournamentService` agregar/mostrar `+SetMandatorySkills(id: int, skillIds: List<int>, organizer: User): IEnumerable<Skill>`, `-DescribeMandatorySkills(mandatorySkills: List<Skill>): string` y `-GetOrganizerEvenIfDeleted(id: int): User`. Mantener realización de `ITournamentService` y dependencias hacia `ITransactionRunner`, `IAuditLogger`, `ITournamentRepository`, `ISkillRepository`, `IPlayerSkillRepository`, `IUserRepository` e `IEloRuleRepository`.
+2. Agregar nota a `SetMandatorySkills`: «Execute contiene carga y validaciones, captura anterior por códigos, comparación por conjunto, mutación, Update y Record solo ante cambio efectivo. Ninguna para vacío. Actor: Organizador dueño autenticado. Reordenar no genera evento». La interfaz `ITournamentService` conserva la firma pública existente.
+3. Mostrar `TournamentsController` → `ITournamentService` con la llamada anterior y `User` proveniente del contexto autenticado. Mantener `TournamentsController` → `ITournamentService`; agregar nota a Update: «Reasignación: nickname (#id) anterior y nuevo; anterior consultado incluyendo baja lógica».
+4. Agregar `SkillRequest` en Models con `+ToCreation(): SkillCreation` y `+ToEntity(): Skill`; dependencia a `SkillCreation` de IBusinessLogic. Mostrar `SkillsController` → `SkillRequest.ToCreation()` → `ISkillService.Create(creation, responsibleUser, importerName)`. No dependencia BusinessLogic → Models/WebApi.
+5. Agregar clase interna estática `AuditDescription` en BusinessLogic, operación estática `+AddChange<T>(differences: List<string>, label: string, before: T, after: T): void`. Dependencias de `SkillService` y `TournamentAuditDescription` a ese helper. Quitar el helper genérico duplicado de ambas clases. Nota: «EqualityComparer<T>.Default; campo: 'antes' → 'después'; sin diferencia, no se agrega texto». Conservar los helpers específicos de estados, ELO y obligatorias.
+6. Mantener `TransactionRunner` y ambos repositorios unidos al mismo `FarmeORTContext` Scoped. El servicio dirige la operación, `AuditLogger.Record` requiere transacción activa y copia ID/nickname; no hay transacción nueva dentro del logger.
+7. Guardar en `docs/diagramas/clases-auditoria.asta`, exportar el diagrama completo a `docs/diagramas/clases-auditoria.png`, reabrir la fuente y comprobar legibilidad de firmas, flechas y notas. Preparar la secuencia siguiendo [el guion exacto](secuencia-auditoria-torneo.md), guardar su fuente y exportar su PNG. El DoD solo se completa al verificar los cuatro artefactos en Astah.
