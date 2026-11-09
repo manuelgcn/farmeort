@@ -20,13 +20,23 @@ public sealed class AuditLogService(IAuditLogRepository repository, TimeProvider
         }
 
         var zone = clock.LocalTimeZone;
-        var fromUtc = TimeZoneInfo.ConvertTimeToUtc(from, zone);
-        var toUtc = TimeZoneInfo.ConvertTimeToUtc(to, zone);
+        var fromUtc = ToUtc(from, zone, nameof(from));
+        var toUtc = ToUtc(to, zone, nameof(to));
         if (fromUtc >= toUtc)
         {
             throw new ValidationException("La fecha 'from' debe ser anterior a la fecha 'to'.");
         }
 
         return repository.Find(entityType, entityId, fromUtc, toUtc);
+    }
+
+    private static DateTime ToUtc(DateTime localTime, TimeZoneInfo zone, string parameter)
+    {
+        if (zone.IsInvalidTime(localTime))
+        {
+            throw new ValidationException($"La fecha '{parameter}' no existe en la zona horaria configurada.");
+        }
+
+        return TimeZoneInfo.ConvertTimeToUtc(localTime, zone);
     }
 }
