@@ -1,3 +1,5 @@
+using System.Text;
+
 using FarmeORT.SkillImporters.Abstractions;
 
 namespace FarmeORT.SkillImporters.Xml.Tests;
@@ -54,6 +56,20 @@ public sealed class XmlSkillImporterTests
                 new ImportedSkill("WAVE1", "Ola vocal", "Un grito que avanza como una ola.", "Vocal", "2"),
             },
             skills.ToArray());
+    }
+
+    // Leer el stream con XmlReader respeta la codificación que declara el archivo; File.ReadAllText no la mira.
+    [TestMethod]
+    public void DeclaredEncodingIsRespected()
+    {
+        File.WriteAllText(
+            path,
+            """<?xml version="1.0" encoding="iso-8859-1"?><skills><skill><name>Pirueta eléctrica</name></skill></skills>""",
+            Encoding.Latin1);
+
+        var skill = Import().Single();
+
+        Assert.AreEqual("Pirueta eléctrica", skill.Name);
     }
 
     // El importador no rechaza: el alta de 2.2 rechaza la skill con el motivo del campo que falta.
