@@ -246,6 +246,6 @@ Con la API y el frontend levantados según los pasos anteriores, abrí `http://l
 
 ## Alta y edición de torneos (OD2-121)
 
-Como Administrador, entrá al listado para crear un torneo o al detalle de un torneo Abierto para editarlo. El alta resuelve la regla Estándar desde la API. La edición conserva la regla del detalle. El campo queda visible y de solo lectura hasta OD2-103.
+Como Administrador, entrá al listado para crear un torneo o al detalle de un torneo Abierto para editarlo. El alta consulta `GET /elo-rules/1` para obtener la regla que sembró `AddEloRules`. Muestra el nombre vigente y envía el ID devuelto, incluso si se cambió el nombre de la regla. Si falla la consulta, el alta queda bloqueada y la alerta muestra el motivo. La edición conserva la regla del detalle. El campo queda visible y de solo lectura hasta OD2-103.
 
 Para reproducir la discrepancia de fechas, usá una base de prueba con un torneo que siga Abierto y tenga fecha de inicio anterior a hoy. Podés crear un torneo con fechas futuras y, solo en esa base aislada, atrasar su `StartDate` conservando un `EndDate` posterior. Abrí `/tournaments/<id>/edit`, cambiá el nombre y guardá con la fecha original. Con la API de `2a7f987`, el PUT devuelve `400 Validation` con «La fecha de inicio del torneo no puede ser anterior a hoy.». El formulario permite enviar ese cambio y conserva el borrador tras el rechazo.

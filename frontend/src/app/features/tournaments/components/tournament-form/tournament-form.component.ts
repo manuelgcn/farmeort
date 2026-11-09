@@ -12,6 +12,7 @@ import { TournamentRequest } from '../../models/tournament.model';
 import { TournamentService } from '../../services/tournament.service';
 
 const calendarDate = /^(?!0000)\d{4}-\d{2}-\d{2}$/;
+const seededEloRuleId = 1; // ID fijado por la migración AddEloRules.
 
 @Component({
   selector: 'app-tournament-form',
@@ -74,23 +75,23 @@ export class TournamentFormComponent implements OnInit {
     this.loadRequest = forkJoin({
       users: this.users.getAll(),
       detail: id === null ? of(null) : this.tournaments.getById(id),
-      rules: id === null ? this.rules.getAll() : of([]),
+      seededRule: id === null ? this.rules.getById(seededEloRuleId) : of(null),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ users, detail, rules }) => {
+        next: ({ users, detail, seededRule }) => {
           this.loading.set(false);
           if (detail && detail.status !== 'Open') {
             this.loadError.set('Solo se puede editar un torneo Abierto.');
             return;
           }
 
-          const rule = detail ? detail.eloRule : rules.find(({ name }) => name === 'Estándar');
+          const rule = detail ? detail.eloRule : seededRule;
           if (!rule || !Number.isInteger(rule.id) || rule.id <= 0) {
             this.loadError.set(
               detail
                 ? 'El torneo no tiene una regla de ELO válida.'
-                : 'No se encontró la regla de ELO Estándar.',
+                : 'La regla de ELO sembrada no es válida.',
             );
             return;
           }

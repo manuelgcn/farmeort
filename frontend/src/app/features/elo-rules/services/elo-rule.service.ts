@@ -8,7 +8,7 @@ import { EloRule } from '../../../shared/models/elo-rule.model';
 export class EloRuleService {
   private readonly http = inject(HttpClient);
 
-  getAll(): Observable<EloRule[]> {
-    return this.http.get<EloRule[]>(`${environment.apiUrl}/elo-rules`);
+  getById(id: number): Observable<EloRule> {
+    return this.http.get<EloRule>(`${environment.apiUrl}/elo-rules/${id}`);
   }
 }
