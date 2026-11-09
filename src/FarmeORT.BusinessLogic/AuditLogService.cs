@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
@@ -8,6 +9,11 @@ public sealed class AuditLogService(IAuditLogRepository repository, TimeProvider
 {
     public IReadOnlyList<AuditLog> Find(AuditEntityType entityType, int entityId, DateTime from, DateTime to)
     {
+        if (entityType is not (AuditEntityType.Skill or AuditEntityType.Tournament))
+        {
+            throw new ValidationException("El filtro 'entityName' debe ser Skill o Tournament.");
+        }
+
         var zone = clock.LocalTimeZone;
         var fromUtc = TimeZoneInfo.ConvertTimeToUtc(from, zone);
         var toUtc = TimeZoneInfo.ConvertTimeToUtc(to, zone);
