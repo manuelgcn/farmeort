@@ -1,4 +1,6 @@
 using FarmeORT.Domain;
+using FarmeORT.IBusinessLogic;
+using FarmeORT.Models.AuditLogs;
 using FarmeORT.WebApi.Filters;
 
 using Microsoft.AspNetCore.Mvc;
@@ -9,8 +11,13 @@ namespace FarmeORT.WebApi.Controllers;
 [Route("api/v1/audit-logs")]
 [AuthenticationFilter]
 [AuthorizationFilter(Role.Administrator)]
-public sealed class AuditLogsController : ControllerBase
+public sealed class AuditLogsController(IAuditLogService auditLogs, TimeProvider clock) : ControllerBase
 {
     [HttpGet]
-    public IActionResult Get() => Ok();
+    public IActionResult Get([FromQuery] AuditLogQuery query)
+    {
+        var logs = auditLogs.Find(query.EntityName, query.RequireEntityId(), query.From, query.To);
+        var zone = clock.LocalTimeZone;
+        return Ok(logs.Select(log => AuditLogResponse.FromEntity(log, zone)));
+    }
 }
