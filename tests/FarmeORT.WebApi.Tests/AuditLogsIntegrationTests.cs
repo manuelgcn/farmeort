@@ -5,6 +5,7 @@ using System.Text.Json;
 using FarmeORT.Domain;
 using FarmeORT.IDataAccess;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -123,7 +124,105 @@ public sealed class AuditLogsIntegrationTests
         await AssertError(response, HttpStatusCode.BadRequest, "Validation");
     }
 
+    [TestMethod]
+    public async Task InvalidTokenReturnsUnauthorized()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+
+        using var response = await Get(client, ValidQuery, "invalid-audit-token");
+
+        var error = await AssertError(response, HttpStatusCode.Unauthorized, "Unauthorized");
+        Assert.AreEqual("La sesión es inválida.", error.GetProperty("message").GetString());
+    }
+
+    [TestMethod]
+    public async Task NoMatchesReturnsAnEmptyJsonArray()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var token = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+
+        using var response = await Get(client, ValidQuery, token);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual("[]", await response.Content.ReadAsStringAsync());
+    }
+
+    [TestMethod]
+    public async Task MissingEntityIdReturnsValidation()
+    {
+        var error = await GetValidationError(ValidQuery.Replace("&entityId=42", string.Empty));
+
+        Assert.AreEqual("El filtro 'entityId' es obligatorio.", error.GetProperty("message").GetString());
+    }
+
+    [TestMethod]
+    public async Task EmptyEntityIdReturnsValidation()
+    {
+        var error = await GetValidationError(ValidQuery.Replace("entityId=42", "entityId="));
+
+        Assert.AreEqual("El filtro 'entityId' es obligatorio.", error.GetProperty("message").GetString());
+    }
+
+    [TestMethod]
+    [DataRow("entityName", null)]
+    [DataRow("entityName", "")]
+    [DataRow("entityName", "User")]
+    [DataRow("entityName", "1")]
+    [DataRow("entityName", " Tournament ")]
+    [DataRow("entityId", "0")]
+    [DataRow("entityId", "-1")]
+    [DataRow("entityId", "1.5")]
+    [DataRow("entityId", "2147483648")]
+    [DataRow("from", null)]
+    [DataRow("from", "")]
+    [DataRow("to", null)]
+    [DataRow("to", "")]
+    [DataRow("from", "2026-02-30T00:00")]
+    [DataRow("from", "2026-03-08")]
+    [DataRow("from", "2026-03-08T00:00Z")]
+    [DataRow("to", "2026-03-08T05:00+03:00")]
+    [DataRow("from", "2026-03-08T00:00:00.")]
+    [DataRow("from", "2026-03-08T00:00:00.12345678")]
+    [DataRow("to", From)]
+    [DataRow("to", "2026-03-07T23:00")]
+    [DataRow("from", "2026-03-08T02:30")]
+    [DataRow("to", "2026-11-01T01:30")]
+    [DataRow("to", "9999-12-31T23:00")]
+    public async Task InvalidFilterReturnsValidation(string key, string? value)
+    {
+        var filters = new Dictionary<string, string?>
+        {
+            ["entityName"] = "Tournament",
+            ["entityId"] = "42",
+            ["from"] = From,
+            ["to"] = To,
+        };
+        if (value is null)
+        {
+            filters.Remove(key);
+        }
+        else
+        {
+            filters[key] = value;
+        }
+
+        await GetValidationError(QueryString.Create(filters).ToString());
+    }
+
+    private static async Task<JsonElement> GetValidationError(string query)
+    {
+        using var factory = new InMemoryApiFactory();
+        using var zonedFactory = WithTestTimeZone(factory);
+        using var client = CreateClient(zonedFactory);
+        var token = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+        using var response = await Get(client, query, token);
+        return await AssertError(response, HttpStatusCode.BadRequest, "Validation");
+    }
+
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory) =>
+
         factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
     private static async Task<string> Login(HttpClient client, string email, string password)
