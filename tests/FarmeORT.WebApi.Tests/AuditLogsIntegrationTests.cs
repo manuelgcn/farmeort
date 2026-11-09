@@ -99,6 +99,18 @@ public sealed class AuditLogsIntegrationTests
         }));
     }
 
+    [TestMethod]
+    public async Task EntityNameWithDifferentCasingReturnsValidation()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var token = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+
+        using var response = await Get(client, ValidQuery.Replace("Tournament", "tournament"), token);
+
+        await AssertError(response, HttpStatusCode.BadRequest, "Validation");
+    }
+
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
