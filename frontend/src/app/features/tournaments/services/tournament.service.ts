@@ -3,7 +3,11 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { TournamentDetail } from '../models/tournament-detail.model';
-import { TournamentFilters, TournamentSummary } from '../models/tournament.model';
+import {
+  TournamentFilters,
+  TournamentRequest,
+  TournamentSummary,
+} from '../models/tournament.model';
 
 @Injectable({ providedIn: 'root' })
 export class TournamentService {
@@ -22,5 +26,17 @@ export class TournamentService {
 
   getById(id: number): Observable<TournamentDetail> {
     return this.http.get<TournamentDetail>(`${this.url}/${id}`);
+  }
+
+  create(request: TournamentRequest): Observable<{ id: number }> {
+    return this.http.post<{ id: number }>(this.url, request);
+  }
+
+  update(id: number, request: TournamentRequest): Observable<{ id: number }> {
+    return this.http.put<{ id: number }>(`${this.url}/${id}`, request);
+  }
+
+  cancel(id: number): Observable<unknown> {
+    return this.http.patch(`${this.url}/${id}`, { status: 'Cancelled' });
   }
 }

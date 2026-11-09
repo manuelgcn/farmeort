@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { AuthService } from '../../../../core/services/auth.service';
 import { ErrorService } from '../../../../core/services/error.service';
 import { parsePositiveId } from '../../../../shared/utils/positive-id';
 import { Skill } from '../../../skills/models/skill.model';
@@ -24,6 +25,7 @@ import { TournamentStatusComponent } from '../tournament-status/tournament-statu
   templateUrl: './tournament-list.component.html',
 })
 export class TournamentListComponent implements OnInit {
+  protected readonly auth = inject(AuthService);
   private readonly service = inject(TournamentService);
   private readonly skillService = inject(SkillService);
   private readonly errors = inject(ErrorService);

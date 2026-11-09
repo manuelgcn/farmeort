@@ -1,0 +1,11 @@
+<button
+  type="button"
+  class="btn btn-outline-danger"
+  [disabled]="cancelling() || loading()"
+  (click)="cancel()"
+>
+  @if (cancelling()) {
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+  }
+  {{ cancelling() ? 'Cancelando…' : 'Cancelar torneo' }}
+</button>
