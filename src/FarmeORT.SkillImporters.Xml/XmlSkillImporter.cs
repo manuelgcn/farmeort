@@ -15,7 +15,13 @@ public sealed class XmlSkillImporter : ISkillImporter
     {
         try
         {
-            return XDocument.Load(arguments["path"]).Root!.Elements("skill").Select(ToSkill).ToList();
+            var root = XDocument.Load(arguments["path"]).Root!;
+            if (root.Name != "skills")
+            {
+                throw new SkillImportSourceException("La raíz del archivo debe ser <skills>, con un <skill> por skill.");
+            }
+
+            return root.Elements("skill").Select(ToSkill).ToList();
         }
         catch (XmlException exception)
         {
