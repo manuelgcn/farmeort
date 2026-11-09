@@ -25,4 +25,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!-- Publica lo que el build de la solución dejó en Plugins/, sin saber qué importadores son. -->
+  <Target Name="PublishPlugins" AfterTargets="Publish">
+    <ItemGroup>
+      <PluginFile Include="$(OutDir)Plugins\*.dll" />
+    </ItemGroup>
+    <Warning Condition="'@(PluginFile)' == ''" Text="No hay importadores en $(OutDir)Plugins: compilá la solución con -c $(Configuration) antes de publicar." />
+    <Copy SourceFiles="@(PluginFile)" DestinationFolder="$(PublishDir)Plugins" SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>
