@@ -1,3 +1,5 @@
+using System.Text;
+
 using FarmeORT.SkillImporters.Abstractions;
 
 namespace FarmeORT.SkillImporters.Json.Tests;
@@ -41,6 +43,17 @@ public sealed class JsonSkillImporterTests
                 new ImportedSkill("WAVE1", "Ola vocal", "Un grito que avanza como una ola.", "Vocal", "2"),
             },
             skills.ToArray());
+    }
+
+    // El Bloc de notas de Windows guarda en UTF-8 con BOM.
+    [TestMethod]
+    public void Utf8FileWithBomKeepsAccents()
+    {
+        File.WriteAllText(path, """[ { "name": "Pirueta eléctrica" } ]""", new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+        var skill = Import().Single();
+
+        Assert.AreEqual("Pirueta eléctrica", skill.Name);
     }
 
     // ImportedSkill trae todo como texto: el número lo valida el alta de 2.2, no el importador.
