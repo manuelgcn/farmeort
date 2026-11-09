@@ -32,6 +32,18 @@ public sealed class AuditLogsIntegrationTests
         await AssertError(response, HttpStatusCode.Unauthorized, "Unauthorized");
     }
 
+    [TestMethod]
+    public async Task OrganizerTokenReturnsForbidden()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var token = await Login(client, "organizador@farmeort.local", "OrganizerPassword#123");
+
+        using var response = await Get(client, ValidQuery, token);
+
+        await AssertError(response, HttpStatusCode.Forbidden, "Forbidden");
+    }
+
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
