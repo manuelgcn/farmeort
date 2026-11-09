@@ -62,6 +62,18 @@ public sealed class AuditLogServiceTests
             () => service.Find(AuditEntityType.Skill, -1, from, to), "A negative entity ID must be rejected.");
     }
 
+    [TestMethod]
+    public void FindRejectsEqualOrReversedLimits()
+    {
+        var from = new DateTime(2026, 10, 23, 8, 0, 0);
+
+        var error = Assert.ThrowsExactly<ValidationException>(
+            () => service.Find(AuditEntityType.Skill, 42, from, from), "Equal limits must be rejected.");
+        Assert.AreEqual("La fecha 'from' debe ser anterior a la fecha 'to'.", error.Message);
+        Assert.ThrowsExactly<ValidationException>(
+            () => service.Find(AuditEntityType.Skill, 42, from, from.AddHours(-1)), "Reversed limits must be rejected.");
+    }
+
     private static TimeZoneInfo CreateTimeZone()
     {
         var transitionTime = new DateTime(1, 1, 1, 2, 0, 0);
