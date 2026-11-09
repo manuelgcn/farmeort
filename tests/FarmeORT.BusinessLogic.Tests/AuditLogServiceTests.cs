@@ -85,6 +85,17 @@ public sealed class AuditLogServiceTests
         StringAssert.Contains(error.Message, "'to'");
     }
 
+    [TestMethod]
+    public void FindRejectsAnAmbiguousLocalLimit()
+    {
+        var from = new DateTime(2026, 11, 1, 1, 30, 0);
+        var to = new DateTime(2026, 11, 1, 3, 0, 0);
+
+        var error = Assert.ThrowsExactly<ValidationException>(
+            () => service.Find(AuditEntityType.Skill, 42, from, to), "An ambiguous local time must be rejected.");
+        StringAssert.Contains(error.Message, "'from'");
+    }
+
     private static TimeZoneInfo CreateTimeZone()
     {
         var transitionTime = new DateTime(1, 1, 1, 2, 0, 0);
