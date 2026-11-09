@@ -79,6 +79,18 @@ public sealed class XmlSkillImporterTests
         Assert.ThrowsExactly<SkillImportSourceException>(() => Import("http://127.0.0.1:9/skills.xml"));
     }
 
+    // Con DTD, una entidad externa (XXE) metería el contenido de un archivo del servidor en el catálogo público.
+    [TestMethod]
+    public void FileWithDtdThrowsSourceException()
+    {
+        File.WriteAllText(path, """
+            <!DOCTYPE skills [ <!ENTITY secret "contenido de otro archivo del servidor"> ]>
+            <skills><skill><description>&secret;</description></skill></skills>
+            """);
+
+        Assert.ThrowsExactly<SkillImportSourceException>(Import);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() => Import(path);
 
     private static IReadOnlyList<ImportedSkill> Import(string path) =>
