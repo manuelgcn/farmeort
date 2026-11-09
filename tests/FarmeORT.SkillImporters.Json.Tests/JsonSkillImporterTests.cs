@@ -92,6 +92,17 @@ public sealed class JsonSkillImporterTests
         Assert.ThrowsExactly<SkillImportSourceException>(Import);
     }
 
+    // La importación no es todo o nada: el elemento llega al alta sin datos y se rechaza en su posición.
+    [TestMethod]
+    public void ElementThatIsNotAnObjectIsReturnedWithoutData()
+    {
+        File.WriteAllText(path, """[ { "code": "FIRE1" }, 42 ]""");
+
+        var skills = Import();
+
+        Assert.AreEqual(new ImportedSkill(null, null, null, null, null), skills[1]);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() =>
         new JsonSkillImporter().Import(new Dictionary<string, string> { ["path"] = path });
 }
