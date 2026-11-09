@@ -153,6 +153,16 @@ public sealed class JsonSkillImporterTests
             importer.Import(new Dictionary<string, string> { ["path"] = Path.GetDirectoryName(path)! }));
     }
 
+    // Un "\u0000" en el JSON del pedido pasa la validación de argumento obligatorio y File.OpenRead lanza ArgumentException.
+    [TestMethod]
+    public void PathWithInvalidCharacterThrowsSourceException()
+    {
+        var importer = new JsonSkillImporter();
+
+        Assert.ThrowsExactly<SkillImportSourceException>(() =>
+            importer.Import(new Dictionary<string, string> { ["path"] = "skills\0.json" }));
+    }
+
     private IReadOnlyList<ImportedSkill> Import() =>
         new JsonSkillImporter().Import(new Dictionary<string, string> { ["path"] = path });
 }
