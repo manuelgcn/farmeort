@@ -1823,3 +1823,9 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
 **Decisión.** El menú y el guard reutilizan el rol Administrador. La pantalla envía los valores de `datetime-local` como texto ISO local para que la API los interprete en la zona del servidor. En la tabla se formatean la fecha, la hora y el offset de cada registro a partir del texto recibido, preservando su orden y precisión. La alerta global muestra el motivo y los detalles de los rechazos.
 
 **Evidencia y uso de IA.** Codex implementó la pantalla en dos cortes y la verificó contra una copia separada del backend OD2-114 (`64c0f77`) con SQL Server de prueba. Se comprobó el acceso por rol, el listado con tres registros, el resultado vacío, la validación local y el rechazo de una hora local inexistente. El build de Angular aprobó y la integración queda pendiente de revisión local.
+
+## 2026-11-09 — Listado y búsqueda de usuarios (OD2-124, incremento 1)
+
+**Decisión.** El listado reutiliza el guard de Administrador, los interceptores y la alerta compartida. El servicio envía los filtros no vacíos sin recortar espacios y deja la coincidencia parcial y la combinación de filtros en la API según [§3.4](especificacion-api.md#34-usuarios-administración). Frente a dos búsquedas simultáneas, `switchMap` cancela la suscripción anterior para que solo la última actualice el listado; mantener ambas activas haría depender el resultado del orden de llegada.
+
+**Evidencia y uso de IA.** Codex implementó los dos cortes y verificó en Edge los accesos, la búsqueda con datos de SQL Server aislados, el resultado vacío, la limpieza, las respuestas fuera de orden y un 403 real. El incremento queda pendiente de revisión local.

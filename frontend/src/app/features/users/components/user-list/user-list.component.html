@@ -1,6 +1,6 @@
 <h1 class="h3 mb-3">Usuarios</h1>
 
-<form class="row g-3 mb-4" role="search" aria-label="Buscar usuarios">
+<form class="row g-3 mb-4" role="search" aria-label="Buscar usuarios" (ngSubmit)="search()">
   <div class="col-md-4">
     <label class="form-label" for="user-name">Nombre</label>
     <input class="form-control" id="user-name" name="name" [(ngModel)]="filters.name" />
@@ -19,34 +19,45 @@
     <input class="form-control" id="user-nickname" name="nickname" [(ngModel)]="filters.nickname" />
   </div>
   <div class="col-12 d-flex flex-wrap gap-2">
-    <button type="submit" class="btn btn-primary" disabled>Buscar</button>
+    <button type="submit" class="btn btn-primary">Buscar</button>
     <button type="button" class="btn btn-outline-secondary" (click)="clearFilters()">
       Limpiar filtros
     </button>
   </div>
 </form>
 
-<div class="table-responsive">
-  <table class="table table-hover" aria-label="Usuarios">
-    <thead>
-      <tr>
-        <th scope="col">Nombre</th>
-        <th scope="col">Apellido</th>
-        <th scope="col">Nickname</th>
-        <th scope="col">Correo</th>
-        <th scope="col">Rol</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (user of users; track user.id) {
+@let searchResult = result();
+@if (searchResult.kind === 'loading') {
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Cargando usuarios…</span>
+  </div>
+} @else if (searchResult.kind === 'error') {
+  <p class="text-body-secondary">No se pudo cargar el listado. Volvé a intentar con Buscar.</p>
+} @else if (searchResult.kind === 'ready' && searchResult.users.length === 0) {
+  <p class="text-body-secondary" role="status">No se encontraron usuarios.</p>
+} @else if (searchResult.kind === 'ready') {
+  <div class="table-responsive">
+    <table class="table table-hover" aria-label="Usuarios">
+      <thead>
         <tr>
-          <td>{{ user.name }}</td>
-          <td>{{ user.lastName }}</td>
-          <td>{{ user.nickname }}</td>
-          <td>{{ user.email }}</td>
-          <td>{{ roleNames[user.role] }}</td>
+          <th scope="col">Nombre</th>
+          <th scope="col">Apellido</th>
+          <th scope="col">Nickname</th>
+          <th scope="col">Correo</th>
+          <th scope="col">Rol</th>
         </tr>
-      }
-    </tbody>
-  </table>
-</div>
+      </thead>
+      <tbody>
+        @for (user of searchResult.users; track user.id) {
+          <tr>
+            <td>{{ user.name }}</td>
+            <td>{{ user.lastName }}</td>
+            <td>{{ user.nickname }}</td>
+            <td>{{ user.email }}</td>
+            <td>{{ roleNames[user.role] }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
