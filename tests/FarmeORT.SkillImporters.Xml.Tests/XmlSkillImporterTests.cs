@@ -72,6 +72,13 @@ public sealed class XmlSkillImporterTests
         Assert.ThrowsExactly<SkillImportSourceException>(Import);
     }
 
+    // XDocument.Load(string) toma la ruta como URI y descarga por HTTP: el parámetro es solo un archivo del servidor.
+    [TestMethod]
+    public void UrlIsNotDownloaded()
+    {
+        Assert.ThrowsExactly<SkillImportSourceException>(() => Import("http://127.0.0.1:9/skills.xml"));
+    }
+
     private IReadOnlyList<ImportedSkill> Import() => Import(path);
 
     private static IReadOnlyList<ImportedSkill> Import(string path) =>
