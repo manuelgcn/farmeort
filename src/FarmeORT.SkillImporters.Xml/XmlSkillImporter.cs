@@ -13,9 +13,10 @@ public sealed class XmlSkillImporter : ISkillImporter
 
     public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments)
     {
+        using var file = Open(arguments["path"]);
         try
         {
-            var root = XDocument.Load(arguments["path"]).Root!;
+            var root = XDocument.Load(file).Root!;
             if (root.Name != "skills")
             {
                 throw new SkillImportSourceException("La raíz del archivo debe ser <skills>, con un <skill> por skill.");
@@ -26,6 +27,19 @@ public sealed class XmlSkillImporter : ISkillImporter
         catch (XmlException exception)
         {
             throw new SkillImportSourceException("El archivo no es un XML válido.", exception);
+        }
+    }
+
+    // File.OpenRead y no XDocument.Load(path), que toma la ruta como URI y puede descargar por HTTP.
+    private static FileStream Open(string path)
+    {
+        try
+        {
+            return File.OpenRead(path);
+        }
+        catch (IOException exception)
+        {
+            throw new SkillImportSourceException("El archivo no existe o no se puede abrir.", exception);
         }
     }
 
