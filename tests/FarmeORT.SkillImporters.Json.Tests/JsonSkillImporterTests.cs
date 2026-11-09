@@ -103,6 +103,12 @@ public sealed class JsonSkillImporterTests
         Assert.AreEqual(new ImportedSkill(null, null, null, null, null), skills[1]);
     }
 
+    [TestMethod]
+    public void MissingFileThrowsSourceException()
+    {
+        Assert.ThrowsExactly<SkillImportSourceException>(Import);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() =>
         new JsonSkillImporter().Import(new Dictionary<string, string> { ["path"] = path });
 }
