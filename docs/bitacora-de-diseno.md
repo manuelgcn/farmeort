@@ -1817,3 +1817,9 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
 **Evidencia.** TDD de autenticación, rol, representación y formato exacto de la query. La integración HTTP verifica dos offsets a ambos lados de un cambio de hora y Newman ejecutó 35 solicitudes con 78 aserciones aprobadas en SQL Server aislado. El contrato queda en [especificación §3.18](especificacion-api.md#318-consulta-de-auditoría-od2-114).
 
 **Uso de IA y aceptación.** Codex redactó el contrato e implementó y verificó los tres incrementos. JMC confirmó aplicar el ID obligatorio de Jira mientras se obtiene la aclaración docente. La integración queda pendiente de revisión local.
+
+## 2026-11-09 — Pantalla de consulta de auditoría (OD2-115)
+
+**Decisión.** El menú y el guard reutilizan el rol Administrador. La pantalla envía los valores de `datetime-local` como texto ISO local para que la API los interprete en la zona del servidor. En la tabla se formatean la fecha, la hora y el offset de cada registro a partir del texto recibido, preservando su orden y precisión. La alerta global muestra el motivo y los detalles de los rechazos.
+
+**Evidencia y uso de IA.** Codex implementó la pantalla en dos cortes y la verificó contra una copia separada del backend OD2-114 (`64c0f77`) con SQL Server de prueba. Se comprobó el acceso por rol, el listado con tres registros, el resultado vacío, la validación local y el rechazo de una hora local inexistente. El build de Angular aprobó y la integración queda pendiente de revisión local.

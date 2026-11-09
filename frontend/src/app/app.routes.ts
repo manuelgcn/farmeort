@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { anonymousGuard } from './core/guards/role.guard';
+import { anonymousGuard, roleGuard } from './core/guards/role.guard';
 import { MainLayoutComponent } from './layouts/main-layout/main-layout.component';
 
 // Una línea lazy por pantalla o funcionalidad, con su guard de rol (receta en frontend/README.md).
@@ -36,6 +36,14 @@ export const routes: Routes = [
       {
         path: 'skills',
         loadChildren: () => import('./features/skills/skills.routes').then((m) => m.skillsRoutes),
+      },
+      {
+        path: 'audit-logs',
+        canActivate: [roleGuard('Administrator')],
+        loadComponent: () =>
+          import('./features/audit-logs/components/audit-log-list/audit-log-list.component').then(
+            (m) => m.AuditLogListComponent,
+          ),
       },
     ],
   },
