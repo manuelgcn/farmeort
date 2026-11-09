@@ -8,12 +8,16 @@
     <Project Path="src/FarmeORT.IDataAccess/FarmeORT.IDataAccess.csproj" />
     <Project Path="src/FarmeORT.Models/FarmeORT.Models.csproj" />
     <Project Path="src/FarmeORT.SkillImporters.Abstractions/FarmeORT.SkillImporters.Abstractions.csproj" />
+    <Project Path="src/FarmeORT.SkillImporters.Json/FarmeORT.SkillImporters.Json.csproj" />
+    <Project Path="src/FarmeORT.SkillImporters.Xml/FarmeORT.SkillImporters.Xml.csproj" />
     <Project Path="src/FarmeORT.WebApi/FarmeORT.WebApi.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FarmeORT.BusinessLogic.Tests/FarmeORT.BusinessLogic.Tests.csproj" />
     <Project Path="tests/FarmeORT.DataAccess.Tests/FarmeORT.DataAccess.Tests.csproj" />
     <Project Path="tests/FarmeORT.Domain.Tests/FarmeORT.Domain.Tests.csproj" />
+    <Project Path="tests/FarmeORT.SkillImporters.Json.Tests/FarmeORT.SkillImporters.Json.Tests.csproj" />
+    <Project Path="tests/FarmeORT.SkillImporters.Xml.Tests/FarmeORT.SkillImporters.Xml.Tests.csproj" />
     <Project Path="tests/FarmeORT.WebApi.Tests/FarmeORT.WebApi.Tests.csproj" />
   </Folder>
 </Solution>

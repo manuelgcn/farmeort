@@ -83,6 +83,8 @@ npx --yes newman run "Datos/postman/FarmeORT API.postman_collection.json" -e Dat
 
 Usuarios y sesiones ya se guardan con EF Core, así que la API necesita la base migrada (`dotnet ef database update`, ver abajo) antes de arrancar. Al arrancar, `AdministratorBootstrap` siembra, si no existen, `admin@farmeort.local` / `AdminPassword#123` (Administrador) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador). Cada carpeta de la colección se corre completa y en orden (prepara sus datos y guarda ids en variables); se puede repetir sin reiniciar la API porque genera códigos y emails aleatorios.
 
+Los importadores llegan a `Plugins/` porque **su** build copia cada dll a `src/FarmeORT.WebApi/bin/<Configuración>/net10.0/Plugins/`; `dotnet run` de la WebApi sola no los compila, así que antes hay que compilar la solución en la misma configuración. El publish de la WebApi copia esa carpeta. Archivos de ejemplo en `Datos/importacion/`; la carpeta `skill-importers` de Postman hace la importación completa si se le pasa `--env-var importSourcePath=<ruta absoluta de skills.json>`.
+
 ### Frontend Angular (desde `frontend/`)
 
 El front vive en `frontend/`, en la raíz del repo y **fuera de `FarmeORT.slnx`**, para que `dotnet format` no lo recorra (decisión D10). La carpeta la crea OD2-117, el proyecto base.
@@ -127,6 +129,7 @@ Un assembly por paquete lógico (lo exige el ítem "Independencia de librerías"
 | `FarmeORT.IDataAccess` / `FarmeORT.DataAccess` | Interfaces de repositorios / repositorios EF Core (Scoped); los en memoria quedan para los tests de integración |
 | `FarmeORT.Models` | DTOs de request/response con `ToEntity()` / `FromEntity()` |
 | `FarmeORT.Exceptions` | Excepciones de dominio, mapeadas a códigos HTTP en el filtro global |
+| `FarmeORT.SkillImporters.Abstractions` / `.Json` / `.Xml` | Contrato de los importadores de skills, sin referencias a la solución / importadores JSON y XML, plugins que la WebApi **no** referencia: se cargan por reflection desde `Plugins/` |
 | `frontend/` (fuera de la `.slnx`) | SPA Angular; habla con la API solo por HTTP, con el token en `Authorization` |
 
 **Dirección de dependencias** (invariante que no se rompe): la WebApi conoce las *interfaces*; las implementaciones conocen el dominio; nadie referencia a la WebApi. `WebApi` referencia `BusinessLogic` y `DataAccess` **únicamente** para registrarlos en DI — los controllers solo tipan contra `IBusinessLogic`.

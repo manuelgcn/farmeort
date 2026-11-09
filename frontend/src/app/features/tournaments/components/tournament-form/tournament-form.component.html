@@ -1,0 +1,128 @@
+<a
+  class="btn btn-outline-secondary mb-3"
+  [routerLink]="tournamentId === null ? ['/tournaments'] : ['/tournaments', tournamentId]"
+>
+  {{ tournamentId === null ? 'Volver al listado' : 'Volver al detalle' }}
+</a>
+<h1 class="h3 mb-3">{{ isEdit ? 'Editar torneo' : 'Crear torneo' }}</h1>
+
+@if (loading()) {
+  <p class="d-flex align-items-center gap-2" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Cargando formulario…
+  </p>
+} @else if (loadError(); as error) {
+  <p role="alert">{{ error }}</p>
+  <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+} @else if (eloRule(); as rule) {
+  <form (ngSubmit)="submit()" [attr.aria-busy]="saving()">
+    <fieldset class="row g-3" [disabled]="saving()">
+      <div class="col-sm-4">
+        <label for="tournament-code" class="form-label">Código</label>
+        <input
+          id="tournament-code"
+          name="code"
+          class="form-control"
+          [(ngModel)]="draft.code"
+          required
+        />
+      </div>
+      <div class="col-sm-8">
+        <label for="tournament-name" class="form-label">Nombre</label>
+        <input
+          id="tournament-name"
+          name="name"
+          class="form-control"
+          [(ngModel)]="draft.name"
+          required
+        />
+      </div>
+      <div class="col-12">
+        <label for="tournament-description" class="form-label">Descripción</label>
+        <textarea
+          id="tournament-description"
+          name="description"
+          class="form-control"
+          rows="3"
+          [(ngModel)]="draft.description"
+          required
+        ></textarea>
+      </div>
+      <div class="col-sm-4">
+        <label for="tournament-start" class="form-label">Fecha de inicio</label>
+        <input
+          id="tournament-start"
+          name="startDate"
+          type="date"
+          class="form-control"
+          [attr.min]="isEdit ? '0001-01-01' : today()"
+          max="9999-12-31"
+          [(ngModel)]="draft.startDate"
+          required
+        />
+      </div>
+      <div class="col-sm-4">
+        <label for="tournament-end" class="form-label">Fecha de fin</label>
+        <input
+          id="tournament-end"
+          name="endDate"
+          type="date"
+          class="form-control"
+          min="0001-01-01"
+          max="9999-12-31"
+          [(ngModel)]="draft.endDate"
+          required
+        />
+      </div>
+      <div class="col-sm-4">
+        <label for="tournament-capacity" class="form-label">Cupo</label>
+        <input
+          id="tournament-capacity"
+          name="capacity"
+          type="number"
+          class="form-control"
+          min="4"
+          max="64"
+          step="1"
+          [(ngModel)]="draft.capacity"
+          required
+        />
+        @if (isEdit) {
+          <p class="form-text mb-0">Inscripciones aceptadas: {{ acceptedRegistrations() }}.</p>
+        }
+      </div>
+      <div class="col-sm-6">
+        <label for="tournament-organizer" class="form-label">Organizador</label>
+        <select
+          id="tournament-organizer"
+          name="organizerId"
+          class="form-select"
+          [(ngModel)]="draft.organizerId"
+          required
+        >
+          <option [ngValue]="null">Seleccioná un organizador</option>
+          @for (organizer of organizers(); track organizer.id) {
+            <option [ngValue]="organizer.id">{{ organizer.nickname }}</option>
+          }
+        </select>
+        @if (organizers().length === 0) {
+          <p class="form-text mb-0">No hay organizadores disponibles.</p>
+        }
+      </div>
+      <div class="col-sm-6">
+        <label for="tournament-elo" class="form-label">Regla de ELO</label>
+        <input id="tournament-elo" class="form-control" [value]="rule.name" readonly />
+      </div>
+      @if (validationError(); as error) {
+        <p class="col-12 text-danger mb-0" role="alert">{{ error }}</p>
+      }
+      <div class="col-12">
+        <button type="submit" class="btn btn-primary">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          }
+          {{ saving() ? 'Guardando…' : 'Guardar torneo' }}
+        </button>
+      </div>
+    </fieldset>
+  </form>
+}

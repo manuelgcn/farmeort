@@ -1,4 +1,9 @@
-<h1 class="h3 mb-3">Torneos</h1>
+<div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+  <h1 class="h3 mb-0">Torneos</h1>
+  @if (auth.user()?.role === 'Administrator') {
+    <a class="btn btn-primary" routerLink="/tournaments/new">Crear torneo</a>
+  }
+</div>
 <p class="text-body-secondary">
   Consultá los torneos y combiná los filtros. Las fechas buscan torneos que se superponen con el
   período indicado.
