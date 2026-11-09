@@ -44,6 +44,61 @@ public sealed class AuditLogsIntegrationTests
         await AssertError(response, HttpStatusCode.Forbidden, "Forbidden");
     }
 
+    [TestMethod]
+    public async Task AdministratorReceivesOrderedHistoricalLogsWithTheirLocalOffsets()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var zonedFactory = WithTestTimeZone(factory);
+        using var client = CreateClient(zonedFactory);
+        var token = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+        using var scope = zonedFactory.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var older = repository.Add(new AuditLog(
+            new DateTime(2026, 3, 8, 4, 30, 0, DateTimeKind.Utc), AuditEntityType.Tournament, 42, "Alta histórica.", 7, "OriginalOrganizer"));
+        var newer = repository.Add(new AuditLog(
+            new DateTime(2026, 3, 8, 5, 30, 0, DateTimeKind.Utc), AuditEntityType.Tournament, 42, "Edición histórica.", 8, "OriginalAdmin"));
+
+        using var response = await Get(client, ValidQuery, token);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.IsFalse(string.IsNullOrWhiteSpace(content), "Expected audit JSON.");
+        var logs = JsonSerializer.Deserialize<JsonElement[]>(content)!;
+        Assert.HasCount(2, logs);
+        CollectionAssert.AreEquivalent(
+            new[] { "id", "occurredAt", "entityName", "entityId", "description", "responsibleUser" },
+            logs[0].EnumerateObject().Select(property => property.Name).ToArray());
+        Assert.AreEqual(newer.Id, logs[0].GetProperty("id").GetInt32());
+        Assert.AreEqual("2026-03-08T03:30:00-02:00", logs[0].GetProperty("occurredAt").GetString());
+        Assert.AreEqual("Tournament", logs[0].GetProperty("entityName").GetString());
+        Assert.AreEqual(42, logs[0].GetProperty("entityId").GetInt32());
+        Assert.AreEqual("Edición histórica.", logs[0].GetProperty("description").GetString());
+        Assert.AreEqual("OriginalAdmin", logs[0].GetProperty("responsibleUser").GetString());
+        Assert.AreEqual(older.Id, logs[1].GetProperty("id").GetInt32());
+        Assert.AreEqual("2026-03-08T01:30:00-03:00", logs[1].GetProperty("occurredAt").GetString());
+        Assert.AreEqual("OriginalOrganizer", logs[1].GetProperty("responsibleUser").GetString());
+    }
+
+    private static WebApplicationFactory<Program> WithTestTimeZone(InMemoryApiFactory factory)
+    {
+        var transition = new DateTime(1, 1, 1, 2, 0, 0);
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+            new DateTime(2026, 1, 1),
+            new DateTime(2026, 12, 31),
+            TimeSpan.FromHours(1),
+            TimeZoneInfo.TransitionTime.CreateFixedDateRule(transition, 3, 8),
+            TimeZoneInfo.TransitionTime.CreateFixedDateRule(transition, 11, 1));
+        var zone = TimeZoneInfo.CreateCustomTimeZone(
+            "AuditTest", TimeSpan.FromHours(-3), "Audit test", "Standard", "Daylight", [rule]);
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(provider => provider.LocalTimeZone).Returns(zone);
+        return factory.WithWebHostBuilder(host => host.ConfigureServices(services =>
+        {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton(clock.Object);
+        }));
+    }
+
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
