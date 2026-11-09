@@ -27,6 +27,11 @@ public sealed class JsonSkillImporter : ISkillImporter
             return null;
         }
 
-        return value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText();
+        return value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString(),
+            JsonValueKind.Number => value.GetRawText(),
+            _ => null,
+        };
     }
 }
