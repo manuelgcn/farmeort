@@ -55,6 +55,14 @@ public sealed class XmlSkillImporterTests
         Assert.AreEqual(new ImportedSkill("FIRE1", null, null, null, null), skill);
     }
 
+    [TestMethod]
+    public void MalformedFileThrowsSourceException()
+    {
+        File.WriteAllText(path, "<skills><skill><code>FIRE1</code></skills>");
+
+        Assert.ThrowsExactly<SkillImportSourceException>(Import);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() => Import(path);
 
     private static IReadOnlyList<ImportedSkill> Import(string path) =>
