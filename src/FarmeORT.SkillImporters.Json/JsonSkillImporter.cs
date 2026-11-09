@@ -22,10 +22,10 @@ public sealed class JsonSkillImporter : ISkillImporter
 
     private static string? Text(JsonElement skill, string property)
     {
-        if (!skill.TryGetProperty(property, out var value))
-        {
-            return null;
-        }
+        // Sin la propiedad, FirstOrDefault da un valor Undefined, que cae en null.
+        var value = skill.EnumerateObject()
+            .FirstOrDefault(candidate => candidate.Name.Equals(property, StringComparison.OrdinalIgnoreCase))
+            .Value;
 
         return value.ValueKind switch
         {
