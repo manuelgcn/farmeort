@@ -6,6 +6,7 @@
 |---|---|
 | `cargar-con-datos.cmd` | Doble clic: deja la base `FarmeORT` con el esquema y los datos de prueba. |
 | `cargar-vacia.cmd` | Doble clic: deja la base `FarmeORT` con el esquema y sin datos. |
+| `importacion/` | `skills.json` y `skills.xml` para los importadores de skills: cuatro válidas, siete inválidas (una por motivo) y dos duplicadas por archivo. |
 | `levantar-api.cmd` | Doble clic: levanta la API publicada (`Aplicación/`) en `http://localhost:5193/api/v1` sobre la base `FarmeORT`, sin tocar los datos. |
 | `postman/` | Colección `FarmeORT API` y environment `FarmeORT local`. |
 | `sql/` | Scripts `FarmeORT-datos.sql` y `FarmeORT-vacia.sql`, el generador de esos scripts y `recrear-base.cmd`, que usan los dos `cargar-*.cmd`. |
@@ -77,6 +78,14 @@ Los POST y PUT de torneos incluyen `eloRuleId`, obligatorio y positivo. La carpe
 Las carpetas preparan sus propios usuarios, códigos y tokens: no editar IDs ni tokens a mano. Se puede repetir sin recargar la base. Para otro puerto: `--env-var baseUrl=http://localhost:5198/api/v1`.
 
 La primera carpeta, `Demo video (OD2-48)`, es el recorrido corto del video: 45 pasos numerados que van del login al ranking, con al menos dos rechazos de cada funcionalidad `*`. Necesita la base con datos (usa las skills 1–4 y los jugadores `jugador5`–`jugador8`).
+
+La carpeta `skill-importers` usa el primer importador que encuentra (`JSON`, si están los dos). La importación completa se saltea salvo que se pase la ruta del archivo de ejemplo: `--env-var importSourcePath=C:/<repo>/Datos/importacion/skills.json`.
+
+## Importar skills
+
+Los importadores `JSON` y `XML` son plugins: la API no los referencia y los carga desde `Plugins/`, junto a su dll. Al compilar la solución (`dotnet build FarmeORT.slnx -c Release`) cada importador copia su dll a `src/FarmeORT.WebApi/bin/Release/net10.0/Plugins/`, y `dotnet publish src/FarmeORT.WebApi -c Release -o <carpeta>`, con o sin `-r win-x64`, copia esa carpeta a `<carpeta>/Plugins/`. Si el publish avisa que no hay importadores, falta compilar la solución en esa configuración. Copiar una dll a `Plugins/` con la API corriendo alcanza para que aparezca en el menú.
+
+El parámetro `path` es la **ruta absoluta del archivo en el servidor** (por ejemplo `C:\<repo>\Datos\importacion\skills.xml`). Cada archivo de ejemplo trae cuatro skills válidas, siete inválidas (código corto, código con símbolos, sin nombre, descripción corta, categoría inexistente y dos dificultades fuera de regla) y dos duplicadas: una repite un código del mismo archivo y la otra (`aura01` en JSON, `aura02` en XML) repite una skill de la base con datos. Sobre la base vacía esa última entra. Los códigos válidos de un archivo no chocan con los del otro, así que se pueden importar los dos.
 
 ## Regenerar los scripts SQL
 

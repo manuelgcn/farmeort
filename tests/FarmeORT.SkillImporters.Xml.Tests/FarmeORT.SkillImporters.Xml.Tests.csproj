@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="MSTest" Version="4.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <!-- El importador no copia el contrato (Private=false): los tests lo necesitan en su propia salida. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FarmeORT.SkillImporters.Abstractions\FarmeORT.SkillImporters.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\FarmeORT.SkillImporters.Xml\FarmeORT.SkillImporters.Xml.csproj" />
+  </ItemGroup>
+
+</Project>

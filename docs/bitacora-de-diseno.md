@@ -1823,3 +1823,68 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
 **Decisión.** El menú y el guard reutilizan el rol Administrador. La pantalla envía los valores de `datetime-local` como texto ISO local para que la API los interprete en la zona del servidor. En la tabla se formatean la fecha, la hora y el offset de cada registro a partir del texto recibido, preservando su orden y precisión. La alerta global muestra el motivo y los detalles de los rechazos.
 
 **Evidencia y uso de IA.** Codex implementó la pantalla en dos cortes y la verificó contra una copia separada del backend OD2-114 (`64c0f77`) con SQL Server de prueba. Se comprobó el acceso por rol, el listado con tres registros, el resultado vacío, la validación local y el rechazo de una hora local inexistente. El build de Angular aprobó y la integración queda pendiente de revisión local.
+
+## 2026-11-09 — Importadores JSON y XML: un assembly por formato, copia a Plugins/ sin referencia y lectura defensiva (OD2-106)
+
+**Problema:** la letra pide entregar compilados al menos dos importadores, uno JSON y otro XML, cada uno en su assembly y cargados por reflection desde `Plugins/` (OD2-104). Quedaban tres decisiones. La primera, cómo llegan las dll a `Plugins/` en el build y en el publish sin que la WebApi las referencie y sin copiar el contrato. La segunda, qué forma tienen los archivos. La tercera, qué hace el importador con lo que el archivo no trae bien, si las reglas de 2.2 viven solo en el alta (OD2-105).
+
+**Alternativas:**
+- Copia a `Plugins/`: (a) un `ProjectReference` de la WebApi a cada importador con `ReferenceOutputAssembly="false"`; (b) que cada importador copie su dll al terminar su propio build y que el publish de la WebApi copie lo que haya en su `Plugins/`; (c) copiarlas a mano antes de cada demo.
+- Lectura del JSON: (a) deserializar directo a `ImportedSkill`; (b) recorrer un `JsonDocument`.
+- Apertura del XML: (a) `XDocument.Load(ruta)`; (b) `File.OpenRead` y un `XmlReader` sin DTD.
+- Tests: (a) un proyecto para los dos importadores; (b) uno por importador.
+
+**Decisión y justificación:**
+- **Copia, (b).** Con (a) la WebApi no compila contra los tipos, pero el `.csproj` los nombra y ordena el build: "la WebApi no los referencia" deja de ser literal, que es justo lo que se defiende. El target `CopyToWebApiPlugins` de cada importador copia solo `$(TargetPath)`. Con `<Private>false</Private>` el contrato ni siquiera está en la salida del importador. El target `PublishPlugins` de la WebApi no nombra importadores: copia `$(OutDir)Plugins\*.dll` al publish y avisa si está vacío. El costo es que el publish depende de haber compilado la solución en la misma configuración; queda en `Datos/README.md`. (c) se olvida el día de la defensa.
+- **JSON, (b).** Deserializar a `string?` falla con `"difficulty": 3`, que es como se escribe naturalmente, y todo el archivo quedaría como mal formado. Con `JsonDocument`:
+  - un texto da su valor y un número, su texto original;
+  - lo demás da `null`, porque con el texto crudo `["a","b"]` pasaría como un nombre válido de 9 caracteres;
+  - los nombres de campo no distinguen mayúsculas;
+  - un elemento que no es un objeto llega como una skill sin datos y se rechaza en su posición, porque la importación no es todo o nada.
+- **XML, (b).** Los dos tests rojos lo mostraron. `XDocument.Load(string)` toma la ruta como URI y la descarga por HTTP: el test dio `HttpRequestException`. `XDocument.Load(Stream)` procesa DTD, y una entidad externa (XXE) metería un archivo del servidor en la descripción de una skill del catálogo público. Ahora se abre con `File.OpenRead` y `DtdProcessing.Prohibit`. Leer el stream con `XmlReader` respeta la codificación declarada, cosa que `File.ReadAllText` no hace. Los nombres de los elementos distinguen mayúsculas, como en todo XML.
+- **Fuente ilegible.** Cada uno de estos casos se traduce a `SkillImportSourceException`, con un mensaje propio que no lleva la ruta ni el detalle del parser (bitácora del 2026-11-06):
+  - `IOException`, que incluye la carpeta inexistente;
+  - `UnauthorizedAccessException`, que en Windows es lo que da una ruta a una carpeta sin barra final;
+  - `ArgumentException`, que da una ruta con un carácter inválido como ` `: pasa la validación de argumento obligatorio y sin esto respondía 500;
+  - `JsonException` o `XmlException`;
+  - la raíz equivocada.
+  Lo que falta en una skill no es un error del importador: llega en `null` y lo rechaza el alta de 2.2 con su motivo.
+- **Código repetido entre los dos importadores.** Son unas diez líneas de apertura del archivo. No se movieron a `Abstractions`: eso cambiaría el contrato de terceros por comodidad propia, y cada plugin se versiona y despliega solo.
+- **Nombres `JSON` y `XML`, sin espacios**, porque van en la URL y en la auditoría. El parámetro es `path`, de texto y obligatorio (supuesto del foro, punto 3).
+- **Tests, (b).** Hay un proyecto de test por assembly productivo, como en el resto de la solución. Referencian el contrato directamente, porque el `Private=false` del importador no lo copia.
+
+**Conceptos del curso:** OCP (un formato nuevo es una dll nueva, sin tocar la aplicación ni el front); DIP (los importadores dependen solo del contrato); plugins por reflection; independencia de librerías; CCP y CRP (cada importador cambia y se reusa por su lado, así que no comparten código); validación en la frontera de confianza (XXE, descarga por URL).
+
+**Evidencia:** rama `feature/OD2-106-importadores`.
+- **Ciclos rojo/verde:**
+  - `JsonSkillImporterTests`: 14 tests, 11 ciclos;
+  - `XmlSkillImporterTests`: 12 tests, 8 ciclos, entre ellos la URL y la DTD.
+- **Tests de cobertura:** campos faltantes, carpeta inexistente, BOM con tildes y codificación declarada.
+- **Suite completa:** 1271 tests, 0 fallos. 100 % de líneas y ramas en `JsonSkillImporter` y `XmlSkillImporter`.
+- **Build y publish:** el publish de la WebApi a una carpeta temporal deja `Plugins/` con las dos dll y `FarmeORT.SkillImporters.Abstractions.dll` solo en la raíz, con y sin `-r win-x64`.
+- **Contra la API publicada** (SQL Server LocalDB, base con datos descartable):
+  - sin dll, `GET /skill-importers` da `[]`;
+  - al copiarlas con la API corriendo aparecen `JSON` y `XML`;
+  - cada archivo de `Datos/importacion/` importa 4 skills y rechaza 9 con su motivo;
+  - la segunda vez se rechazan todas por duplicadas;
+  - una ruta inexistente o el archivo JSON en el importador `XML` responden 400;
+  - `AuditLogs` registra "Se importó la skill 'XML04' con el importador 'XML'.";
+  - las tildes se guardan bien;
+  - una dll cargada se borra con la API corriendo.
+- **Postman:** la carpeta `skill-importers` con `importSourcePath` apuntando al ejemplo JSON corre 12 requests y 30 aserciones, sin fallas. Cierra el camino feliz con importadores reales que OD2-105 dejó para este ticket.
+- **Sin migración ni diagrama nuevo:** el modelo no cambió y la secuencia de importación es la de OD2-105.
+
+**Propuesto por IA:** sí. Claude Code implementó el ticket y propuso:
+- la copia a `Plugins/` sin referencia;
+- la lectura del JSON con `JsonDocument`;
+- abrir el XML como archivo y sin DTD;
+- un proyecto de tests por importador.
+
+Una segunda revisión con otro modelo señaló tres cosas, y las tres se aceptaron:
+- la trampa de la dificultad numérica;
+- la descarga por URL de `XDocument.Load`;
+- la referencia directa al contrato en los tests.
+
+En la review del PR #61, Codex señaló que una ruta con un carácter nulo terminaba en 500. Se aceptó y se corrigió con un ciclo rojo/verde en cada importador.
+
+En la review del PR #61, Ciapessoni señaló que con la receta de entrega (`-r win-x64`) el `OutDir` agrega `win-x64` y el publish no encontraba los plugins, que el build deja un nivel arriba. Se reprodujo (el publish salía sin `Plugins/`) y el target `PublishPlugins` pasó a leer la carpeta fija donde los copian los importadores, sin el RID. La API publicada con esa receta lista `JSON` y `XML`.
