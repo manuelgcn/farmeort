@@ -76,6 +76,14 @@ public sealed class JsonSkillImporterTests
         Assert.AreEqual(new ImportedSkill("FIRE1", "Bola de fuego", null, null, null), skill);
     }
 
+    [TestMethod]
+    public void MalformedFileThrowsSourceException()
+    {
+        File.WriteAllText(path, """[ { "code": "FIRE1", """);
+
+        Assert.ThrowsExactly<SkillImportSourceException>(Import);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() =>
         new JsonSkillImporter().Import(new Dictionary<string, string> { ["path"] = path });
 }
