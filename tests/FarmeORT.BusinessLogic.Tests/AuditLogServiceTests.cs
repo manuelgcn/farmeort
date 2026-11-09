@@ -111,6 +111,23 @@ public sealed class AuditLogServiceTests
         StringAssert.Contains(localError.Message, "'to'");
     }
 
+    [TestMethod]
+    public void FindRejectsLocalLimitsOutsideTheRepresentableUtcRange()
+    {
+        var to = new DateTime(9999, 12, 31, 23, 0, 0);
+        var upperError = Assert.ThrowsExactly<ValidationException>(
+            () => service.Find(AuditEntityType.Skill, 42, to.AddDays(-1), to),
+            "An overflowing upper UTC limit must be rejected.");
+        StringAssert.Contains(upperError.Message, "'to'");
+
+        clock.Setup(provider => provider.LocalTimeZone).Returns(
+            TimeZoneInfo.CreateCustomTimeZone("East", TimeSpan.FromHours(3), "East", "East"));
+        var from = DateTime.MinValue;
+        var lowerError = Assert.ThrowsExactly<ValidationException>(
+            () => service.Find(AuditEntityType.Skill, 42, from, from.AddDays(1)));
+        StringAssert.Contains(lowerError.Message, "'from'");
+    }
+
     private static TimeZoneInfo CreateTimeZone()
     {
         var transitionTime = new DateTime(1, 1, 1, 2, 0, 0);
