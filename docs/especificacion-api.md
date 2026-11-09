@@ -466,7 +466,7 @@ La importación **no es todo o nada**: cada skill pasa por las validaciones del 
 
 - **JSON:** una lista en la raíz, con un objeto por skill y los campos `code`, `name`, `description`, `category` y `difficulty`; los nombres de campo no distinguen mayúsculas. La dificultad puede ir como número o como texto. Un valor que no es texto ni número (lista, objeto, booleano o `null`) cuenta como faltante, y un elemento de la lista que no es un objeto llega como una skill sin datos.
 - **XML:** raíz `<skills>`, con un `<skill>` por skill y los mismos campos como elementos hijos (`<code>`, `<name>`…), que distinguen mayúsculas como en todo XML. Se respeta la codificación que declara el archivo. Un archivo con DTD se rechaza, para que no pueda traer entidades externas.
-- **Fuente ilegible (400):** el archivo no existe o la ruta es una carpeta, el contenido no es JSON o XML válido, o la raíz no es la esperada.
+- **Fuente ilegible (400):** el archivo no existe, la ruta es una carpeta o tiene caracteres inválidos, el contenido no es JSON o XML válido, o la raíz no es la esperada.
 
 **Tabla 3-16.** Recurso Importadores de skills: endpoints, parámetros y responses
 

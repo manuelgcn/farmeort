@@ -1829,6 +1829,7 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
 - **Fuente ilegible.** Cada uno de estos casos se traduce a `SkillImportSourceException`, con un mensaje propio que no lleva la ruta ni el detalle del parser (bitácora del 2026-11-06):
   - `IOException`, que incluye la carpeta inexistente;
   - `UnauthorizedAccessException`, que en Windows es lo que da una ruta a una carpeta sin barra final;
+  - `ArgumentException`, que da una ruta con un carácter inválido como ` `: pasa la validación de argumento obligatorio y sin esto respondía 500;
   - `JsonException` o `XmlException`;
   - la raíz equivocada.
   Lo que falta en una skill no es un error del importador: llega en `null` y lo rechaza el alta de 2.2 con su motivo.
@@ -1840,10 +1841,10 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
 
 **Evidencia:** rama `feature/OD2-106-importadores`.
 - **Ciclos rojo/verde:**
-  - `JsonSkillImporterTests`: 13 tests, 10 ciclos;
-  - `XmlSkillImporterTests`: 11 tests, 7 ciclos, entre ellos la URL y la DTD.
+  - `JsonSkillImporterTests`: 14 tests, 11 ciclos;
+  - `XmlSkillImporterTests`: 12 tests, 8 ciclos, entre ellos la URL y la DTD.
 - **Tests de cobertura:** campos faltantes, carpeta inexistente, BOM con tildes y codificación declarada.
-- **Suite completa:** 1269 tests, 0 fallos. 100 % de líneas y ramas en `JsonSkillImporter` y `XmlSkillImporter`.
+- **Suite completa:** 1271 tests, 0 fallos. 100 % de líneas y ramas en `JsonSkillImporter` y `XmlSkillImporter`.
 - **Build y publish:** el publish de la WebApi a una carpeta temporal deja `Plugins/` con las dos dll y `FarmeORT.SkillImporters.Abstractions.dll` solo en la raíz.
 - **Contra la API publicada** (SQL Server LocalDB, base con datos descartable):
   - sin dll, `GET /skill-importers` da `[]`;
@@ -1867,5 +1868,7 @@ Una segunda revisión con otro modelo señaló tres cosas, y las tres se aceptar
 - la trampa de la dificultad numérica;
 - la descarga por URL de `XDocument.Load`;
 - la referencia directa al contrato en los tests.
+
+En la review del PR #61, Codex señaló que una ruta con un carácter nulo terminaba en 500. Se aceptó y se corrigió con un ciclo rojo/verde en cada importador.
 
 Queda a revisión de Ciapessoni, 2.º dueño.
