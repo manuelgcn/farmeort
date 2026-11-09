@@ -111,6 +111,18 @@ public sealed class AuditLogsIntegrationTests
         await AssertError(response, HttpStatusCode.BadRequest, "Validation");
     }
 
+    [TestMethod]
+    public async Task DateWithSpaceInsteadOfTIsRejected()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var token = await Login(client, "admin@farmeort.local", "AdminPassword#123");
+
+        using var response = await Get(client, ValidQuery.Replace(From, "2026-03-08%2000:00"), token);
+
+        await AssertError(response, HttpStatusCode.BadRequest, "Validation");
+    }
+
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
