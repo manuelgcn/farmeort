@@ -104,6 +104,13 @@ public sealed class XmlSkillImporterTests
             Import(Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}", "skills.xml")));
     }
 
+    // Sin la barra final: con ella, Windows lanza DirectoryNotFoundException y no UnauthorizedAccessException.
+    [TestMethod]
+    public void FolderInsteadOfFileThrowsSourceException()
+    {
+        Assert.ThrowsExactly<SkillImportSourceException>(() => Import(Path.GetDirectoryName(path)!));
+    }
+
     private IReadOnlyList<ImportedSkill> Import() => Import(path);
 
     private static IReadOnlyList<ImportedSkill> Import(string path) =>
