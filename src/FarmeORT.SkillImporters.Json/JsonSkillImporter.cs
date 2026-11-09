@@ -39,7 +39,7 @@ public sealed class JsonSkillImporter : ISkillImporter
         {
             return File.OpenRead(path);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
             throw new SkillImportSourceException("El archivo no existe o no se puede abrir.", exception);
         }
