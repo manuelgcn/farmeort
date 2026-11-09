@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<skills>
+  <skill>
+    <code>XML01</code>
+    <name>Rayo de aura</name>
+    <description>Gesto rápido que lanza un destello de aura hacia el rival.</description>
+    <category>Gestual</category>
+    <difficulty>3</difficulty>
+  </skill>
+  <skill>
+    <code>XML02</code>
+    <name>Eco montañés</name>
+    <description>Grito que vuelve tres veces, cada vez con más fuerza.</description>
+    <category>Vocal</category>
+    <difficulty>2</difficulty>
+  </skill>
+  <skill>
+    <code>XML03</code>
+    <name>Giro del trompo</name>
+    <description>Serie de giros sobre un pie que termina en pose final.</description>
+    <category>Baile</category>
+    <difficulty>4</difficulty>
+  </skill>
+  <skill>
+    <code>XML04</code>
+    <name>Perro sorprendido</name>
+    <description>Imitación del meme del perro que mira de reojo a la cámara.</description>
+    <category>Meme</category>
+    <difficulty>1</difficulty>
+  </skill>
+  <skill>
+    <code>XM</code>
+    <name>Código corto</name>
+    <description>Se rechaza porque el código tiene menos de cinco caracteres.</description>
+    <category>Gestual</category>
+    <difficulty>1</difficulty>
+  </skill>
+  <skill>
+    <code>XML 05</code>
+    <name>Código con espacio</name>
+    <description>Se rechaza porque el código no es alfanumérico.</description>
+    <category>Vocal</category>
+    <difficulty>2</difficulty>
+  </skill>
+  <skill>
+    <code>XML06</code>
+    <description>Se rechaza porque le falta el nombre a la skill.</description>
+    <category>Baile</category>
+    <difficulty>3</difficulty>
+  </skill>
+  <skill>
+    <code>XML07</code>
+    <name>Descripción corta</name>
+    <description>Muy corta.</description>
+    <category>Meme</category>
+    <difficulty>2</difficulty>
+  </skill>
+  <skill>
+    <code>XML08</code>
+    <name>Categoría inventada</name>
+    <description>Se rechaza porque Ataque no es una categoría del catálogo.</description>
+    <category>Ataque</category>
+    <difficulty>2</difficulty>
+  </skill>
+  <skill>
+    <code>XML09</code>
+    <name>Dificultad cero</name>
+    <description>Se rechaza porque la dificultad es menor que el mínimo de uno.</description>
+    <category>Gestual</category>
+    <difficulty>0</difficulty>
+  </skill>
+  <skill>
+    <code>XML10</code>
+    <name>Dificultad decimal</name>
+    <description>Se rechaza porque la dificultad no es un número entero.</description>
+    <category>Vocal</category>
+    <difficulty>2.5</difficulty>
+  </skill>
+  <skill>
+    <code>XML01</code>
+    <name>Rayo repetido</name>
+    <description>Se rechaza porque repite el código de la primera skill del archivo.</description>
+    <category>Gestual</category>
+    <difficulty>3</difficulty>
+  </skill>
+  <skill>
+    <code>aura02</code>
+    <name>Grito repetido</name>
+    <description>Con la base con datos se rechaza: AURA02 ya existe en el catálogo.</description>
+    <category>Vocal</category>
+    <difficulty>2</difficulty>
+  </skill>
+</skills>

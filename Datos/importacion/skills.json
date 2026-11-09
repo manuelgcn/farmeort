@@ -1,0 +1,15 @@
+[
+  { "code": "JSON01", "name": "Onda expansiva", "description": "Movimiento de brazos que expande el aura hacia el rival.", "category": "Gestual", "difficulty": 2 },
+  { "code": "JSON02", "name": "Canto del dragón", "description": "Nota sostenida que imita el rugido de un dragón ancestral.", "category": "Vocal", "difficulty": 4 },
+  { "code": "JSON03", "name": "Paso lunar", "description": "Deslizamiento hacia atrás que parece desafiar la gravedad.", "category": "Baile", "difficulty": "3" },
+  { "code": "JSON04", "name": "Gato teclista", "description": "Recreación del meme clásico del gato tocando el teclado.", "category": "Meme", "difficulty": 1 },
+  { "code": "JS", "name": "Código corto", "description": "Se rechaza porque el código tiene menos de cinco caracteres.", "category": "Gestual", "difficulty": 1 },
+  { "code": "JSON-05", "name": "Código con guion", "description": "Se rechaza porque el código no es alfanumérico.", "category": "Vocal", "difficulty": 2 },
+  { "code": "JSON06", "description": "Se rechaza porque le falta el nombre a la skill.", "category": "Baile", "difficulty": 3 },
+  { "code": "JSON07", "name": "Descripción corta", "description": "Muy corta.", "category": "Meme", "difficulty": 2 },
+  { "code": "JSON08", "name": "Categoría inventada", "description": "Se rechaza porque Ataque no es una categoría del catálogo.", "category": "Ataque", "difficulty": 2 },
+  { "code": "JSON09", "name": "Dificultad alta", "description": "Se rechaza porque la dificultad pasa del máximo de cinco.", "category": "Gestual", "difficulty": 7 },
+  { "code": "JSON10", "name": "Dificultad en letras", "description": "Se rechaza porque la dificultad no es un número entero.", "category": "Vocal", "difficulty": "tres" },
+  { "code": "JSON01", "name": "Onda repetida", "description": "Se rechaza porque repite el código de la primera skill del archivo.", "category": "Gestual", "difficulty": 2 },
+  { "code": "aura01", "name": "Saludo repetido", "description": "Con la base con datos se rechaza: AURA01 ya existe en el catálogo.", "category": "Gestual", "difficulty": 1 }
+]
