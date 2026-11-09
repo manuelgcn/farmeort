@@ -1,0 +1,55 @@
+using FarmeORT.Domain;
+using FarmeORT.Exceptions;
+using FarmeORT.IDataAccess;
+
+using Moq;
+
+namespace FarmeORT.BusinessLogic.Tests;
+
+[TestClass]
+public sealed class AuditLogServiceTests
+{
+    private readonly Mock<IAuditLogRepository> repository = new(MockBehavior.Strict);
+    private readonly Mock<TimeProvider> clock = new();
+    private readonly AuditLogService service;
+
+    public AuditLogServiceTests()
+    {
+        clock.Setup(provider => provider.LocalTimeZone).Returns(CreateTimeZone());
+        service = new AuditLogService(repository.Object, clock.Object);
+    }
+
+    [TestMethod]
+    public void FindConvertsBothLocalLimitsToUtcAndReturnsTheHistoricalLog()
+    {
+        var from = new DateTime(2026, 10, 31, 23, 0, 0);
+        var to = new DateTime(2026, 11, 1, 3, 0, 0);
+        var fromUtc = new DateTime(2026, 11, 1, 1, 0, 0, DateTimeKind.Utc);
+        var toUtc = new DateTime(2026, 11, 1, 6, 0, 0, DateTimeKind.Utc);
+        var historicalLog = new AuditLog(fromUtc, AuditEntityType.Tournament, 42, "Se creó el torneo.", 7, "OriginalName");
+        repository.Setup(repo => repo.Find(
+                AuditEntityType.Tournament,
+                42,
+                It.Is<DateTime>(value => value == fromUtc && value.Kind == DateTimeKind.Utc),
+                It.Is<DateTime>(value => value == toUtc && value.Kind == DateTimeKind.Utc)))
+            .Returns([historicalLog]);
+
+        var logs = service.Find(AuditEntityType.Tournament, 42, from, to);
+
+        Assert.HasCount(1, logs);
+        Assert.AreSame(historicalLog, logs[0]);
+    }
+
+    private static TimeZoneInfo CreateTimeZone()
+    {
+        var transitionTime = new DateTime(1, 1, 1, 2, 0, 0);
+        var daylightSavingRule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+            new DateTime(2026, 1, 1),
+            new DateTime(2026, 12, 31),
+            TimeSpan.FromHours(1),
+            TimeZoneInfo.TransitionTime.CreateFixedDateRule(transitionTime, 3, 8),
+            TimeZoneInfo.TransitionTime.CreateFixedDateRule(transitionTime, 11, 1));
+        return TimeZoneInfo.CreateCustomTimeZone(
+            "AuditTest", TimeSpan.FromHours(-3), "Audit test", "Standard", "Daylight", [daylightSavingRule]);
+    }
+}
