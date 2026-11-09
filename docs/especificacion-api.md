@@ -462,6 +462,12 @@ La importación **no es todo o nada**: cada skill pasa por las validaciones del 
 
 **Una fuente ilegible responde 400** (`SkillImportSourceUnreadable`): lo que hay que corregir es el argumento enviado, y no hay un estado del sistema que cambiar (bitácora del 2026-11-06). Un fallo que no es un rechazo (conexión, commit, error interno del importador) corta la importación con 500: la skill en curso se revierte y las anteriores quedan confirmadas.
 
+**Importadores entregados** (OD2-106, bitácora del 2026-11-09). Dos plugins, cada uno en su assembly y sin referencia desde la WebApi: `JSON` (`FarmeORT.SkillImporters.Json.dll`) y `XML` (`FarmeORT.SkillImporters.Xml.dll`). Los dos declaran un único parámetro obligatorio de texto, `path`: la ruta del archivo **en el servidor**, que se abre como archivo y nunca como URL. Traducen sin validar: un campo que falta llega en `null` y lo rechaza el alta con su motivo. Ejemplos con skills válidas, inválidas y duplicadas en `Datos/importacion/`.
+
+- **JSON:** una lista en la raíz, con un objeto por skill y los campos `code`, `name`, `description`, `category` y `difficulty`; los nombres de campo no distinguen mayúsculas. La dificultad puede ir como número o como texto. Un valor que no es texto ni número (lista, objeto, booleano o `null`) cuenta como faltante, y un elemento de la lista que no es un objeto llega como una skill sin datos.
+- **XML:** raíz `<skills>`, con un `<skill>` por skill y los mismos campos como elementos hijos (`<code>`, `<name>`…), que distinguen mayúsculas como en todo XML. Se respeta la codificación que declara el archivo. Un archivo con DTD se rechaza, para que no pueda traer entidades externas.
+- **Fuente ilegible (400):** el archivo no existe, la ruta es una carpeta o tiene caracteres inválidos, el contenido no es JSON o XML válido, o la raíz no es la esperada.
+
 **Tabla 3-16.** Recurso Importadores de skills: endpoints, parámetros y responses
 
 | **Request** | **Responses (cuerpo de error: cap. 2)** |
@@ -469,8 +475,8 @@ La importación **no es todo o nada**: cada skill pasa por las validaciones del 
 | **GET** /skill-importers — Lista los importadores instalados. **Roles:** Administrador |
 | Headers: Authorization | 200 OK Listado, vacío si no hay plugins. [ { "name": string, "parameters": [ { "name": string, "label": string, "type": "Text", "required": bool } ] } ]<br>403 No es Administrator<br>401 sin token o token inválido · 500 error no previsto |
 | **POST** /skill-importers/{name}/imports — Importa skills con un importador. **Roles:** Administrador |
-| Headers: Authorization, Content-Type: application/json<br>Path: name (string, obligatorio, exacto, como lo devuelve el GET)<br>Body: { "arguments": { "<parámetro>": string } }. Los argumentos que el importador no declara se ignoran; uno en null equivale a no enviarlo. En el importador de archivos, la ruta es una ruta en el servidor (supuesto de `aclaraciones-foro-ob2.md`) | 200 OK También si se rechazaron todas. { "imported": int, "rejected": [ { "position": int, "code": string \| null, "reason": string } ] }<br>400 Validation: falta un argumento obligatorio o está en blanco; JSON malformado o argumento de tipo incorrecto<br>400 SkillImportSourceUnreadable: el importador no pudo leer la fuente (no existe o está mal formada)<br>403 No es Administrator<br>404 SkillImporterNotFound: no hay un importador con ese nombre<br>401 sin token o token inválido · 500 error no previsto |
-| **Ejemplo real** (API local contra SQL Server, 2026-11-06, con un importador de prueba `E2E`). Request: POST {{baseUrl}}/skill-importers/E2E/imports con Authorization: <token del administrador> y { "arguments": { "path": "<ruta del archivo>" } }<br>Response: 200 OK { "imported": 2, "rejected": [ { "position": 2, "code": "BAD", "reason": "El código de la skill debe tener entre 5 y 20 caracteres." }, { "position": 3, "code": "import01", "reason": "Ya existe una skill con el código 'import01'." }, { "position": 4, "code": "IMPORT02", "reason": "La dificultad de la skill debe ser un entero entre 1 y 5." }, { "position": 5, "code": "IMPORT03", "reason": "La categoría de la skill es requerida: Gestual, Vocal, Baile o Meme." } ] }<br>Con una ruta inexistente responde 400 Bad Request: { "status": 400, "error": "SkillImportSourceUnreadable", "message": "El importador 'E2E' no pudo leer la fuente: El archivo no existe o está mal formado.", "details": [] } |
+| Headers: Authorization, Content-Type: application/json<br>Path: name (string, obligatorio, exacto, como lo devuelve el GET)<br>Body: { "arguments": { "<parámetro>": string } }. Los argumentos que el importador no declara se ignoran; uno en null equivale a no enviarlo. En los importadores `JSON` y `XML`, `path` es una ruta en el servidor (supuesto de `aclaraciones-foro-ob2.md`) | 200 OK También si se rechazaron todas. { "imported": int, "rejected": [ { "position": int, "code": string \| null, "reason": string } ] }<br>400 Validation: falta un argumento obligatorio o está en blanco; JSON malformado o argumento de tipo incorrecto<br>400 SkillImportSourceUnreadable: el importador no pudo leer la fuente (no existe o está mal formada)<br>403 No es Administrator<br>404 SkillImporterNotFound: no hay un importador con ese nombre<br>401 sin token o token inválido · 500 error no previsto |
+| **Ejemplo real** (API publicada contra SQL Server LocalDB con la base con datos, 2026-11-09). GET {{baseUrl}}/skill-importers → 200 OK [ { "name": "JSON", "parameters": [ { "name": "path", "label": "Ruta del archivo JSON en el servidor", "type": "Text", "required": true } ] }, { "name": "XML", "parameters": [ { "name": "path", "label": "Ruta del archivo XML en el servidor", "type": "Text", "required": true } ] } ]<br>Request: POST {{baseUrl}}/skill-importers/JSON/imports con Authorization: <token del administrador> y { "arguments": { "path": "C:/<repo>/Datos/importacion/skills.json" } }<br>Response: 200 OK { "imported": 4, "rejected": [ { "position": 5, "code": "JS", "reason": "El código de la skill debe tener entre 5 y 20 caracteres." }, { "position": 6, "code": "JSON-05", "reason": "El código de la skill debe ser alfanumérico, sin espacios ni símbolos." }, { "position": 7, "code": "JSON06", "reason": "El nombre de la skill debe tener entre 3 y 40 caracteres." }, { "position": 8, "code": "JSON07", "reason": "La descripción de la skill debe tener entre 20 y 300 caracteres." }, { "position": 9, "code": "JSON08", "reason": "La categoría de la skill es requerida: Gestual, Vocal, Baile o Meme." }, { "position": 10, "code": "JSON09", "reason": "La dificultad de la skill debe ser un entero entre 1 y 5." }, { "position": 11, "code": "JSON10", "reason": "La dificultad de la skill debe ser un entero entre 1 y 5." }, { "position": 12, "code": "JSON01", "reason": "Ya existe una skill con el código 'JSON01'." }, { "position": 13, "code": "aura01", "reason": "Ya existe una skill con el código 'aura01'." } ] }<br>Con una ruta inexistente responde 400 Bad Request: { "status": 400, "error": "SkillImportSourceUnreadable", "message": "El importador 'XML' no pudo leer la fuente: El archivo no existe o no se puede abrir.", "details": [] }. Con el archivo JSON en el importador `XML`: "El importador 'XML' no pudo leer la fuente: El archivo no es un XML válido." |
 
 ### 3.17 Registro de auditoría
 
@@ -492,6 +498,69 @@ La auditoría se escribe dentro de la transacción de cada operación. Cada even
 La evidencia SQLite fuerza un fallo al guardar auditoría después del guardado de negocio y comprueba rollback de alta, edición y actividad de skills, y de alta, edición, cancelación, finalización y primera ronda de torneos. SQL Server verificó en 113-C dos fallos específicos de auditoría, en edición de skill y cancelación de torneo. La corrección de PR #57 agrega evidencia HTTP, SQLite y SQL Server de obligatorias, incluidos cambios efectivos, solicitudes idénticas/reordenadas y rollback de la lista cuando falla el INSERT de auditoría. Los recorridos de Postman comprueban el contrato HTTP y los resultados de negocio. [Cierre y evidencia](bitacora-de-diseno.md#2026-11-07--cierre-de-auditoría-de-skills-y-torneos-od2-113-c).
 
 Suspender y reanudar corresponden a OD2-109. La consulta y la pantalla corresponden a OD2-114 y OD2-115. [Secuencia representativa de obligatorias](diagramas/secuencia-auditoria-torneo.png).
+
+### 3.18 Consulta de auditoría (OD2-114)
+
+**Resource:** /audit-logs — **Description:** Consulta de los registros de una entidad en un rango de fecha y hora. La consulta devuelve una lista ordenada por fecha y está reservada al Administrador. [OD2-114](https://manuelgarciaconde.atlassian.net/browse/OD2-114).
+
+**Tabla 3-17.** Recurso Auditoría: endpoint, parámetros y responses
+
+| **Request** | **Responses (cuerpo de error: cap. 2)** |
+|---|---|
+| **GET** /audit-logs — Consulta el historial de una entidad. **Roles:** Administrador (`Administrator`) | |
+| Header `Authorization` con el token de sesión, sin `Bearer`.<br>Query: `entityName` (`Skill` \| `Tournament`), `entityId` (entero positivo, obligatorio provisionalmente), `from` y `to` (fecha y hora ISO 8601). Los cuatro filtros son obligatorios según el criterio operativo de Jira. Sin body. | **200 OK** Array de registros con `id`, `occurredAt`, `entityName`, `entityId`, `description` y `responsibleUser`. Si no hay coincidencias, devuelve `[]`.<br>**400 Validation** Filtro faltante, vacío o inválido. Incluye un `entityName` distinto de `Skill` o `Tournament`, un `entityId` que no sea un entero positivo, una fecha inválida según las reglas de abajo o `from >= to`.<br>**401 Unauthorized** Token ausente o inválido.<br>**403 Forbidden** Token válido de un usuario con otro rol.<br>**500** Error no previsto. |
+
+**[PENDIENTE DE CONFIRMACIÓN DOCENTE]** `entityId` es obligatorio en la API por acuerdo con JMC, según el criterio de OD2-114. Su omisión y su envío vacío responden `400 Validation`. OD2-89 registra la pregunta al foro de Aulas. [OD2-114](https://manuelgarciaconde.atlassian.net/browse/OD2-114), [OD2-89](https://manuelgarciaconde.atlassian.net/browse/OD2-89).
+
+**Convenciones verificadas.** `AuditLogger` obtiene el instante en UTC de `TimeProvider` y el registro lo conserva en UTC. D11 vincula la consulta con la zona de `TimeProvider`. La consulta de inscripciones ya usa `TimeProvider.LocalTimeZone` para sus filtros por día y devuelve `registeredAt` en UTC (§3.8). El ranking fija un desempate por ID ascendente (§3.14). [OD2-112](https://manuelgarciaconde.atlassian.net/browse/OD2-112), [bitácora de diseño](bitacora-de-diseno.md#od2-112-review-responsable).
+
+**Semántica de la consulta.**
+
+- `from` y `to` se reciben como fecha y hora local ISO 8601 en `TimeProvider.LocalTimeZone`, con formato `yyyy-MM-ddTHH:mm`, segundos opcionales y, si hay fracción de segundo, de uno a siete dígitos. El formato se interpreta de forma independiente de la cultura. Los valores con `Z` o desplazamiento explícito devuelven `400 Validation`. El mismo rechazo aplica a una hora local ambigua, inexistente o fuera del rango representable al convertirla a UTC.
+- Se convierten ambos límites a UTC, se verifica `from < to` y se aplica el intervalo semiabierto `from <= occurredAt < to`. Se incluye el límite inferior y se excluye el superior.
+- Se ordena por instante descendente (más reciente primero). Si dos registros tienen el mismo instante, se ordenan por `id` ascendente. `occurredAt` se devuelve en ISO 8601 en la zona de `TimeProvider`, con el desplazamiento UTC correspondiente a ese instante.
+- `entityName` usa el nombre exacto del tipo guardado (`Skill` o `Tournament`). El par `entityName` y `entityId` se compara con los valores históricos del registro. `id` y `entityId` son enteros. `description` y `responsibleUser` son textos y este último contiene el nickname guardado al registrar el evento. Una consulta válida sin registros coincidentes devuelve `200 OK` con `[]`, incluso si el ID consultado carece de historial.
+
+**Ejemplos de contrato.** Para una instancia cuya zona de `TimeProvider` es `America/Montevideo`, `GET /api/v1/audit-logs?entityName=Tournament&entityId=12345&from=2026-10-23T08:00&to=2026-10-23T10:00` con un token de Administrador devuelve `200 OK`. El ejemplo incluye un empate y un registro en el límite inferior.
+
+```json
+[
+  {
+    "id": 102,
+    "occurredAt": "2026-10-23T09:15:00-03:00",
+    "entityName": "Tournament",
+    "entityId": 12345,
+    "description": "Cambió el nombre del torneo de 'Copa Aura' a 'Copa de Primavera'.",
+    "responsibleUser": "AdminAura"
+  },
+  {
+    "id": 103,
+    "occurredAt": "2026-10-23T09:15:00-03:00",
+    "entityName": "Tournament",
+    "entityId": 12345,
+    "description": "El torneo pasó de Abierto a En curso.",
+    "responsibleUser": "OrganizadorAura"
+  },
+  {
+    "id": 101,
+    "occurredAt": "2026-10-23T08:00:00-03:00",
+    "entityName": "Tournament",
+    "entityId": 12345,
+    "description": "Se creó el torneo 'AURA2026'.",
+    "responsibleUser": "AdminAura"
+  }
+]
+```
+
+Con esos mismos registros, `GET /api/v1/audit-logs?entityName=Tournament&entityId=12345&from=2026-10-23T07:00&to=2026-10-23T08:00` con el mismo token devuelve `200 OK` y `[]`. El registro de las `08:00` cae en el límite superior, que se excluye.
+
+| **Caso** | **Respuesta JSON** |
+|---|---|
+| Token de Administrador y `from` igual a `to` | `{"status":400,"error":"Validation","message":"La fecha 'from' debe ser anterior a la fecha 'to'.","details":[]}` |
+| Filtros válidos y sin header `Authorization` | `{"status":401,"error":"Unauthorized","message":"La sesión es inválida.","details":[]}` |
+| Filtros válidos y token de Organizador | `{"status":403,"error":"Forbidden","message":"No tiene permisos para realizar esta acción.","details":[]}` |
+
+La carpeta `audit-logs` de Postman se verificó con Newman contra una API local con SQL Server aislado y zona controlada. Ejecutó 35 solicitudes y 78 aserciones sin fallos, con consultas que devuelven resultados o un array vacío y rechazos `400`, `401` y `403`.
 
 ## 4. Referencias bibliográficas
 
