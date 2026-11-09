@@ -139,6 +139,13 @@ public sealed class XmlSkillImporterTests
         Assert.ThrowsExactly<SkillImportSourceException>(() => Import(Path.GetDirectoryName(path)!));
     }
 
+    // Un "\u0000" en el JSON del pedido pasa la validación de argumento obligatorio y File.OpenRead lanza ArgumentException.
+    [TestMethod]
+    public void PathWithInvalidCharacterThrowsSourceException()
+    {
+        Assert.ThrowsExactly<SkillImportSourceException>(() => Import("skills\0.xml"));
+    }
+
     private IReadOnlyList<ImportedSkill> Import() => Import(path);
 
     private static IReadOnlyList<ImportedSkill> Import(string path) =>
