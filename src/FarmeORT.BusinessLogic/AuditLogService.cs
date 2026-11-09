@@ -14,6 +14,11 @@ public sealed class AuditLogService(IAuditLogRepository repository, TimeProvider
             throw new ValidationException("El filtro 'entityName' debe ser Skill o Tournament.");
         }
 
+        if (entityId <= 0)
+        {
+            throw new ValidationException("El filtro 'entityId' debe ser un entero positivo.");
+        }
+
         var zone = clock.LocalTimeZone;
         var fromUtc = TimeZoneInfo.ConvertTimeToUtc(from, zone);
         var toUtc = TimeZoneInfo.ConvertTimeToUtc(to, zone);
