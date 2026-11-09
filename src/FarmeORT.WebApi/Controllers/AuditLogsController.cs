@@ -16,7 +16,7 @@ public sealed class AuditLogsController(IAuditLogService auditLogs, TimeProvider
     [HttpGet]
     public IActionResult Get([FromQuery] AuditLogQuery query)
     {
-        var logs = auditLogs.Find(query.ParseEntityName(), query.RequireEntityId(), query.From, query.To);
+        var logs = auditLogs.Find(query.ParseEntityName(), query.RequireEntityId(), query.ParseFrom(), query.ParseTo());
         var zone = clock.LocalTimeZone;
         return Ok(logs.Select(log => AuditLogResponse.FromEntity(log, zone)));
     }
