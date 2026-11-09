@@ -16,6 +16,11 @@ public sealed class JsonSkillImporter : ISkillImporter
         try
         {
             using var document = JsonDocument.Parse(file);
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                throw new SkillImportSourceException("El archivo debe contener una lista de skills.");
+            }
+
             return document.RootElement.EnumerateArray().Select(ToSkill).ToList();
         }
         catch (JsonException exception)
