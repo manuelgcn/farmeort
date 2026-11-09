@@ -54,7 +54,7 @@ export class AuditLogListComponent {
     const [year, month, day] = date.split('-');
     const offset = timeWithOffset.slice(-6);
     // Mostrar la hora y el offset tal como llegaron, sin convertir a la zona del navegador.
-    return `${day}/${month}/${year} ${timeWithOffset.slice(0, -6)} (UTC${offset})`;
+    return `${day}/${month}/${year} ${timeWithOffset.slice(0, 8)} (UTC${offset})`;
   }
 
   private readFilters(): AuditLogFilters | string {
