@@ -35,4 +35,8 @@ export class TournamentService {
   update(id: number, request: TournamentRequest): Observable<{ id: number }> {
     return this.http.put<{ id: number }>(`${this.url}/${id}`, request);
   }
+
+  cancel(id: number): Observable<unknown> {
+    return this.http.patch(`${this.url}/${id}`, { status: 'Cancelled' });
+  }
 }
