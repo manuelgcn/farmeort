@@ -39,7 +39,7 @@ public sealed class XmlSkillImporter : ISkillImporter
         {
             return File.OpenRead(path);
         }
-        catch (IOException exception)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             throw new SkillImportSourceException("El archivo no existe o no se puede abrir.", exception);
         }
