@@ -91,6 +91,19 @@ public sealed class XmlSkillImporterTests
         Assert.ThrowsExactly<SkillImportSourceException>(Import);
     }
 
+    [TestMethod]
+    public void MissingFileThrowsSourceException()
+    {
+        Assert.ThrowsExactly<SkillImportSourceException>(Import);
+    }
+
+    [TestMethod]
+    public void FileInMissingFolderThrowsSourceException()
+    {
+        Assert.ThrowsExactly<SkillImportSourceException>(() =>
+            Import(Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}", "skills.xml")));
+    }
+
     private IReadOnlyList<ImportedSkill> Import() => Import(path);
 
     private static IReadOnlyList<ImportedSkill> Import(string path) =>
