@@ -10,6 +10,18 @@ public sealed class XmlSkillImporterTests
     [TestCleanup]
     public void DeleteFile() => File.Delete(path);
 
+    // La UI arma el formulario con esto; el nombre va en la URL y en la auditoría.
+    [TestMethod]
+    public void DeclaresItsNameAndRequiredPathParameter()
+    {
+        var importer = new XmlSkillImporter();
+
+        Assert.AreEqual("XML", importer.Name);
+        Assert.AreEqual(
+            new ImporterParameter("path", "Ruta del archivo XML en el servidor", ImporterParameterType.Text, Required: true),
+            importer.Parameters.Single());
+    }
+
     [TestMethod]
     public void ValidFileReturnsItsSkillsInOrder()
     {
