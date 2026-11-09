@@ -84,6 +84,14 @@ public sealed class JsonSkillImporterTests
         Assert.ThrowsExactly<SkillImportSourceException>(Import);
     }
 
+    [TestMethod]
+    public void RootThatIsNotAListThrowsSourceException()
+    {
+        File.WriteAllText(path, """{ "skills": [] }""");
+
+        Assert.ThrowsExactly<SkillImportSourceException>(Import);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() =>
         new JsonSkillImporter().Import(new Dictionary<string, string> { ["path"] = path });
 }
