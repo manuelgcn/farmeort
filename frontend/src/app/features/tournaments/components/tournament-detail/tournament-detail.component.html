@@ -38,6 +38,9 @@
         <!-- OD2-111: suspender y reanudar el torneo. -->
       }
       @if (user?.role === 'Administrator') {
+        @if (detail.status === 'Open') {
+          <a class="btn btn-primary" [routerLink]="['/tournaments', detail.id, 'edit']">Editar</a>
+        }
         <!-- OD2-111: cancelar el torneo. -->
       }
     </section>

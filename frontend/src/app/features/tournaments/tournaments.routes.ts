@@ -1,4 +1,10 @@
 import { Routes } from '@angular/router';
+import { roleGuard } from '../../core/guards/role.guard';
+
+const loadTournamentForm = () =>
+  import('./components/tournament-form/tournament-form.component').then(
+    (m) => m.TournamentFormComponent,
+  );
 
 export const tournamentsRoutes: Routes = [
   {
@@ -8,6 +14,16 @@ export const tournamentsRoutes: Routes = [
       import('./components/tournament-list/tournament-list.component').then(
         (m) => m.TournamentListComponent,
       ),
+  },
+  {
+    path: 'new',
+    canActivate: [roleGuard('Administrator')],
+    loadComponent: loadTournamentForm,
+  },
+  {
+    path: ':id/edit',
+    canActivate: [roleGuard('Administrator')],
+    loadComponent: loadTournamentForm,
   },
   {
     path: ':id',
