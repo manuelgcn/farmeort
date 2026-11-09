@@ -22,6 +22,11 @@ public sealed class AuditLogService(IAuditLogRepository repository, TimeProvider
         var zone = clock.LocalTimeZone;
         var fromUtc = TimeZoneInfo.ConvertTimeToUtc(from, zone);
         var toUtc = TimeZoneInfo.ConvertTimeToUtc(to, zone);
+        if (fromUtc >= toUtc)
+        {
+            throw new ValidationException("La fecha 'from' debe ser anterior a la fecha 'to'.");
+        }
+
         return repository.Find(entityType, entityId, fromUtc, toUtc);
     }
 }
