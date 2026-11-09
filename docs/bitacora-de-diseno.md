@@ -1727,6 +1727,12 @@ En SQL Server se creó una base QA aislada para esta corrección y se aplicaron 
 
 **Aceptado/Rechazado:** pendiente de la review de Ciapessoni, responsable de OD2-113.
 
+## 2026-11-09 — Pantalla de consulta de auditoría (OD2-115)
+
+**Decisión.** El menú y el guard reutilizan el rol Administrador. La pantalla envía los valores de `datetime-local` como texto ISO local para que la API los interprete en la zona del servidor. En la tabla se formatean la fecha, la hora y el offset de cada registro a partir del texto recibido, preservando su orden y precisión. La alerta global muestra el motivo y los detalles de los rechazos.
+
+**Evidencia y uso de IA.** Codex implementó la pantalla en dos cortes y la verificó contra una copia separada del backend OD2-114 (`64c0f77`) con SQL Server de prueba. Se comprobó el acceso por rol, el listado con tres registros, el resultado vacío, la validación local y el rechazo de una hora local inexistente. El build de Angular aprobó y la integración queda pendiente de revisión local.
+
 ## 2026-11-06 — Integración de OD2-102 y presentación de regla ELO (OD2-119, incremento 3A)
 
 **Integración de develop.** Con incrementos 1 y 2 aceptados internamente, se partió de 253bfe9 limpio. Se confirmó el merge del PR #54 en 578703abdfb031bf5821386615adc8b46de8de03 y se actualizó develop por fast-forward. El merge c6c7ff865b0fa14d05fb0bb8ecdb1ff7445dd87a tiene dos padres (253bfe9 y 578703a) y preserva los commits OD2-119. El único conflicto era un agregado al final de esta bitácora: se conservaron literalmente las entradas propias y la entrada OD2-102, sin elegir una en lugar de la otra. Se comprobó backend igual a develop y frontend/evidencias previos intactos antes de iniciar 3A. Los cortes anteriores que describen eloRule ausente conservan su evidencia histórica; este incremento sustituye esa brecha.
