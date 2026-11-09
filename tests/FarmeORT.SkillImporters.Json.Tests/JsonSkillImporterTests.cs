@@ -1,0 +1,36 @@
+using FarmeORT.SkillImporters.Abstractions;
+
+namespace FarmeORT.SkillImporters.Json.Tests;
+
+[TestClass]
+public sealed class JsonSkillImporterTests
+{
+    private readonly string path = Path.Combine(Path.GetTempPath(), $"farmeort-skills-{Guid.NewGuid()}.json");
+
+    [TestCleanup]
+    public void DeleteFile() => File.Delete(path);
+
+    [TestMethod]
+    public void ValidFileReturnsItsSkillsInOrder()
+    {
+        File.WriteAllText(path, """
+            [
+              { "code": "FIRE1", "name": "Bola de fuego", "description": "Lanza una bola de fuego al rival.", "category": "Gestual", "difficulty": "3" },
+              { "code": "WAVE1", "name": "Ola vocal", "description": "Un grito que avanza como una ola.", "category": "Vocal", "difficulty": "2" }
+            ]
+            """);
+
+        var skills = Import();
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                new ImportedSkill("FIRE1", "Bola de fuego", "Lanza una bola de fuego al rival.", "Gestual", "3"),
+                new ImportedSkill("WAVE1", "Ola vocal", "Un grito que avanza como una ola.", "Vocal", "2"),
+            },
+            skills.ToArray());
+    }
+
+    private IReadOnlyList<ImportedSkill> Import() =>
+        new JsonSkillImporter().Import(new Dictionary<string, string> { ["path"] = path });
+}
