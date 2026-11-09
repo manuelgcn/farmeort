@@ -1,0 +1,51 @@
+using FarmeORT.SkillImporters.Abstractions;
+
+namespace FarmeORT.SkillImporters.Xml.Tests;
+
+[TestClass]
+public sealed class XmlSkillImporterTests
+{
+    private readonly string path = Path.Combine(Path.GetTempPath(), $"farmeort-skills-{Guid.NewGuid()}.xml");
+
+    [TestCleanup]
+    public void DeleteFile() => File.Delete(path);
+
+    [TestMethod]
+    public void ValidFileReturnsItsSkillsInOrder()
+    {
+        File.WriteAllText(path, """
+            <?xml version="1.0" encoding="utf-8"?>
+            <skills>
+              <skill>
+                <code>FIRE1</code>
+                <name>Bola de fuego</name>
+                <description>Lanza una bola de fuego al rival.</description>
+                <category>Gestual</category>
+                <difficulty>3</difficulty>
+              </skill>
+              <skill>
+                <code>WAVE1</code>
+                <name>Ola vocal</name>
+                <description>Un grito que avanza como una ola.</description>
+                <category>Vocal</category>
+                <difficulty>2</difficulty>
+              </skill>
+            </skills>
+            """);
+
+        var skills = Import();
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                new ImportedSkill("FIRE1", "Bola de fuego", "Lanza una bola de fuego al rival.", "Gestual", "3"),
+                new ImportedSkill("WAVE1", "Ola vocal", "Un grito que avanza como una ola.", "Vocal", "2"),
+            },
+            skills.ToArray());
+    }
+
+    private IReadOnlyList<ImportedSkill> Import() => Import(path);
+
+    private static IReadOnlyList<ImportedSkill> Import(string path) =>
+        new XmlSkillImporter().Import(new Dictionary<string, string> { ["path"] = path });
+}
