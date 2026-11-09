@@ -13,6 +13,20 @@ public sealed class JsonSkillImporter : ISkillImporter
     public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments)
     {
         using var file = File.OpenRead(arguments["path"]);
-        return JsonSerializer.Deserialize<List<ImportedSkill>>(file, JsonSerializerOptions.Web) ?? [];
+        using var document = JsonDocument.Parse(file);
+        return document.RootElement.EnumerateArray().Select(ToSkill).ToList();
+    }
+
+    private static ImportedSkill ToSkill(JsonElement skill) =>
+        new(Text(skill, "code"), Text(skill, "name"), Text(skill, "description"), Text(skill, "category"), Text(skill, "difficulty"));
+
+    private static string? Text(JsonElement skill, string property)
+    {
+        if (!skill.TryGetProperty(property, out var value))
+        {
+            return null;
+        }
+
+        return value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText();
     }
 }
