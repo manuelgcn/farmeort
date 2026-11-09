@@ -13,8 +13,15 @@ public sealed class JsonSkillImporter : ISkillImporter
     public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments)
     {
         using var file = File.OpenRead(arguments["path"]);
-        using var document = JsonDocument.Parse(file);
-        return document.RootElement.EnumerateArray().Select(ToSkill).ToList();
+        try
+        {
+            using var document = JsonDocument.Parse(file);
+            return document.RootElement.EnumerateArray().Select(ToSkill).ToList();
+        }
+        catch (JsonException exception)
+        {
+            throw new SkillImportSourceException("El archivo no es un JSON válido.", exception);
+        }
     }
 
     private static ImportedSkill ToSkill(JsonElement skill) =>
