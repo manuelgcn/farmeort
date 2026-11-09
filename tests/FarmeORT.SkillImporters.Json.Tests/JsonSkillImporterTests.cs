@@ -109,6 +109,15 @@ public sealed class JsonSkillImporterTests
         Assert.ThrowsExactly<SkillImportSourceException>(Import);
     }
 
+    [TestMethod]
+    public void FileInMissingFolderThrowsSourceException()
+    {
+        var importer = new JsonSkillImporter();
+
+        Assert.ThrowsExactly<SkillImportSourceException>(() => importer.Import(
+            new Dictionary<string, string> { ["path"] = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}", "skills.json") }));
+    }
+
     // Sin la barra final: con ella, Windows lanza DirectoryNotFoundException y no UnauthorizedAccessException.
     [TestMethod]
     public void FolderInsteadOfFileThrowsSourceException()
