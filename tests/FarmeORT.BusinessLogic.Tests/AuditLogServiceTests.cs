@@ -96,6 +96,21 @@ public sealed class AuditLogServiceTests
         StringAssert.Contains(error.Message, "'from'");
     }
 
+    [TestMethod]
+    public void FindRequiresWallClockLimitsWithoutAKind()
+    {
+        var from = new DateTime(2026, 10, 23, 8, 0, 0);
+        var to = from.AddHours(1);
+
+        var utcError = Assert.ThrowsExactly<ValidationException>(
+            () => service.Find(AuditEntityType.Skill, 42, DateTime.SpecifyKind(from, DateTimeKind.Utc), to),
+            "A UTC limit must not be interpreted as a local time.");
+        StringAssert.Contains(utcError.Message, "'from'");
+        var localError = Assert.ThrowsExactly<ValidationException>(
+            () => service.Find(AuditEntityType.Skill, 42, from, DateTime.SpecifyKind(to, DateTimeKind.Local)));
+        StringAssert.Contains(localError.Message, "'to'");
+    }
+
     private static TimeZoneInfo CreateTimeZone()
     {
         var transitionTime = new DateTime(1, 1, 1, 2, 0, 0);
