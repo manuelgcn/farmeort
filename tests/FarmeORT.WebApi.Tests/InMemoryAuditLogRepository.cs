@@ -20,4 +20,6 @@ internal sealed class InMemoryAuditLogRepository : IAuditLogRepository
     }
 
     public AuditLog? GetById(int id) => logs.GetValueOrDefault(id);
+
+    public IReadOnlyList<AuditLog> Find(AuditEntityType entityType, int entityId, DateTime fromUtc, DateTime toUtc) => [];
 }

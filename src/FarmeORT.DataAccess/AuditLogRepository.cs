@@ -13,4 +13,6 @@ public sealed class AuditLogRepository(FarmeORTContext context) : IAuditLogRepos
     }
 
     public AuditLog? GetById(int id) => context.AuditLogs.FirstOrDefault(log => log.Id == id);
+
+    public IReadOnlyList<AuditLog> Find(AuditEntityType entityType, int entityId, DateTime fromUtc, DateTime toUtc) => [];
 }

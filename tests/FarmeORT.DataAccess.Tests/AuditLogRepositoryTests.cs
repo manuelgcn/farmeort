@@ -12,6 +12,32 @@ public sealed class AuditLogRepositoryTests
     private static readonly DateTime OccurredAt = new(2026, 11, 3, 14, 30, 0, DateTimeKind.Utc);
 
     [TestMethod]
+    public void FindReturnsOnlyTheRequestedEntityAndItsHistoricalValues()
+    {
+        using var database = new RepositoryDatabase();
+        int expectedId;
+        using (var write = database.NewContext())
+        {
+            var writer = new AuditLogRepository(write);
+            expectedId = writer.Add(new AuditLog(OccurredAt, AuditEntityType.Skill, 42, "Se editó la skill.", 7, "OriginalName")).Id;
+            writer.Add(new AuditLog(OccurredAt, AuditEntityType.Skill, 43, "Otra skill.", 7, "Administrator"));
+            writer.Add(new AuditLog(OccurredAt, AuditEntityType.Tournament, 42, "Un torneo.", 8, "Organizer"));
+        }
+
+        using var read = database.NewContext();
+        IAuditLogRepository repository = new AuditLogRepository(read);
+        var logs = repository.Find(AuditEntityType.Skill, 42, OccurredAt.AddHours(-1), OccurredAt.AddHours(1));
+
+        Assert.HasCount(1, logs, "The entity filter must return its one matching log.");
+        var log = logs[0];
+        Assert.AreEqual(expectedId, log.Id);
+        Assert.AreEqual(DateTimeKind.Utc, log.OccurredAt.Kind);
+        Assert.AreEqual("Se editó la skill.", log.Description);
+        Assert.AreEqual(7, log.ResponsibleUserId);
+        Assert.AreEqual("OriginalName", log.ResponsibleUser);
+    }
+
+    [TestMethod]
     public void DatabaseRejectsNullResponsibleUserId()
     {
         using var database = new RepositoryDatabase();
