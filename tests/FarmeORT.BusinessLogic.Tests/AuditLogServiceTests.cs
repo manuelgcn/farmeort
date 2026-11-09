@@ -74,6 +74,17 @@ public sealed class AuditLogServiceTests
             () => service.Find(AuditEntityType.Skill, 42, from, from.AddHours(-1)), "Reversed limits must be rejected.");
     }
 
+    [TestMethod]
+    public void FindRejectsANonexistentLocalLimit()
+    {
+        var from = new DateTime(2026, 3, 8, 1, 0, 0);
+        var to = new DateTime(2026, 3, 8, 2, 30, 0);
+
+        var error = Assert.ThrowsExactly<ValidationException>(
+            () => service.Find(AuditEntityType.Skill, 42, from, to), "A nonexistent local time must be a validation error.");
+        StringAssert.Contains(error.Message, "'to'");
+    }
+
     private static TimeZoneInfo CreateTimeZone()
     {
         var transitionTime = new DateTime(1, 1, 1, 2, 0, 0);
