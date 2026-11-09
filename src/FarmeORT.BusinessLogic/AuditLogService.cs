@@ -37,6 +37,11 @@ public sealed class AuditLogService(IAuditLogRepository repository, TimeProvider
             throw new ValidationException($"La fecha '{parameter}' no existe en la zona horaria configurada.");
         }
 
+        if (zone.IsAmbiguousTime(localTime))
+        {
+            throw new ValidationException($"La fecha '{parameter}' es ambigua en la zona horaria configurada.");
+        }
+
         return TimeZoneInfo.ConvertTimeToUtc(localTime, zone);
     }
 }
