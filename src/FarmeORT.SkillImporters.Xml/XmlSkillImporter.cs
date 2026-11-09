@@ -16,7 +16,9 @@ public sealed class XmlSkillImporter : ISkillImporter
         using var file = Open(arguments["path"]);
         try
         {
-            var root = XDocument.Load(file).Root!;
+            // Sin DTD no hay entidades externas (XXE) ni expansiones de entidades.
+            using var reader = XmlReader.Create(file, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+            var root = XDocument.Load(reader).Root!;
             if (root.Name != "skills")
             {
                 throw new SkillImportSourceException("La raíz del archivo debe ser <skills>, con un <skill> por skill.");
