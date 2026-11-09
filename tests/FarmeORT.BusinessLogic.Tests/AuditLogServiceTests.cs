@@ -40,6 +40,16 @@ public sealed class AuditLogServiceTests
         Assert.AreSame(historicalLog, logs[0]);
     }
 
+    [TestMethod]
+    public void FindRejectsAnUndefinedEntityType()
+    {
+        var from = new DateTime(2026, 10, 23, 8, 0, 0);
+
+        Assert.ThrowsExactly<ValidationException>(
+            () => service.Find((AuditEntityType)int.MaxValue, 42, from, from.AddHours(1)),
+            "An undefined entity type must be rejected.");
+    }
+
     private static TimeZoneInfo CreateTimeZone()
     {
         var transitionTime = new DateTime(1, 1, 1, 2, 0, 0);
