@@ -66,6 +66,16 @@ public sealed class JsonSkillImporterTests
         Assert.AreEqual(new ImportedSkill(null, null, null, null, null), skill);
     }
 
+    [TestMethod]
+    public void PropertyNamesIgnoreCase()
+    {
+        File.WriteAllText(path, """[ { "Code": "FIRE1", "NAME": "Bola de fuego" } ]""");
+
+        var skill = Import().Single();
+
+        Assert.AreEqual(new ImportedSkill("FIRE1", "Bola de fuego", null, null, null), skill);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() =>
         new JsonSkillImporter().Import(new Dictionary<string, string> { ["path"] = path });
 }
