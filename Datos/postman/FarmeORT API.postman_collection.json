@@ -24704,6 +24704,848 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "audit-logs",
+      "description": "OD2-114. Inicia sesiones y crea una skill de prueba con código único. Los tres casos que dependen de la zona se habilitan con auditNonexistentLocal, auditAmbiguousLocal y auditUtcOverflowLocal de acuerdo con la zona del servidor.",
+      "item": [
+        {
+          "name": "Login Administrator",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@farmeort.local\",\n  \"password\": \"AdminPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const session = pm.response.json();",
+                  "pm.test(\"Token de sesión del rol esperado\", () => {",
+                  "    pm.expect(session.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(session.user.role).to.equal(\"Administrator\");",
+                  "});",
+                  "pm.collectionVariables.set(\"auditAdministratorToken\", session.token);",
+                  "pm.collectionVariables.set(\"auditResponsibleUser\", session.user.nickname);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Organizer",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"organizador@farmeort.local\",\n  \"password\": \"OrganizerPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const session = pm.response.json();",
+                  "pm.test(\"Token de sesión del rol esperado\", () => {",
+                  "    pm.expect(session.token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(session.user.role).to.equal(\"Organizer\");",
+                  "});",
+                  "pm.collectionVariables.set(\"auditOrganizerToken\", session.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear skill para consultar su historial",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{auditAdministratorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/skills",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{auditSkillCode}}\",\n  \"name\": \"Skill para auditar\",\n  \"description\": \"Alta para verificar el historial de auditoría.\",\n  \"category\": \"Gestual\",\n  \"difficulty\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"auditSkillCode\", \"AUD\" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const skill = pm.response.json();",
+                  "pm.test(\"ID de la skill creada\", () => pm.expect(skill.id).to.be.a(\"number\").and.above(0));",
+                  "pm.collectionVariables.set(\"auditSkillId\", String(skill.id));",
+                  "pm.collectionVariables.set(\"auditSkillCode\", skill.code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Administrador consulta el historial",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{auditAdministratorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Registro histórico con los campos del contrato\", () => {",
+                  "    const logs = pm.response.json();",
+                  "    pm.expect(logs).to.be.an(\"array\").with.lengthOf(1);",
+                  "    const log = logs[0];",
+                  "    pm.expect(log).to.have.all.keys(\"id\", \"occurredAt\", \"entityName\", \"entityId\", \"description\", \"responsibleUser\");",
+                  "    pm.expect(log.id).to.be.a(\"number\").and.above(0);",
+                  "    pm.expect(log.entityName).to.equal(\"Skill\");",
+                  "    pm.expect(log.entityId).to.equal(Number(pm.variables.get(\"auditSkillId\")));",
+                  "    pm.expect(log.description).to.include(pm.variables.get(\"auditSkillCode\"));",
+                  "    pm.expect(log.responsibleUser).to.equal(pm.variables.get(\"auditResponsibleUser\"));",
+                  "    pm.expect(log.occurredAt).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?[+-]\\d{2}:\\d{2}$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sin coincidencias",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{auditAdministratorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2000-01-01T01:00"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Array vacío\", () => pm.expect(pm.response.json()).to.deep.equal([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sin token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 Unauthorized\", () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.json().error).to.equal(\"Unauthorized\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token inválido",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "invalid-audit-token",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 Unauthorized\", () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.json().error).to.equal(\"Unauthorized\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token válido de Organizador",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{auditOrganizerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403 Forbidden\", () => {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.json().error).to.equal(\"Forbidden\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtros inválidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400 Validation\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().error).to.equal(\"Validation\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Tipo ausente",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Tipo vacío",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Tipo desconocido",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=User&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Tipo con minúsculas",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Tipo numérico",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=0&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "ID ausente",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "ID vacío",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId=&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "ID cero",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId=0&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "ID negativo",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId=-1&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "ID no entero",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId=1.5&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "ID fuera de rango",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId=2147483648&from=2000-01-01T00:00:00.1234567&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Desde ausente",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Desde vacío",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Hasta ausente",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567"
+              }
+            },
+            {
+              "name": "Hasta vacío",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to="
+              }
+            },
+            {
+              "name": "Fecha inexistente en calendario",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2026-02-30T00:00&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Fecha sin hora",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2026-10-23&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Separador de fecha y hora inválido",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2026-10-23%2000:00&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Fecha con Z",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2026-10-23T00:00Z&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Fecha con offset explícito",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2026-10-23T10:00%2B03:00"
+              }
+            },
+            {
+              "name": "Fracción vacía",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2026-10-23T00:00:00.&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Más de siete decimales",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2026-10-23T00:00:00.12345678&to=2099-01-01T00:00"
+              }
+            },
+            {
+              "name": "Límites iguales",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=2000-01-01T00:00:00.1234567"
+              }
+            },
+            {
+              "name": "Límites invertidos",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to=1999-12-31T23:00"
+              }
+            },
+            {
+              "name": "Hora local inexistente",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from={{auditNonexistentLocal}}&to=2099-01-01T00:00"
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.variables.get(\"auditNonexistentLocal\")) pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Motivo de validación temporal\", () => pm.expect(pm.response.json().message).to.include(\"no existe\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Hora local ambigua",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to={{auditAmbiguousLocal}}"
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.variables.get(\"auditAmbiguousLocal\")) pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Motivo de validación temporal\", () => pm.expect(pm.response.json().message).to.include(\"es ambigua\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Límite fuera del rango UTC",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{auditAdministratorToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/audit-logs?entityName=Skill&entityId={{auditSkillId}}&from=2000-01-01T00:00:00.1234567&to={{auditUtcOverflowLocal}}"
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.variables.get(\"auditUtcOverflowLocal\")) pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Motivo de validación temporal\", () => pm.expect(pm.response.json().message).to.include(\"fuera del rango representable\"));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "auth": {
