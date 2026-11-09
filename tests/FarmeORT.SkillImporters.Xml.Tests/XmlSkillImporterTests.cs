@@ -44,6 +44,17 @@ public sealed class XmlSkillImporterTests
             skills.ToArray());
     }
 
+    // El importador no rechaza: el alta de 2.2 rechaza la skill con el motivo del campo que falta.
+    [TestMethod]
+    public void MissingFieldsAreReturnedAsNull()
+    {
+        File.WriteAllText(path, "<skills><skill><code>FIRE1</code></skill></skills>");
+
+        var skill = Import().Single();
+
+        Assert.AreEqual(new ImportedSkill("FIRE1", null, null, null, null), skill);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() => Import(path);
 
     private static IReadOnlyList<ImportedSkill> Import(string path) =>
