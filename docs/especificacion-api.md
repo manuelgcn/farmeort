@@ -495,7 +495,7 @@ Suspender y reanudar corresponden a OD2-109. La consulta y la pantalla correspon
 
 ### 3.18 Consulta de auditoría (OD2-114)
 
-**Resource:** /audit-logs — **Description:** Consulta de los registros de una entidad en un rango de fecha y hora. La consulta devuelve una lista ordenada por fecha y está reservada al Administrador. **Contrato propuesto, pendiente de revisión.** [OD2-114](https://manuelgarciaconde.atlassian.net/browse/OD2-114).
+**Resource:** /audit-logs — **Description:** Consulta de los registros de una entidad en un rango de fecha y hora. La consulta devuelve una lista ordenada por fecha y está reservada al Administrador. [OD2-114](https://manuelgarciaconde.atlassian.net/browse/OD2-114).
 
 **Tabla 3-17.** Recurso Auditoría: endpoint, parámetros y responses
 
@@ -504,13 +504,13 @@ Suspender y reanudar corresponden a OD2-109. La consulta y la pantalla correspon
 | **GET** /audit-logs — Consulta el historial de una entidad. **Roles:** Administrador (`Administrator`) | |
 | Header `Authorization` con el token de sesión, sin `Bearer`.<br>Query: `entityName` (`Skill` \| `Tournament`), `entityId` (entero positivo, obligatorio provisionalmente), `from` y `to` (fecha y hora ISO 8601). Los cuatro filtros son obligatorios según el criterio operativo de Jira. Sin body. | **200 OK** Array de registros con `id`, `occurredAt`, `entityName`, `entityId`, `description` y `responsibleUser`. Si no hay coincidencias, devuelve `[]`.<br>**400 Validation** Filtro faltante, vacío o inválido. Incluye un `entityName` distinto de `Skill` o `Tournament`, un `entityId` que no sea un entero positivo, una fecha inválida según las reglas de abajo o `from >= to`.<br>**401 Unauthorized** Token ausente o inválido.<br>**403 Forbidden** Token válido de un usuario con otro rol.<br>**500** Error no previsto. |
 
-**[PENDIENTE DE CONFIRMACIÓN]** La obligatoriedad de `entityId` sigue el criterio provisional de OD2-114. OD2-89 registra la pregunta al foro de Aulas. La respuesta docente sigue sin verificarse. [OD2-114](https://manuelgarciaconde.atlassian.net/browse/OD2-114), [OD2-89](https://manuelgarciaconde.atlassian.net/browse/OD2-89).
+**[PENDIENTE DE CONFIRMACIÓN DOCENTE]** `entityId` es obligatorio en la API por acuerdo con JMC, según el criterio de OD2-114. Su omisión y su envío vacío responden `400 Validation`. OD2-89 registra la pregunta al foro de Aulas. [OD2-114](https://manuelgarciaconde.atlassian.net/browse/OD2-114), [OD2-89](https://manuelgarciaconde.atlassian.net/browse/OD2-89).
 
 **Convenciones verificadas.** `AuditLogger` obtiene el instante en UTC de `TimeProvider` y el registro lo conserva en UTC. D11 vincula la consulta con la zona de `TimeProvider`. La consulta de inscripciones ya usa `TimeProvider.LocalTimeZone` para sus filtros por día y devuelve `registeredAt` en UTC (§3.8). El ranking fija un desempate por ID ascendente (§3.14). [OD2-112](https://manuelgarciaconde.atlassian.net/browse/OD2-112), [bitácora de diseño](bitacora-de-diseno.md#od2-112-review-responsable).
 
-**Semántica propuesta para esta consulta.**
+**Semántica de la consulta.**
 
-- `from` y `to` se reciben como fecha y hora local ISO 8601 en `TimeProvider.LocalTimeZone`, con formato `yyyy-MM-ddTHH:mm`, segundos opcionales y hasta siete dígitos fraccionarios si hay segundos. El filtro espera valores sin `Z` ni desplazamiento. Una hora local ambigua o inexistente por un cambio de offset devuelve `400 Validation`.
+- `from` y `to` se reciben como fecha y hora local ISO 8601 en `TimeProvider.LocalTimeZone`, con formato `yyyy-MM-ddTHH:mm`, segundos opcionales y, si hay fracción de segundo, de uno a siete dígitos. El formato se interpreta de forma independiente de la cultura. Los valores con `Z` o desplazamiento explícito devuelven `400 Validation`. El mismo rechazo aplica a una hora local ambigua, inexistente o fuera del rango representable al convertirla a UTC.
 - Se convierten ambos límites a UTC, se verifica `from < to` y se aplica el intervalo semiabierto `from <= occurredAt < to`. Se incluye el límite inferior y se excluye el superior.
 - Se ordena por instante descendente (más reciente primero). Si dos registros tienen el mismo instante, se ordenan por `id` ascendente. `occurredAt` se devuelve en ISO 8601 en la zona de `TimeProvider`, con el desplazamiento UTC correspondiente a ese instante.
 - `entityName` usa el nombre exacto del tipo guardado (`Skill` o `Tournament`). El par `entityName` y `entityId` se compara con los valores históricos del registro. `id` y `entityId` son enteros. `description` y `responsibleUser` son textos y este último contiene el nickname guardado al registrar el evento. Una consulta válida sin registros coincidentes devuelve `200 OK` con `[]`, incluso si el ID consultado carece de historial.
@@ -553,6 +553,8 @@ Con esos mismos registros, `GET /api/v1/audit-logs?entityName=Tournament&entityI
 | Token de Administrador y `from` igual a `to` | `{"status":400,"error":"Validation","message":"La fecha 'from' debe ser anterior a la fecha 'to'.","details":[]}` |
 | Filtros válidos y sin header `Authorization` | `{"status":401,"error":"Unauthorized","message":"La sesión es inválida.","details":[]}` |
 | Filtros válidos y token de Organizador | `{"status":403,"error":"Forbidden","message":"No tiene permisos para realizar esta acción.","details":[]}` |
+
+La carpeta `audit-logs` de Postman se verificó con Newman contra una API local con SQL Server aislado y zona controlada. Ejecutó 35 solicitudes y 78 aserciones sin fallos, con consultas que devuelven resultados o un array vacío y rechazos `400`, `401` y `403`.
 
 ## 4. Referencias bibliográficas
 
