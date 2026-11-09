@@ -10,6 +10,18 @@ public sealed class JsonSkillImporterTests
     [TestCleanup]
     public void DeleteFile() => File.Delete(path);
 
+    // La UI arma el formulario con esto; el nombre va en la URL y en la auditoría.
+    [TestMethod]
+    public void DeclaresItsNameAndRequiredPathParameter()
+    {
+        var importer = new JsonSkillImporter();
+
+        Assert.AreEqual("JSON", importer.Name);
+        Assert.AreEqual(
+            new ImporterParameter("path", "Ruta del archivo JSON en el servidor", ImporterParameterType.Text, Required: true),
+            importer.Parameters.Single());
+    }
+
     [TestMethod]
     public void ValidFileReturnsItsSkillsInOrder()
     {
