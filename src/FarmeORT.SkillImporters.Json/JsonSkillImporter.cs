@@ -6,13 +6,17 @@ namespace FarmeORT.SkillImporters.Json;
 
 public sealed class JsonSkillImporter : ISkillImporter
 {
+    private const string PathParameter = "path";
+
     public string Name => "JSON";
 
-    public IReadOnlyList<ImporterParameter> Parameters { get; } = [];
+    // Ruta en el servidor como texto, sin subida de archivos (aclaraciones del foro del Ob2, punto 3).
+    public IReadOnlyList<ImporterParameter> Parameters { get; } =
+        [new ImporterParameter(PathParameter, "Ruta del archivo JSON en el servidor", ImporterParameterType.Text, Required: true)];
 
     public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments)
     {
-        using var file = Open(arguments["path"]);
+        using var file = Open(arguments[PathParameter]);
         try
         {
             using var document = JsonDocument.Parse(file);
