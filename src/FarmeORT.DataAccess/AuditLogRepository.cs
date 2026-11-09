@@ -20,5 +20,6 @@ public sealed class AuditLogRepository(FarmeORTContext context) : IAuditLogRepos
         context.AuditLogs
             .AsNoTracking()
             .Where(log => log.EntityType == entityType && log.EntityId == entityId)
+            .Where(log => log.OccurredAt >= fromUtc && log.OccurredAt < toUtc)
             .ToList();
 }

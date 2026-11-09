@@ -24,5 +24,6 @@ internal sealed class InMemoryAuditLogRepository : IAuditLogRepository
     public IReadOnlyList<AuditLog> Find(AuditEntityType entityType, int entityId, DateTime fromUtc, DateTime toUtc) =>
         logs.Values
             .Where(log => log.EntityType == entityType && log.EntityId == entityId)
+            .Where(log => log.OccurredAt >= fromUtc && log.OccurredAt < toUtc)
             .ToList();
 }
