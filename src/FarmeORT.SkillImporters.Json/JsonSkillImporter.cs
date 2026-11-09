@@ -34,6 +34,11 @@ public sealed class JsonSkillImporter : ISkillImporter
 
     private static string? Text(JsonElement skill, string property)
     {
+        if (skill.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
         // Sin la propiedad, FirstOrDefault da un valor Undefined, que cae en null.
         var value = skill.EnumerateObject()
             .FirstOrDefault(candidate => candidate.Name.Equals(property, StringComparison.OrdinalIgnoreCase))
