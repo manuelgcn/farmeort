@@ -47,6 +47,12 @@ public sealed class AuditLogService(IAuditLogRepository repository, TimeProvider
             throw new ValidationException($"La fecha '{parameter}' es ambigua en la zona horaria configurada.");
         }
 
-        return TimeZoneInfo.ConvertTimeToUtc(localTime, zone);
+        var utcTicks = localTime.Ticks - zone.GetUtcOffset(localTime).Ticks;
+        if (utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks)
+        {
+            throw new ValidationException($"La fecha '{parameter}' queda fuera del rango representable en UTC.");
+        }
+
+        return new DateTime(utcTicks, DateTimeKind.Utc);
     }
 }
