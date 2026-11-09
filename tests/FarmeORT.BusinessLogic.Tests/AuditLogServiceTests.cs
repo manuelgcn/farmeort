@@ -50,6 +50,18 @@ public sealed class AuditLogServiceTests
             "An undefined entity type must be rejected.");
     }
 
+    [TestMethod]
+    public void FindRejectsNonPositiveEntityIds()
+    {
+        var from = new DateTime(2026, 10, 23, 8, 0, 0);
+        var to = from.AddHours(1);
+
+        Assert.ThrowsExactly<ValidationException>(
+            () => service.Find(AuditEntityType.Skill, 0, from, to), "A zero entity ID must be rejected.");
+        Assert.ThrowsExactly<ValidationException>(
+            () => service.Find(AuditEntityType.Skill, -1, from, to), "A negative entity ID must be rejected.");
+    }
+
     private static TimeZoneInfo CreateTimeZone()
     {
         var transitionTime = new DateTime(1, 1, 1, 2, 0, 0);
