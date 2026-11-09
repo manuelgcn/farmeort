@@ -12,7 +12,7 @@ public sealed class JsonSkillImporter : ISkillImporter
 
     public IReadOnlyList<ImportedSkill> Import(IReadOnlyDictionary<string, string> arguments)
     {
-        using var file = File.OpenRead(arguments["path"]);
+        using var file = Open(arguments["path"]);
         try
         {
             using var document = JsonDocument.Parse(file);
@@ -26,6 +26,18 @@ public sealed class JsonSkillImporter : ISkillImporter
         catch (JsonException exception)
         {
             throw new SkillImportSourceException("El archivo no es un JSON válido.", exception);
+        }
+    }
+
+    private static FileStream Open(string path)
+    {
+        try
+        {
+            return File.OpenRead(path);
+        }
+        catch (IOException exception)
+        {
+            throw new SkillImportSourceException("El archivo no existe o no se puede abrir.", exception);
         }
     }
 
