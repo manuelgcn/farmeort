@@ -1813,3 +1813,13 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
 - Se quitaron del README los párrafos de verificación, que quedan en esta bitácora.
 
 **Uso de IA.** Codex preparó los puntos de inserción a pedido de JMC. En la review del PR #56, Claude Code corrigió la recarga del detalle y la limpieza a pedido de Manuel. El equipo revisa el resultado en el PR.
+
+### 2026-11-09 — Consulta HTTP de auditoría (OD2-114)
+
+**Problema.** La consulta recibe límites de reloj local mientras que el historial se guarda en UTC. El binding genérico de ASP.NET acepta variantes de fecha y mayúsculas que quedan fuera del contrato de la consulta.
+
+**Decisión.** El DTO valida el nombre exacto de entidad y parsea fechas locales con formatos explícitos y cultura invariante. El servicio interpreta los límites en la zona de `TimeProvider`, rechaza horas ambiguas o inexistentes y busca el intervalo UTC semiabierto. El repositorio filtra y ordena en la base por fecha descendente e ID ascendente. El DTO de salida usa `DateTimeOffset` para representar el desplazamiento de cada evento y conserva el nickname histórico. Los filtros de autenticación y autorización habilitan la lectura solo al Administrador y el filtro global mantiene el cuerpo uniforme de errores.
+
+**Evidencia.** TDD de autenticación, rol, representación y formato exacto de la query. La integración HTTP verifica dos offsets a ambos lados de un cambio de hora y Newman ejecutó 35 solicitudes con 78 aserciones aprobadas en SQL Server aislado. El contrato queda en [especificación §3.18](especificacion-api.md#318-consulta-de-auditoría-od2-114).
+
+**Uso de IA y aceptación.** Codex redactó el contrato e implementó y verificó los tres incrementos. JMC confirmó aplicar el ID obligatorio de Jira mientras se obtiene la aclaración docente. La integración queda pendiente de revisión local.
