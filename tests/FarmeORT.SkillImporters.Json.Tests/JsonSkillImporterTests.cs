@@ -53,6 +53,19 @@ public sealed class JsonSkillImporterTests
         Assert.AreEqual(new ImportedSkill("FIRE1", null, null, null, null), skill);
     }
 
+    // Con el texto crudo, ["a","b"] llegaría al alta como un nombre válido de 9 caracteres.
+    [TestMethod]
+    public void ValuesThatAreNotTextOrNumberAreReturnedAsNull()
+    {
+        File.WriteAllText(path, """
+            [ { "code": null, "name": ["Bola", "de fuego"], "description": { "text": "Lanza una bola de fuego al rival." }, "category": true } ]
+            """);
+
+        var skill = Import().Single();
+
+        Assert.AreEqual(new ImportedSkill(null, null, null, null, null), skill);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() =>
         new JsonSkillImporter().Import(new Dictionary<string, string> { ["path"] = path });
 }
