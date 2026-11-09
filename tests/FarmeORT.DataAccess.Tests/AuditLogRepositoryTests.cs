@@ -38,6 +38,33 @@ public sealed class AuditLogRepositoryTests
     }
 
     [TestMethod]
+    public void FindIncludesTheLowerLimitAndExcludesTheUpperLimit()
+    {
+        using var database = new RepositoryDatabase();
+        var from = OccurredAt;
+        var to = from.AddHours(1);
+        int lowerId;
+        int beforeUpperId;
+        using (var write = database.NewContext())
+        {
+            var writer = new AuditLogRepository(write);
+            writer.Add(new AuditLog(from.AddTicks(-1), AuditEntityType.Tournament, 42, "Antes del rango.", 7, "Administrator"));
+            lowerId = writer.Add(new AuditLog(from, AuditEntityType.Tournament, 42, "Límite inferior.", 7, "Administrator")).Id;
+            beforeUpperId = writer.Add(new AuditLog(to.AddTicks(-1), AuditEntityType.Tournament, 42, "Dentro del rango.", 7, "Administrator")).Id;
+            writer.Add(new AuditLog(to, AuditEntityType.Tournament, 42, "Límite superior.", 7, "Administrator"));
+            writer.Add(new AuditLog(to.AddTicks(1), AuditEntityType.Tournament, 42, "Después del rango.", 7, "Administrator"));
+        }
+
+        using var read = database.NewContext();
+        var repository = new AuditLogRepository(read);
+        var logs = repository.Find(AuditEntityType.Tournament, 42, from, to);
+
+        CollectionAssert.AreEquivalent(
+            new[] { lowerId, beforeUpperId }, logs.Select(log => log.Id).ToArray(), "Only logs inside the half-open interval are included.");
+        Assert.IsEmpty(repository.Find(AuditEntityType.Tournament, 42, to.AddHours(1), to.AddHours(2)));
+    }
+
+    [TestMethod]
     public void DatabaseRejectsNullResponsibleUserId()
     {
         using var database = new RepositoryDatabase();
