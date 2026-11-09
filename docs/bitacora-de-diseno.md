@@ -1829,3 +1829,9 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
 **Decisión.** El listado reutiliza el guard de Administrador, los interceptores y la alerta compartida. El servicio envía los filtros no vacíos sin recortar espacios y deja la coincidencia parcial y la combinación de filtros en la API según [§3.4](especificacion-api.md#34-usuarios-administración). Frente a dos búsquedas simultáneas, `switchMap` cancela la suscripción anterior para que solo la última actualice el listado; mantener ambas activas haría depender el resultado del orden de llegada.
 
 **Evidencia y uso de IA.** Codex implementó los dos cortes y verificó en Edge los accesos, la búsqueda con datos de SQL Server aislados, el resultado vacío, la limpieza, las respuestas fuera de orden y un 403 real. El incremento queda pendiente de revisión local.
+
+## 2026-11-09 — Alta, edición y baja de usuarios (OD2-124, incremento 2)
+
+**Decisión.** Un formulario comparte las reglas de datos personales con el registro. El nacimiento viaja como fecha de calendario y el campo de contraseña empieza vacío en edición. Omitirlo en el PUT conserva el hash actual; si se completa, se envía el texto sin recortar. La UI oculta las acciones sobre la cuenta propia y bloquea la edición directa. El backend decide si un compromiso vigente impide el cambio de rol o la baja. Tras confirmar una baja exitosa, el listado se vuelve a consultar con los últimos filtros aplicados.
+
+**Evidencia y uso de IA.** Codex implementó y verificó ambos cortes en Edge contra la API de `431c1c1` con SQL Server aislado. Se comprobó el cambio de rol con ELO conservado, ambos rechazos de cambio de rol por compromisos activos, la confirmación de baja y los rechazos por torneo, inscripción y batalla. Queda pendiente de revisión local.

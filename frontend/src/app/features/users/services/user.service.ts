@@ -28,4 +28,8 @@ export class UserService {
   update(id: number, request: UpdateUserRequest): Observable<User> {
     return this.http.put<User>(`${this.url}/${id}`, request);
   }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
 }

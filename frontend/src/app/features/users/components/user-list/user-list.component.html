@@ -22,8 +22,13 @@
     <input class="form-control" id="user-nickname" name="nickname" [(ngModel)]="filters.nickname" />
   </div>
   <div class="col-12 d-flex flex-wrap gap-2">
-    <button type="submit" class="btn btn-primary">Buscar</button>
-    <button type="button" class="btn btn-outline-secondary" (click)="clearFilters()">
+    <button type="submit" class="btn btn-primary" [disabled]="deletingId() !== null">Buscar</button>
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      (click)="clearFilters()"
+      [disabled]="deletingId() !== null"
+    >
       Limpiar filtros
     </button>
   </div>
@@ -59,7 +64,7 @@
             <td>{{ user.nickname }}</td>
             <td>{{ user.email }}</td>
             <td>{{ roleNames[user.role] }}</td>
-            <td>
+            <td class="text-nowrap">
               @if (user.id !== currentUser()?.id) {
                 <a
                   class="btn btn-sm btn-outline-primary"
@@ -67,6 +72,14 @@
                 >
                   Editar
                 </a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger ms-2"
+                  [disabled]="deletingId() !== null"
+                  (click)="deleteUser(user)"
+                >
+                  {{ deletingId() === user.id ? 'Eliminando…' : 'Eliminar' }}
+                </button>
               }
             </td>
           </tr>
