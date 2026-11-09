@@ -32,6 +32,11 @@ public sealed class AuditLogService(IAuditLogRepository repository, TimeProvider
 
     private static DateTime ToUtc(DateTime localTime, TimeZoneInfo zone, string parameter)
     {
+        if (localTime.Kind != DateTimeKind.Unspecified)
+        {
+            throw new ValidationException($"La fecha '{parameter}' debe ser una fecha y hora local sin zona ni desplazamiento.");
+        }
+
         if (zone.IsInvalidTime(localTime))
         {
             throw new ValidationException($"La fecha '{parameter}' no existe en la zona horaria configurada.");
