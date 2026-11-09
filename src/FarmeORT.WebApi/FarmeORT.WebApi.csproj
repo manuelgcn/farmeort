@@ -25,12 +25,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <!-- Publica lo que el build de la solución dejó en Plugins/, sin saber qué importadores son. -->
+  <!-- Publica lo que el build de la solución dejó en Plugins/, sin saber qué importadores son.
+       La carpeta es la que usan los importadores, sin el RID: con -r win-x64 el OutDir agrega win-x64\ y no tendría los plugins. -->
+  <PropertyGroup>
+    <SolutionPluginsDir>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\Plugins\</SolutionPluginsDir>
+  </PropertyGroup>
   <Target Name="PublishPlugins" AfterTargets="Publish">
     <ItemGroup>
-      <PluginFile Include="$(OutDir)Plugins\*.dll" />
+      <PluginFile Include="$(SolutionPluginsDir)*.dll" />
     </ItemGroup>
-    <Warning Condition="'@(PluginFile)' == ''" Text="No hay importadores en $(OutDir)Plugins: compilá la solución con -c $(Configuration) antes de publicar." />
+    <Warning Condition="'@(PluginFile)' == ''" Text="No hay importadores en $(SolutionPluginsDir): compilá la solución con -c $(Configuration) antes de publicar." />
     <Copy SourceFiles="@(PluginFile)" DestinationFolder="$(PublishDir)Plugins" SkipUnchangedFiles="true" />
   </Target>
 

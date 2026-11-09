@@ -1861,7 +1861,7 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
   - `XmlSkillImporterTests`: 12 tests, 8 ciclos, entre ellos la URL y la DTD.
 - **Tests de cobertura:** campos faltantes, carpeta inexistente, BOM con tildes y codificación declarada.
 - **Suite completa:** 1271 tests, 0 fallos. 100 % de líneas y ramas en `JsonSkillImporter` y `XmlSkillImporter`.
-- **Build y publish:** el publish de la WebApi a una carpeta temporal deja `Plugins/` con las dos dll y `FarmeORT.SkillImporters.Abstractions.dll` solo en la raíz.
+- **Build y publish:** el publish de la WebApi a una carpeta temporal deja `Plugins/` con las dos dll y `FarmeORT.SkillImporters.Abstractions.dll` solo en la raíz, con y sin `-r win-x64`.
 - **Contra la API publicada** (SQL Server LocalDB, base con datos descartable):
   - sin dll, `GET /skill-importers` da `[]`;
   - al copiarlas con la API corriendo aparecen `JSON` y `XML`;
@@ -1887,4 +1887,4 @@ Una segunda revisión con otro modelo señaló tres cosas, y las tres se aceptar
 
 En la review del PR #61, Codex señaló que una ruta con un carácter nulo terminaba en 500. Se aceptó y se corrigió con un ciclo rojo/verde en cada importador.
 
-Queda a revisión de Ciapessoni, 2.º dueño.
+En la review del PR #61, Ciapessoni señaló que con la receta de entrega (`-r win-x64`) el `OutDir` agrega `win-x64` y el publish no encontraba los plugins, que el build deja un nivel arriba. Se reprodujo (el publish salía sin `Plugins/`) y el target `PublishPlugins` pasó a leer la carpeta fija donde los copian los importadores, sin el RID. La API publicada con esa receta lista `JSON` y `XML`.
