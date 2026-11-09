@@ -45,6 +45,14 @@ export const routes: Routes = [
             (m) => m.AuditLogListComponent,
           ),
       },
+      {
+        path: 'users',
+        canActivate: [roleGuard('Administrator')],
+        loadComponent: () =>
+          import('./features/users/components/user-list/user-list.component').then(
+            (m) => m.UserListComponent,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
