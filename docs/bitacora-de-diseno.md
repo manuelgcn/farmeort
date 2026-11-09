@@ -1808,6 +1808,22 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
 
 **Uso de IA.** Codex preparó los puntos de inserción a pedido de JMC. En la review del PR #56, Claude Code corrigió la recarga del detalle y la limpieza a pedido de Manuel. El equipo revisa el resultado en el PR.
 
+### 2026-11-09 — Consulta HTTP de auditoría (OD2-114)
+
+**Problema.** La consulta recibe límites de reloj local mientras que el historial se guarda en UTC. El binding genérico de ASP.NET acepta variantes de fecha y mayúsculas que quedan fuera del contrato de la consulta.
+
+**Decisión.** El DTO valida el nombre exacto de entidad y parsea fechas locales con formatos explícitos y cultura invariante. El servicio interpreta los límites en la zona de `TimeProvider`, rechaza horas ambiguas o inexistentes y busca el intervalo UTC semiabierto. El repositorio filtra y ordena en la base por fecha descendente e ID ascendente. El DTO de salida usa `DateTimeOffset` para representar el desplazamiento de cada evento y conserva el nickname histórico. Los filtros de autenticación y autorización habilitan la lectura solo al Administrador y el filtro global mantiene el cuerpo uniforme de errores.
+
+**Evidencia.** TDD de autenticación, rol, representación y formato exacto de la query. La integración HTTP verifica dos offsets a ambos lados de un cambio de hora y Newman ejecutó 35 solicitudes con 78 aserciones aprobadas en SQL Server aislado. El contrato queda en [especificación §3.18](especificacion-api.md#318-consulta-de-auditoría-od2-114).
+
+**Uso de IA y aceptación.** Codex redactó el contrato e implementó y verificó los tres incrementos. JMC confirmó aplicar el ID obligatorio de Jira mientras se obtiene la aclaración docente. La integración queda pendiente de revisión local.
+
+## 2026-11-09 — Pantalla de consulta de auditoría (OD2-115)
+
+**Decisión.** El menú y el guard reutilizan el rol Administrador. La pantalla envía los valores de `datetime-local` como texto ISO local para que la API los interprete en la zona del servidor. En la tabla se formatean la fecha, la hora y el offset de cada registro a partir del texto recibido, preservando su orden y precisión. La alerta global muestra el motivo y los detalles de los rechazos.
+
+**Evidencia y uso de IA.** Codex implementó la pantalla en dos cortes y la verificó contra una copia separada del backend OD2-114 (`64c0f77`) con SQL Server de prueba. Se comprobó el acceso por rol, el listado con tres registros, el resultado vacío, la validación local y el rechazo de una hora local inexistente. El build de Angular aprobó y la integración queda pendiente de revisión local.
+
 ## 2026-11-09 — Importadores JSON y XML: un assembly por formato, copia a Plugins/ sin referencia y lectura defensiva (OD2-106)
 
 **Problema:** la letra pide entregar compilados al menos dos importadores, uno JSON y otro XML, cada uno en su assembly y cargados por reflection desde `Plugins/` (OD2-104). Quedaban tres decisiones. La primera, cómo llegan las dll a `Plugins/` en el build y en el publish sin que la WebApi las referencie y sin copiar el contrato. La segunda, qué forma tienen los archivos. La tercera, qué hace el importador con lo que el archivo no trae bien, si las reglas de 2.2 viven solo en el alta (OD2-105).
