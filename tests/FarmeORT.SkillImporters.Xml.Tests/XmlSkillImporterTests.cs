@@ -63,6 +63,15 @@ public sealed class XmlSkillImporterTests
         Assert.ThrowsExactly<SkillImportSourceException>(Import);
     }
 
+    // Sin esta regla, otro XML cualquiera se importaría como una lista vacía, sin avisar.
+    [TestMethod]
+    public void RootThatIsNotSkillsThrowsSourceException()
+    {
+        File.WriteAllText(path, "<catalog><skill><code>FIRE1</code></skill></catalog>");
+
+        Assert.ThrowsExactly<SkillImportSourceException>(Import);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() => Import(path);
 
     private static IReadOnlyList<ImportedSkill> Import(string path) =>
