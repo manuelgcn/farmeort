@@ -1,6 +1,15 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { forkJoin, of, Subscription } from 'rxjs';
+import { ErrorService } from '../../../../core/services/error.service';
+import { EloRule } from '../../../../shared/models/elo-rule.model';
+import { parsePositiveId } from '../../../../shared/utils/positive-id';
+import { EloRuleService } from '../../../elo-rules/services/elo-rule.service';
+import { UserService, UserSummary } from '../../../users/services/user.service';
+import { TournamentRequest } from '../../models/tournament.model';
+import { TournamentService } from '../../services/tournament.service';
 
 const calendarDate = /^(?!0000)\d{4}-\d{2}-\d{2}$/;
 
@@ -9,12 +18,26 @@ const calendarDate = /^(?!0000)\d{4}-\d{2}-\d{2}$/;
   imports: [FormsModule, RouterLink],
   templateUrl: './tournament-form.component.html',
 })
-export class TournamentFormComponent {
+export class TournamentFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly tournaments = inject(TournamentService);
+  private readonly users = inject(UserService);
+  private readonly rules = inject(EloRuleService);
+  private readonly errors = inject(ErrorService);
+  private readonly destroyRef = inject(DestroyRef);
+  private loadRequest?: Subscription;
+  private saveRequest?: Subscription;
+
   protected readonly isEdit = this.route.snapshot.paramMap.has('id');
+  protected tournamentId: number | null = null;
   protected readonly validationError = signal('');
-  protected readonly organizers = signal<{ id: number; nickname: string }[]>([]);
+  protected readonly organizers = signal<UserSummary[]>([]);
   protected readonly acceptedRegistrations = signal(0);
+  protected readonly eloRule = signal<EloRule | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly loadError = signal('');
   protected draft = {
     code: '',
     name: '',
@@ -25,6 +48,68 @@ export class TournamentFormComponent {
     organizerId: null as number | null,
   };
 
+  ngOnInit(): void {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.saveRequest?.unsubscribe();
+      this.saving.set(false);
+      this.tournamentId = parsePositiveId(params.get('id') ?? '');
+      this.load();
+    });
+  }
+
+  protected load(): void {
+    this.loadRequest?.unsubscribe();
+    this.errors.clear();
+    this.validationError.set('');
+    this.loadError.set('');
+    this.eloRule.set(null);
+    const id = this.tournamentId;
+    if (this.isEdit && id === null) {
+      this.loadError.set('El identificador del torneo debe ser un entero positivo válido.');
+      this.loading.set(false);
+      return;
+    }
+
+    this.loading.set(true);
+    this.loadRequest = forkJoin({
+      users: this.users.getAll(),
+      detail: id === null ? of(null) : this.tournaments.getById(id),
+      rules: id === null ? this.rules.getAll() : of([]),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ users, detail, rules }) => {
+          this.loading.set(false);
+          if (detail && detail.status !== 'Open') {
+            this.loadError.set('Solo se puede editar un torneo Abierto.');
+            return;
+          }
+
+          const rule = detail ? detail.eloRule : rules.find(({ name }) => name === 'Estándar');
+          if (!rule || !Number.isInteger(rule.id) || rule.id <= 0) {
+            this.loadError.set(
+              detail
+                ? 'El torneo no tiene una regla de ELO válida.'
+                : 'No se encontró la regla de ELO Estándar.',
+            );
+            return;
+          }
+
+          this.eloRule.set(rule);
+          this.organizers.set(users.filter(({ role }) => role === 'Organizer'));
+          if (detail) {
+            const { code, name, description, startDate, endDate, capacity, organizerId } = detail;
+            this.draft = { code, name, description, startDate, endDate, capacity, organizerId };
+            this.acceptedRegistrations.set(detail.acceptedRegistrations);
+          }
+        },
+        error: () => {
+          this.loading.set(false);
+          this.loadError.set('No se pudieron cargar los datos del formulario.');
+        },
+      });
+  }
+
   protected today(): string {
     const date = new Date();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -33,10 +118,29 @@ export class TournamentFormComponent {
   }
 
   protected submit(): void {
-    this.validationError.set(this.validate());
+    const rule = this.eloRule();
+    if (this.loading() || this.saving() || this.loadError() || !rule) return;
+    this.errors.clear();
+    const request = this.readRequest(rule.id);
+    if (typeof request === 'string') {
+      this.validationError.set(request);
+      return;
+    }
+
+    this.validationError.set('');
+    this.saving.set(true);
+    const id = this.tournamentId;
+    this.saveRequest = (
+      id === null ? this.tournaments.create(request) : this.tournaments.update(id, request)
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (saved) => void this.router.navigate(['/tournaments', saved.id]),
+        error: () => this.saving.set(false),
+      });
   }
 
-  private validate(): string {
+  private readRequest(eloRuleId: number): TournamentRequest | string {
     const { code, name, description, startDate, endDate, capacity, organizerId } = this.draft;
     if (!/^[\p{L}\p{Nd}]{5,20}$/u.test(code.trim())) {
       return 'El código debe tener entre 5 y 20 letras o números.';
@@ -62,9 +166,21 @@ export class TournamentFormComponent {
     if (capacity < this.acceptedRegistrations()) {
       return `El cupo no puede ser menor que las ${this.acceptedRegistrations()} inscripciones aceptadas.`;
     }
-    if (!this.organizers().some((organizer) => organizer.id === organizerId)) {
+    if (
+      organizerId === null ||
+      !this.organizers().some((organizer) => organizer.id === organizerId)
+    ) {
       return 'Seleccioná un organizador.';
     }
-    return '';
+    return {
+      code: code.trim(),
+      name: name.trim(),
+      description: description.trim(),
+      startDate,
+      endDate,
+      capacity,
+      organizerId,
+      eloRuleId,
+    };
   }
 }

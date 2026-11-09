@@ -39,3 +39,14 @@ export interface TournamentFilters {
   name?: string;
   mandatorySkillId?: number;
 }
+
+export interface TournamentRequest {
+  code: string;
+  name: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  capacity: number;
+  organizerId: number;
+  eloRuleId: number;
+}

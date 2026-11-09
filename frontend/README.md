@@ -243,3 +243,9 @@ Con la API y el frontend levantados según los pasos anteriores, abrí `http://l
 - La SPA consulta `GET /api/v1/tournaments` con `name`, `status`, `from`, `to` y `mandatorySkillId`, y `GET /api/v1/tournaments/{id}` para el detalle. Las fechas usan `AAAA-MM-DD`. El interceptor agrega `Authorization` con el token de sesión cuando corresponde. La API oculta los torneos cancelados al visitante anónimo.
 - El filtro admite `Open`, `InProgress`, `Finished` y `Cancelled`. Listado y detalle reciben `eloRule` con `id`, `name` y `kFactor`, incluido cero. El detalle también presenta las skills obligatorias históricas y el ELO actual de los jugadores con inscripción `Accepted`. El contrato HTTP está en la [especificación de la API](../docs/especificacion-api.md).
 - La vista puede representar `Suspended` y un motivo opcional `suspensionReason`, cuyo nombre JSON queda por confirmar con OD2-109. La API actual devuelve 400 para `status=Suspended`. El selector y la validación de la URL siguen el contrato vigente.
+
+## Alta y edición de torneos (OD2-121)
+
+Como Administrador, entrá al listado para crear un torneo o al detalle de un torneo Abierto para editarlo. El alta resuelve la regla Estándar desde la API. La edición conserva la regla del detalle. El campo queda visible y de solo lectura hasta OD2-103.
+
+Para reproducir la discrepancia de fechas, usá una base de prueba con un torneo que siga Abierto y tenga fecha de inicio anterior a hoy. Podés crear un torneo con fechas futuras y, solo en esa base aislada, atrasar su `StartDate` conservando un `EndDate` posterior. Abrí `/tournaments/<id>/edit`, cambiá el nombre y guardá con la fecha original. Con la API de `2a7f987`, el PUT devuelve `400 Validation` con «La fecha de inicio del torneo no puede ser anterior a hoy.». El formulario permite enviar ese cambio y conserva el borrador tras el rechazo.
