@@ -31,6 +31,17 @@ public sealed class JsonSkillImporterTests
             skills.ToArray());
     }
 
+    // ImportedSkill trae todo como texto: el número lo valida el alta de 2.2, no el importador.
+    [TestMethod]
+    public void NumericDifficultyIsReadAsText()
+    {
+        File.WriteAllText(path, """[ { "code": "FIRE1", "difficulty": 3 } ]""");
+
+        var skill = Import().Single();
+
+        Assert.AreEqual("3", skill.Difficulty);
+    }
+
     private IReadOnlyList<ImportedSkill> Import() =>
         new JsonSkillImporter().Import(new Dictionary<string, string> { ["path"] = path });
 }
