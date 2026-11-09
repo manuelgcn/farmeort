@@ -16,3 +16,12 @@ export interface UserFilters {
   lastName?: string;
   nickname?: string;
 }
+
+export type UpdateUserRequest = Pick<
+  User,
+  'name' | 'lastName' | 'email' | 'nickname' | 'birthDate' | 'role'
+> & {
+  password?: string;
+};
+
+export type CreateUserRequest = UpdateUserRequest & { password: string };

@@ -1,8 +1,10 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { catchError, map, of, Subject, switchMap } from 'rxjs';
 import { roleNames } from '../../../../core/models/session.model';
+import { AuthService } from '../../../../core/services/auth.service';
 import { ErrorService } from '../../../../core/services/error.service';
 import { User, UserFilters } from '../../models/user.model';
 import { UserService } from '../../services/user.service';
@@ -11,7 +13,7 @@ type SearchResult = { kind: 'loading' | 'error' } | { kind: 'ready'; users: User
 
 @Component({
   selector: 'app-user-list',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './user-list.component.html',
 })
 export class UserListComponent implements OnInit {
@@ -20,6 +22,7 @@ export class UserListComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly searches = new Subject<UserFilters>();
 
+  protected readonly currentUser = inject(AuthService).user;
   protected readonly roleNames = roleNames;
   protected readonly result = signal<SearchResult>({ kind: 'loading' });
   protected filters: UserFilters = {};

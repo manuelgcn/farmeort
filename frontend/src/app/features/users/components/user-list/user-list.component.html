@@ -1,4 +1,7 @@
-<h1 class="h3 mb-3">Usuarios</h1>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="h3 mb-0">Usuarios</h1>
+  <a class="btn btn-primary" routerLink="/users/new">Crear usuario</a>
+</div>
 
 <form class="row g-3 mb-4" role="search" aria-label="Buscar usuarios" (ngSubmit)="search()">
   <div class="col-md-4">
@@ -45,6 +48,7 @@
           <th scope="col">Nickname</th>
           <th scope="col">Correo</th>
           <th scope="col">Rol</th>
+          <th scope="col">Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -55,6 +59,16 @@
             <td>{{ user.nickname }}</td>
             <td>{{ user.email }}</td>
             <td>{{ roleNames[user.role] }}</td>
+            <td>
+              @if (user.id !== currentUser()?.id) {
+                <a
+                  class="btn btn-sm btn-outline-primary"
+                  [routerLink]="['/users', user.id, 'edit']"
+                >
+                  Editar
+                </a>
+              }
+            </td>
           </tr>
         }
       </tbody>
