@@ -65,6 +65,29 @@ public sealed class AuditLogRepositoryTests
     }
 
     [TestMethod]
+    public void FindOrdersByNewestInstantThenByAscendingId()
+    {
+        using var database = new RepositoryDatabase();
+        int olderId;
+        int firstTiedId;
+        int secondTiedId;
+        using (var write = database.NewContext())
+        {
+            var writer = new AuditLogRepository(write);
+            olderId = writer.Add(new AuditLog(OccurredAt.AddMinutes(-1), AuditEntityType.Skill, 42, "Evento anterior.", 7, "Administrator")).Id;
+            firstTiedId = writer.Add(new AuditLog(OccurredAt, AuditEntityType.Skill, 42, "Primer evento del mismo instante.", 7, "Administrator")).Id;
+            secondTiedId = writer.Add(new AuditLog(OccurredAt, AuditEntityType.Skill, 42, "Segundo evento del mismo instante.", 7, "Administrator")).Id;
+        }
+
+        using var read = database.NewContext();
+        var repository = new AuditLogRepository(read);
+        var logs = repository.Find(AuditEntityType.Skill, 42, OccurredAt.AddHours(-1), OccurredAt.AddHours(1));
+
+        CollectionAssert.AreEqual(
+            new[] { firstTiedId, secondTiedId, olderId }, logs.Select(log => log.Id).ToArray(), "Logs must be sorted by instant and then ID.");
+    }
+
+    [TestMethod]
     public void DatabaseRejectsNullResponsibleUserId()
     {
         using var database = new RepositoryDatabase();
