@@ -1,6 +1,8 @@
 using FarmeORT.Domain;
 using FarmeORT.IDataAccess;
 
+using Microsoft.EntityFrameworkCore;
+
 namespace FarmeORT.DataAccess;
 
 public sealed class AuditLogRepository(FarmeORTContext context) : IAuditLogRepository
@@ -14,5 +16,9 @@ public sealed class AuditLogRepository(FarmeORTContext context) : IAuditLogRepos
 
     public AuditLog? GetById(int id) => context.AuditLogs.FirstOrDefault(log => log.Id == id);
 
-    public IReadOnlyList<AuditLog> Find(AuditEntityType entityType, int entityId, DateTime fromUtc, DateTime toUtc) => [];
+    public IReadOnlyList<AuditLog> Find(AuditEntityType entityType, int entityId, DateTime fromUtc, DateTime toUtc) =>
+        context.AuditLogs
+            .AsNoTracking()
+            .Where(log => log.EntityType == entityType && log.EntityId == entityId)
+            .ToList();
 }
