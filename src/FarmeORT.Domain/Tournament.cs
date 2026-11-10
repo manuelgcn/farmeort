@@ -169,7 +169,7 @@ public sealed class Tournament
         }
     }
 
-    // La regla "inicio no anterior a hoy" es del alta (2.3); la llama TournamentService.Create.
+    // La regla "inicio no anterior a hoy" es solo del alta (letra 2.3).
     public void EnsureStartDateIsNotPast()
     {
         if (StartDate < DateOnly.FromDateTime(DateTime.Today))
