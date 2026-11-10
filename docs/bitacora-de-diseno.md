@@ -1916,7 +1916,7 @@ En la review del PR #61, Ciapessoni señaló que con la receta de entrega (`-r w
 
 **Decisión.**
 - **Listado y formulario separados** (`/elo-rules`, `/elo-rules/new`, `/elo-rules/:id/edit`), como skills y torneos, con `roleGuard('Administrator')` en las rutas y el menú visible solo para el Administrador.
-- **Selector de regla obligatorio y sin preselección en el alta**, para que el organizador la elija a conciencia en vez de heredar una por omisión. En la modificación se preselecciona la regla actual del torneo.
+- **Selector de regla obligatorio y sin preselección en el alta**, para que el administrador la elija a conciencia en vez de heredar una por omisión. En la modificación se preselecciona la regla actual del torneo.
 - **Rechazos por el interceptor.** Los 400 (rangos) y 409 (nombre duplicado) los muestra la alerta global con `message` y `details`; los componentes no atrapan errores. Cada carga limpia el rechazo anterior, para que un reintento exitoso no deje visible el error viejo.
 - **El formulario valida lo mismo que la API:** nombre de 3 a 30 caracteres y K entero de 0 a 64. Como `min` y `max` aceptan decimales, se bloquea el envío si K no es entero.
 
