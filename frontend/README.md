@@ -252,7 +252,7 @@ Como Administrador, entrá al listado para crear un torneo o al detalle de un to
 
 Como Administrador, entrá a **Reglas de ELO** en el menú (`/elo-rules`). El listado muestra nombre y factor K de cada regla, y permite crear una o editarla. El formulario valida nombre de 3 a 30 caracteres y K entero de 0 a 64; la API sigue siendo la fuente de verdad, y sus rechazos (409 `EloRuleNameAlreadyExists`, 400 `Validation`) se ven en la alerta con `message` y `details`. Las rutas tienen `roleGuard('Administrator')`. Cambiar el K no recalcula batallas ya falladas.
 
-Para reproducir la discrepancia de fechas, usá una base de prueba con un torneo que siga Abierto y tenga fecha de inicio anterior a hoy. Podés crear un torneo con fechas futuras y, solo en esa base aislada, atrasar su `StartDate` conservando un `EndDate` posterior. Abrí `/tournaments/<id>/edit`, cambiá el nombre y guardá con la fecha original. Con la API de `2a7f987`, el PUT devuelve `400 Validation` con «La fecha de inicio del torneo no puede ser anterior a hoy.». El formulario permite enviar ese cambio y conserva el borrador tras el rechazo.
+La edición de un torneo Abierto acepta una fecha de inicio anterior a hoy: la regla «inicio no anterior a hoy» es solo del alta (letra 2.3), y el formulario ya la aplicaba solo al crear. El backend se alineó con esa lectura desde la corrección del 2026-11-10: el PUT con la fecha pasada responde 200 y conserva el cambio.
 
 Como Administrador, podés cancelar desde el detalle de un torneo Abierto, En curso o Suspendido. Al confirmar, la pantalla envía `PATCH /tournaments/<id>` con `{"status":"Cancelled"}` y recarga el detalle. La vuelta al listado conserva los filtros de la URL.
 

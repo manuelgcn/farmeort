@@ -19,6 +19,7 @@ public sealed class TournamentService(
     public Tournament Create(Tournament tournament, User actor) =>
         transactions.Execute(() =>
         {
+            tournament.EnsureStartDateIsNotPast();
             EnsureCodeIsAvailable(tournament.Code);
             EnsureHasOrganizerRole(GetOrganizer(tournament.OrganizerId));
             tournament.EloRule = GetEloRule(tournament.EloRuleId);
