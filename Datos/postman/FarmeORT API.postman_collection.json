@@ -10726,6 +10726,88 @@
                 }
               },
               "response": []
+            },
+            {
+              "name": "Valido - modificar con fecha de inicio pasada",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('conserva la fecha de inicio pasada', () => {",
+                      "    pm.expect(pm.response.json().startDate).to.eql(pm.variables.get('pastDate'));",
+                      "});",
+                      "pm.test('actualiza el nombre', () => {",
+                      "    pm.expect(pm.response.json().name).to.eql('Torneo con fecha pasada');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo con fecha pasada\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{pastDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Valido - modificar un torneo con fecha de inicio ya pasada",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('mantiene la fecha de inicio pasada', () => {",
+                      "    pm.expect(pm.response.json().startDate).to.eql(pm.variables.get('pastDate'));",
+                      "});",
+                      "pm.test('mantiene el nombre', () => {",
+                      "    pm.expect(pm.response.json().name).to.eql('Torneo con fecha pasada');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "value": "application/json",
+                    "key": "Content-Type",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{tournamentId}}",
+                "body": {
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"eloRuleId\": 1,\n  \"code\": \"{{tournamentCode}}\",\n  \"name\": \"Torneo con fecha pasada\",\n  \"description\": \"Torneo abierto a todos los jugadores\",\n  \"startDate\": \"{{pastDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"capacity\": 8,\n  \"organizerId\": {{organizerId}}\n}",
+                  "mode": "raw"
+                }
+              },
+              "response": []
             }
           ]
         },
