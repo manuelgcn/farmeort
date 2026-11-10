@@ -123,6 +123,17 @@ public sealed class TournamentServiceTests
     }
 
     [TestMethod]
+    public void CreateWithPastStartDateThrows()
+    {
+        var tournament = SpringTournament();
+        var yesterday = DateOnly.FromDateTime(DateTime.Today).AddDays(-1);
+        tournament.SetDates(yesterday, yesterday.AddDays(2));
+
+        Assert.ThrowsExactly<ValidationException>(() => service.Create(tournament, UserWithRole(Role.Administrator)));
+        tournaments.Verify(r => r.Add(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
     public void CreateWithUnknownOrganizerThrows()
     {
         var tournament = SpringTournament();
