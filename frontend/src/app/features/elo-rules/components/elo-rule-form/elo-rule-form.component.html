@@ -5,6 +5,9 @@
     @if (loading()) {
       <div class="spinner-border" role="status"><span class="visually-hidden">Cargando…</span></div>
     } @else if (failed()) {
+      @if (isEdit && !hasValidId) {
+        <p role="alert">El identificador de la regla debe ser un entero positivo válido.</p>
+      }
       <a class="btn btn-outline-secondary" routerLink="/elo-rules">Volver a las reglas</a>
     } @else {
       <form #form="ngForm" (ngSubmit)="submit()">

@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { parsePositiveId } from '../../../../shared/utils/positive-id';
 import { EloRuleService } from '../../services/elo-rule.service';
 
 // Alta (/elo-rules/new) y modificación (/elo-rules/:id/edit) del Administrador.
@@ -12,9 +13,12 @@ import { EloRuleService } from '../../services/elo-rule.service';
 export class EloRuleFormComponent implements OnInit {
   private readonly ruleService = inject(EloRuleService);
   private readonly router = inject(Router);
-  private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null;
+  private readonly params = inject(ActivatedRoute).snapshot.paramMap;
+  private readonly id = parsePositiveId(this.params.get('id') ?? '');
 
-  protected readonly isEdit = this.id !== null;
+  // Por la ruta y no por el id: /elo-rules/abc/edit no debe convertirse en un alta.
+  protected readonly isEdit = this.params.has('id');
+  protected readonly hasValidId = this.id !== null;
 
   // kFactor arranca vacío para que el formulario exija cargarlo (0 es un valor válido).
   rule = { name: '', kFactor: null as number | null };
@@ -26,6 +30,9 @@ export class EloRuleFormComponent implements OnInit {
   ngOnInit(): void {
     if (this.id !== null) {
       this.load(this.id);
+    } else if (this.isEdit) {
+      this.failed.set(true);
+      this.loading.set(false);
     }
   }
 
