@@ -169,6 +169,15 @@ public sealed class Tournament
         }
     }
 
+    // La regla "inicio no anterior a hoy" es del alta (2.3); la llama TournamentService.Create.
+    public void EnsureStartDateIsNotPast()
+    {
+        if (StartDate < DateOnly.FromDateTime(DateTime.Today))
+        {
+            throw new ValidationException("La fecha de inicio del torneo no puede ser anterior a hoy.");
+        }
+    }
+
     public Round Start(IEnumerable<Battle> battles)
     {
         EnsureIsOpen();
@@ -280,13 +289,9 @@ public sealed class Tournament
         return registration;
     }
 
+    // Las fechas se validan entre sí acá; "inicio no anterior a hoy" es una regla del alta.
     public void SetDates(DateOnly startDate, DateOnly endDate)
     {
-        if (startDate < DateOnly.FromDateTime(DateTime.Today))
-        {
-            throw new ValidationException("La fecha de inicio del torneo no puede ser anterior a hoy.");
-        }
-
         if (endDate <= startDate)
         {
             throw new ValidationException("La fecha de fin del torneo debe ser posterior a la de inicio.");
