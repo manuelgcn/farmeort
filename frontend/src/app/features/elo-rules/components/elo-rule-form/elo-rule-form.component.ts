@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { parsePositiveId } from '../../../../shared/utils/positive-id';
@@ -13,6 +14,7 @@ import { EloRuleService } from '../../services/elo-rule.service';
 export class EloRuleFormComponent implements OnInit {
   private readonly ruleService = inject(EloRuleService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly params = inject(ActivatedRoute).snapshot.paramMap;
   private readonly id = parsePositiveId(this.params.get('id') ?? '');
 
@@ -39,16 +41,19 @@ export class EloRuleFormComponent implements OnInit {
   load(id: number): void {
     this.loading.set(true);
     this.failed.set(false);
-    this.ruleService.getById(id).subscribe({
-      next: ({ name, kFactor }) => {
-        this.rule = { name, kFactor };
-        this.loading.set(false);
-      },
-      error: () => {
-        this.failed.set(true);
-        this.loading.set(false);
-      },
-    });
+    this.ruleService
+      .getById(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ name, kFactor }) => {
+          this.rule = { name, kFactor };
+          this.loading.set(false);
+        },
+        error: () => {
+          this.failed.set(true);
+          this.loading.set(false);
+        },
+      });
   }
 
   // min y max no rechazan decimales, y la API espera un entero.
@@ -65,7 +70,8 @@ export class EloRuleFormComponent implements OnInit {
         ? this.ruleService.create(request)
         : this.ruleService.update(this.id, request);
     // El rechazo (409 por nombre duplicado, 400 por rangos) lo muestra el interceptor.
-    call.subscribe({
+    // takeUntilDestroyed: si el usuario ya salió del formulario, la respuesta no lo redirige.
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this.router.navigateByUrl('/elo-rules'),
       error: () => this.saving.set(false),
     });
