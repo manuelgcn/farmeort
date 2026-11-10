@@ -188,6 +188,27 @@ public sealed class TournamentIntegrationTests
     }
 
     [TestMethod]
+    public async Task UpdateOpenTournamentWithPastStartDateIsAccepted()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        var admin = await LoginAsAdministrator(client);
+        var organizerId = SeedOrganizer(factory);
+        using var created = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", admin, TournamentRequest(organizerId));
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var url = created.Headers.Location!.AbsolutePath;
+        var pastStart = DateOnly.FromDateTime(DateTime.Today).AddDays(-3);
+
+        using var updated = await SendAsync(client, HttpMethod.Put, url, admin,
+            TournamentRequest(organizerId, "Torneo con fecha pasada", pastStart));
+
+        Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
+        var body = await updated.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("Torneo con fecha pasada", body.GetProperty("name").GetString());
+        Assert.AreEqual(pastStart.ToString("yyyy-MM-dd"), body.GetProperty("startDate").GetString());
+    }
+
+    [TestMethod]
     [DataRow("POST", false)]
     [DataRow("PUT", false)]
     [DataRow("PATCH", false)]
@@ -396,17 +417,17 @@ public sealed class TournamentIntegrationTests
         return body.GetProperty("token").GetString()!;
     }
 
-    private static object TournamentRequest(int organizerId, string name = "Torneo de primavera")
+    private static object TournamentRequest(int organizerId, string name = "Torneo de primavera", DateOnly? startDate = null)
     {
-        var startDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
+        var start = startDate ?? DateOnly.FromDateTime(DateTime.Today).AddDays(7);
 
         return new
         {
             code = "AURA2026",
             name,
             description = "Torneo abierto a todos los jugadores",
-            startDate,
-            endDate = startDate.AddDays(2),
+            startDate = start,
+            endDate = start.AddDays(2),
             capacity = 8,
             organizerId,
             eloRuleId = 1,
