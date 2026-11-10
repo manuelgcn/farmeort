@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ErrorService } from '../../../../core/services/error.service';
 import { parsePositiveId } from '../../../../shared/utils/positive-id';
 import { EloRuleService } from '../../services/elo-rule.service';
 
@@ -15,11 +16,12 @@ export class EloRuleFormComponent implements OnInit {
   private readonly ruleService = inject(EloRuleService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly errors = inject(ErrorService);
   private readonly params = inject(ActivatedRoute).snapshot.paramMap;
-  private readonly id = parsePositiveId(this.params.get('id') ?? '');
 
   // Por la ruta y no por el id: /elo-rules/abc/edit no debe convertirse en un alta.
   protected readonly isEdit = this.params.has('id');
+  protected readonly id = parsePositiveId(this.params.get('id') ?? '');
   protected readonly hasValidId = this.id !== null;
 
   // kFactor arranca vacío para que el formulario exija cargarlo (0 es un valor válido).
@@ -39,6 +41,7 @@ export class EloRuleFormComponent implements OnInit {
   }
 
   load(id: number): void {
+    this.errors.clear();
     this.loading.set(true);
     this.failed.set(false);
     this.ruleService
