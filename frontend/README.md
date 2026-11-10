@@ -246,7 +246,11 @@ Con la API y el frontend levantados según los pasos anteriores, abrí `http://l
 
 ## Alta y edición de torneos (OD2-121)
 
-Como Administrador, entrá al listado para crear un torneo o al detalle de un torneo Abierto para editarlo. El alta consulta `GET /elo-rules/1` para obtener la regla que sembró `AddEloRules`. Muestra el nombre vigente y envía el ID devuelto, incluso si se cambió el nombre de la regla. Si falla la consulta, el alta queda bloqueada y la alerta muestra el motivo. La edición conserva la regla del detalle. El campo queda visible y de solo lectura hasta OD2-103.
+Como Administrador, entrá al listado para crear un torneo o al detalle de un torneo Abierto para editarlo. El formulario consulta `GET /elo-rules` y ofrece las reglas en un selector con su nombre y su K (OD2-103). El alta arranca sin regla elegida, porque `eloRuleId` es obligatorio y la API no asigna Estándar por defecto (D2); la edición preselecciona la regla del detalle. Si falla la consulta, el formulario queda bloqueado y la alerta muestra el motivo.
+
+## Reglas de ELO (OD2-103)
+
+Como Administrador, entrá a **Reglas de ELO** en el menú (`/elo-rules`). El listado muestra nombre y factor K de cada regla, y permite crear una o editarla. El formulario valida nombre de 3 a 30 caracteres y K entero de 0 a 64; la API sigue siendo la fuente de verdad, y sus rechazos (409 `EloRuleNameAlreadyExists`, 400 `Validation`) se ven en la alerta con `message` y `details`. Las rutas tienen `roleGuard('Administrator')`. Cambiar el K no recalcula batallas ya falladas.
 
 Para reproducir la discrepancia de fechas, usá una base de prueba con un torneo que siga Abierto y tenga fecha de inicio anterior a hoy. Podés crear un torneo con fechas futuras y, solo en esa base aislada, atrasar su `StartDate` conservando un `EndDate` posterior. Abrí `/tournaments/<id>/edit`, cambiá el nombre y guardá con la fecha original. Con la API de `2a7f987`, el PUT devuelve `400 Validation` con «La fecha de inicio del torneo no puede ser anterior a hoy.». El formulario permite enviar ese cambio y conserva el borrador tras el rechazo.
 
