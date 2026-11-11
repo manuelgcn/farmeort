@@ -22,7 +22,18 @@
     </p>
     <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
   } @else if (battle(); as detail) {
-    <h1 class="h3">Batalla #{{ detail.id }}</h1>
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <h1 class="h3">Batalla #{{ detail.id }}</h1>
+      <!-- Sin tiempo real (letra): se actualiza a pedido para ver el turno o el fallo del otro. -->
+      <button
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        [disabled]="loading()"
+        (click)="load()"
+      >
+        {{ loading() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+    </div>
     <p>
       {{ tournament()?.name ?? 'Torneo #' + detail.tournamentId }} · Ronda {{ detail.round }} ·
       <strong>{{ statusNames[detail.status] }}</strong>
