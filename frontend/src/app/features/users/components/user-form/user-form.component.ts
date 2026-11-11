@@ -93,13 +93,7 @@ export class UserFormComponent implements OnInit {
     const id = this.targetId;
     if (this.editing && (id === null || id === this.auth.user()?.id)) return;
     const { role, password, ...fields } = this.draft;
-    if (
-      form.invalid ||
-      !role ||
-      !Object.hasOwn(roleNames, role) ||
-      !this.validBirthDate(fields.birthDate) ||
-      !this.validPassword()
-    ) {
+    if (form.invalid || !role || !this.validBirthDate(fields.birthDate) || !this.validPassword()) {
       form.control.markAllAsTouched();
       return;
     }

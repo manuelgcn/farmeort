@@ -1,5 +1,6 @@
 export const userNamePattern = /\S/;
-// El dominio evalúa cada unidad UTF-16 con char.IsLetterOrDigit.
+// El dominio usa char.IsLetterOrDigit por unidad UTF-16 y rechaza los pares sustitutos.
+// El patrón reproduce esa restricción: el lookahead limita cada carácter al plano básico.
 export const userNicknamePattern = /^(?:(?=[\u0000-\uffff])[\p{L}\p{Nd}]){3,20}$/u;
 
 export function validUserPassword(value: string): boolean {

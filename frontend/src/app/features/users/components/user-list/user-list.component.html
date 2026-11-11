@@ -53,6 +53,7 @@
           <th scope="col">Nickname</th>
           <th scope="col">Correo</th>
           <th scope="col">Rol</th>
+          <th scope="col">ELO</th>
           <th scope="col">Acciones</th>
         </tr>
       </thead>
@@ -64,6 +65,7 @@
             <td>{{ user.nickname }}</td>
             <td>{{ user.email }}</td>
             <td>{{ roleNames[user.role] }}</td>
+            <td>{{ user.elo }}</td>
             <td class="text-nowrap">
               @if (user.id !== currentUser()?.id) {
                 <a
