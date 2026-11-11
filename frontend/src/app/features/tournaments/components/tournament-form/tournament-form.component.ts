@@ -7,7 +7,8 @@ import { ErrorService } from '../../../../core/services/error.service';
 import { EloRule } from '../../../../shared/models/elo-rule.model';
 import { parsePositiveId } from '../../../../shared/utils/positive-id';
 import { EloRuleService } from '../../../elo-rules/services/elo-rule.service';
-import { UserService, UserSummary } from '../../../users/services/user.service';
+import { User } from '../../../users/models/user.model';
+import { UserService } from '../../../users/services/user.service';
 import { TournamentRequest } from '../../models/tournament.model';
 import { TournamentService } from '../../services/tournament.service';
 
@@ -32,7 +33,7 @@ export class TournamentFormComponent implements OnInit {
   protected readonly isEdit = this.route.snapshot.paramMap.has('id');
   protected tournamentId: number | null = null;
   protected readonly validationError = signal('');
-  protected readonly organizers = signal<UserSummary[]>([]);
+  protected readonly organizers = signal<User[]>([]);
   protected readonly acceptedRegistrations = signal(0);
   protected readonly eloRules = signal<EloRule[]>([]);
   protected readonly loading = signal(true);

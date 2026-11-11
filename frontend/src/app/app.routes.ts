@@ -51,6 +51,13 @@ export const routes: Routes = [
             (m) => m.AuditLogListComponent,
           ),
       },
+      {
+        path: 'users',
+        canActivate: [roleGuard('Administrator')],
+        // Revalida la sesión y el rol también al navegar entre pantallas hijas de Usuarios.
+        canActivateChild: [roleGuard('Administrator')],
+        loadChildren: () => import('./features/users/users.routes').then((m) => m.usersRoutes),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

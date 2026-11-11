@@ -1,0 +1,92 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="h3 mb-0">Usuarios</h1>
+  <a class="btn btn-primary" routerLink="/users/new">Crear usuario</a>
+</div>
+
+<form class="row g-3 mb-4" role="search" aria-label="Buscar usuarios" (ngSubmit)="search()">
+  <div class="col-md-4">
+    <label class="form-label" for="user-name">Nombre</label>
+    <input class="form-control" id="user-name" name="name" [(ngModel)]="filters.name" />
+  </div>
+  <div class="col-md-4">
+    <label class="form-label" for="user-last-name">Apellido</label>
+    <input
+      class="form-control"
+      id="user-last-name"
+      name="lastName"
+      [(ngModel)]="filters.lastName"
+    />
+  </div>
+  <div class="col-md-4">
+    <label class="form-label" for="user-nickname">Nickname</label>
+    <input class="form-control" id="user-nickname" name="nickname" [(ngModel)]="filters.nickname" />
+  </div>
+  <div class="col-12 d-flex flex-wrap gap-2">
+    <button type="submit" class="btn btn-primary" [disabled]="deletingId() !== null">Buscar</button>
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      (click)="clearFilters()"
+      [disabled]="deletingId() !== null"
+    >
+      Limpiar filtros
+    </button>
+  </div>
+</form>
+
+@let searchResult = result();
+@if (searchResult.kind === 'loading') {
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Cargando usuarios…</span>
+  </div>
+} @else if (searchResult.kind === 'error') {
+  <p class="text-body-secondary">No se pudo cargar el listado. Volvé a intentar con Buscar.</p>
+} @else if (searchResult.kind === 'ready' && searchResult.users.length === 0) {
+  <p class="text-body-secondary" role="status">No se encontraron usuarios.</p>
+} @else if (searchResult.kind === 'ready') {
+  <div class="table-responsive">
+    <table class="table table-hover" aria-label="Usuarios">
+      <thead>
+        <tr>
+          <th scope="col">Nombre</th>
+          <th scope="col">Apellido</th>
+          <th scope="col">Nickname</th>
+          <th scope="col">Correo</th>
+          <th scope="col">Rol</th>
+          <th scope="col">ELO</th>
+          <th scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of searchResult.users; track user.id) {
+          <tr>
+            <td>{{ user.name }}</td>
+            <td>{{ user.lastName }}</td>
+            <td>{{ user.nickname }}</td>
+            <td>{{ user.email }}</td>
+            <td>{{ roleNames[user.role] }}</td>
+            <td>{{ user.elo }}</td>
+            <td class="text-nowrap">
+              @if (user.id !== currentUser()?.id) {
+                <a
+                  class="btn btn-sm btn-outline-primary"
+                  [routerLink]="['/users', user.id, 'edit']"
+                >
+                  Editar
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger ms-2"
+                  [disabled]="deletingId() !== null"
+                  (click)="deleteUser(user)"
+                >
+                  {{ deletingId() === user.id ? 'Eliminando…' : 'Eliminar' }}
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
