@@ -1,23 +1,4 @@
 <h1 class="h3 mb-3">Mis skills</h1>
-@if (pendingRemoval(); as entry) {
-  <div class="alert alert-warning" role="alert">
-    <p>
-      ¿Quitar
-      @if (entry.skill; as skill) {
-        <strong>{{ skill.code }} — {{ skill.name }}</strong>
-      } @else {
-        <strong>la skill con ID {{ entry.skillId }}</strong>
-      }
-      de tu repertorio?
-    </p>
-    <button type="button" class="btn btn-danger me-2" (click)="confirmRemoval()">
-      Confirmar quitar
-    </button>
-    <button type="button" class="btn btn-outline-secondary" (click)="pendingRemoval.set(null)">
-      Cancelar
-    </button>
-  </div>
-}
 @if (!loading() && !failed()) {
   <section class="mb-4" aria-labelledby="declare-heading">
     <h2 class="h5" id="declare-heading">Declarar una skill</h2>
@@ -135,14 +116,48 @@
               }}</time>
             </td>
             <td>
+              @if (pendingRemoval()?.skillId === entry.skillId) {
+                <p class="mb-2" role="alert" [id]="'remove-confirmation-' + entry.skillId">
+                  ¿Quitar
+                  @if (entry.skill; as skill) {
+                    <strong>{{ skill.code }} — {{ skill.name }}</strong>
+                  } @else {
+                    <strong>la skill con ID {{ entry.skillId }}</strong>
+                  }
+                  de tu repertorio?
+                </p>
+              }
               <button
+                #removeButton
                 type="button"
                 class="btn btn-sm btn-outline-danger"
-                [disabled]="busy()"
-                (click)="remove(entry)"
+                [disabled]="busy() && pendingRemoval()?.skillId !== entry.skillId"
+                [attr.aria-describedby]="
+                  pendingRemoval()?.skillId === entry.skillId
+                    ? 'remove-confirmation-' + entry.skillId
+                    : null
+                "
+                (click)="
+                  pendingRemoval()?.skillId === entry.skillId ? confirmRemoval() : remove(entry)
+                "
               >
-                {{ removingId() === entry.skillId ? 'Quitando…' : 'Quitar' }}
+                {{
+                  pendingRemoval()?.skillId === entry.skillId
+                    ? 'Confirmar quitar'
+                    : removingId() === entry.skillId
+                      ? 'Quitando…'
+                      : 'Quitar'
+                }}
               </button>
+              @if (pendingRemoval()?.skillId === entry.skillId) {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary ms-2"
+                  (click)="pendingRemoval.set(null); removeButton.focus()"
+                >
+                  Cancelar
+                </button>
+              }
             </td>
           </tr>
         }
