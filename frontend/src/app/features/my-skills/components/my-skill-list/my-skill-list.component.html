@@ -1,4 +1,83 @@
 <h1 class="h3 mb-3">Mis skills</h1>
+@if (!loading() && !failed()) {
+  <section class="mb-4" aria-labelledby="declare-heading">
+    <h2 class="h5" id="declare-heading">Declarar una skill</h2>
+    @if (availableSkills().length === 0) {
+      <p class="text-body-secondary" role="status">
+        No hay skills activas disponibles para declarar.
+      </p>
+    } @else {
+      <form #form="ngForm" (ngSubmit)="declare(form)">
+        <fieldset class="row g-3" [disabled]="saving()">
+          <div class="col-md-5">
+            <label for="declare-skill" class="form-label">Skill</label>
+            <select
+              id="declare-skill"
+              name="skillId"
+              class="form-select"
+              required
+              [(ngModel)]="draft.skillId"
+            >
+              <option [ngValue]="null" disabled>Seleccioná una skill</option>
+              @for (skill of availableSkills(); track skill.id) {
+                <option [ngValue]="skill.id">{{ skill.code }} — {{ skill.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="declare-level" class="form-label">Nivel de dominio</label>
+            <input
+              id="declare-level"
+              name="level"
+              class="form-control"
+              type="number"
+              required
+              min="1"
+              max="5"
+              step="1"
+              [(ngModel)]="draft.level"
+              #level="ngModel"
+              [class.is-invalid]="level.touched && !validLevel()"
+            />
+            <div class="invalid-feedback">Ingresá un nivel entero entre 1 y 5.</div>
+          </div>
+          <div class="col-md-4">
+            <label for="declare-date" class="form-label">Fecha de declaración</label>
+            <input
+              id="declare-date"
+              name="declarationDate"
+              class="form-control"
+              type="date"
+              required
+              [max]="today()"
+              [(ngModel)]="draft.declarationDate"
+              #date="ngModel"
+              [class.is-invalid]="date.touched && !validDeclarationDate()"
+            />
+            <div class="invalid-feedback">Ingresá una fecha válida, no posterior a hoy.</div>
+          </div>
+          <div class="col-12">
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="saving() || form.invalid || !validLevel() || !validDeclarationDate()"
+            >
+              {{ saving() ? 'Guardando…' : 'Declarar skill' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    }
+    <button
+      type="button"
+      class="btn btn-outline-secondary mt-3"
+      [disabled]="saving()"
+      (click)="load()"
+    >
+      Actualizar repertorio y catálogo
+    </button>
+  </section>
+}
 @if (loading()) {
   <div class="spinner-border" role="status">
     <span class="visually-hidden">Cargando repertorio…</span>

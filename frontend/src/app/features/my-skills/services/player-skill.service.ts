@@ -12,4 +12,8 @@ export class PlayerSkillService {
   getAll(): Observable<PlayerSkill[]> {
     return this.http.get<PlayerSkill[]>(this.url);
   }
+
+  add(declaration: PlayerSkill): Observable<PlayerSkill> {
+    return this.http.post<PlayerSkill>(this.url, declaration);
+  }
 }

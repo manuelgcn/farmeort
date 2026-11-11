@@ -1,5 +1,6 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule, NgForm } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { ErrorService } from '../../../../core/services/error.service';
 import { Skill } from '../../../skills/models/skill.model';
@@ -13,6 +14,7 @@ interface RepertoireRow extends PlayerSkill {
 
 @Component({
   selector: 'app-my-skill-list',
+  imports: [FormsModule],
   templateUrl: './my-skill-list.component.html',
 })
 export class MySkillListComponent implements OnInit {
@@ -24,13 +26,24 @@ export class MySkillListComponent implements OnInit {
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly rows = signal<RepertoireRow[]>([]);
+  private readonly skills = signal<Skill[]>([]);
+  protected readonly availableSkills = computed(() => {
+    const declared = new Set(this.rows().map((entry) => entry.skillId));
+    return this.skills().filter((skill) => skill.isActive && !declared.has(skill.id));
+  });
+  protected readonly saving = signal(false);
+  protected draft = {
+    skillId: null as number | null,
+    level: null as number | null,
+    declarationDate: '',
+  };
 
   ngOnInit(): void {
     this.load();
   }
 
   protected load(): void {
-    if (this.loading()) return;
+    if (this.loading() || this.saving()) return;
     this.errors.clear();
     this.loading.set(true);
     this.failed.set(false);
@@ -42,10 +55,14 @@ export class MySkillListComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ declarations, skills }) => {
+          this.skills.set(skills);
           const byId = new Map(skills.map((skill) => [skill.id, skill]));
           this.rows.set(
             declarations.map((entry) => ({ ...entry, skill: byId.get(entry.skillId) })),
           );
+          if (!this.availableSkills().some((skill) => skill.id === this.draft.skillId)) {
+            this.draft.skillId = null;
+          }
           this.loading.set(false);
         },
         error: () => {
@@ -53,6 +70,61 @@ export class MySkillListComponent implements OnInit {
           this.failed.set(true);
           this.loading.set(false);
         },
+      });
+  }
+
+  protected today(): string {
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  protected validLevel(): boolean {
+    const level = this.draft.level;
+    return level !== null && Number.isInteger(level) && level >= 1 && level <= 5;
+  }
+
+  protected validDeclarationDate(): boolean {
+    const value = this.draft.declarationDate;
+    if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value) || value > this.today()) return false;
+    const [year, month, day] = value.split('-').map(Number);
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    return month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1];
+  }
+
+  protected declare(form: NgForm): void {
+    if (this.loading() || this.failed() || this.saving()) return;
+    const { skillId, level, declarationDate } = this.draft;
+    if (
+      form.invalid ||
+      !this.validLevel() ||
+      !this.validDeclarationDate() ||
+      !this.availableSkills().some((skill) => skill.id === skillId)
+    ) {
+      form.control.markAllAsTouched();
+      return;
+    }
+    if (skillId === null || level === null) return;
+    this.errors.clear();
+    this.saving.set(true);
+    // DateOnly viaja como el calendario ingresado, sin convertirlo a un instante.
+    this.repertoire
+      .add({ skillId, level, declarationDate })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (declaration) => {
+          this.rows.update((rows) => [
+            ...rows,
+            {
+              ...declaration,
+              skill: this.skills().find((skill) => skill.id === declaration.skillId),
+            },
+          ]);
+          this.draft = { skillId: null, level: null, declarationDate: '' };
+          form.resetForm(this.draft);
+          this.saving.set(false);
+        },
+        error: () => this.saving.set(false),
       });
   }
 
