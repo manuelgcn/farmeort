@@ -16,4 +16,8 @@ export class PlayerSkillService {
   add(declaration: PlayerSkill): Observable<PlayerSkill> {
     return this.http.post<PlayerSkill>(this.url, declaration);
   }
+
+  remove(skillId: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${skillId}`);
+  }
 }

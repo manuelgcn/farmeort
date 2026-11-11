@@ -1,4 +1,23 @@
 <h1 class="h3 mb-3">Mis skills</h1>
+@if (pendingRemoval(); as entry) {
+  <div class="alert alert-warning" role="alert">
+    <p>
+      ¿Quitar
+      @if (entry.skill; as skill) {
+        <strong>{{ skill.code }} — {{ skill.name }}</strong>
+      } @else {
+        <strong>la skill con ID {{ entry.skillId }}</strong>
+      }
+      de tu repertorio?
+    </p>
+    <button type="button" class="btn btn-danger me-2" (click)="confirmRemoval()">
+      Confirmar quitar
+    </button>
+    <button type="button" class="btn btn-outline-secondary" (click)="pendingRemoval.set(null)">
+      Cancelar
+    </button>
+  </div>
+}
 @if (!loading() && !failed()) {
   <section class="mb-4" aria-labelledby="declare-heading">
     <h2 class="h5" id="declare-heading">Declarar una skill</h2>
@@ -8,7 +27,7 @@
       </p>
     } @else {
       <form #form="ngForm" (ngSubmit)="declare(form)">
-        <fieldset class="row g-3" [disabled]="saving()">
+        <fieldset class="row g-3" [disabled]="busy()">
           <div class="col-md-5">
             <label for="declare-skill" class="form-label">Skill</label>
             <select
@@ -60,7 +79,7 @@
             <button
               type="submit"
               class="btn btn-primary"
-              [disabled]="saving() || form.invalid || !validLevel() || !validDeclarationDate()"
+              [disabled]="busy() || form.invalid || !validLevel() || !validDeclarationDate()"
             >
               {{ saving() ? 'Guardando…' : 'Declarar skill' }}
             </button>
@@ -71,7 +90,7 @@
     <button
       type="button"
       class="btn btn-outline-secondary mt-3"
-      [disabled]="saving()"
+      [disabled]="busy()"
       (click)="load()"
     >
       Actualizar repertorio y catálogo
@@ -96,6 +115,7 @@
           <th scope="col">Nombre</th>
           <th scope="col">Nivel de dominio</th>
           <th scope="col">Fecha de declaración</th>
+          <th scope="col">Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -113,6 +133,16 @@
               <time [attr.datetime]="entry.declarationDate">{{
                 calendarDate(entry.declarationDate)
               }}</time>
+            </td>
+            <td>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger"
+                [disabled]="busy()"
+                (click)="remove(entry)"
+              >
+                {{ removingId() === entry.skillId ? 'Quitando…' : 'Quitar' }}
+              </button>
             </td>
           </tr>
         }

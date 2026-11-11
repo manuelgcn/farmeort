@@ -32,6 +32,11 @@ export class MySkillListComponent implements OnInit {
     return this.skills().filter((skill) => skill.isActive && !declared.has(skill.id));
   });
   protected readonly saving = signal(false);
+  protected readonly removingId = signal<number | null>(null);
+  protected readonly pendingRemoval = signal<RepertoireRow | null>(null);
+  protected readonly busy = computed(
+    () => this.saving() || this.removingId() !== null || this.pendingRemoval() !== null,
+  );
   protected draft = {
     skillId: null as number | null,
     level: null as number | null,
@@ -43,7 +48,7 @@ export class MySkillListComponent implements OnInit {
   }
 
   protected load(): void {
-    if (this.loading() || this.saving()) return;
+    if (this.loading() || this.busy()) return;
     this.errors.clear();
     this.loading.set(true);
     this.failed.set(false);
@@ -93,7 +98,7 @@ export class MySkillListComponent implements OnInit {
   }
 
   protected declare(form: NgForm): void {
-    if (this.loading() || this.failed() || this.saving()) return;
+    if (this.loading() || this.failed() || this.busy()) return;
     const { skillId, level, declarationDate } = this.draft;
     if (
       form.invalid ||
@@ -132,5 +137,30 @@ export class MySkillListComponent implements OnInit {
     // declarationDate es DateOnly: se formatea el calendario sin convertir a una zona horaria.
     const [year, month, day] = value.split('-');
     return `${day}/${month}/${year}`;
+  }
+
+  protected remove(entry: RepertoireRow): void {
+    if (this.loading() || this.failed() || this.busy()) return;
+    this.pendingRemoval.set(entry);
+  }
+
+  protected confirmRemoval(): void {
+    const entry = this.pendingRemoval();
+    if (!entry || this.loading() || this.failed() || this.saving() || this.removingId() !== null)
+      return;
+    this.errors.clear();
+    this.removingId.set(entry.skillId);
+    this.pendingRemoval.set(null);
+    this.repertoire
+      .remove(entry.skillId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.removingId.set(null);
+          this.load();
+        },
+        // La declaración permanece visible; el interceptor muestra el motivo de la API.
+        error: () => this.removingId.set(null),
+      });
   }
 }
