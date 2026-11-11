@@ -1,0 +1,134 @@
+<a class="btn btn-outline-secondary mb-3" routerLink="/battles" [queryParams]="listQueryParams()"
+  >Volver al listado</a
+>
+
+<section aria-label="Detalle de la batalla" [attr.aria-busy]="loading()">
+  @if (invalidId()) {
+    <h1 class="h3">Identificador inválido</h1>
+    <p role="alert">El identificador de la batalla debe ser un entero positivo válido.</p>
+  } @else if (loading() && !battle()) {
+    <h1 class="h3">Detalle de la batalla</h1>
+    <div class="d-flex align-items-center gap-2" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Cargando batalla…
+    </div>
+  } @else if (errorStatus() !== null && !battle()) {
+    <h1 class="h3">Detalle de la batalla</h1>
+    <p role="status">
+      @if (errorStatus() === 404) {
+        No se encontró la batalla solicitada.
+      } @else {
+        No se pudo cargar la batalla. El motivo aparece en la alerta de errores.
+      }
+    </p>
+    <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+  } @else if (battle(); as detail) {
+    <h1 class="h3">Batalla #{{ detail.id }}</h1>
+    <p>
+      {{ tournament()?.name ?? 'Torneo #' + detail.tournamentId }} · Ronda {{ detail.round }} ·
+      <strong>{{ statusNames[detail.status] }}</strong>
+      @if (detail.status === 'Pending') {
+        · Le toca a <strong>{{ nickname(detail.currentPlayerId) }}</strong>
+      }
+    </p>
+    @if (tournament()?.status === 'Suspended') {
+      <p class="alert alert-warning">
+        El torneo está suspendido: no se pueden lanzar skills ni fallar batallas hasta que se
+        reanude.
+      </p>
+    }
+
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <caption>
+          Participantes. El ELO ganado o perdido aparece cuando la batalla se falla.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Jugador</th>
+            <th scope="col">Empieza</th>
+            <th scope="col">ELO antes</th>
+            <th scope="col">ELO después</th>
+            <th scope="col">Variación</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (participant of detail.participants; track participant.playerId) {
+            <tr>
+              <td>
+                {{ participant.nickname }}
+                @if (participant.isWinner) {
+                  <span class="badge text-bg-success ms-1">Ganador</span>
+                }
+              </td>
+              <td>{{ participant.playsFirst ? 'Sí' : 'No' }}</td>
+              <td>{{ participant.eloBefore }}</td>
+              <td>{{ participant.eloAfter ?? '—' }}</td>
+              <td>
+                @if (participant.eloDelta !== null) {
+                  {{ participant.eloDelta > 0 ? '+' : '' }}{{ participant.eloDelta }}
+                } @else {
+                  —
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (detail.status === 'Finished') {
+      <section aria-label="Fallo" class="mb-4">
+        <h2 class="h5">Fallo</h2>
+        <p class="mb-1">
+          Fallada el
+          <time [attr.datetime]="detail.finishedAt">{{
+            detail.finishedAt | date: 'dd/MM/yyyy HH:mm'
+          }}</time>
+        </p>
+        <blockquote class="border-start ps-3 text-break">{{ detail.verdictComment }}</blockquote>
+      </section>
+    }
+
+    <section aria-label="Turnos" class="mb-4">
+      <h2 class="h5">Skills lanzadas ({{ detail.turns.length }} de 8)</h2>
+      @if (detail.turns.length === 0) {
+        <p class="text-body-secondary">Todavía no se lanzó ninguna skill.</p>
+      } @else {
+        <ol class="list-group list-group-numbered">
+          @for (turn of detail.turns; track turn.turnNumber) {
+            <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+              <span
+                ><strong>{{ turn.nickname }}</strong> lanzó {{ turn.skill.name }} ({{
+                  turn.skill.code
+                }})</span
+              >
+              <time class="text-body-secondary" [attr.datetime]="turn.castAt">{{
+                turn.castAt | date: 'dd/MM/yyyy HH:mm:ss'
+              }}</time>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    @if (notice(); as message) {
+      <p class="alert alert-success" role="status">{{ message }}</p>
+    }
+
+    @let user = auth.user();
+    <!-- La API decide quién puede: se muestran al rol para que el rechazo (no es tu turno, no participa) sea visible. -->
+    @if (user?.role === 'Player' && detail.status === 'Pending') {
+      <app-battle-cast
+        [battle]="detail"
+        [mandatorySkillIds]="mandatorySkillIds()"
+        (updated)="reload($event)"
+      />
+    }
+    @if (
+      user?.role === 'Organizer' &&
+      (detail.status === 'Pending' || detail.status === 'InArbitration')
+    ) {
+      <app-battle-verdict [battle]="detail" (updated)="reload($event)" />
+    }
+  }
+</section>

@@ -1,0 +1,61 @@
+<section aria-label="Fallar batalla" class="card mb-4">
+  <div class="card-body">
+    <h2 class="h5 card-title">Fallar batalla</h2>
+    @if (battle().status === 'Pending') {
+      <p class="text-body-secondary">
+        La batalla sigue Pendiente: fallarla registra el abandono del rival.
+      </p>
+    }
+    <form class="row g-3" novalidate (ngSubmit)="resolve()">
+      <fieldset class="col-12">
+        <legend class="form-label fs-6">Ganador</legend>
+        @for (participant of battle().participants; track participant.playerId) {
+          <div class="form-check form-check-inline">
+            <input
+              class="form-check-input"
+              type="radio"
+              name="winnerId"
+              [id]="'winner-' + participant.playerId"
+              [value]="'' + participant.playerId"
+              [(ngModel)]="winnerId"
+            />
+            <label class="form-check-label" [for]="'winner-' + participant.playerId">
+              {{ participant.nickname }} (ELO {{ participant.eloBefore }})
+            </label>
+          </div>
+        }
+        @if (submitted() && !winnerId) {
+          <p class="text-danger small mb-0" role="alert">Elegí el ganador.</p>
+        }
+      </fieldset>
+      <div class="col-12">
+        <label for="verdict-comment" class="form-label">
+          Comentario ({{ minimum }} a {{ maximum }} caracteres)
+        </label>
+        <textarea
+          id="verdict-comment"
+          name="comment"
+          class="form-control"
+          rows="3"
+          [class.is-invalid]="submitted() && !commentIsValid()"
+          [(ngModel)]="comment"
+        ></textarea>
+        <div class="form-text">{{ commentLength() }} / {{ maximum }}</div>
+        @if (submitted() && !commentIsValid()) {
+          <p class="text-danger small mb-0" role="alert">
+            El comentario debe tener entre {{ minimum }} y {{ maximum }} caracteres, sin contar los
+            espacios del inicio y el final.
+          </p>
+        }
+      </div>
+      <div class="col-12">
+        <button type="submit" class="btn btn-danger" [disabled]="resolving()">
+          @if (resolving()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          }
+          {{ resolving() ? 'Fallando…' : 'Fallar batalla' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
