@@ -1909,3 +1909,15 @@ En la review del PR #61, Ciapessoni señaló que con la receta de entrega (`-r w
 **Propuesto por IA:** el test de servicio y esta entrada los agregó Claude Code en la review del PR #65; la corrección es de Rodríguez.
 
 **Aceptado/Rechazado:** aceptado por Manuel en la review del PR #65.
+
+## 2026-11-10 — Pantallas de reglas de ELO y selector de regla en torneos (OD2-103)
+
+**Problema.** El Administrador tiene que poder crear y modificar reglas de ELO, y el alta y la modificación de torneos tienen que elegir una regla. La decisión de fondo (sin regla por defecto, `eloRuleId` obligatorio) es de OD2-102 y está en la especificación (3.6 y 3.15).
+
+**Decisión.**
+- **Listado y formulario separados** (`/elo-rules`, `/elo-rules/new`, `/elo-rules/:id/edit`), como skills y torneos, con `roleGuard('Administrator')` en las rutas y el menú visible solo para el Administrador.
+- **Selector de regla obligatorio y sin preselección en el alta**, para que el administrador la elija a conciencia en vez de heredar una por omisión. En la modificación se preselecciona la regla actual del torneo.
+- **Rechazos por el interceptor.** Los 400 (rangos) y 409 (nombre duplicado) los muestra la alerta global con `message` y `details`; los componentes no atrapan errores. Cada carga limpia el rechazo anterior, para que un reintento exitoso no deje visible el error viejo.
+- **El formulario valida lo mismo que la API:** nombre de 3 a 30 caracteres y K entero de 0 a 64. Como `min` y `max` aceptan decimales, se bloquea el envío si K no es entero.
+
+**Propuesto por IA.** Claude Code implementó las pantallas. En la review del PR #64, el bot de Codex señaló que una respuesta tardía del guardado redirigía después de salir del formulario (se aceptó: `takeUntilDestroyed`). Rodríguez, con ayuda de opencode, señaló la falta de esta entrada, el rechazo que quedaba visible tras reintentar, un "Reintentar" en el formulario y el `aria-label` de los links "Editar"; se aceptaron. Se descartó leer el id con `paramMap` en vez del snapshot: ninguna pantalla navega de una regla a otra sin pasar por el listado.

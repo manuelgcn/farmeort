@@ -12,7 +12,6 @@ import { TournamentRequest } from '../../models/tournament.model';
 import { TournamentService } from '../../services/tournament.service';
 
 const calendarDate = /^(?!0000)\d{4}-\d{2}-\d{2}$/;
-const seededEloRuleId = 1; // ID fijado por la migración AddEloRules.
 
 @Component({
   selector: 'app-tournament-form',
@@ -35,7 +34,7 @@ export class TournamentFormComponent implements OnInit {
   protected readonly validationError = signal('');
   protected readonly organizers = signal<UserSummary[]>([]);
   protected readonly acceptedRegistrations = signal(0);
-  protected readonly eloRule = signal<EloRule | null>(null);
+  protected readonly eloRules = signal<EloRule[]>([]);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly loadError = signal('');
@@ -47,6 +46,8 @@ export class TournamentFormComponent implements OnInit {
     endDate: '',
     capacity: null as number | null,
     organizerId: null as number | null,
+    // Sin preselección: eloRuleId es obligatorio y la API no elige Estándar por defecto (D2).
+    eloRuleId: null as number | null,
   };
 
   ngOnInit(): void {
@@ -63,7 +64,6 @@ export class TournamentFormComponent implements OnInit {
     this.errors.clear();
     this.validationError.set('');
     this.loadError.set('');
-    this.eloRule.set(null);
     const id = this.tournamentId;
     if (this.isEdit && id === null) {
       this.loadError.set('El identificador del torneo debe ser un entero positivo válido.');
@@ -75,32 +75,31 @@ export class TournamentFormComponent implements OnInit {
     this.loadRequest = forkJoin({
       users: this.users.getAll(),
       detail: id === null ? of(null) : this.tournaments.getById(id),
-      seededRule: id === null ? this.rules.getById(seededEloRuleId) : of(null),
+      rules: this.rules.getAll(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ users, detail, seededRule }) => {
+        next: ({ users, detail, rules }) => {
           this.loading.set(false);
           if (detail && detail.status !== 'Open') {
             this.loadError.set('Solo se puede editar un torneo Abierto.');
             return;
           }
 
-          const rule = detail ? detail.eloRule : seededRule;
-          if (!rule || !Number.isInteger(rule.id) || rule.id <= 0) {
-            this.loadError.set(
-              detail
-                ? 'El torneo no tiene una regla de ELO válida.'
-                : 'La regla de ELO sembrada no es válida.',
-            );
-            return;
-          }
-
-          this.eloRule.set(rule);
+          this.eloRules.set(rules);
           this.organizers.set(users.filter(({ role }) => role === 'Organizer'));
           if (detail) {
             const { code, name, description, startDate, endDate, capacity, organizerId } = detail;
-            this.draft = { code, name, description, startDate, endDate, capacity, organizerId };
+            this.draft = {
+              code,
+              name,
+              description,
+              startDate,
+              endDate,
+              capacity,
+              organizerId,
+              eloRuleId: detail.eloRule.id,
+            };
             this.acceptedRegistrations.set(detail.acceptedRegistrations);
           }
         },
@@ -119,10 +118,9 @@ export class TournamentFormComponent implements OnInit {
   }
 
   protected submit(): void {
-    const rule = this.eloRule();
-    if (this.loading() || this.saving() || this.loadError() || !rule) return;
+    if (this.loading() || this.saving() || this.loadError()) return;
     this.errors.clear();
-    const request = this.readRequest(rule.id);
+    const request = this.readRequest();
     if (typeof request === 'string') {
       this.validationError.set(request);
       return;
@@ -141,8 +139,9 @@ export class TournamentFormComponent implements OnInit {
       });
   }
 
-  private readRequest(eloRuleId: number): TournamentRequest | string {
-    const { code, name, description, startDate, endDate, capacity, organizerId } = this.draft;
+  private readRequest(): TournamentRequest | string {
+    const { code, name, description, startDate, endDate, capacity, organizerId, eloRuleId } =
+      this.draft;
     if (!/^[\p{L}\p{Nd}]{5,20}$/u.test(code.trim())) {
       return 'El código debe tener entre 5 y 20 letras o números.';
     }
@@ -172,6 +171,9 @@ export class TournamentFormComponent implements OnInit {
       !this.organizers().some((organizer) => organizer.id === organizerId)
     ) {
       return 'Seleccioná un organizador.';
+    }
+    if (eloRuleId === null || !this.eloRules().some((rule) => rule.id === eloRuleId)) {
+      return 'Seleccioná una regla de ELO.';
     }
     return {
       code: code.trim(),
