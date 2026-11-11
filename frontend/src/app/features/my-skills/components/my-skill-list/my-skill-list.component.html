@@ -1,14 +1,43 @@
 <h1 class="h3 mb-3">Mis skills</h1>
-<div class="table-responsive">
-  <table class="table table-hover" aria-label="Mi repertorio">
-    <thead>
-      <tr>
-        <th scope="col">Código</th>
-        <th scope="col">Nombre</th>
-        <th scope="col">Nivel de dominio</th>
-        <th scope="col">Fecha de declaración</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-</div>
+@if (loading()) {
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Cargando repertorio…</span>
+  </div>
+} @else if (failed()) {
+  <p class="text-body-secondary">No se pudo cargar el repertorio o los datos del catálogo.</p>
+  <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+} @else if (rows().length === 0) {
+  <p class="text-body-secondary" role="status">Todavía no declaraste skills en tu repertorio.</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-hover" aria-label="Mi repertorio">
+      <thead>
+        <tr>
+          <th scope="col">Código</th>
+          <th scope="col">Nombre</th>
+          <th scope="col">Nivel de dominio</th>
+          <th scope="col">Fecha de declaración</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of rows(); track entry.skillId) {
+          <tr>
+            <td>{{ entry.skill?.code ?? 'ID ' + entry.skillId }}</td>
+            <td>
+              {{ entry.skill?.name ?? 'Skill no disponible en el catálogo' }}
+              @if (entry.skill && !entry.skill.isActive) {
+                <span class="badge text-bg-secondary ms-1">Inactiva</span>
+              }
+            </td>
+            <td>{{ entry.level }}</td>
+            <td>
+              <time [attr.datetime]="entry.declarationDate">{{
+                calendarDate(entry.declarationDate)
+              }}</time>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

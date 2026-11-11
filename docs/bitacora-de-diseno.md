@@ -1909,3 +1909,17 @@ En la review del PR #61, Ciapessoni señaló que con la receta de entrega (`-r w
 **Propuesto por IA:** el test de servicio y esta entrada los agregó Claude Code en la review del PR #65; la corrección es de Rodríguez.
 
 **Aceptado/Rechazado:** aceptado por Manuel en la review del PR #65.
+
+## 2026-11-11 — Consulta del repertorio del jugador (OD2-125, incremento 1)
+
+**Problema.** El repertorio propio devuelve únicamente `skillId`, `level` y `declarationDate`. La pantalla necesita mostrar también código y nombre sin perder declaraciones de skills desactivadas ni confundir una consulta fallida con un repertorio vacío.
+
+**Alternativas.** Se consideró consultar el catálogo una vez o hacer una consulta individual por declaración. Se eligió una consulta completa para relacionar los datos por ID, evitando una solicitud adicional por fila. Filtrar solo activas perdería los datos históricos de las desactivadas. Para la fecha se comparó convertir el ISO a `Date` con formatear directamente sus partes de calendario; la conversión introduce una zona horaria innecesaria para un `DateOnly`.
+
+**Decisión y justificación.** `/my-skills` carga un componente lazy con `roleGuard('Player')` y reutiliza el enlace de menú existente. `PlayerSkillService` consulta el repertorio con `environment` e interceptores. `forkJoin` reúne las declaraciones y `SkillService.getAll()` sin filtros, incluyendo activas e inactivas. La relación se resuelve con un mapa por ID, sin filtrar declaraciones ni imponer mínimo o máximo. Una relación ausente conserva nivel y fecha y muestra el ID como identificación alternativa. La fecha se presenta como `DD/MM/AAAA`, sin crear un instante ni desplazar el día. Se distinguen carga, vacío y error; si falla cualquier consulta se ofrece Reintentar y la alerta compartida presenta el rechazo. Alta y baja quedan para el incremento 2.
+
+**Conceptos del curso.** Separación de responsabilidades, servicios inyectados, reutilización del acceso HTTP, composición de observables y autorización por rol. La vista conserva la semántica de fecha de calendario del contrato.
+
+**Evidencia.** Build de producción aprobado en ambos cortes. En Opera contra API Release con fuentes de `dcd6274` y SQL Express aislado `FarmeORT_QA125_20261111`: acceso desde el menú como Jugador; redirección a login sin sesión y al inicio como Administrador y Organizador; repertorio vacío y tres declaraciones con niveles 1/3/5 y fechas 01/01/2026, 31/10/2026 y 29/02/2024. Tras desactivar la segunda skill mediante PATCH siguió visible con nombre y fecha. Al detener la API se observaron alerta y estado de error; reiniciarla y pulsar Reintentar recuperó las tres filas. La lectura de consola capturada no devolvió errores ni advertencias. La captura de imagen falló por timeout de `Page.captureScreenshot`; se conserva evidencia textual fuera del diff. La alternativa de ID sin catálogo y un fallo exclusivo del catálogo se revisaron en código, sin simular respuestas de API en este recorrido.
+
+**Uso de IA y estado.** Codex asistió en implementación, contraste del contrato y verificación. Se adoptaron la consulta conjunta, la conservación por ID y el formato de calendario por los motivos anteriores. Incremento de lectura pendiente de revisión local antes del push; no se modificaron GitHub ni Jira.
