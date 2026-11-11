@@ -1,0 +1,59 @@
+<h1 class="h3 mb-3">Ranking de jugadores</h1>
+
+<form #form="ngForm" class="row g-3 mb-4" (ngSubmit)="search(form)">
+  <div class="col-md-3">
+    <label for="ranking-top" class="form-label">Cantidad de jugadores</label>
+    <input
+      id="ranking-top"
+      name="top"
+      type="number"
+      class="form-control"
+      required
+      min="1"
+      [max]="maximumTop"
+      step="1"
+      [(ngModel)]="draft.top"
+      #top="ngModel"
+      [class.is-invalid]="top.touched && !validTop()"
+      aria-describedby="ranking-top-help"
+    />
+    <div id="ranking-top-help" class="form-text">Ingresá un entero entre 1 y 2147483647.</div>
+  </div>
+  <div class="col-md-6">
+    <label for="ranking-tournament" class="form-label">Torneo</label>
+    <select
+      id="ranking-tournament"
+      name="tournamentId"
+      class="form-select"
+      [(ngModel)]="draft.tournamentId"
+    >
+      <option [ngValue]="null">Todos los torneos</option>
+      @for (tournament of tournaments; track tournament.id) {
+        <option [ngValue]="tournament.id">{{ tournament.code }} — {{ tournament.name }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-12 d-flex flex-wrap gap-2">
+    <button type="submit" class="btn btn-primary" [disabled]="form.invalid || !validTop()">
+      Consultar
+    </button>
+    <button type="button" class="btn btn-outline-secondary" (click)="clearFilters(form)">
+      Limpiar filtros
+    </button>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-hover" aria-label="Ranking de jugadores">
+    <thead>
+      <tr>
+        <th scope="col">Posición</th>
+        <th scope="col">Nickname</th>
+        <th scope="col">ELO actual</th>
+        <th scope="col">Ganadas</th>
+        <th scope="col">Perdidas</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
