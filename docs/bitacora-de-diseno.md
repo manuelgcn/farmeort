@@ -1889,6 +1889,27 @@ En la review del PR #61, Codex señaló que una ruta con un carácter nulo termi
 
 En la review del PR #61, Ciapessoni señaló que con la receta de entrega (`-r win-x64`) el `OutDir` agrega `win-x64` y el publish no encontraba los plugins, que el build deja un nivel arriba. Se reprodujo (el publish salía sin `Plugins/`) y el target `PublishPlugins` pasó a leer la carpeta fija donde los copian los importadores, sin el RID. La API publicada con esa receta lista `JSON` y `XML`.
 
+## 2026-11-10 — La fecha de inicio no anterior a hoy es una regla del alta (OD2-97, PR #65)
+
+**Problema:** `Tournament.SetDates` rechazaba un inicio anterior a hoy también al modificar. Un torneo Abierto cuya fecha de inicio ya había pasado no se podía editar, ni siquiera para cambiar el nombre conservando la fecha. Figuraba en "Errores conocidos" del README.
+
+**Alternativas:**
+- Mantener la regla en `SetDates` y compararla contra la fecha guardada al modificar.
+- Sacarla de `SetDates` a un método del dominio (`EnsureStartDateIsNotPast`) que solo invoca `TournamentService.Create`.
+
+**Decisión y justificación:** la segunda. La letra (Ob1, 2.3) dice "la de inicio no anterior a la fecha actual al momento del alta", así que la modificación solo exige fin posterior al inicio. La regla sigue en el dominio y el servicio decide cuándo aplica. El formulario Angular ya la aplicaba solo al crear.
+
+**Conceptos del curso:** invariantes del dominio frente a reglas de un caso de uso, TDD para reproducir un error antes de corregirlo.
+
+**Evidencia:**
+- Integración `UpdateOpenTournamentWithPastStartDateIsAccepted` (rojo/verde).
+- `CreateWithPastStartDateThrows` en `TournamentServiceTests`: cubre que el alta siga rechazando la fecha pasada; falla si se quita la llamada de `Create`.
+- Postman: dos PUT válidos con fecha de inicio pasada en `tournaments/Modificacion (PUT)`; el POST "Invalido - inicio en el pasado" sigue respondiendo 400.
+
+**Propuesto por IA:** el test de servicio y esta entrada los agregó Claude Code en la review del PR #65; la corrección es de Rodríguez.
+
+**Aceptado/Rechazado:** aceptado por Manuel en la review del PR #65.
+
 ## 2026-11-09 — Listado y búsqueda de usuarios (OD2-124, incremento 1)
 
 **Decisión.** El listado reutiliza el guard de Administrador, los interceptores y la alerta compartida. El servicio envía los filtros no vacíos sin recortar espacios y deja la coincidencia parcial y la combinación de filtros en la API según [§3.4](especificacion-api.md#34-usuarios-administración). Frente a dos búsquedas simultáneas, `switchMap` cancela la suscripción anterior para que solo la última actualice el listado; mantener ambas activas haría depender el resultado del orden de llegada.
