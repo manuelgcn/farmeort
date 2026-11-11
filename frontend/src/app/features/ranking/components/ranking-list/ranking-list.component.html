@@ -28,10 +28,20 @@
       [(ngModel)]="draft.tournamentId"
     >
       <option [ngValue]="null">Todos los torneos</option>
-      @for (tournament of tournaments; track tournament.id) {
+      @for (tournament of tournaments(); track tournament.id) {
         <option [ngValue]="tournament.id">{{ tournament.code }} — {{ tournament.name }}</option>
       }
     </select>
+    @if (tournamentsLoading()) {
+      <p class="form-text" role="status">Cargando torneos…</p>
+    } @else if (tournamentsFailed()) {
+      <p class="form-text">No se pudieron cargar los torneos. Podés consultar el ranking global.</p>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadTournaments()">
+        Reintentar torneos
+      </button>
+    } @else if (tournaments().length === 0) {
+      <p class="form-text">No hay torneos disponibles. Podés consultar el ranking global.</p>
+    }
   </div>
   <div class="col-12 d-flex flex-wrap gap-2">
     <button type="submit" class="btn btn-primary" [disabled]="form.invalid || !validTop()">
@@ -43,17 +53,42 @@
   </div>
 </form>
 
-<div class="table-responsive">
-  <table class="table table-hover" aria-label="Ranking de jugadores">
-    <thead>
-      <tr>
-        <th scope="col">Posición</th>
-        <th scope="col">Nickname</th>
-        <th scope="col">ELO actual</th>
-        <th scope="col">Ganadas</th>
-        <th scope="col">Perdidas</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-</div>
+<p class="text-body-secondary">
+  Ganadas y Perdidas son estadísticas globales, incluso al seleccionar un torneo.
+</p>
+@let ranking = result();
+@if (ranking.kind === 'loading') {
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Cargando ranking…</span>
+  </div>
+} @else if (ranking.kind === 'error') {
+  <p class="text-body-secondary">No se pudo cargar el ranking.</p>
+  <button type="button" class="btn btn-outline-primary" (click)="retry()">Reintentar</button>
+} @else if (ranking.entries.length === 0) {
+  <p class="text-body-secondary" role="status">No se encontraron jugadores para esta consulta.</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-hover" aria-label="Ranking de jugadores">
+      <thead>
+        <tr>
+          <th scope="col">Posición</th>
+          <th scope="col">Nickname</th>
+          <th scope="col">ELO actual</th>
+          <th scope="col">Ganadas</th>
+          <th scope="col">Perdidas</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of ranking.entries; track entry.position) {
+          <tr>
+            <td>{{ entry.position }}</td>
+            <td>{{ entry.nickname }}</td>
+            <td>{{ entry.elo }}</td>
+            <td>{{ entry.battlesWon }}</td>
+            <td>{{ entry.battlesLost }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

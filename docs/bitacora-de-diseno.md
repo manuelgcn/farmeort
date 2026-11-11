@@ -1955,3 +1955,19 @@ El nacimiento viaja como fecha de calendario. La contraseña empieza vacía en e
 - **El formulario valida lo mismo que la API:** nombre de 3 a 30 caracteres y K entero de 0 a 64. Como `min` y `max` aceptan decimales, se bloquea el envío si K no es entero.
 
 **Propuesto por IA.** Claude Code implementó las pantallas. En la review del PR #64, el bot de Codex señaló que una respuesta tardía del guardado redirigía después de salir del formulario (se aceptó: `takeUntilDestroyed`). Rodríguez, con ayuda de opencode, señaló la falta de esta entrada, el rechazo que quedaba visible tras reintentar, un "Reintentar" en el formulario y el `aria-label` de los links "Editar"; se aceptaron. Se descartó leer el id con `paramMap` en vez del snapshot: ninguna pantalla navega de una regla a otra sin pasar por el listado.
+
+## 2026-11-11 — Ranking público con filtros y cargas independientes (OD2-126)
+
+**Problema.** Consultar el ranking global o por torneo sin exigir sesión, distinguiendo una consulta vacía de un error. Las opciones de torneo pueden fallar aunque el ranking global esté disponible, y las búsquedas sucesivas pueden responder fuera de orden.
+
+**Alternativas consideradas.** Cargar ranking y catálogo juntos, haciendo depender la pantalla de ambas respuestas, o mantener sus estados y reintentos independientes. Para búsquedas sucesivas, mantener solicitudes simultáneas o cancelar la anterior con `switchMap`. Para reintentar, leer el formulario actual o conservar los filtros de la consulta fallida.
+
+**Decisión y justificación.** Se separan las cargas para permitir consultar el ranking global y reintentar el catálogo por separado, sin borrar un rechazo del ranking. `switchMap` cancela la consulta anterior y `takeUntilDestroyed` libera las suscripciones al salir. Se separan filtros editados y aplicados: Reintentar repite la consulta fallida. La ruta lazy es pública; el catálogo reutiliza `TournamentService.getAll()` y respeta la visibilidad que la API determina para la sesión. El formulario exige cantidad entera entre 1 y 2147483647 y omite el torneo para la consulta global.
+
+La API es la autoridad sobre participantes, orden, posiciones, ELO y estadísticas según [§3.14](especificacion-api.md#314-ranking). La tabla conserva los cinco valores recibidos sin ordenarlos ni recalcularlos. Ganadas y Perdidas son contadores globales, incluso al seleccionar un torneo; se aclara en pantalla para evitar interpretarlos como resultados exclusivos de ese torneo. Los rechazos se presentan mediante los interceptores y la alerta compartida con `message` y `details`.
+
+**Conceptos del curso.** Separación de presentación y acceso HTTP, reutilización mediante inyección de dependencias, programación reactiva, cancelación de solicitudes y modelado explícito de estados de interfaz.
+
+**Evidencia.** Build de producción y recorrido contra API real: acceso público y autenticado, filtros, vacío, correspondencia de tabla con HTTP y estadísticas globales de un jugador con resultados en dos torneos. Se observaron recuperación, independencia de reintentos y cancelación ante una respuesta retenida. Los errores HTTP se provocaron mediante un proxy local de verificación que alteró parámetros de lectura y conservó las respuestas reales de la API; no se atribuyen a opciones normalmente ofrecidas por el selector. El detalle reproducible y la captura quedan en el registro local.
+
+**Uso de IA.** Codex propuso e implementó estas alternativas y la integración siguiendo el contrato y la receta existentes. Se incorporaron al corte local los estados independientes, la cancelación y los filtros aplicados por los motivos anteriores. No se incorporaron dependencias ni cambios de backend. La aceptación del incremento queda pendiente de revisión humana.
