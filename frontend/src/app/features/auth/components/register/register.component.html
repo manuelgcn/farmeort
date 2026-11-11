@@ -92,11 +92,10 @@
               required
               minlength="15"
               maxlength="25"
-              [pattern]="passwordPattern"
               autocomplete="new-password"
               [(ngModel)]="player.password"
               #password="ngModel"
-              [class.is-invalid]="password.invalid && password.touched"
+              [class.is-invalid]="password.touched && !validPassword(player.password)"
               aria-describedby="passwordHelp"
             />
             <div id="passwordHelp" class="form-text">
@@ -128,7 +127,9 @@
           <button
             type="submit"
             class="btn btn-primary"
-            [disabled]="form.invalid || !validBirthDate() || saving()"
+            [disabled]="
+              form.invalid || !validBirthDate() || !validPassword(player.password) || saving()
+            "
           >
             @if (saving()) {
               <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>

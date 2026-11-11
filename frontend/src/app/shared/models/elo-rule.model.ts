@@ -4,3 +4,6 @@ export interface EloRule {
   name: string;
   kFactor: number;
 }
+
+// Body de POST y PUT /elo-rules.
+export type EloRuleRequest = Omit<EloRule, 'id'>;

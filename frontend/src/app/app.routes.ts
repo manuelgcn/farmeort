@@ -46,12 +46,25 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'elo-rules',
+        canActivate: [roleGuard('Administrator')],
+        loadChildren: () =>
+          import('./features/elo-rules/elo-rules.routes').then((m) => m.eloRulesRoutes),
+      },
+      {
         path: 'audit-logs',
         canActivate: [roleGuard('Administrator')],
         loadComponent: () =>
           import('./features/audit-logs/components/audit-log-list/audit-log-list.component').then(
             (m) => m.AuditLogListComponent,
           ),
+      },
+      {
+        path: 'users',
+        canActivate: [roleGuard('Administrator')],
+        // Revalida la sesión y el rol también al navegar entre pantallas hijas de Usuarios.
+        canActivateChild: [roleGuard('Administrator')],
+        loadChildren: () => import('./features/users/users.routes').then((m) => m.usersRoutes),
       },
     ],
   },

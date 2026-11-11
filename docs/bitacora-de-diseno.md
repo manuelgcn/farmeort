@@ -1889,6 +1889,40 @@ En la review del PR #61, Codex señaló que una ruta con un carácter nulo termi
 
 En la review del PR #61, Ciapessoni señaló que con la receta de entrega (`-r win-x64`) el `OutDir` agrega `win-x64` y el publish no encontraba los plugins, que el build deja un nivel arriba. Se reprodujo (el publish salía sin `Plugins/`) y el target `PublishPlugins` pasó a leer la carpeta fija donde los copian los importadores, sin el RID. La API publicada con esa receta lista `JSON` y `XML`.
 
+## 2026-11-09 — Listado y búsqueda de usuarios (OD2-124, incremento 1)
+
+**Problema.** El Administrador necesita consultar y buscar usuarios sin permitir el acceso a otros roles. Las búsquedas sucesivas pueden responder fuera de orden. La integración con Torneos también necesita consultar usuarios sin filtros para su selector de organizadores.
+
+**Alternativas.** La entrada original contrapuso mantener las búsquedas simultáneas activas, haciendo depender el resultado del orden de llegada, con cancelar la suscripción anterior mediante `switchMap`. Al integrar Torneos se resolvió la coexistencia de servicios de usuarios conservando un único `UserService`. Esta actualización explica también la diferencia entre proteger solo la entrada al padre con `canActivate` y volver a comprobar cada pantalla hija con `canActivateChild`; no se presenta esa explicación de la review como un debate registrado durante la implementación inicial.
+
+**Decisión y justificación.** El listado reutiliza el guard de Administrador, los interceptores y la alerta compartida. El servicio envía los filtros no vacíos sin recortar espacios y deja la coincidencia parcial y la combinación de filtros en la API según [§3.4](especificacion-api.md#34-usuarios-administración). `switchMap` permite que solo la búsqueda más reciente actualice el listado. El servicio único conserva los métodos de mantenimiento, los filtros y `getAll()` sin argumentos; Torneos usa esta última forma y selecciona los usuarios con rol Organizador. Se mantienen ambos guards: `canActivateChild` comprueba sesión y rol también al navegar entre pantallas hijas, cuando el padre puede seguir activo. A pedido de Manuel se agrega una columna de solo lectura con `user.elo`, para observar que un cambio de rol conserva el valor recibido de la API.
+
+**Conceptos del curso.** Separación de presentación y acceso HTTP, reutilización de servicios mediante inyección de dependencias, programación reactiva y control de acceso. El guard mejora la navegación; la autorización efectiva sigue en la API.
+
+**Evidencia histórica y límites.** Codex implementó los cortes `7eb20c6` y `912a7c2` y verificó en Edge los accesos, la búsqueda con datos de SQL Server aislados, el resultado vacío, la limpieza, las respuestas fuera de orden y un 403 real. La API de esa ejecución era `431c1c1`; el 403 devolvió `details: []`. Esa evidencia anterior no acredita el recorrido posterior a las integraciones con develop.
+
+**Revisión del 11/11/2026.** Tras incorporar `origin/develop` en `dcd6274`, se observaron en Opera el acceso desde el menú como Administrador, el listado con ELO y acciones, una búsqueda combinada con mayúsculas mezcladas y el bloqueo sin sesión de `/users`, `/users/new` y `/users/2/edit`. El recorrido utilizó el frontend corregido y la API Release de `17bc788`, con SQL Server Express aislado. Ciapessoni completó manualmente el recorrido visual y la captura del PR.
+
+**Uso de IA y estado.** Codex asistió en implementación, verificación e integración, y aplicó las observaciones de la review de Manuel. Implementado en el [PR #63](https://github.com/IngSoft-DA2/255503-302873-308985/pull/63).
+
+## 2026-11-09 — Alta, edición y baja de usuarios (OD2-124, incremento 2)
+
+**Problema.** El mantenimiento administrativo debe crear, editar y eliminar usuarios, conservar la contraseña cuando no se pide cambiarla y mantener el ELO al cambiar el rol. Comparte reglas de datos personales con el registro público, pero agrega decisiones y restricciones propias del Administrador.
+
+**Alternativas.** La implementación registrada extrajo las validaciones del registro y reutilizó un formulario para alta y edición administrativa; la entrada original no dejó un inventario de otras alternativas evaluadas. Para explicar esa decisión en esta review se comparan ahora duplicar las reglas, compartir las funciones de validación o unificar también las plantillas en un componente general. Esta comparación es actual, no evidencia de una discusión histórica. También se explica ahora la prevención local de acciones sobre la propia cuenta frente a permitir la solicitud y mostrar después el rechazo del servidor.
+
+**Decisión y justificación.** Se mantienen las validaciones compartidas para evitar que registro y administración difieran en nombre, nickname, contraseña o edad. El formulario administrativo conserva su propia plantilla porque incorpora rol, contraseña opcional en edición y restricciones de administración; unificarla con registro exigiría condicionar comportamientos distintos. El dominio usa `char.IsLetterOrDigit` por unidad UTF-16 y rechaza pares sustitutos; el patrón del nickname reproduce esa restricción y ahora lo explica. Se retira `Object.hasOwn(roleNames, role)`: el rol sigue siendo obligatorio, el select ofrece los roles admitidos y la API mantiene su validación y contrato.
+
+El nacimiento viaja como fecha de calendario. La contraseña empieza vacía en edición: omitirla en el PUT conserva el hash actual y completarla envía el texto sin recortar. El ELO solo se muestra en el listado; no se incorpora al formulario ni a sus requests. La UI oculta las acciones sobre la cuenta propia y bloquea la edición directa y el envío antes de solicitar una modificación o una baja. Por eso esos rechazos no se muestran como alertas HTTP en el flujo normal: la API conserva `SelfModification` y `SelfDeletion` para solicitudes directas. El backend decide si un compromiso vigente impide cambiar el rol o eliminar. Una baja exige confirmación y, si termina bien, recarga con los últimos filtros aplicados.
+
+**Conceptos del curso.** Reutilización y cohesión de reglas compartidas, separación de responsabilidades entre formularios, dominio como fuente de verdad y validación en cliente y servidor. La prevención en la UI no sustituye las reglas de negocio ni la autorización de la API.
+
+**Evidencia histórica y límites.** Codex implementó `7d3ff2b` y `96a3a53` y verificó ambos cortes en Edge contra la API de `431c1c1`, con SQL Server aislado. Se comprobó alta, edición sin nueva contraseña y con cambio de contraseña, cambio de rol con ELO conservado, ambos rechazos de cambio de rol por compromisos activos, confirmación de baja y rechazos por torneo, inscripción y batalla. Los rechazos reales probados tenían `details: []`; no prueban un rechazo con detalles no vacíos. Esa ejecución y su captura anteceden a los merges con develop.
+
+**Revisión del 11/11/2026.** Con frontend y API Release de `17bc788`, en la base exclusiva `FarmeORT_QA124Review_20261111`, se observó el alta desde la UI y el cambio Jugador → Organizador sin nueva contraseña. El listado mostró ELO 1379 antes y después; ese valor se había fijado solo en SQL de QA para distinguirlo del inicial 1200. Un correo duplicado mostró «El email ya está en uso.» y conservó el borrador. La fila de la cuenta propia apareció sin acciones. Las solicitudes HTTP directas de modificación y baja propia devolvieron 409 `SelfModification` y `SelfDeletion`, ambas con `details: []`. Ciapessoni completó manualmente la baja con confirmación y el resto del recorrido visual.
+
+**Uso de IA y estado.** Codex asistió en los dos incrementos y en las correcciones de review. Se aceptan los ajustes pedidos por Manuel y se conserva la plantilla administrativa por sus diferencias funcionales. Implementado en el [PR #63](https://github.com/IngSoft-DA2/255503-302873-308985/pull/63). Claude Code, en la review de Manuel, resolvió el conflicto con `develop` y quitó de estas dos entradas las referencias a pendientes que el merge dejaba desactualizadas.
+
 ## 2026-11-10 — La fecha de inicio no anterior a hoy es una regla del alta (OD2-97, PR #65)
 
 **Problema:** `Tournament.SetDates` rechazaba un inicio anterior a hoy también al modificar. Un torneo Abierto cuya fecha de inicio ya había pasado no se podía editar, ni siquiera para cambiar el nombre conservando la fecha. Figuraba en "Errores conocidos" del README.
@@ -1909,6 +1943,18 @@ En la review del PR #61, Ciapessoni señaló que con la receta de entrega (`-r w
 **Propuesto por IA:** el test de servicio y esta entrada los agregó Claude Code en la review del PR #65; la corrección es de Rodríguez.
 
 **Aceptado/Rechazado:** aceptado por Manuel en la review del PR #65.
+
+## 2026-11-10 — Pantallas de reglas de ELO y selector de regla en torneos (OD2-103)
+
+**Problema.** El Administrador tiene que poder crear y modificar reglas de ELO, y el alta y la modificación de torneos tienen que elegir una regla. La decisión de fondo (sin regla por defecto, `eloRuleId` obligatorio) es de OD2-102 y está en la especificación (3.6 y 3.15).
+
+**Decisión.**
+- **Listado y formulario separados** (`/elo-rules`, `/elo-rules/new`, `/elo-rules/:id/edit`), como skills y torneos, con `roleGuard('Administrator')` en las rutas y el menú visible solo para el Administrador.
+- **Selector de regla obligatorio y sin preselección en el alta**, para que el administrador la elija a conciencia en vez de heredar una por omisión. En la modificación se preselecciona la regla actual del torneo.
+- **Rechazos por el interceptor.** Los 400 (rangos) y 409 (nombre duplicado) los muestra la alerta global con `message` y `details`; los componentes no atrapan errores. Cada carga limpia el rechazo anterior, para que un reintento exitoso no deje visible el error viejo.
+- **El formulario valida lo mismo que la API:** nombre de 3 a 30 caracteres y K entero de 0 a 64. Como `min` y `max` aceptan decimales, se bloquea el envío si K no es entero.
+
+**Propuesto por IA.** Claude Code implementó las pantallas. En la review del PR #64, el bot de Codex señaló que una respuesta tardía del guardado redirigía después de salir del formulario (se aceptó: `takeUntilDestroyed`). Rodríguez, con ayuda de opencode, señaló la falta de esta entrada, el rechazo que quedaba visible tras reintentar, un "Reintentar" en el formulario y el `aria-label` de los links "Editar"; se aceptaron. Se descartó leer el id con `paramMap` en vez del snapshot: ninguna pantalla navega de una regla a otra sin pasar por el listado.
 
 ## 2026-11-11 — Consulta del repertorio del jugador (OD2-125, incremento 1)
 
