@@ -196,10 +196,14 @@ public sealed class TournamentService(
             var tournament = GetById(id);
             tournament.EnsureOrganizedBy(organizer.Id);
             tournament.EnsureIsOpen();
+            // Una skill ya asociada puede conservarse o quitarse aunque se haya desactivado;
+            // solo una asociación nueva exige que esté activa (2.2 y 2.4).
+            var previousSkillIds = tournament.RequiredSkillIds.ToHashSet();
             var mandatorySkills = skillIds.Select(GetSkill).ToList();
-            EnsureSkillsAreActive(mandatorySkills);
+            var newSkills = mandatorySkills.Where(skill => !previousSkillIds.Contains(skill.Id)).ToList();
+            EnsureSkillsAreActive(newSkills);
             EnsurePlayersHaveSkills(tournament.Registrations, skillIds);
-            var changed = !tournament.RequiredSkillIds.ToHashSet().SetEquals(skillIds);
+            var changed = !previousSkillIds.SetEquals(skillIds);
             var previous = DescribeMandatorySkills(tournament.RequiredSkillIds.Select(GetSkill).ToList());
 
             tournament.RequiredSkillIds = skillIds;
