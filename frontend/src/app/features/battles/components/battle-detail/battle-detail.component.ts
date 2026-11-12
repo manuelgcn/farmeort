@@ -65,6 +65,8 @@ export class BattleDetailComponent implements OnInit {
     if (this.id === null) return;
     this.request?.unsubscribe();
     // No se vacía la batalla: al recargar tras lanzar o fallar, el resultado de la acción sigue a la vista.
+    // Sin limpiar, un reintento o una actualización exitosa deja visible el rechazo anterior.
+    this.errors.clear();
     this.errorStatus.set(null);
     this.loading.set(true);
     this.request = this.service
@@ -91,7 +93,6 @@ export class BattleDetailComponent implements OnInit {
   // Tras una acción exitosa se recarga sin borrar el resultado que mostró el hijo.
   reload(notice: string): void {
     this.notice.set(notice);
-    this.errors.clear();
     this.load();
   }
 

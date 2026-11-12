@@ -49,25 +49,41 @@ export class BattleListComponent implements OnInit {
   readonly loading = signal(false);
   readonly failed = signal(false);
   readonly invalidQuery = signal(false);
+  readonly loadingTournaments = signal(true);
+  readonly tournamentsFailed = signal(false);
   readonly rounds = computed(() => this.tournament()?.rounds.map((round) => round.number) ?? []);
 
   ngOnInit(): void {
-    this.tournamentService
-      .getAll()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((tournaments) => {
-        const user = this.auth.user();
-        // El Organizador solo puede consultar las batallas de sus torneos.
-        this.tournaments.set(
-          user?.role === 'Organizer'
-            ? tournaments.filter((tournament) => tournament.organizerId === user.id)
-            : tournaments,
-        );
-      });
-
+    this.loadTournaments();
     this.route.queryParams
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => this.apply(params));
+  }
+
+  loadTournaments(): void {
+    // Sin limpiar, un reintento exitoso deja visible el rechazo anterior.
+    this.errors.clear();
+    this.loadingTournaments.set(true);
+    this.tournamentsFailed.set(false);
+    this.tournamentService
+      .getAll()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (tournaments) => {
+          const user = this.auth.user();
+          // El Organizador solo puede consultar las batallas de sus torneos.
+          this.tournaments.set(
+            user?.role === 'Organizer'
+              ? tournaments.filter((tournament) => tournament.organizerId === user.id)
+              : tournaments,
+          );
+          this.loadingTournaments.set(false);
+        },
+        error: () => {
+          this.tournamentsFailed.set(true);
+          this.loadingTournaments.set(false);
+        },
+      });
   }
 
   search(): void {

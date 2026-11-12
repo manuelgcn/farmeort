@@ -86,6 +86,8 @@ export class BattleCastComponent implements OnInit {
   loadSkills(): void {
     this.loadingSkills.set(true);
     this.skillsFailed.set(false);
+    // Sin limpiar, un reintento exitoso deja visible el rechazo anterior.
+    this.errors.clear();
     forkJoin({ repertoire: this.playerSkills.getAll(), catalog: this.skills.getAll() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

@@ -22,6 +22,22 @@
         <option [value]="tournamentId">Torneo #{{ tournamentId }}</option>
       }
     </select>
+    @if (loadingTournaments()) {
+      <div class="form-text" role="status">Cargando torneos…</div>
+    } @else if (tournamentsFailed()) {
+      <div class="form-text" role="status">
+        No se pudieron cargar los torneos.
+        <button
+          type="button"
+          class="btn btn-link btn-sm p-0 align-baseline"
+          (click)="loadTournaments()"
+        >
+          Reintentar
+        </button>
+      </div>
+    } @else if (tournaments().length === 0) {
+      <div class="form-text" role="status">No hay torneos con batallas para consultar.</div>
+    }
   </div>
   <div class="col-sm-6 col-lg-3">
     <label for="battle-status" class="form-label">Estado</label>
