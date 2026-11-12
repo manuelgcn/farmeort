@@ -1,0 +1,31 @@
+@if (confirming()) {
+  <div class="alert alert-warning" role="group" aria-label="Confirmar finalización del torneo">
+    <p>¿Finalizar el torneo «{{ tournament().name }}» ({{ tournament().code }})?</p>
+    <p>El campeón lo determina el servidor según los resultados confirmados.</p>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary" [disabled]="loading()" (click)="finish()">
+        Confirmar finalización
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="loading()"
+        (click)="cancelConfirmation()"
+      >
+        No finalizar
+      </button>
+    </div>
+  </div>
+} @else {
+  <button
+    type="button"
+    class="btn btn-primary"
+    [disabled]="finishing() || loading()"
+    (click)="confirmFinish()"
+  >
+    @if (finishing()) {
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+    }
+    {{ finishing() ? 'Finalizando torneo…' : 'Finalizar torneo' }}
+  </button>
+}
