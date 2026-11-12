@@ -1968,7 +1968,7 @@ El nacimiento viaja como fecha de calendario. La contraseña empieza vacía en e
 - **El comentario del fallo se valida en el cliente con 10 a 500 caracteres sin espacios extremos**, igual que `Battle.Resolve`, y el fallo pide confirmación. Una batalla Pendiente se falla como abandono.
 - **Repertorio duplicado a propósito.** `PlayerSkillService` y su modelo se copiaron idénticos de OD2-125, que todavía no está mergeado; al ser idénticos, git los une sin conflicto.
 
-**Límites.** El rechazo por torneo Suspendido todavía no existe en el backend (OD2-111): el detalle avisa si el torneo está Suspendido y el interceptor mostrará el rechazo cuando la API lo devuelva. Las skills repetidas o no declaradas no se ofrecen en el selector, así que esos rechazos solo aparecen si el estado cambió entre la carga y el envío.
+**Límites.** El rechazo por torneo Suspendido todavía no existe en el backend (OD2-109/110): el detalle avisa si el torneo está Suspendido y el interceptor mostrará el rechazo cuando la API lo devuelva. Las skills repetidas o no declaradas no se ofrecen en el selector, así que esos rechazos solo aparecen si el estado cambió entre la carga y el envío.
 
 **Conceptos del curso.** Componentes contenedor y presentacional (detalle y acciones), comunicación padre-hijo con `input`/`output`, estado con signals y `computed`, validación en cliente sin reemplazar la del servidor, y un único punto de manejo de errores (interceptor).
 
