@@ -1,0 +1,162 @@
+<h1 class="h3 mb-3">Mis skills</h1>
+@if (!loading() && !failed()) {
+  <section class="mb-4" aria-labelledby="declare-heading">
+    <h2 class="h5" id="declare-heading">Declarar una skill</h2>
+    @if (availableSkills().length === 0) {
+      <p class="text-body-secondary" role="status">
+        No hay skills activas disponibles para declarar.
+      </p>
+    } @else {
+      <form #form="ngForm" (ngSubmit)="declare(form)">
+        <fieldset class="row g-3" [disabled]="busy()">
+          <div class="col-md-5">
+            <label for="declare-skill" class="form-label">Skill</label>
+            <select
+              id="declare-skill"
+              name="skillId"
+              class="form-select"
+              required
+              [(ngModel)]="draft.skillId"
+            >
+              <option [ngValue]="null" disabled>Seleccioná una skill</option>
+              @for (skill of availableSkills(); track skill.id) {
+                <option [ngValue]="skill.id">{{ skill.code }} — {{ skill.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="declare-level" class="form-label">Nivel de dominio</label>
+            <input
+              id="declare-level"
+              name="level"
+              class="form-control"
+              type="number"
+              required
+              min="1"
+              max="5"
+              step="1"
+              [(ngModel)]="draft.level"
+              #level="ngModel"
+              [class.is-invalid]="level.touched && !validLevel()"
+            />
+            <div class="invalid-feedback">Ingresá un nivel entero entre 1 y 5.</div>
+          </div>
+          <div class="col-md-4">
+            <label for="declare-date" class="form-label">Fecha de declaración</label>
+            <input
+              id="declare-date"
+              name="declarationDate"
+              class="form-control"
+              type="date"
+              required
+              [max]="today()"
+              [(ngModel)]="draft.declarationDate"
+              #date="ngModel"
+              [class.is-invalid]="date.touched && !validDeclarationDate()"
+            />
+            <div class="invalid-feedback">Ingresá una fecha válida, no posterior a hoy.</div>
+          </div>
+          <div class="col-12">
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="busy() || form.invalid || !validLevel() || !validDeclarationDate()"
+            >
+              {{ saving() ? 'Guardando…' : 'Declarar skill' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    }
+    <button
+      type="button"
+      class="btn btn-outline-secondary mt-3"
+      [disabled]="busy()"
+      (click)="load()"
+    >
+      Actualizar repertorio y catálogo
+    </button>
+  </section>
+}
+@if (loading()) {
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Cargando repertorio…</span>
+  </div>
+} @else if (failed()) {
+  <p class="text-body-secondary">No se pudo cargar el repertorio o los datos del catálogo.</p>
+  <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+} @else if (rows().length === 0) {
+  <p class="text-body-secondary" role="status">Todavía no declaraste skills en tu repertorio.</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-hover" aria-label="Mi repertorio">
+      <thead>
+        <tr>
+          <th scope="col">Código</th>
+          <th scope="col">Nombre</th>
+          <th scope="col">Nivel de dominio</th>
+          <th scope="col">Fecha de declaración</th>
+          <th scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of rows(); track entry.skillId) {
+          @let pending = pendingRemoval()?.skillId === entry.skillId;
+          <tr>
+            <td>{{ entry.skill?.code ?? 'ID ' + entry.skillId }}</td>
+            <td>
+              {{ entry.skill?.name ?? 'Skill no disponible en el catálogo' }}
+              @if (entry.skill && !entry.skill.isActive) {
+                <span class="badge text-bg-secondary ms-1">Inactiva</span>
+              }
+            </td>
+            <td>{{ entry.level }}</td>
+            <td>
+              <time [attr.datetime]="entry.declarationDate">{{
+                calendarDate(entry.declarationDate)
+              }}</time>
+            </td>
+            <td>
+              @if (pending) {
+                <p class="mb-2" role="alert" [id]="'remove-confirmation-' + entry.skillId">
+                  ¿Quitar
+                  @if (entry.skill; as skill) {
+                    <strong>{{ skill.code }} — {{ skill.name }}</strong>
+                  } @else {
+                    <strong>la skill con ID {{ entry.skillId }}</strong>
+                  }
+                  de tu repertorio?
+                </p>
+              }
+              <button
+                #removeButton
+                type="button"
+                class="btn btn-sm btn-outline-danger"
+                [disabled]="busy() && !pending"
+                [attr.aria-describedby]="pending ? 'remove-confirmation-' + entry.skillId : null"
+                (click)="pending ? confirmRemoval() : remove(entry)"
+              >
+                @if (pending) {
+                  Confirmar quitar
+                } @else if (removingId() === entry.skillId) {
+                  Quitando…
+                } @else {
+                  Quitar
+                }
+              </button>
+              @if (pending) {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary ms-2"
+                  (click)="pendingRemoval.set(null); removeButton.focus()"
+                >
+                  Cancelar
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

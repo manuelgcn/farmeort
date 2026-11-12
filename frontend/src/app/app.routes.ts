@@ -38,6 +38,14 @@ export const routes: Routes = [
         loadChildren: () => import('./features/skills/skills.routes').then((m) => m.skillsRoutes),
       },
       {
+        path: 'my-skills',
+        canActivate: [roleGuard('Player')],
+        loadComponent: () =>
+          import('./features/my-skills/components/my-skill-list/my-skill-list.component').then(
+            (m) => m.MySkillListComponent,
+          ),
+      },
+      {
         path: 'elo-rules',
         canActivate: [roleGuard('Administrator')],
         loadChildren: () =>
