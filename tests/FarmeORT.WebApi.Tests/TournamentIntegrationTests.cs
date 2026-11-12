@@ -309,6 +309,53 @@ public sealed class TournamentIntegrationTests
     }
 
     [TestMethod]
+    public async Task OpenTournamentKeepsAssociatedInactiveSkillAndRejectsANewInactiveOne()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = factory.CreateClient();
+        var admin = await LoginAsAdministrator(client);
+        var organizerId = SeedOrganizer(factory);
+        var organizer = await Login(client, "ana@farmeort.com", "ClaveSegura#2026");
+
+        var first = await CreateSkill(client, admin, "POSE01", "Pose epica");
+        var second = await CreateSkill(client, admin, "GRITO01", "Grito de aura");
+        using var tournament = await SendAsync(client, HttpMethod.Post, "/api/v1/tournaments", admin,
+            TournamentRequest(organizerId));
+        var url = $"{tournament.Headers.Location!.AbsolutePath}/mandatory-skills";
+
+        using var associated = await SendAsync(client, HttpMethod.Put, url, organizer,
+            new { skillIds = new[] { first, second } });
+        Assert.AreEqual(HttpStatusCode.OK, associated.StatusCode);
+
+        using var deactivated = await SendAsync(client, HttpMethod.Patch, $"/api/v1/skills/{first}", admin,
+            new { isActive = false });
+        Assert.AreEqual(HttpStatusCode.OK, deactivated.StatusCode);
+
+        using var kept = await SendAsync(client, HttpMethod.Put, url, organizer,
+            new { skillIds = new[] { first } });
+        Assert.AreEqual(HttpStatusCode.OK, kept.StatusCode);
+        var keptSkills = await kept.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(first, keptSkills[0].GetProperty("id").GetInt32());
+
+        using var found = await client.GetAsync(url);
+        Assert.AreEqual(HttpStatusCode.OK, found.StatusCode);
+        var mandatorySkills = await found.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(1, mandatorySkills.GetArrayLength());
+        Assert.AreEqual(first, mandatorySkills[0].GetProperty("id").GetInt32());
+
+        var third = await CreateSkill(client, admin, "NUEVA01", "Nueva inactiva");
+        using var deactivatedThird = await SendAsync(client, HttpMethod.Patch, $"/api/v1/skills/{third}", admin,
+            new { isActive = false });
+        Assert.AreEqual(HttpStatusCode.OK, deactivatedThird.StatusCode);
+
+        using var rejected = await SendAsync(client, HttpMethod.Put, url, organizer,
+            new { skillIds = new[] { first, third } });
+        Assert.AreEqual(HttpStatusCode.Conflict, rejected.StatusCode);
+        var error = await rejected.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("InactiveSkill", error.GetProperty("error").GetString());
+    }
+
+    [TestMethod]
     public async Task AnonymousDoesNotSeeCancelledTournamentsButAuthenticatedUsersDo()
     {
         using var factory = new InMemoryApiFactory();
@@ -361,6 +408,21 @@ public sealed class TournamentIntegrationTests
         request.Headers.TryAddWithoutValidation("Authorization", token);
 
         return await client.SendAsync(request);
+    }
+
+    private static async Task<int> CreateSkill(HttpClient client, string token, string code, string name)
+    {
+        using var response = await SendAsync(client, HttpMethod.Post, "/api/v1/skills", token, new
+        {
+            code,
+            name,
+            description = "Skill para probar obligatorias",
+            category = "Gestual",
+            difficulty = 2,
+        });
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
     }
 
     private static async Task<HttpResponseMessage> SendAsync(
