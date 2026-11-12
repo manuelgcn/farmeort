@@ -59,6 +59,14 @@ export const routes: Routes = [
           import('./features/elo-rules/elo-rules.routes').then((m) => m.eloRulesRoutes),
       },
       {
+        path: 'skill-imports',
+        canActivate: [roleGuard('Administrator')],
+        loadComponent: () =>
+          import('./features/skill-imports/components/skill-import/skill-import.component').then(
+            (m) => m.SkillImportComponent,
+          ),
+      },
+      {
         path: 'audit-logs',
         canActivate: [roleGuard('Administrator')],
         loadComponent: () =>
