@@ -1,0 +1,166 @@
+<h1 class="h3">Batallas</h1>
+<p class="text-body-secondary">
+  Elegí un torneo para ver sus batallas. Ves las de los torneos en los que participás, organizás o,
+  como Administrador, todas.
+</p>
+
+<form class="row g-3 mb-4" (ngSubmit)="search()">
+  <div class="col-sm-6 col-lg-3">
+    <label for="battle-tournament" class="form-label">Torneo (obligatorio)</label>
+    <select
+      id="battle-tournament"
+      name="tournamentId"
+      class="form-select"
+      required
+      [(ngModel)]="tournamentId"
+    >
+      <option value="" disabled>Elegí un torneo</option>
+      @for (item of tournaments(); track item.id) {
+        <option [value]="item.id">{{ item.name }} ({{ item.code }})</option>
+      }
+      @if (tournamentId && !tournament()) {
+        <option [value]="tournamentId">Torneo #{{ tournamentId }}</option>
+      }
+    </select>
+    @if (loadingTournaments()) {
+      <div class="form-text" role="status">Cargando torneos…</div>
+    } @else if (tournamentsFailed()) {
+      <div class="form-text" role="status">
+        No se pudieron cargar los torneos.
+        <button
+          type="button"
+          class="btn btn-link btn-sm p-0 align-baseline"
+          (click)="loadTournaments()"
+        >
+          Reintentar
+        </button>
+      </div>
+    } @else if (tournaments().length === 0) {
+      <div class="form-text" role="status">No hay torneos con batallas para consultar.</div>
+    }
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <label for="battle-status" class="form-label">Estado</label>
+    <select id="battle-status" name="status" class="form-select" [(ngModel)]="status">
+      <option value="">Todos</option>
+      @for (value of statuses; track value) {
+        <option [value]="value">{{ statusNames[value] }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-sm-6 col-lg-2">
+    <label for="battle-round" class="form-label">Ronda</label>
+    <select
+      id="battle-round"
+      name="round"
+      class="form-select"
+      [disabled]="!tournament()"
+      [(ngModel)]="round"
+    >
+      <option value="">Todas</option>
+      @for (number of rounds(); track number) {
+        <option [value]="number">Ronda {{ number }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-sm-6 col-lg-2">
+    <label for="battle-player" class="form-label">Jugador</label>
+    <select
+      id="battle-player"
+      name="playerId"
+      class="form-select"
+      [disabled]="!tournament()"
+      [(ngModel)]="playerId"
+    >
+      <option value="">Todos</option>
+      @for (player of tournament()?.players ?? []; track player.id) {
+        <option [value]="player.id">{{ player.nickname }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-lg-2 d-flex align-items-end gap-2">
+    <button type="submit" class="btn btn-primary" [disabled]="!tournamentId">Filtrar</button>
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      [disabled]="!applied().tournamentId"
+      (click)="clearFilters()"
+    >
+      Limpiar
+    </button>
+  </div>
+</form>
+<p class="small text-body-secondary">
+  La ronda y el jugador se habilitan al aplicar un torneo. Los cambios se aplican al pulsar Filtrar.
+</p>
+
+<section aria-label="Resultados de batallas" [attr.aria-busy]="loading()">
+  @if (invalidQuery()) {
+    <p role="alert">Los filtros de la URL no son válidos. Elegí un torneo y pulsá Filtrar.</p>
+  } @else if (!applied().tournamentId) {
+    <p class="text-body-secondary" role="status">Elegí un torneo para consultar sus batallas.</p>
+  } @else if (loading()) {
+    <div class="d-flex align-items-center gap-2" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Cargando batallas…
+    </div>
+  } @else if (failed()) {
+    <p role="status">
+      No se pudieron cargar las batallas. El motivo aparece en la alerta de errores.
+    </p>
+    <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+  } @else if (battles().length === 0) {
+    <p class="text-body-secondary" role="status">
+      No hay batallas que cumplan los filtros aplicados.
+    </p>
+  } @else {
+    <p role="status">
+      {{ battles().length }} {{ battles().length === 1 ? 'batalla' : 'batallas' }} en
+      {{ tournament()?.name }}.
+    </p>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <caption>
+          Batallas del torneo en orden de ronda.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Id</th>
+            <th scope="col">Ronda</th>
+            <th scope="col">Jugadores (ELO)</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Le toca a</th>
+            <th scope="col">Ganador</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (battle of battles(); track battle.id) {
+            <tr>
+              <td>{{ battle.id }}</td>
+              <td>{{ battle.round }}</td>
+              <td>
+                @for (participant of battle.participants; track participant.playerId) {
+                  <div>
+                    {{ participant.nickname }} ({{ participant.eloBefore
+                    }}{{ participant.eloAfter !== null ? ' → ' + participant.eloAfter : '' }})
+                  </div>
+                }
+              </td>
+              <td>{{ statusNames[battle.status] }}</td>
+              <td>{{ nickname(battle, battle.currentPlayerId) }}</td>
+              <td>{{ winner(battle) }}</td>
+              <td>
+                <a
+                  class="btn btn-sm btn-outline-primary"
+                  [routerLink]="['/battles', battle.id]"
+                  [queryParams]="applied()"
+                  >Ver detalle</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
