@@ -2005,3 +2005,19 @@ La confirmación identifica código y nombre, o ID si falta el catálogo, junto 
 **Evidencia.** Verificado contra la API real: alta y consulta, validaciones locales, duplicado entre sesiones, desactivación concurrente, cancelación sin DELETE, baja libre, rechazo por una inscripción Accepted con la skill obligatoria en un torneo Abierto y baja de una skill inactiva. El rechazo con el torneo Suspendido queda pendiente de OD2-109.
 
 **Uso de IA.** Codex asistió en diseño, implementación y verificación. Se adoptaron las simplificaciones y la confirmación junto a la fila solicitadas por Manuel; se conserva la estrategia de recarga. En la review de Manuel, Claude Code agregó la recarga tras un 409, devolvió a su lugar la entrada de OD2-97 que había movido el merge con `develop` y recortó estas entradas. Implementado en el [PR #66](https://github.com/IngSoft-DA2/255503-302873-308985/pull/66).
+
+## 2026-11-12 — Generar rondas desde el detalle del torneo (OD2-127, incremento 1)
+
+**Problema.** El Organizador dueño necesita generar rondas, confirmar la acción y conocer las batallas creadas. Un POST exitoso seguido de una consulta fallida no debe presentarse como una generación fallida ni inducir a repetirla.
+
+**Alternativas.** Se partió del diálogo nativo utilizado para cancelar torneos y se optó por una confirmación dentro de la pantalla, identificando nombre y código sin perder el contexto. Para el resultado se comparó depender de la recarga del detalle con conservar por separado la respuesta confirmada del POST.
+
+**Decisión y justificación.** Un componente hijo visible solo para el Organizador dueño en Abierto o En curso confirma y ejecuta `POST /tournaments/{id}/rounds`, sin datos de entrada. Reutiliza `TournamentService`, environment, interceptores y `TournamentRound`; el contrato de esta respuesta es distinto del detalle de Batallas. No reproduce las reglas de cupo o batallas sin resolver: la API decide y la alerta compartida presenta sus rechazos. El estado de envío y la carga del padre bloquean repeticiones; las suscripciones se liberan al destruir el componente.
+
+El hijo comunica la ronda por `updated`. El padre conserva esa respuesta mientras recarga y muestra número, batallas, jugadores, ELO previo y quién comienza según `playsFirst`, sin calcular emparejamientos. Si falla la consulta posterior, mantiene el resultado y ofrece reintentar únicamente el detalle. Cambiar de torneo limpia el resultado anterior; volver al listado conserva los filtros. Este incremento no finaliza el torneo ni presenta un campeón.
+
+**Conceptos del curso.** Componentes contenedor y presentacional, comunicación mediante input/output, separación de comandos y consultas, estados reactivos, reutilización mediante inyección de dependencias y servidor como autoridad de reglas y resultados.
+
+**Evidencia.** Build de producción y verificación contra API real: visibilidad por rol y titularidad, desistimiento sin POST, rechazos por cupo y batallas pendientes, primera ronda y siguiente, bloqueo de repeticiones, correspondencia de participantes y comienzo con la respuesta, conservación del resultado durante la recarga y recuperación de la consulta tras una generación confirmada.
+
+**Propuesto por IA.** Codex propuso e implementó el componente hijo y el estado separado del resultado en el padre. Se adoptaron para reutilizar el detalle sin mezclar el éxito del comando con el estado de su consulta posterior. Se descartó la confirmación nativa a favor de la confirmación en pantalla; se descartó depender del GET para comunicar la ronda porque podría ocultar una creación ya confirmada y provocar otro POST.

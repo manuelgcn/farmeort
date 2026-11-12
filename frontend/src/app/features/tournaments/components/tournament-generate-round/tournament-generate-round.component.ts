@@ -17,12 +17,13 @@ export class TournamentGenerateRoundComponent {
   readonly loading = input(false);
   readonly updated = output<TournamentRound>();
   protected readonly generating = signal(false);
+  protected readonly confirming = signal(false);
 
   protected generate(): void {
-    if (this.generating() || this.loading()) return;
-    const { id, code, name } = this.tournament();
-    if (!confirm(`¿Generar la siguiente ronda de «${name}» (${code})?`)) return;
+    if (this.generating() || this.loading() || !this.confirming()) return;
+    const { id } = this.tournament();
 
+    this.confirming.set(false);
     this.errors.clear();
     this.generating.set(true);
     this.service

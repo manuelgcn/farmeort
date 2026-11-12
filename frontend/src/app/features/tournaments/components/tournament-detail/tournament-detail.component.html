@@ -21,7 +21,9 @@
     } @else {
       <p role="status">No se pudo cargar el torneo. El motivo aparece en la alerta de errores.</p>
     }
-    <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+    <button type="button" class="btn btn-outline-primary" (click)="load()">
+      {{ generatedRound() ? 'Reintentar actualización del detalle' : 'Reintentar' }}
+    </button>
   } @else if (tournament(); as detail) {
     <app-tournament-overview [tournament]="detail" />
 
@@ -34,7 +36,14 @@
       }
       @if (user?.role === 'Organizer' && user.id === detail.organizerId) {
         <!-- OD2-122: gestionar skills obligatorias. -->
-        <!-- OD2-127: generar ronda y finalizar el torneo. -->
+        @if (detail.status === 'Open' || detail.status === 'InProgress') {
+          <app-tournament-generate-round
+            [tournament]="detail"
+            [loading]="loading()"
+            (updated)="onRoundGenerated($event)"
+          />
+        }
+        <!-- OD2-127, incremento 2: finalizar el torneo. -->
         <!-- OD2-111: suspender y reanudar el torneo. -->
       }
       @if (user?.role === 'Administrator') {
@@ -54,5 +63,62 @@
     </section>
 
     <!-- OD2-129: cuadro gráfico público con detail.rounds. -->
+  }
+
+  @if (generatedRound(); as round) {
+    <section class="mt-4" aria-label="Resultado de generación de ronda">
+      <div class="alert alert-success" role="status">
+        <h2 class="h5">Ronda {{ round.number }} generada</h2>
+        @if (loading()) {
+          <p class="mb-0">La ronda se generó. Actualizando el detalle del torneo…</p>
+        } @else if (errorStatus() !== null) {
+          <p class="mb-0">
+            La ronda se generó, pero el detalle quedó sin actualizar. Reintentá la actualización del
+            detalle para consultar el estado vigente; no hace falta repetir la generación.
+          </p>
+        } @else {
+          <p class="mb-0">El detalle del torneo está actualizado.</p>
+        }
+      </div>
+      <div class="table-responsive">
+        <table class="table" aria-label="Batallas de la ronda generada">
+          <caption>
+            Resultado confirmado al generar la ronda.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Batalla</th>
+              <th scope="col">Jugadores</th>
+              <th scope="col">Comienza</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (battle of round.battles; track battle.id) {
+              <tr>
+                <td>
+                  <a
+                    [routerLink]="['/battles', battle.id]"
+                    [queryParams]="{ tournamentId: tournament()?.id }"
+                    >Batalla #{{ battle.id }}</a
+                  >
+                </td>
+                <td>
+                  @for (participant of battle.participants; track participant.registrationId) {
+                    <div>{{ participant.nickname }} (ELO {{ participant.eloBefore }})</div>
+                  }
+                </td>
+                <td>
+                  @for (participant of battle.participants; track participant.registrationId) {
+                    @if (participant.playsFirst) {
+                      {{ participant.nickname }}
+                    }
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
   }
 </section>

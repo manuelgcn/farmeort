@@ -6,14 +6,20 @@ import { distinctUntilChanged, map, Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ErrorService } from '../../../../core/services/error.service';
 import { parsePositiveId } from '../../../../shared/utils/positive-id';
-import { TournamentDetail } from '../../models/tournament-detail.model';
+import { TournamentDetail, TournamentRound } from '../../models/tournament-detail.model';
 import { TournamentService } from '../../services/tournament.service';
 import { TournamentCancelComponent } from '../tournament-cancel/tournament-cancel.component';
+import { TournamentGenerateRoundComponent } from '../tournament-generate-round/tournament-generate-round.component';
 import { TournamentOverviewComponent } from '../tournament-overview/tournament-overview.component';
 
 @Component({
   selector: 'app-tournament-detail',
-  imports: [RouterLink, TournamentCancelComponent, TournamentOverviewComponent],
+  imports: [
+    RouterLink,
+    TournamentCancelComponent,
+    TournamentGenerateRoundComponent,
+    TournamentOverviewComponent,
+  ],
   templateUrl: './tournament-detail.component.html',
 })
 export class TournamentDetailComponent implements OnInit {
@@ -30,6 +36,7 @@ export class TournamentDetailComponent implements OnInit {
   readonly loading = signal(false);
   readonly invalidId = signal(false);
   readonly errorStatus = signal<number | null>(null);
+  readonly generatedRound = signal<TournamentRound | null>(null);
   // Los filtros del listado viajan en la URL del detalle, no solo en history.state.
   readonly listQueryParams = toSignal(
     this.route.queryParamMap.pipe(
@@ -56,11 +63,18 @@ export class TournamentDetailComponent implements OnInit {
         this.id = parsePositiveId(rawId);
         this.invalidId.set(this.id === null);
         this.tournament.set(null);
+        this.generatedRound.set(null);
         this.errorStatus.set(null);
         this.loading.set(false);
         this.errors.clear();
         if (this.id !== null) this.load();
       });
+  }
+
+  onRoundGenerated(round: TournamentRound): void {
+    // El POST ya confirmó la creación, aunque falle la consulta posterior del detalle.
+    this.generatedRound.set(round);
+    this.load();
   }
 
   load(): void {
