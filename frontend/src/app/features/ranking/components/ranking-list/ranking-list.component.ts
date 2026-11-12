@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -24,7 +23,6 @@ export class RankingListComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly searches = new Subject<RankingFilters>();
   private appliedFilters: RankingFilters = { top: 10 };
-  private rankingFailure: HttpErrorResponse | null = null;
 
   protected readonly maximumTop = 2147483647;
   protected readonly tournaments = signal<TournamentSummary[]>([]);
@@ -37,15 +35,11 @@ export class RankingListComponent implements OnInit {
     this.searches
       .pipe(
         switchMap((filters) => {
-          this.rankingFailure = null;
           this.errors.clear();
           return this.service.getAll(filters).pipe(
             map((entries): RankingResult => ({ kind: 'ready', entries })),
             startWith<RankingResult>({ kind: 'loading' }),
-            catchError((error: HttpErrorResponse) => {
-              this.rankingFailure = error;
-              return of<RankingResult>({ kind: 'error' });
-            }),
+            catchError(() => of<RankingResult>({ kind: 'error' })),
           );
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -85,10 +79,9 @@ export class RankingListComponent implements OnInit {
   }
 
   protected loadTournaments(): void {
-    if (this.tournamentsLoading()) return;
+    this.errors.clear();
     this.tournamentsLoading.set(true);
     this.tournamentsFailed.set(false);
-    // El catálogo es independiente: reintentarlo no limpia un rechazo del ranking.
     this.catalogue
       .getAll()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -96,17 +89,11 @@ export class RankingListComponent implements OnInit {
         next: (tournaments) => {
           this.tournaments.set(tournaments);
           this.tournamentsLoading.set(false);
-          this.restoreRankingError();
         },
         error: () => {
           this.tournamentsFailed.set(true);
           this.tournamentsLoading.set(false);
-          this.restoreRankingError();
         },
       });
-  }
-
-  private restoreRankingError(): void {
-    if (this.rankingFailure) this.errors.show(this.rankingFailure);
   }
 }
