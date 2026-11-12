@@ -1889,6 +1889,27 @@ En la review del PR #61, Codex señaló que una ruta con un carácter nulo termi
 
 En la review del PR #61, Ciapessoni señaló que con la receta de entrega (`-r win-x64`) el `OutDir` agrega `win-x64` y el publish no encontraba los plugins, que el build deja un nivel arriba. Se reprodujo (el publish salía sin `Plugins/`) y el target `PublishPlugins` pasó a leer la carpeta fija donde los copian los importadores, sin el RID. La API publicada con esa receta lista `JSON` y `XML`.
 
+## 2026-11-10 — La fecha de inicio no anterior a hoy es una regla del alta (OD2-97, PR #65)
+
+**Problema:** `Tournament.SetDates` rechazaba un inicio anterior a hoy también al modificar. Un torneo Abierto cuya fecha de inicio ya había pasado no se podía editar, ni siquiera para cambiar el nombre conservando la fecha. Figuraba en "Errores conocidos" del README.
+
+**Alternativas:**
+- Mantener la regla en `SetDates` y compararla contra la fecha guardada al modificar.
+- Sacarla de `SetDates` a un método del dominio (`EnsureStartDateIsNotPast`) que solo invoca `TournamentService.Create`.
+
+**Decisión y justificación:** la segunda. La letra (Ob1, 2.3) dice "la de inicio no anterior a la fecha actual al momento del alta", así que la modificación solo exige fin posterior al inicio. La regla sigue en el dominio y el servicio decide cuándo aplica. El formulario Angular ya la aplicaba solo al crear.
+
+**Conceptos del curso:** invariantes del dominio frente a reglas de un caso de uso, TDD para reproducir un error antes de corregirlo.
+
+**Evidencia:**
+- Integración `UpdateOpenTournamentWithPastStartDateIsAccepted` (rojo/verde).
+- `CreateWithPastStartDateThrows` en `TournamentServiceTests`: cubre que el alta siga rechazando la fecha pasada; falla si se quita la llamada de `Create`.
+- Postman: dos PUT válidos con fecha de inicio pasada en `tournaments/Modificacion (PUT)`; el POST "Invalido - inicio en el pasado" sigue respondiendo 400.
+
+**Propuesto por IA:** el test de servicio y esta entrada los agregó Claude Code en la review del PR #65; la corrección es de Rodríguez.
+
+**Aceptado/Rechazado:** aceptado por Manuel en la review del PR #65.
+
 ## 2026-11-09 — Listado y búsqueda de usuarios (OD2-124, incremento 1)
 
 **Problema.** El Administrador necesita consultar y buscar usuarios sin permitir el acceso a otros roles. Las búsquedas sucesivas pueden responder fuera de orden. La integración con Torneos también necesita consultar usuarios sin filtros para su selector de organizadores.
@@ -1923,27 +1944,6 @@ El nacimiento viaja como fecha de calendario. La contraseña empieza vacía en e
 
 **Uso de IA y estado.** Codex asistió en los dos incrementos y en las correcciones de review. Se aceptan los ajustes pedidos por Manuel y se conserva la plantilla administrativa por sus diferencias funcionales. Implementado en el [PR #63](https://github.com/IngSoft-DA2/255503-302873-308985/pull/63). Claude Code, en la review de Manuel, resolvió el conflicto con `develop` y quitó de estas dos entradas las referencias a pendientes que el merge dejaba desactualizadas.
 
-## 2026-11-10 — La fecha de inicio no anterior a hoy es una regla del alta (OD2-97, PR #65)
-
-**Problema:** `Tournament.SetDates` rechazaba un inicio anterior a hoy también al modificar. Un torneo Abierto cuya fecha de inicio ya había pasado no se podía editar, ni siquiera para cambiar el nombre conservando la fecha. Figuraba en "Errores conocidos" del README.
-
-**Alternativas:**
-- Mantener la regla en `SetDates` y compararla contra la fecha guardada al modificar.
-- Sacarla de `SetDates` a un método del dominio (`EnsureStartDateIsNotPast`) que solo invoca `TournamentService.Create`.
-
-**Decisión y justificación:** la segunda. La letra (Ob1, 2.3) dice "la de inicio no anterior a la fecha actual al momento del alta", así que la modificación solo exige fin posterior al inicio. La regla sigue en el dominio y el servicio decide cuándo aplica. El formulario Angular ya la aplicaba solo al crear.
-
-**Conceptos del curso:** invariantes del dominio frente a reglas de un caso de uso, TDD para reproducir un error antes de corregirlo.
-
-**Evidencia:**
-- Integración `UpdateOpenTournamentWithPastStartDateIsAccepted` (rojo/verde).
-- `CreateWithPastStartDateThrows` en `TournamentServiceTests`: cubre que el alta siga rechazando la fecha pasada; falla si se quita la llamada de `Create`.
-- Postman: dos PUT válidos con fecha de inicio pasada en `tournaments/Modificacion (PUT)`; el POST "Invalido - inicio en el pasado" sigue respondiendo 400.
-
-**Propuesto por IA:** el test de servicio y esta entrada los agregó Claude Code en la review del PR #65; la corrección es de Rodríguez.
-
-**Aceptado/Rechazado:** aceptado por Manuel en la review del PR #65.
-
 ## 2026-11-10 — Pantallas de reglas de ELO y selector de regla en torneos (OD2-103)
 
 **Problema.** El Administrador tiene que poder crear y modificar reglas de ELO, y el alta y la modificación de torneos tienen que elegir una regla. La decisión de fondo (sin regla por defecto, `eloRuleId` obligatorio) es de OD2-102 y está en la especificación (3.6 y 3.15).
@@ -1966,7 +1966,7 @@ El nacimiento viaja como fecha de calendario. La contraseña empieza vacía en e
 
 **Conceptos.** Separación de responsabilidades, servicios inyectados, composición de observables y autorización por rol.
 
-**Evidencia histórica.** Antes de esta review se observaron acceso por rol, repertorio vacío y con varias declaraciones, conservación de una skill desactivada y recuperación tras un error real. Esa ejecución usó la API de `dcd6274` y no verifica el HEAD posterior al merge y las correcciones.
+**Evidencia.** Verificado contra la API real: acceso solo para Jugadores, repertorio vacío y con varias declaraciones, una skill desactivada que sigue visible y recuperación con Reintentar tras un error.
 
 **Uso de IA.** Codex asistió en implementación, contraste del contrato y verificación. Se adoptaron la consulta conjunta y el formato de calendario por los motivos anteriores. Implementado en el [PR #66](https://github.com/IngSoft-DA2/255503-302873-308985/pull/66).
 
@@ -1976,12 +1976,12 @@ El nacimiento viaja como fecha de calendario. La contraseña empieza vacía en e
 
 **Alternativas.** Se comparó volver a consultar el catálogo por cada alta con reutilizarlo y permitir actualizarlo; se eligió reutilizarlo porque una consulta adicional tampoco elimina cambios concurrentes. Tras el POST se incorpora la respuesta confirmada, sin anticipar el éxito. Para la baja se consideraron el diálogo nativo y la confirmación en pantalla; se eligió esta última y, en la review de Manuel, se trasladó a la fila para conservar el contexto en repertorios largos.
 
-**Decisión y justificación.** El selector ofrece activas no declaradas, sin imponer mínimo ni máximo de cantidad. Esto previene duplicados locales; si otra sesión declara después de cargar, la API devuelve 409 y la alerta muestra el motivo conservando el borrador. El nivel debe ser entero 1–5. La fecha normalizada por el input de calendario debe estar completa y no superar hoy; se envía `yyyy-MM-dd` sin convertirla a un instante. A pedido de Manuel se retiró el cálculo manual del calendario: el navegador normaliza el campo y la API mantiene la validación definitiva.
+**Decisión y justificación.** El selector ofrece activas no declaradas, sin imponer mínimo ni máximo de cantidad. Esto previene duplicados locales, así que el 409 `PlayerSkillAlreadyDeclared` solo aparece si otra sesión declara después de cargar (lo mismo pasa con `InactiveSkill` si se desactiva la skill). Ante un 409 la alerta muestra el motivo y la pantalla recarga repertorio y catálogo, para que la skill rechazada salga del selector y la declaración hecha desde la otra sesión aparezca. El nivel debe ser entero 1–5. La fecha del input de calendario debe estar completa y no superar hoy; se envía `yyyy-MM-dd` sin convertirla a un instante. A pedido de Manuel se retiró la validación manual del calendario (expresión regular, bisiestos y días por mes): el navegador ya entrega `''` o una fecha válida y la API mantiene la validación definitiva. Solo queda `today()`, que arma la fecha local como `yyyy-MM-dd` para el `max` del input y la comparación.
 
 La confirmación identifica código y nombre, o ID si falta el catálogo, junto a la fila. Cancelar no envía DELETE; confirmar bloquea operaciones incompatibles y solicitudes repetidas. Todas las declaraciones, incluidas las inactivas, se pueden intentar quitar. El servidor decide si están comprometidas; un rechazo conserva la fila y presenta `message` y `details`. Se mantiene la recarga después del DELETE para recuperar el repertorio y la disponibilidad vigentes del catálogo, aunque implique dos GET.
 
 **Conceptos.** Validación de presentación y dominio, estado reactivo derivado, reutilización y servidor como autoridad ante concurrencia y compromisos.
 
-**Evidencia histórica.** En `4f2ef24` y `9c7a989`, antes de esta review, se observaron alta y GET, validaciones locales, duplicado entre sesiones, desactivación concurrente, cancelación sin DELETE, baja libre, rechazo por inscripción Accepted con skill obligatoria en torneo Abierto y baja de una inactiva. Esa evidencia no acredita los ajustes posteriores de fecha y ubicación de la confirmación ni el estado Suspendido.
+**Evidencia.** Verificado contra la API real: alta y consulta, validaciones locales, duplicado entre sesiones, desactivación concurrente, cancelación sin DELETE, baja libre, rechazo por una inscripción Accepted con la skill obligatoria en un torneo Abierto y baja de una skill inactiva. El rechazo con el torneo Suspendido queda pendiente de OD2-109.
 
-**Uso de IA.** Codex asistió en diseño, implementación y verificación. Se adoptaron las simplificaciones y la confirmación junto a la fila solicitadas por Manuel; se conserva la estrategia de recarga. Implementado en el [PR #66](https://github.com/IngSoft-DA2/255503-302873-308985/pull/66).
+**Uso de IA.** Codex asistió en diseño, implementación y verificación. Se adoptaron las simplificaciones y la confirmación junto a la fila solicitadas por Manuel; se conserva la estrategia de recarga. En la review de Manuel, Claude Code agregó la recarga tras un 409, devolvió a su lugar la entrada de OD2-97 que había movido el merge con `develop` y recortó estas entradas. Implementado en el [PR #66](https://github.com/IngSoft-DA2/255503-302873-308985/pull/66).
