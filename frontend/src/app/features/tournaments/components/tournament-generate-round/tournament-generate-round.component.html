@@ -9,7 +9,7 @@
         type="button"
         class="btn btn-outline-secondary"
         [disabled]="loading()"
-        (click)="confirming.set(false)"
+        (click)="cancelConfirmation()"
       >
         No generar
       </button>
@@ -20,7 +20,7 @@
     type="button"
     class="btn btn-primary"
     [disabled]="generating() || loading()"
-    (click)="confirming.set(true)"
+    (click)="confirmGeneration()"
   >
     @if (generating()) {
       <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>

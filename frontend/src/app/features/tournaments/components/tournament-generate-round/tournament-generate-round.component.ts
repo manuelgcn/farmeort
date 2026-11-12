@@ -16,8 +16,20 @@ export class TournamentGenerateRoundComponent {
   readonly tournament = input.required<TournamentDetail>();
   readonly loading = input(false);
   readonly updated = output<TournamentRound>();
+  readonly activeChange = output<boolean>();
   protected readonly generating = signal(false);
   protected readonly confirming = signal(false);
+
+  protected confirmGeneration(): void {
+    if (this.generating() || this.loading() || this.confirming()) return;
+    this.confirming.set(true);
+    this.activeChange.emit(true);
+  }
+
+  protected cancelConfirmation(): void {
+    this.confirming.set(false);
+    this.activeChange.emit(false);
+  }
 
   protected generate(): void {
     if (this.generating() || this.loading() || !this.confirming()) return;
@@ -33,8 +45,12 @@ export class TournamentGenerateRoundComponent {
         next: (round) => {
           this.generating.set(false);
           this.updated.emit(round);
+          this.activeChange.emit(false);
         },
-        error: () => this.generating.set(false),
+        error: () => {
+          this.generating.set(false);
+          this.activeChange.emit(false);
+        },
       });
   }
 }

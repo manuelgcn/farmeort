@@ -2021,3 +2021,21 @@ El hijo comunica la ronda por `updated`. El padre conserva esa respuesta mientra
 **Evidencia.** Build de producción y verificación contra API real: visibilidad por rol y titularidad, desistimiento sin POST, rechazos por cupo y batallas pendientes, primera ronda y siguiente, bloqueo de repeticiones, correspondencia de participantes y comienzo con la respuesta, conservación del resultado durante la recarga y recuperación de la consulta tras una generación confirmada.
 
 **Propuesto por IA.** Codex propuso e implementó el componente hijo y el estado separado del resultado en el padre. Se adoptaron para reutilizar el detalle sin mezclar el éxito del comando con el estado de su consulta posterior. Se descartó la confirmación nativa a favor de la confirmación en pantalla; se descartó depender del GET para comunicar la ronda porque podría ocultar una creación ya confirmada y provocar otro POST.
+
+## 2026-11-12 — Finalización y campeón confirmado por la API (OD2-127, incremento 2)
+
+**Problema.** Finalizar requiere una confirmación del Organizador dueño y no puede competir con la generación de rondas. El campeón llega en la respuesta del PATCH, pero el GET de detalle actual no lo incluye; perder esa respuesta al desmontar la acción ocultaría un resultado confirmado.
+
+**Alternativas.** Conservar el resultado en el componente hijo o trasladarlo al padre, que permanece cuando el torneo pasa a Finalizado. Para coordinar acciones se comparó bloquear ambos componentes con una misma bandera con identificar cuál está activo, permitiendo completar su confirmación mientras bloquea el otro.
+
+**Decisión y justificación.** El hijo confirma nombre/código y envía `{ status: 'Finished' }` mediante el servicio compartido. La API decide las precondiciones y el campeón; la UI no ofrece un selector ni deduce al ganador. Se tipa la respuesta del PATCH por separado del modelo del GET. El hijo emite `updated` con el resultado y el padre lo conserva antes de recargar: un fallo de esa consulta mantiene la confirmación y permite reintentar solo el GET.
+
+Los hijos comunican si están confirmando o enviando; el padre bloquea la acción incompatible y ambas durante la recarga. Tras el PATCH exitoso desaparecen inmediatamente las acciones de generación/finalización. El resultado de ronda anterior se conserva como tal, sin atribuirle la nueva actualización. Cambiar de torneo limpia ambos resultados y mantiene los filtros de regreso al listado.
+
+**Límite del contrato.** Una entrada nueva o recarga completa no puede recuperar el campeón desde el GET actual. Se informa esa limitación y no se amplía el backend, el modelo de detalle ni se inventa un ganador para ocultarla. La confirmación presentada corresponde exclusivamente al campeón devuelto por el PATCH.
+
+**Conceptos del curso.** Componentes contenedor y presentacional, input/output, coordinación de estados reactivos, separación de comandos y consultas, contratos tipados y servidor como autoridad de negocio.
+
+**Evidencia.** Build de producción y verificación contra API real: visibilidad, desistimiento sin PATCH, rechazos por batallas pendientes y rondas faltantes, finalización con campeón idéntico a la respuesta, bloqueo mutuo y de repeticiones, resultado conservado ante fallo de consulta y recuperación solo por GET. La persistencia del campeón se contrastó mediante lectura del servidor.
+
+**Propuesto por IA.** Codex propuso e implementó el componente hijo, el modelo específico del PATCH y la conservación del resultado en el padre. Se adoptaron para mantener el campeón confirmado aunque la acción se desmonte. Se descartó conservarlo solo en el hijo o depender del GET por sus límites actuales. Se adoptó identificar la acción activa, frente a una bandera que también bloquearía la confirmación propia.
