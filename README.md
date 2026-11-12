@@ -42,7 +42,6 @@ Usuarios iniciales: `admin@farmeort.local` / `AdminPassword#123` (Administrador)
 ## Errores conocidos
 
 - Las escrituras que omiten `TournamentRepository.Update` no renuevan el token del torneo. La protección del cupo depende de que las escrituras sobre el torneo pasen por ese método.
-- Si una skill obligatoria se desactiva, no se puede conservarla y quitar la otra.
 
 ## Convención de ramas (GitFlow)
 
