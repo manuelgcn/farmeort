@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { TournamentDetail } from '../models/tournament-detail.model';
+import { TournamentDetail, TournamentRound } from '../models/tournament-detail.model';
 import {
   TournamentFilters,
   TournamentRequest,
@@ -26,6 +26,10 @@ export class TournamentService {
 
   getById(id: number): Observable<TournamentDetail> {
     return this.http.get<TournamentDetail>(`${this.url}/${id}`);
+  }
+
+  generateRound(id: number): Observable<TournamentRound> {
+    return this.http.post<TournamentRound>(`${this.url}/${id}/rounds`, null);
   }
 
   create(request: TournamentRequest): Observable<{ id: number }> {
