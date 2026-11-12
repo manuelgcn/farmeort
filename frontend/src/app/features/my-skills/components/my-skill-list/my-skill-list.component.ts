@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -125,7 +126,15 @@ export class MySkillListComponent implements OnInit {
           form.resetForm(this.draft);
           this.saving.set(false);
         },
-        error: () => this.saving.set(false),
+        error: (response: HttpErrorResponse) => {
+          this.saving.set(false);
+          // 409 (skill desactivada o declarada desde otra sesión): el catálogo y el repertorio quedaron viejos.
+          // load() limpia la alerta, así que se vuelve a mostrar el motivo.
+          if (response.status === 409) {
+            this.load();
+            this.errors.show(response);
+          }
+        },
       });
   }
 

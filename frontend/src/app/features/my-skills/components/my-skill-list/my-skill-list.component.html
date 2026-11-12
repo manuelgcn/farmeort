@@ -101,6 +101,7 @@
       </thead>
       <tbody>
         @for (entry of rows(); track entry.skillId) {
+          @let pending = pendingRemoval()?.skillId === entry.skillId;
           <tr>
             <td>{{ entry.skill?.code ?? 'ID ' + entry.skillId }}</td>
             <td>
@@ -116,7 +117,7 @@
               }}</time>
             </td>
             <td>
-              @if (pendingRemoval()?.skillId === entry.skillId) {
+              @if (pending) {
                 <p class="mb-2" role="alert" [id]="'remove-confirmation-' + entry.skillId">
                   ¿Quitar
                   @if (entry.skill; as skill) {
@@ -131,25 +132,19 @@
                 #removeButton
                 type="button"
                 class="btn btn-sm btn-outline-danger"
-                [disabled]="busy() && pendingRemoval()?.skillId !== entry.skillId"
-                [attr.aria-describedby]="
-                  pendingRemoval()?.skillId === entry.skillId
-                    ? 'remove-confirmation-' + entry.skillId
-                    : null
-                "
-                (click)="
-                  pendingRemoval()?.skillId === entry.skillId ? confirmRemoval() : remove(entry)
-                "
+                [disabled]="busy() && !pending"
+                [attr.aria-describedby]="pending ? 'remove-confirmation-' + entry.skillId : null"
+                (click)="pending ? confirmRemoval() : remove(entry)"
               >
-                {{
-                  pendingRemoval()?.skillId === entry.skillId
-                    ? 'Confirmar quitar'
-                    : removingId() === entry.skillId
-                      ? 'Quitando…'
-                      : 'Quitar'
-                }}
+                @if (pending) {
+                  Confirmar quitar
+                } @else if (removingId() === entry.skillId) {
+                  Quitando…
+                } @else {
+                  Quitar
+                }
               </button>
-              @if (pendingRemoval()?.skillId === entry.skillId) {
+              @if (pending) {
                 <button
                   type="button"
                   class="btn btn-sm btn-outline-secondary ms-2"
