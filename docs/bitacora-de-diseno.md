@@ -1956,6 +1956,26 @@ El nacimiento viaja como fecha de calendario. La contraseña empieza vacía en e
 
 **Propuesto por IA.** Claude Code implementó las pantallas. En la review del PR #64, el bot de Codex señaló que una respuesta tardía del guardado redirigía después de salir del formulario (se aceptó: `takeUntilDestroyed`). Rodríguez, con ayuda de opencode, señaló la falta de esta entrada, el rechazo que quedaba visible tras reintentar, un "Reintentar" en el formulario y el `aria-label` de los links "Editar"; se aceptaron. Se descartó leer el id con `paramMap` en vez del snapshot: ninguna pantalla navega de una regla a otra sin pasar por el listado.
 
+## 2026-11-11 — Pantallas de batallas: consulta, lanzar skill y fallo (OD2-128)
+
+**Problema.** El front tiene que cubrir 1.7 (listado con torneo obligatorio y detalle), 1.8 `*` (el Jugador lanza skills) y 1.9 `*` (el Organizador falla la batalla), mostrando los rechazos de la API con su motivo. El contrato es el de la especificación 3.11 a 3.13.
+
+**Decisión.**
+- **Listado y detalle en `/battles`**, con los filtros en la URL como en torneos. El listado pide también `GET /tournaments/{id}` para ofrecer las rondas y los jugadores del torneo como opciones de filtro; al Organizador solo se le ofrecen sus torneos. El alcance por rol lo decide la API (403 si no corresponde).
+- **Las acciones son hijos del detalle** (`app-battle-cast`, `app-battle-verdict`) con el patrón de `TournamentCancelComponent`: reciben la batalla y, tras una acción exitosa, emiten un texto con el resultado (turno registrado, nuevo estado y a quién le toca; o el nuevo ELO de ambos) que el padre muestra mientras recarga el detalle. Así el resultado sigue visible aunque la acción deje de aplicar (8.º turno → En arbitraje; batalla fallada).
+- **El selector de skills reproduce `Battle.Cast`:** repertorio propio menos las ya lanzadas por el jugador y, si le quedan tantas obligatorias pendientes como turnos propios, solo obligatorias. La API sigue siendo la fuente de verdad.
+- **El formulario de lanzamiento se muestra a todo Jugador mientras la batalla está Pendiente**, también cuando no es su turno, para que el rechazo `NotYourTurn` se vea con su motivo (requisito de 1.8). El de fallo se muestra al Organizador, que solo llega al detalle si organiza el torneo (si no, 403 `NotTournamentOrganizer`).
+- **El comentario del fallo se valida en el cliente con 10 a 500 caracteres sin espacios extremos**, igual que `Battle.Resolve`, y el fallo pide confirmación. Una batalla Pendiente se falla como abandono.
+- **Repertorio de OD2-125.** Lanzar skill usa `PlayerSkillService` de OD2-125. Mientras ese PR no estaba mergeado se copió idéntico, y al integrar `develop` git unió ambas copias sin conflicto.
+
+**Límites.** El rechazo por torneo Suspendido todavía no existe en el backend (OD2-109/110): el detalle avisa si el torneo está Suspendido y el interceptor mostrará el rechazo cuando la API lo devuelva. Las skills repetidas o no declaradas no se ofrecen en el selector, así que esos rechazos solo aparecen si el estado cambió entre la carga y el envío.
+
+**Conceptos del curso.** Componentes contenedor y presentacional (detalle y acciones), comunicación padre-hijo con `input`/`output`, estado con signals y `computed`, validación en cliente sin reemplazar la del servidor, y un único punto de manejo de errores (interceptor).
+
+**Evidencia.** Verificado contra la API local de `develop` con un torneo sembrado de 4 jugadores: rechazo `NotYourTurn` visible; con 6 turnos sin la obligatoria, el selector del 7.º solo ofreció la obligatoria; 8.º turno → En arbitraje; fallo con comentario corto bloqueado en el cliente; fallo válido con ELO 1200 → 1216 / 1184; abandono de una batalla Pendiente; listado del Administrador sin acciones.
+
+**Propuesto por IA.** Claude Code implementó las pantallas y esta entrada.
+
 ## 2026-11-11 — Consulta del repertorio del jugador (OD2-125, incremento 1)
 
 **Problema.** El repertorio devuelve `skillId`, nivel y fecha, pero la pantalla necesita código y nombre sin perder declaraciones de skills desactivadas ni confundir una consulta fallida con un repertorio vacío.
