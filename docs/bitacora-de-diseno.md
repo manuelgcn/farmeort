@@ -1966,7 +1966,7 @@ El nacimiento viaja como fecha de calendario. La contraseña empieza vacía en e
 - **El selector de skills reproduce `Battle.Cast`:** repertorio propio menos las ya lanzadas por el jugador y, si le quedan tantas obligatorias pendientes como turnos propios, solo obligatorias. La API sigue siendo la fuente de verdad.
 - **El formulario de lanzamiento se muestra a todo Jugador mientras la batalla está Pendiente**, también cuando no es su turno, para que el rechazo `NotYourTurn` se vea con su motivo (requisito de 1.8). El de fallo se muestra al Organizador, que solo llega al detalle si organiza el torneo (si no, 403 `NotTournamentOrganizer`).
 - **El comentario del fallo se valida en el cliente con 10 a 500 caracteres sin espacios extremos**, igual que `Battle.Resolve`, y el fallo pide confirmación. Una batalla Pendiente se falla como abandono.
-- **Repertorio duplicado a propósito.** `PlayerSkillService` y su modelo se copiaron idénticos de OD2-125, que todavía no está mergeado; al ser idénticos, git los une sin conflicto.
+- **Repertorio de OD2-125.** Lanzar skill usa `PlayerSkillService` de OD2-125. Mientras ese PR no estaba mergeado se copió idéntico, y al integrar `develop` git unió ambas copias sin conflicto.
 
 **Límites.** El rechazo por torneo Suspendido todavía no existe en el backend (OD2-109/110): el detalle avisa si el torneo está Suspendido y el interceptor mostrará el rechazo cuando la API lo devuelva. Las skills repetidas o no declaradas no se ofrecen en el selector, así que esos rechazos solo aparecen si el estado cambió entre la carga y el envío.
 
@@ -1975,3 +1975,33 @@ El nacimiento viaja como fecha de calendario. La contraseña empieza vacía en e
 **Evidencia.** Verificado contra la API local de `develop` con un torneo sembrado de 4 jugadores: rechazo `NotYourTurn` visible; con 6 turnos sin la obligatoria, el selector del 7.º solo ofreció la obligatoria; 8.º turno → En arbitraje; fallo con comentario corto bloqueado en el cliente; fallo válido con ELO 1200 → 1216 / 1184; abandono de una batalla Pendiente; listado del Administrador sin acciones.
 
 **Propuesto por IA.** Claude Code implementó las pantallas y esta entrada.
+
+## 2026-11-11 — Consulta del repertorio del jugador (OD2-125, incremento 1)
+
+**Problema.** El repertorio devuelve `skillId`, nivel y fecha, pero la pantalla necesita código y nombre sin perder declaraciones de skills desactivadas ni confundir una consulta fallida con un repertorio vacío.
+
+**Alternativas.** Se consideraron una consulta completa del catálogo o una por declaración; se eligió la primera para evitar una solicitud por fila. También se comparó convertir la fecha a `Date` con formatear sus partes de calendario.
+
+**Decisión y justificación.** `/my-skills` es lazy y usa `roleGuard('Player')`. El servicio de repertorio reutiliza environment e interceptores; `forkJoin` reúne declaraciones y catálogo completo, incluidas inactivas. Se relacionan por ID sin descartar declaraciones; si falta el catálogo se conserva el ID, nivel y fecha. La fecha se muestra como `DD/MM/AAAA` sin conversión horaria. Carga, vacío y error son estados distintos; cualquier consulta fallida permite reintentar y utiliza la alerta compartida.
+
+**Conceptos.** Separación de responsabilidades, servicios inyectados, composición de observables y autorización por rol.
+
+**Evidencia.** Verificado contra la API real: acceso solo para Jugadores, repertorio vacío y con varias declaraciones, una skill desactivada que sigue visible y recuperación con Reintentar tras un error.
+
+**Uso de IA.** Codex asistió en implementación, contraste del contrato y verificación. Se adoptaron la consulta conjunta y el formato de calendario por los motivos anteriores. Implementado en el [PR #66](https://github.com/IngSoft-DA2/255503-302873-308985/pull/66).
+
+## 2026-11-11 — Declarar y quitar skills del repertorio (OD2-125, incremento 2)
+
+**Problema.** Las opciones pueden quedar obsoletas entre la carga y el envío. Quitar requiere confirmación junto a la acción y una decisión del servidor sobre compromisos vigentes.
+
+**Alternativas.** Se comparó volver a consultar el catálogo por cada alta con reutilizarlo y permitir actualizarlo; se eligió reutilizarlo porque una consulta adicional tampoco elimina cambios concurrentes. Tras el POST se incorpora la respuesta confirmada, sin anticipar el éxito. Para la baja se consideraron el diálogo nativo y la confirmación en pantalla; se eligió esta última y, en la review de Manuel, se trasladó a la fila para conservar el contexto en repertorios largos.
+
+**Decisión y justificación.** El selector ofrece activas no declaradas, sin imponer mínimo ni máximo de cantidad. Esto previene duplicados locales, así que el 409 `PlayerSkillAlreadyDeclared` solo aparece si otra sesión declara después de cargar (lo mismo pasa con `InactiveSkill` si se desactiva la skill). Ante un 409 la alerta muestra el motivo y la pantalla recarga repertorio y catálogo, para que la skill rechazada salga del selector y la declaración hecha desde la otra sesión aparezca. El nivel debe ser entero 1–5. La fecha del input de calendario debe estar completa y no superar hoy; se envía `yyyy-MM-dd` sin convertirla a un instante. A pedido de Manuel se retiró la validación manual del calendario (expresión regular, bisiestos y días por mes): el navegador ya entrega `''` o una fecha válida y la API mantiene la validación definitiva. Solo queda `today()`, que arma la fecha local como `yyyy-MM-dd` para el `max` del input y la comparación.
+
+La confirmación identifica código y nombre, o ID si falta el catálogo, junto a la fila. Cancelar no envía DELETE; confirmar bloquea operaciones incompatibles y solicitudes repetidas. Todas las declaraciones, incluidas las inactivas, se pueden intentar quitar. El servidor decide si están comprometidas; un rechazo conserva la fila y presenta `message` y `details`. Se mantiene la recarga después del DELETE para recuperar el repertorio y la disponibilidad vigentes del catálogo, aunque implique dos GET.
+
+**Conceptos.** Validación de presentación y dominio, estado reactivo derivado, reutilización y servidor como autoridad ante concurrencia y compromisos.
+
+**Evidencia.** Verificado contra la API real: alta y consulta, validaciones locales, duplicado entre sesiones, desactivación concurrente, cancelación sin DELETE, baja libre, rechazo por una inscripción Accepted con la skill obligatoria en un torneo Abierto y baja de una skill inactiva. El rechazo con el torneo Suspendido queda pendiente de OD2-109.
+
+**Uso de IA.** Codex asistió en diseño, implementación y verificación. Se adoptaron las simplificaciones y la confirmación junto a la fila solicitadas por Manuel; se conserva la estrategia de recarga. En la review de Manuel, Claude Code agregó la recarga tras un 409, devolvió a su lugar la entrada de OD2-97 que había movido el merge con `develop` y recortó estas entradas. Implementado en el [PR #66](https://github.com/IngSoft-DA2/255503-302873-308985/pull/66).

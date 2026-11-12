@@ -356,6 +356,37 @@ public sealed class TournamentServiceTests
     }
 
     [TestMethod]
+    public void KeepingAnAssociatedInactiveSkillSucceeds()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.RequiredSkillIds = [3, 5];
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+        var inactiveSkill = new Skill { Id = 5 };
+        inactiveSkill.Deactivate();
+        skills.Setup(r => r.GetById(5)).Returns(inactiveSkill);
+
+        service.SetMandatorySkills(1, [5], Organizer());
+
+        CollectionAssert.AreEqual(new List<int> { 5 }, storedTournament.RequiredSkillIds);
+        tournaments.Verify(r => r.Update(storedTournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void ReaddingARemovedInactiveSkillThrows()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.RequiredSkillIds = [3];
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+        var inactiveSkill = new Skill { Id = 5 };
+        inactiveSkill.Deactivate();
+        skills.Setup(r => r.GetById(5)).Returns(inactiveSkill);
+
+        Assert.ThrowsExactly<InactiveSkillException>(() => service.SetMandatorySkills(1, [3, 5], Organizer()));
+        CollectionAssert.AreEqual(new List<int> { 3 }, storedTournament.RequiredSkillIds);
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
     public void SetMandatorySkillsMissingInAcceptedPlayersRepertoireThrowsListingTheirNicknames()
     {
         var storedTournament = SpringTournament();
