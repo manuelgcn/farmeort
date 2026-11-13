@@ -19,6 +19,20 @@ public sealed class BattleQueryIntegrationTests
     private const int OutsiderId = 20;
 
     [TestMethod]
+    public async Task MyTurnFalseIsRejectedWithValidation()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        Authenticate(factory, client, Role.Player, RivalId);
+
+        using var response = await client.GetAsync("/api/v1/players/me/battles?myTurn=false");
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("Validation", error.GetProperty("error").GetString());
+    }
+
+    [TestMethod]
     public async Task PlayerListsTheirTurnBattlesAcrossTwoTournaments()
     {
         using var factory = new InMemoryApiFactory();
