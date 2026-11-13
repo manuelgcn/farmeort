@@ -16,6 +16,8 @@ public interface ITournamentRepository
 
     IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate);
 
+    IReadOnlyList<TurnBattleData> GetTurnBattles(int playerId);
+
     void Update(Tournament tournament);
 
     bool ExistsByCode(string code, int? excludeTournamentId = null);

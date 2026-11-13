@@ -11,4 +11,6 @@ public interface IBattleService
     IEnumerable<BattleDetail> GetAll(BattleFilter filter, User viewer);
 
     BattleDetail GetDetail(int battleId, User viewer);
+
+    IEnumerable<PlayerTurnBattle> GetMyTurnBattles(int playerId);
 }

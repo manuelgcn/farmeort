@@ -33,6 +33,17 @@ public sealed class InMemoryTournamentRepository : ITournamentRepository
     public IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate) =>
         tournaments.AsQueryable().Where(predicate).ToList();
 
+    public IReadOnlyList<TurnBattleData> GetTurnBattles(int playerId) =>
+        (from tournament in tournaments
+         where tournament.Status == TournamentStatus.InProgress
+         from round in tournament.GetRounds()
+         from battle in round.Battles
+         where battle.Status == BattleStatus.Pending && battle.CurrentParticipant.Registration.Player.Id == playerId
+         let opponent = battle.Participants.Single(participant => participant.Registration.Player.Id != playerId)
+         orderby tournament.Id, round.Number, battle.Id
+         select new TurnBattleData(battle.Id, tournament.Id, tournament.Name, round.Number,
+             opponent.Registration.Player.Id, opponent.Registration.Player.Nickname)).ToList();
+
     public void Update(Tournament tournament)
     {
         // La lista guarda la misma referencia que se modificó: solo falta numerar las inscripciones nuevas,

@@ -10,6 +10,10 @@ public sealed class BattleService(
     IPlayerSkillRepository playerSkills,
     IEloCalculator elo) : IBattleService
 {
+    public IEnumerable<PlayerTurnBattle> GetMyTurnBattles(int playerId) => tournaments.GetTurnBattles(playerId)
+        .Select(battle => new PlayerTurnBattle(battle.Id, battle.TournamentId, battle.TournamentName,
+            battle.Round, battle.OpponentId, battle.OpponentNickname));
+
     public Battle CastSkill(int battleId, int playerId, int skillId)
     {
         var (tournament, battle) = FindBattle(battleId);
