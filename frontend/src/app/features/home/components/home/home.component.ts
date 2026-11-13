@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../../../core/services/auth.service';
+import { PlayerTurnBattlesComponent } from '../player-turn-battles/player-turn-battles.component';
 
-// Portada provisoria: el indicador de turno (OD2-130) la reemplaza para el Jugador.
 @Component({
   selector: 'app-home',
+  imports: [PlayerTurnBattlesComponent],
   templateUrl: './home.component.html',
 })
 export class HomeComponent {
