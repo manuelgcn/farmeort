@@ -2086,7 +2086,7 @@ La API es la autoridad sobre participantes, orden, posiciones, ELO y estadístic
 - **Hijo del detalle.** `app-tournament-mandatory-skills` va en el lugar previsto en OD2-119 y solo se muestra al Organizador dueño con el torneo `Open`. Sigue el patrón de Cancelar y Generar ronda: recibe `tournament` y `loading`, y al tener éxito emite `updated` para que el padre ejecute `load()`.
 - **Opciones = activas + ya obligatorias.** Con solo las activas, una obligatoria desactivada no aparecería en la lista y el `PUT` del conjunto la quitaría sin aviso. Las inactivas llevan la etiqueta «Inactiva».
 - **`linkedSignal` para la selección.** El usuario la modifica, pero vuelve a lo guardado cada vez que el padre recarga el torneo, sin código de sincronización. Se respeta el orden de los clics, porque la API devuelve las obligatorias en el orden en que se definieron.
-- **`PUT /tournaments/{id}/mandatory-skills` con el conjunto completo**, según [§3.7](especificacion-api.md). El botón se deshabilita si la selección no cambió.
+- **`PUT /tournaments/{id}/mandatory-skills` con el conjunto completo**, según [§3.7](especificacion-api.md#37-skills-obligatorias-de-un-torneo). El botón se deshabilita si la selección no cambió.
 - **Reglas solo en la API.** El máximo de 2 se informa como ayuda junto a la lista. La API lo rechaza con un mensaje legible («como máximo 2»), y la alerta compartida muestra `message` y `details` de cada rechazo. Así se evita duplicar reglas que podrían desincronizarse.
 - **Estados.** La carga del catálogo tiene estado de cargando, error con Reintentar y vacío; el guardado tiene indicador propio. La lista va en una caja con scroll porque el catálogo puede ser largo.
 
