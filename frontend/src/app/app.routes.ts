@@ -53,6 +53,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'ranking',
+        loadComponent: () =>
+          import('./features/ranking/components/ranking-list/ranking-list.component').then(
+            (m) => m.RankingListComponent,
+          ),
+      },
+      {
         path: 'elo-rules',
         canActivate: [roleGuard('Administrator')],
         loadChildren: () =>

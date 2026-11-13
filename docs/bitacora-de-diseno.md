@@ -2006,6 +2006,22 @@ La confirmación identifica código y nombre, o ID si falta el catálogo, junto 
 
 **Uso de IA.** Codex asistió en diseño, implementación y verificación. Se adoptaron las simplificaciones y la confirmación junto a la fila solicitadas por Manuel; se conserva la estrategia de recarga. En la review de Manuel, Claude Code agregó la recarga tras un 409, devolvió a su lugar la entrada de OD2-97 que había movido el merge con `develop` y recortó estas entradas. Implementado en el [PR #66](https://github.com/IngSoft-DA2/255503-302873-308985/pull/66).
 
+## 2026-11-11 — Ranking público con filtros y cargas independientes (OD2-126)
+
+**Problema.** Consultar el ranking global o por torneo sin exigir sesión, distinguiendo una consulta vacía de un error. Las opciones de torneo pueden fallar aunque el ranking global esté disponible, y las búsquedas sucesivas pueden responder fuera de orden.
+
+**Alternativas consideradas.** Cargar ranking y catálogo juntos, haciendo depender la pantalla de ambas respuestas, o mantener sus estados y reintentos independientes. Para búsquedas sucesivas, mantener solicitudes simultáneas o cancelar la anterior con `switchMap`. Para reintentar, leer el formulario actual o conservar los filtros de la consulta fallida.
+
+**Decisión y justificación.** Se separan las cargas para permitir consultar el ranking global y reintentar el catálogo por separado. `switchMap` cancela la consulta anterior y `takeUntilDestroyed` libera las suscripciones al salir. Se separan filtros editados y aplicados: Reintentar repite la consulta fallida. La ruta lazy es pública; el catálogo reutiliza `TournamentService.getAll()` y respeta la visibilidad que la API determina para la sesión. El formulario exige un entero positivo representable por el contrato HTTP, sin agregar un límite de negocio, y omite el torneo para la consulta global.
+
+La API es la autoridad sobre participantes, orden, posiciones, ELO y estadísticas según [§3.14](especificacion-api.md#314-ranking). La tabla conserva los cinco valores recibidos sin ordenarlos ni recalcularlos. Ganadas y Perdidas son contadores globales, incluso al seleccionar un torneo; se aclara en pantalla para evitar interpretarlos como resultados exclusivos de ese torneo. Al iniciar una consulta o reintento se limpia la alerta anterior; el interceptor presenta el último rechazo con `message` y `details`. Los estados propios indican si falló el ranking o el catálogo, sin restaurar ni dar prioridad a un error anterior.
+
+**Conceptos del curso.** Separación de presentación y acceso HTTP, reutilización mediante inyección de dependencias, programación reactiva, cancelación de solicitudes y modelado explícito de estados de interfaz.
+
+**Evidencia.** Build de producción y verificación contra API real de filtros, correspondencia de tabla con HTTP, presentación del último rechazo y recuperación mediante reintentos independientes. Implementado en el [PR #68](https://github.com/IngSoft-DA2/255503-302873-308985/pull/68).
+
+**Propuesto por IA.** Codex propuso e implementó cargas independientes, cancelación y filtros aplicados; se adoptaron para conservar la consulta global ante fallos del catálogo y repetir la búsqueda que falló. En la review de Manuel se descartó la restauración del error del ranking porque ocultaba el rechazo más reciente del catálogo, y se adoptó el manejo compartido existente. Se conservó `HttpParams` con inclusión condicional del torneo: al comprobar Angular, una propiedad presente con valor `undefined` se serializa y no equivale a omitirla. Se descartó, por ese motivo, sustituirlo por un objeto que pudiera contener esa propiedad indefinida.
+
 ## 2026-11-12 — Pantalla genérica de importación de skills (OD2-107)
 
 **Problema.** La letra exige que un importador nuevo aparezca sin tocar el front. La pantalla no puede conocer de antemano ni los plugins ni sus parámetros.
