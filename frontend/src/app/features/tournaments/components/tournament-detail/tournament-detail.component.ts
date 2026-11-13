@@ -9,11 +9,19 @@ import { parsePositiveId } from '../../../../shared/utils/positive-id';
 import { TournamentDetail } from '../../models/tournament-detail.model';
 import { TournamentService } from '../../services/tournament.service';
 import { TournamentCancelComponent } from '../tournament-cancel/tournament-cancel.component';
+import { TournamentFinishComponent } from '../tournament-finish/tournament-finish.component';
+import { TournamentGenerateRoundComponent } from '../tournament-generate-round/tournament-generate-round.component';
 import { TournamentOverviewComponent } from '../tournament-overview/tournament-overview.component';
 
 @Component({
   selector: 'app-tournament-detail',
-  imports: [RouterLink, TournamentCancelComponent, TournamentOverviewComponent],
+  imports: [
+    RouterLink,
+    TournamentCancelComponent,
+    TournamentFinishComponent,
+    TournamentGenerateRoundComponent,
+    TournamentOverviewComponent,
+  ],
   templateUrl: './tournament-detail.component.html',
 })
 export class TournamentDetailComponent implements OnInit {

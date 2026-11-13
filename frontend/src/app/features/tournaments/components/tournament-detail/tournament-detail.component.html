@@ -34,7 +34,16 @@
       }
       @if (user?.role === 'Organizer' && user.id === detail.organizerId) {
         <!-- OD2-122: gestionar skills obligatorias. -->
-        <!-- OD2-127: generar ronda y finalizar el torneo. -->
+        @if (detail.status === 'Open' || detail.status === 'InProgress') {
+          <app-tournament-generate-round
+            [tournament]="detail"
+            [loading]="loading()"
+            (updated)="load()"
+          />
+        }
+        @if (detail.status === 'InProgress') {
+          <app-tournament-finish [tournament]="detail" [loading]="loading()" (updated)="load()" />
+        }
         <!-- OD2-111: suspender y reanudar el torneo. -->
       }
       @if (user?.role === 'Administrator') {
@@ -52,6 +61,61 @@
         </div>
       }
     </section>
+
+    @if (detail.status === 'Finished' && detail.champion; as champion) {
+      <section class="alert alert-success mt-4" aria-label="Campeón del torneo">
+        <h2 class="h5">Torneo finalizado</h2>
+        <p class="mb-0">
+          Campeón: <strong>{{ champion.nickname }}</strong
+          >.
+        </p>
+      </section>
+    }
+
+    @if (detail.rounds.at(-1); as round) {
+      <section class="mt-4" aria-label="Última ronda">
+        <h2 class="h5">Ronda {{ round.number }}</h2>
+        <div class="table-responsive">
+          <table class="table" aria-label="Batallas de la última ronda">
+            <caption>
+              Última ronda consultada en el servidor.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Batalla</th>
+                <th scope="col">Jugadores</th>
+                <th scope="col">Comienza</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (battle of round.battles; track battle.id) {
+                <tr>
+                  <td>
+                    <a
+                      [routerLink]="['/battles', battle.id]"
+                      [queryParams]="{ tournamentId: detail.id }"
+                      >Batalla #{{ battle.id }}</a
+                    >
+                  </td>
+                  <td>
+                    @for (participant of battle.participants; track participant.registrationId) {
+                      <div>{{ participant.nickname }} (ELO {{ participant.eloBefore }})</div>
+                    }
+                  </td>
+                  <td>
+                    @for (participant of battle.participants; track participant.registrationId) {
+                      @if (participant.playsFirst) {
+                        {{ participant.nickname }}
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
 
     <!-- OD2-129: cuadro gráfico público con detail.rounds. -->
   }

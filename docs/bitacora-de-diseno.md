@@ -2006,6 +2006,38 @@ La confirmación identifica código y nombre, o ID si falta el catálogo, junto 
 
 **Uso de IA.** Codex asistió en diseño, implementación y verificación. Se adoptaron las simplificaciones y la confirmación junto a la fila solicitadas por Manuel; se conserva la estrategia de recarga. En la review de Manuel, Claude Code agregó la recarga tras un 409, devolvió a su lugar la entrada de OD2-97 que había movido el merge con `develop` y recortó estas entradas. Implementado en el [PR #66](https://github.com/IngSoft-DA2/255503-302873-308985/pull/66).
 
+## 2026-11-12 — Generar rondas desde el detalle del torneo (OD2-127, incremento 1)
+
+**Problema.** El Organizador dueño necesita generar rondas, confirmar la acción y consultar las batallas creadas, sin reproducir las reglas de negocio en el cliente.
+
+**Alternativas e historia.** El incremento inicial usó confirmación en pantalla y conservó la respuesta del POST en el padre para mostrarla si fallaba el GET posterior. En la review del PR #71 del 13/11/2026, Manuel pidió seguir el patrón de Cancelar: confirmación nativa, notificación sin resultado y recarga del detalle. Se adoptó esa simplificación y se retiraron el resultado separado, la coordinación de acciones y sus mensajes.
+
+**Decisión y justificación vigente.** El hijo visible solo para el Organizador dueño en Abierto o En curso confirma y ejecuta `POST /tournaments/{id}/rounds`, sin datos de entrada. Conserva su indicador de petición en curso, recibe la carga del padre y libera la suscripción al destruirse. Al tener éxito emite `updated` sin transportar el resultado; el padre ejecuta `load()`. La última ronda se muestra desde `detail.rounds.at(-1)`, con batallas, participantes, ELO previo, comienzo indicado por `playsFirst` y enlaces de batalla. No se calculan emparejamientos. Los slots ajenos, filtros y cancelación de consultas anteriores se conservan.
+
+La API decide cupo y batallas sin resolver; los rechazos pasan por la alerta compartida. Si falla el GET posterior, se usa el error habitual del detalle: Reintentar solo consulta, sin repetir POST ni interpretar un 409 como éxito.
+
+**Conceptos del curso.** Componentes contenedor y presentacional, input/output, reutilización y servidor como autoridad de reglas y resultados.
+
+**Evidencia.** Se conserva la verificación histórica del incremento inicial en PROGRESO. La corrección de review pasó build productivo, Prettier y revisión del diff. La API real confirmó correspondencia entre rondas y GET y rechazos esperados. Juan completó después el recorrido de interfaz (desistimiento, envío único, rechazos y recuperación del GET) y actualizó las capturas del PR #71. Manuel revisó y aprobó el PR el 13/11/2026.
+
+**Propuesto por IA.** Codex implementó inicialmente la confirmación en pantalla y el estado separado; esas decisiones se descartaron en la review de Manuel. Codex aplicó la confirmación nativa y la lectura desde GET solicitadas, reduciendo estados y manteniendo las reglas en el servidor.
+
+## 2026-11-12 — Finalización y campeón confirmado por la API (OD2-127, incremento 2)
+
+**Problema.** El Organizador dueño debe finalizar el torneo y cualquier visitante debe poder consultar el campeón al volver a abrirlo.
+
+**Alternativas e historia.** El incremento inicial tipó la respuesta del PATCH y conservó el campeón en el padre, porque entonces el GET no lo exponía. Ese límite se verificó y permanece como evidencia histórica del incremento. La review de Manuel del 13/11/2026 solicitó exponer el campeón persistido mediante un PR backend separado y leerlo desde el detalle. Se adopta esa alternativa; se retiran `TournamentFinishResponse`, el resultado separado y el bloqueo mutuo entre acciones.
+
+**Decisión y justificación vigente.** El hijo solo se ofrece al Organizador dueño en InProgress, confirma mediante el diálogo nativo y envía `{ status: 'Finished' }`. Mantiene indicador propio de envío y carga del padre, manejo compartido de errores y notificación `updated` sin resultado para recargar. La API decide las precondiciones y el campeón; la UI no ofrece selector ni deduce un ganador desde inscripciones o batallas. El detalle tipa `champion: { id, nickname } | null` y presenta `detail.champion` para Finished. Así una recarga o consulta pública obtiene el resultado del servidor. El fallo del GET usa error/reintento habitual, exclusivamente GET.
+
+**Dependencia backend.** La corrección frontend se verificó por HTTP contra los binarios conservados de `fix/OD2-127-campeon-detalle`, HEAD `0508eb8`, que implementan el contrato revisado. Sus commits no se incorporaron a esta rama: van en un PR backend aparte, con la sección de `GET /tournaments/{id}` de la especificación primero. El front se integró antes; mientras el GET no devuelva `champion`, la sección del campeón no se muestra y el resto del detalle funciona igual.
+
+**Conceptos del curso.** Separación de comandos y consultas, contratos tipados, reutilización y persistencia del servidor como fuente del resultado.
+
+**Evidencia.** Se conserva en PROGRESO la verificación histórica de la versión que usaba el PATCH. Para esta corrección pasaron build productivo y Prettier. En base aislada, el PATCH válido y dos GET públicos independientes devolvieron el mismo campeón; también se comprobaron los rechazos por batallas pendientes y rondas faltantes. Juan completó después el recorrido desde la UI (finalización, desistimiento, envío único, campeón tras recargar y recuperación del GET) contra esos binarios y actualizó las capturas del PR #71. La prueba en Suspendido queda pendiente de OD2-109/110.
+
+**Propuesto por IA.** Codex implementó el modelo y conservación iniciales. A pedido de Manuel se descartaron esas decisiones y la coordinación de acciones, aceptando la lectura de resultados desde GET y el patrón compartido de Cancelar. No se cambió backend en esta rama. En la review final, Claude Code (con Manuel) actualizó esta evidencia al estado del PR.
+
 ## 2026-11-11 — Ranking público con filtros y cargas independientes (OD2-126)
 
 **Problema.** Consultar el ranking global o por torneo sin exigir sesión, distinguiendo una consulta vacía de un error. Las opciones de torneo pueden fallar aunque el ranking global esté disponible, y las búsquedas sucesivas pueden responder fuera de orden.
