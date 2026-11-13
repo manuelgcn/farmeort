@@ -25741,6 +25741,3075 @@
           ]
         }
       ]
+    },
+    {
+      "name": "player-turn-battles (OD2-130)",
+      "description": "OD2-130: preparación por endpoints, varios torneos, representación/orden/caché, turno rival/ajenos, cambio tras lanzar, octavo turno, estados y rechazos. Ejecutar completa; crea sus propios datos sin SQL. Suspendido requiere OD2-109/110.",
+      "item": [
+        {
+          "name": "130 - login Administrador e inicializar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@farmeort.local\",\n  \"password\": \"AdminPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "Object.keys(pm.collectionVariables.toObject()).filter(k => k.startsWith('turns130')).forEach(k => pm.collectionVariables.unset(k));",
+                  "pm.collectionVariables.set('turns130AdminToken', pm.response.json().token);",
+                  "pm.collectionVariables.set('turns130Suffix', pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 10));",
+                  "const date = n => { const d = new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); };",
+                  "pm.collectionVariables.set('turns130StartDate', date(7));",
+                  "pm.collectionVariables.set('turns130EndDate', date(9));",
+                  "pm.collectionVariables.set('turns130DeclarationDate', date(-1));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - login Organizador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"organizador@farmeort.local\",\n  \"password\": \"OrganizerPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('turns130OrganizerToken', pm.response.json().token);",
+                  "pm.collectionVariables.set('turns130OrganizerId', pm.response.json().user.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - crear skill 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130AdminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"T1{{turns130Suffix}}\",\n  \"name\": \"Skill turno 1\",\n  \"description\": \"Skill para comprobar consultas personales de turnos.\",\n  \"category\": \"Gestual\",\n  \"difficulty\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130Skill1', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - crear skill 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130AdminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"T2{{turns130Suffix}}\",\n  \"name\": \"Skill turno 2\",\n  \"description\": \"Skill para comprobar consultas personales de turnos.\",\n  \"category\": \"Gestual\",\n  \"difficulty\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130Skill2', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - crear skill 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130AdminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"T3{{turns130Suffix}}\",\n  \"name\": \"Skill turno 3\",\n  \"description\": \"Skill para comprobar consultas personales de turnos.\",\n  \"category\": \"Gestual\",\n  \"difficulty\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130Skill3', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - crear skill 4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130AdminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"T4{{turns130Suffix}}\",\n  \"name\": \"Skill turno 4\",\n  \"description\": \"Skill para comprobar consultas personales de turnos.\",\n  \"category\": \"Gestual\",\n  \"difficulty\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130Skill4', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - registrar jugador 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Turnos\",\n  \"email\": \"t0{{turns130Suffix}}@example.test\",\n  \"nickname\": \"t0{{turns130Suffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130PlayerId0', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - login jugador 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"t0{{turns130Suffix}}@example.test\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('turns130PlayerToken0', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 0 skill 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill1}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 0 skill 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill2}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 0 skill 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill3}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 0 skill 4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill4}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - registrar jugador 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Turnos\",\n  \"email\": \"t1{{turns130Suffix}}@example.test\",\n  \"nickname\": \"t1{{turns130Suffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130PlayerId1', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - login jugador 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"t1{{turns130Suffix}}@example.test\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('turns130PlayerToken1', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 1 skill 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken1}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill1}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 1 skill 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken1}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill2}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 1 skill 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken1}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill3}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 1 skill 4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken1}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill4}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - registrar jugador 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Turnos\",\n  \"email\": \"t2{{turns130Suffix}}@example.test\",\n  \"nickname\": \"t2{{turns130Suffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130PlayerId2', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - login jugador 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"t2{{turns130Suffix}}@example.test\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('turns130PlayerToken2', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 2 skill 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken2}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill1}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 2 skill 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken2}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill2}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 2 skill 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken2}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill3}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 2 skill 4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken2}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill4}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - registrar jugador 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Turnos\",\n  \"email\": \"t3{{turns130Suffix}}@example.test\",\n  \"nickname\": \"t3{{turns130Suffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130PlayerId3', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - login jugador 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"t3{{turns130Suffix}}@example.test\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('turns130PlayerToken3', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 3 skill 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken3}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill1}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 3 skill 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken3}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill2}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 3 skill 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken3}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill3}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - repertorio jugador 3 skill 4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken3}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\": {{turns130Skill4}}, \"level\": 3, \"declarationDate\": \"{{turns130DeclarationDate}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - registrar jugador 4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jugador\",\n  \"lastName\": \"Turnos\",\n  \"email\": \"t4{{turns130Suffix}}@example.test\",\n  \"nickname\": \"t4{{turns130Suffix}}\",\n  \"password\": \"ValidPassword#123\",\n  \"birthDate\": \"2000-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130PlayerId4', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - login jugador 4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"t4{{turns130Suffix}}@example.test\",\n  \"password\": \"ValidPassword#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('turns130PlayerToken4', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - jugador sin torneos obtiene vacío",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken4}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin tareas', () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - crear torneo 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130AdminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\":\"T1{{turns130Suffix}}\",\"name\":\"Copa turnos 1\",\"description\":\"Torneo para comprobar el indicador personal de turno.\",\"startDate\":\"{{turns130StartDate}}\",\"endDate\":\"{{turns130EndDate}}\",\"capacity\":4,\"organizerId\":{{turns130OrganizerId}},\"eloRuleId\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130Tournament1', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - inscripción torneo 1 jugador 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament1}}/registrations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - inscripción torneo 1 jugador 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken1}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament1}}/registrations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - inscripción torneo 1 jugador 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken2}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament1}}/registrations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - inscripción torneo 1 jugador 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken3}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament1}}/registrations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - generar ronda torneo 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130OrganizerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament1}}/rounds",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const target = Number(pm.collectionVariables.get('turns130PlayerId0'));",
+                  "const battle = pm.response.json().battles.find(b => b.participants.some(p => p.playerId === target));",
+                  "pm.collectionVariables.set('turns130Battle1', battle.id);",
+                  "pm.collectionVariables.set('turns130Current1', battle.participants.find(p => p.playsFirst).playerId);",
+                  "pm.collectionVariables.set('turns130Rival1', battle.participants.find(p => p.playerId !== target).playerId);",
+                  "pm.collectionVariables.set('turns130Count1', 0);",
+                  "pm.collectionVariables.set('turns130OtherBattle1', pm.response.json().battles.find(b => b.id !== battle.id).id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - alinear turno propio torneo 1 (se repite si hace falta)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130ActorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/battles/{{turns130Battle1}}/turns",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\":{{turns130Skill1}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const actor = Number(pm.collectionVariables.get('turns130Current1'));",
+                  "const index = [0,1,2,3].find(i => Number(pm.collectionVariables.get('turns130PlayerId'+i)) === actor);",
+                  "pm.collectionVariables.set('turns130ActorToken', pm.collectionVariables.get('turns130PlayerToken'+index));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130Count1', Number(pm.collectionVariables.get('turns130Count1'))+1);",
+                  "pm.collectionVariables.set('turns130Current1', pm.response.json().nextPlayerId);",
+                  "if (pm.response.json().nextPlayerId !== Number(pm.collectionVariables.get('turns130PlayerId0'))) pm.execution.setNextRequest(pm.info.requestName);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - crear torneo 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130AdminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\":\"T2{{turns130Suffix}}\",\"name\":\"Copa turnos 2\",\"description\":\"Torneo para comprobar el indicador personal de turno.\",\"startDate\":\"{{turns130StartDate}}\",\"endDate\":\"{{turns130EndDate}}\",\"capacity\":4,\"organizerId\":{{turns130OrganizerId}},\"eloRuleId\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130Tournament2', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - inscripción torneo 2 jugador 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament2}}/registrations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - inscripción torneo 2 jugador 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken1}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament2}}/registrations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - inscripción torneo 2 jugador 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken2}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament2}}/registrations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - inscripción torneo 2 jugador 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken3}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament2}}/registrations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - generar ronda torneo 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130OrganizerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament2}}/rounds",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const target = Number(pm.collectionVariables.get('turns130PlayerId0'));",
+                  "const battle = pm.response.json().battles.find(b => b.participants.some(p => p.playerId === target));",
+                  "pm.collectionVariables.set('turns130Battle2', battle.id);",
+                  "pm.collectionVariables.set('turns130Current2', battle.participants.find(p => p.playsFirst).playerId);",
+                  "pm.collectionVariables.set('turns130Rival2', battle.participants.find(p => p.playerId !== target).playerId);",
+                  "pm.collectionVariables.set('turns130Count2', 0);",
+                  "pm.collectionVariables.set('turns130OtherBattle2', pm.response.json().battles.find(b => b.id !== battle.id).id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - alinear turno propio torneo 2 (se repite si hace falta)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130ActorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/battles/{{turns130Battle2}}/turns",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\":{{turns130Skill1}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const actor = Number(pm.collectionVariables.get('turns130Current2'));",
+                  "const index = [0,1,2,3].find(i => Number(pm.collectionVariables.get('turns130PlayerId'+i)) === actor);",
+                  "pm.collectionVariables.set('turns130ActorToken', pm.collectionVariables.get('turns130PlayerToken'+index));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130Count2', Number(pm.collectionVariables.get('turns130Count2'))+1);",
+                  "pm.collectionVariables.set('turns130Current2', pm.response.json().nextPlayerId);",
+                  "if (pm.response.json().nextPlayerId !== Number(pm.collectionVariables.get('turns130PlayerId0'))) pm.execution.setNextRequest(pm.info.requestName);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - dos torneos (ausente)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Colección y representación exactas', () => {",
+                  " const rows = pm.response.json(); pm.expect(rows).to.be.an(\"array\");",
+                  " for (const row of rows) { pm.expect(row).to.have.all.keys(\"id\",\"tournamentId\",\"tournamentName\",\"round\",\"opponent\"); pm.expect(row.opponent).to.have.all.keys(\"playerId\",\"nickname\"); pm.expect(row.opponent.nickname).to.be.a(\"string\").and.not.empty; }",
+                  " pm.expect(rows).to.eql([...rows].sort((a,b) => a.tournamentId-b.tournamentId || a.round-b.round || a.id-b.id));",
+                  "});",
+                  "pm.test('Caché deshabilitada', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store').and.include('no-cache'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); });",
+                  "pm.test('Turnos propios en los dos torneos, sin otras batallas del mismo torneo', () => {",
+                  " const rows = pm.response.json(); pm.expect(rows.map(b=>b.id)).to.eql([1,2].map(n=>Number(pm.collectionVariables.get('turns130Battle'+n))));",
+                  " rows.forEach((b,i) => { pm.expect(b.tournamentId).to.eql(Number(pm.collectionVariables.get('turns130Tournament'+(i+1)))); pm.expect(b.tournamentName).to.eql('Copa turnos '+(i+1)); pm.expect(b.round).to.eql(1); pm.expect(b.opponent.playerId).to.eql(Number(pm.collectionVariables.get('turns130Rival'+(i+1)))); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - dos torneos ?myTurn=true",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=true",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Colección y representación exactas', () => {",
+                  " const rows = pm.response.json(); pm.expect(rows).to.be.an(\"array\");",
+                  " for (const row of rows) { pm.expect(row).to.have.all.keys(\"id\",\"tournamentId\",\"tournamentName\",\"round\",\"opponent\"); pm.expect(row.opponent).to.have.all.keys(\"playerId\",\"nickname\"); pm.expect(row.opponent.nickname).to.be.a(\"string\").and.not.empty; }",
+                  " pm.expect(rows).to.eql([...rows].sort((a,b) => a.tournamentId-b.tournamentId || a.round-b.round || a.id-b.id));",
+                  "});",
+                  "pm.test('Caché deshabilitada', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store').and.include('no-cache'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); });",
+                  "pm.test('Turnos propios en los dos torneos, sin otras batallas del mismo torneo', () => {",
+                  " const rows = pm.response.json(); pm.expect(rows.map(b=>b.id)).to.eql([1,2].map(n=>Number(pm.collectionVariables.get('turns130Battle'+n))));",
+                  " rows.forEach((b,i) => { pm.expect(b.tournamentId).to.eql(Number(pm.collectionVariables.get('turns130Tournament'+(i+1)))); pm.expect(b.tournamentName).to.eql('Copa turnos '+(i+1)); pm.expect(b.round).to.eql(1); pm.expect(b.opponent.playerId).to.eql(Number(pm.collectionVariables.get('turns130Rival'+(i+1)))); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - dos torneos ?myTurn=TRUE",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=TRUE",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Colección y representación exactas', () => {",
+                  " const rows = pm.response.json(); pm.expect(rows).to.be.an(\"array\");",
+                  " for (const row of rows) { pm.expect(row).to.have.all.keys(\"id\",\"tournamentId\",\"tournamentName\",\"round\",\"opponent\"); pm.expect(row.opponent).to.have.all.keys(\"playerId\",\"nickname\"); pm.expect(row.opponent.nickname).to.be.a(\"string\").and.not.empty; }",
+                  " pm.expect(rows).to.eql([...rows].sort((a,b) => a.tournamentId-b.tournamentId || a.round-b.round || a.id-b.id));",
+                  "});",
+                  "pm.test('Caché deshabilitada', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store').and.include('no-cache'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); });",
+                  "pm.test('Turnos propios en los dos torneos, sin otras batallas del mismo torneo', () => {",
+                  " const rows = pm.response.json(); pm.expect(rows.map(b=>b.id)).to.eql([1,2].map(n=>Number(pm.collectionVariables.get('turns130Battle'+n))));",
+                  " rows.forEach((b,i) => { pm.expect(b.tournamentId).to.eql(Number(pm.collectionVariables.get('turns130Tournament'+(i+1)))); pm.expect(b.tournamentName).to.eql('Copa turnos '+(i+1)); pm.expect(b.round).to.eql(1); pm.expect(b.opponent.playerId).to.eql(Number(pm.collectionVariables.get('turns130Rival'+(i+1)))); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - participante rival no tiene el turno de la batalla 1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130RivalToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = Number(pm.collectionVariables.get('turns130Rival1')); const index = [0,1,2,3].find(i=>Number(pm.collectionVariables.get('turns130PlayerId'+i))===id);",
+                  "pm.collectionVariables.set('turns130RivalToken', pm.collectionVariables.get('turns130PlayerToken'+index));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('No incluye turno del rival', () => pm.expect(pm.response.json().some(b=>b.id===Number(pm.collectionVariables.get('turns130Battle1')))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - jugador ajeno continúa sin tareas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken4}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin tareas', () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - query rechazada ?myTurn=false",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=false",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation con motivo', () => { const e=pm.response.json(); pm.expect(e).to.have.all.keys('status','error','message','details'); pm.expect(e.status).to.eql(400); pm.expect(e.error).to.eql('Validation'); pm.expect(e.message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - query rechazada ?myTurn=",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation con motivo', () => { const e=pm.response.json(); pm.expect(e).to.have.all.keys('status','error','message','details'); pm.expect(e.status).to.eql(400); pm.expect(e.error).to.eql('Validation'); pm.expect(e.message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - query rechazada ?myTurn=yes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=yes",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation con motivo', () => { const e=pm.response.json(); pm.expect(e).to.have.all.keys('status','error','message','details'); pm.expect(e.status).to.eql(400); pm.expect(e.error).to.eql('Validation'); pm.expect(e.message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - query rechazada ?myTurn=1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation con motivo', () => { const e=pm.response.json(); pm.expect(e).to.have.all.keys('status','error','message','details'); pm.expect(e.status).to.eql(400); pm.expect(e.error).to.eql('Validation'); pm.expect(e.message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - query rechazada ?myTurn=null",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=null",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation con motivo', () => { const e=pm.response.json(); pm.expect(e).to.have.all.keys('status','error','message','details'); pm.expect(e.status).to.eql(400); pm.expect(e.error).to.eql('Validation'); pm.expect(e.message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - query rechazada ?myTurn=true&myTurn=true",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=true&myTurn=true",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation con motivo', () => { const e=pm.response.json(); pm.expect(e).to.have.all.keys('status','error','message','details'); pm.expect(e.status).to.eql(400); pm.expect(e.error).to.eql('Validation'); pm.expect(e.message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - query rechazada ?myTurn=true&myTurn=false",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=true&myTurn=false",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation con motivo', () => { const e=pm.response.json(); pm.expect(e).to.have.all.keys('status','error','message','details'); pm.expect(e.status).to.eql(400); pm.expect(e.error).to.eql('Validation'); pm.expect(e.message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - query rechazada ?playerId=1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?playerId=1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation con motivo', () => { const e=pm.response.json(); pm.expect(e).to.have.all.keys('status','error','message','details'); pm.expect(e.status).to.eql(400); pm.expect(e.error).to.eql('Validation'); pm.expect(e.message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - query rechazada ?playerId=",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?playerId=",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation con motivo', () => { const e=pm.response.json(); pm.expect(e).to.have.all.keys('status','error','message','details'); pm.expect(e.status).to.eql(400); pm.expect(e.error).to.eql('Validation'); pm.expect(e.message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - auth antes de query: sin sesión",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=no&playerId=1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Error de auth', () => pm.expect(pm.response.json().error).to.eql('Unauthorized'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - auth antes de query: token inválido",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "invalid-session",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=no&playerId=1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Error de auth', () => pm.expect(pm.response.json().error).to.eql('Unauthorized'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - auth antes de query: Organizador",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130OrganizerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=no&playerId=1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Error de auth', () => pm.expect(pm.response.json().error).to.eql('Forbidden'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - auth antes de query: Administrador",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130AdminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles?myTurn=no&playerId=1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Error de auth', () => pm.expect(pm.response.json().error).to.eql('Forbidden'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - conservar tournamentId obligatorio en battles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Validation', () => pm.expect(pm.response.json().error).to.eql('Validation'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - jugador 0 lanza en batalla 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/battles/{{turns130Battle1}}/turns",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\":{{turns130CastSkill}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('turns130CastSkill', pm.collectionVariables.get('turns130Skill'+(Math.floor(Number(pm.collectionVariables.get('turns130Count1'))/2)+1)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130Count1', Number(pm.collectionVariables.get('turns130Count1'))+1);",
+                  "pm.collectionVariables.set('turns130Current1', pm.response.json().nextPlayerId);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - siguiente consulta del lanzador solo conserva torneo 2",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Colección y representación exactas', () => {",
+                  " const rows = pm.response.json(); pm.expect(rows).to.be.an(\"array\");",
+                  " for (const row of rows) { pm.expect(row).to.have.all.keys(\"id\",\"tournamentId\",\"tournamentName\",\"round\",\"opponent\"); pm.expect(row.opponent).to.have.all.keys(\"playerId\",\"nickname\"); pm.expect(row.opponent.nickname).to.be.a(\"string\").and.not.empty; }",
+                  " pm.expect(rows).to.eql([...rows].sort((a,b) => a.tournamentId-b.tournamentId || a.round-b.round || a.id-b.id));",
+                  "});",
+                  "pm.test('Caché deshabilitada', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store').and.include('no-cache'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); });",
+                  "pm.test('Turno actualizado', () => pm.expect(pm.response.json().map(b=>b.id)).to.eql([Number(pm.collectionVariables.get('turns130Battle2'))]));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - siguiente consulta del rival incluye batalla 1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130RivalToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Turno del rival vigente', () => pm.expect(pm.response.json().some(b=>b.id===Number(pm.collectionVariables.get('turns130Battle1')))).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - completar ocho lanzamientos (se repite)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130ActorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/battles/{{turns130Battle1}}/turns",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"skillId\":{{turns130CastSkill}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const actor = Number(pm.collectionVariables.get('turns130Current1')); const index = [0,1,2,3].find(i=>Number(pm.collectionVariables.get('turns130PlayerId'+i))===actor);",
+                  "pm.collectionVariables.set('turns130ActorToken', pm.collectionVariables.get('turns130PlayerToken'+index));",
+                  "const count = Number(pm.collectionVariables.get('turns130Count1'));",
+                  "pm.collectionVariables.set('turns130CastSkill', pm.collectionVariables.get('turns130Skill'+(Math.floor(count/2)+1)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('turns130Count1', Number(pm.collectionVariables.get('turns130Count1'))+1);",
+                  "pm.collectionVariables.set('turns130Current1', pm.response.json().nextPlayerId);",
+                  "if (Number(pm.collectionVariables.get('turns130Count1')) < 8) pm.execution.setNextRequest(pm.info.requestName); else pm.test('Octavo entra en arbitraje', () => { pm.expect(pm.response.json().battleStatus).to.eql('InArbitration'); pm.expect(pm.response.json().nextPlayerId).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - arbitraje excluido para jugador",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin tarea en arbitraje', () => pm.expect(pm.response.json().some(b=>b.id===Number(pm.collectionVariables.get('turns130Battle1')))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - arbitraje excluido para rival",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130RivalToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin tarea en arbitraje', () => pm.expect(pm.response.json().some(b=>b.id===Number(pm.collectionVariables.get('turns130Battle1')))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - fallar batalla pendiente del torneo 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130OrganizerToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/battles/{{turns130Battle2}}/verdict",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"winnerId\":{{turns130PlayerId0}},\"comment\":\"El rival abandonó la demostración de aura.\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - batalla terminada no es tarea",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin tareas', () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - cancelar torneo 1",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130AdminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/tournaments/{{turns130Tournament1}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Cancelled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - torneo cancelado no es tarea",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/battles",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin tareas', () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - cerrar sesión Administrador",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130AdminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - cerrar sesión Organizador",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130OrganizerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - cerrar sesión jugador 0",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken0}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - cerrar sesión jugador 1",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken1}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - cerrar sesión jugador 2",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken2}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - cerrar sesión jugador 3",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken3}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "130 - cerrar sesión jugador 4",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{turns130PlayerToken4}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
     }
   ],
   "auth": {
