@@ -19,6 +19,23 @@ public sealed class BattleQueryIntegrationTests
     private const int OutsiderId = 20;
 
     [TestMethod]
+    public async Task MyTurnQueryDoesNotCacheEvenAnEmptyList()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        Authenticate(factory, client, Role.Player, RivalId);
+
+        using var response = await client.GetAsync("/api/v1/players/me/battles");
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.IsNotNull(response.Headers.CacheControl);
+        Assert.IsTrue(response.Headers.CacheControl.NoStore);
+        Assert.IsTrue(response.Headers.CacheControl.NoCache);
+        Assert.IsTrue(response.Headers.Pragma.Any(value => value.Name == "no-cache"));
+        Assert.AreEqual("[]", await response.Content.ReadAsStringAsync());
+    }
+
+    [TestMethod]
     public async Task MyTurnFalseIsRejectedWithValidation()
     {
         using var factory = new InMemoryApiFactory();
