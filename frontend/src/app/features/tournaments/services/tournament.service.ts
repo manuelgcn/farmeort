@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { Skill } from '../../skills/models/skill.model';
 import { TournamentDetail, TournamentRound } from '../models/tournament-detail.model';
 import {
   TournamentFilters,
@@ -34,6 +35,11 @@ export class TournamentService {
 
   finish(id: number): Observable<unknown> {
     return this.http.patch(`${this.url}/${id}`, { status: 'Finished' });
+  }
+
+  // PUT del conjunto completo: reemplaza las obligatorias; [] las quita todas.
+  setMandatorySkills(id: number, skillIds: number[]): Observable<Skill[]> {
+    return this.http.put<Skill[]>(`${this.url}/${id}/mandatory-skills`, { skillIds });
   }
 
   create(request: TournamentRequest): Observable<{ id: number }> {
