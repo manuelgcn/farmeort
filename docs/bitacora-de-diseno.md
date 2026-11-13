@@ -2072,3 +2072,32 @@ La API es la autoridad sobre participantes, orden, posiciones, ELO y estadístic
 **Evidencia.** Importación completa contra la API real y alta en caliente de un plugin sin tocar el front, según el Demo del PR #70.
 
 **Propuesto por IA.** Claude Code implementó la pantalla y esta entrada. Se aceptó el formulario desde metadatos, la recreación de controles y la omisión de opcionales vacíos; se descartó un formulario fijo por formato.
+
+## 2026-11-13 — Gestión de skills obligatorias desde el detalle del torneo (OD2-122)
+
+**Problema.** El Organizador dueño de un torneo Abierto tiene que elegir de 0 a 2 skills obligatorias. Una obligatoria que se desactivó después se puede conservar, porque la inhabilitación no es retroactiva (2.2 y 2.4). Los rechazos de la API tienen que verse con su motivo.
+
+**Alternativas.**
+- Lista de opciones: solo las skills activas, o las activas más las ya obligatorias.
+- Selección después de guardar: copiarla a mano con un `effect`, o derivarla del torneo con `linkedSignal`.
+- Reglas (máximo 2, jugadores sin la skill, torneo no Abierto): repetirlas en el cliente, o dejarlas en la API y mostrar sus rechazos.
+
+**Decisión y justificación.**
+- **Hijo del detalle.** `app-tournament-mandatory-skills` va en el lugar previsto en OD2-119 y solo se muestra al Organizador dueño con el torneo `Open`. Sigue el patrón de Cancelar y Generar ronda: recibe `tournament` y `loading`, y al tener éxito emite `updated` para que el padre ejecute `load()`.
+- **Opciones = activas + ya obligatorias.** Con solo las activas, una obligatoria desactivada no aparecería en la lista y el `PUT` del conjunto la quitaría sin aviso. Las inactivas llevan la etiqueta «Inactiva».
+- **`linkedSignal` para la selección.** El usuario la modifica, pero vuelve a lo guardado cada vez que el padre recarga el torneo, sin código de sincronización. Se respeta el orden de los clics, porque la API devuelve las obligatorias en el orden en que se definieron.
+- **`PUT /tournaments/{id}/mandatory-skills` con el conjunto completo**, según [§3.7](especificacion-api.md). El botón se deshabilita si la selección no cambió.
+- **Reglas solo en la API.** El máximo de 2 se informa como ayuda junto a la lista. La API lo rechaza con un mensaje legible («como máximo 2»), y la alerta compartida muestra `message` y `details` de cada rechazo. Así se evita duplicar reglas que podrían desincronizarse.
+- **Estados.** La carga del catálogo tiene estado de cargando, error con Reintentar y vacío; el guardado tiene indicador propio. La lista va en una caja con scroll porque el catálogo puede ser largo.
+
+**Hallazgo del backend (fuera de este PR).** Con jugadores inscriptos, un pedido con 3 skills responde el 409 `PlayersMissingMandatorySkill` antes que el 400 del máximo. Por la frontera 400/409, la validación del pedido debería ir primero.
+
+**Conceptos del curso.** Comunicación entre componentes con `input()` y `output()`, signals (`computed`, `linkedSignal`), inyección de dependencias, `PUT` idempotente sobre un sub-recurso, manejo de errores centralizado y el servidor como autoridad de las reglas.
+
+**Evidencia.** `ng build` sin errores. Recorrido contra la API real el 13/11/2026:
+- como Organizador dueño, el 409 que lista al jugador sin la skill y un guardado que conserva una obligatoria desactivada y suma una activa;
+- como Administrador y como anónimo, la lista de obligatorias visible y el editor oculto.
+
+Las capturas están en el [PR #73](https://github.com/IngSoft-DA2/255503-302873-308985/pull/73).
+
+**Propuesto por IA.** Claude Code implementó la pantalla y esta entrada. Se aceptó listar las obligatorias inactivas, usar `linkedSignal` y dejar las reglas en la API. Se descartó bloquear en el cliente una tercera skill, porque la API ya la rechaza con un mensaje claro.
