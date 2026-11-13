@@ -257,3 +257,11 @@ La edición de un torneo Abierto acepta una fecha de inicio anterior a hoy: la r
 Como Administrador, podés cancelar desde el detalle de un torneo Abierto, En curso o Suspendido. Al confirmar, la pantalla envía `PATCH /tournaments/<id>` con `{"status":"Cancelled"}` y recarga el detalle. La vuelta al listado conserva los filtros de la URL.
 
 La cancelación desde Suspendido queda pendiente de verificación con OD2-109. La API de `2a7f987` devuelve `400 Validation` al intentar suspender un torneo En curso. Para repetir el recorrido cuando esté disponible esa API, suspendé un torneo En curso como Organizador dueño mediante `PATCH /tournaments/<id>` con `status: "Suspended"` y un motivo válido. Luego ingresá como Administrador, abrí el detalle, confirmá **Cancelar torneo** y verificá por GET que el estado pasó a `Cancelled`.
+
+## Importar skills (OD2-107)
+
+Como Administrador, entrá a **Importar skills** en el menú (`/skill-imports`, con `roleGuard('Administrator')`). La pantalla no conoce ningún importador: arma las pestañas con `GET /skill-importers` y, para el elegido, un campo por cada parámetro que declara (etiqueta, obligatorio u opcional). Al importar envía `POST /skill-importers/{name}/imports` solo con los argumentos declarados, sin los opcionales vacíos, y muestra cuántas skills entraron y la tabla de rechazadas con su posición, código y motivo, también cuando se rechazaron todas. Un 400 (`SkillImportSourceUnreadable`, falta un argumento) o un 404 se ven en la alerta con `message` y `details`.
+
+**Actualizar importadores** repite el `GET`, sin caché: un plugin copiado a `Plugins/` con la API corriendo aparece sin tocar el front ni reiniciar. Hoy los plugins solo declaran parámetros `Text`; cualquier otro tipo se muestra como texto.
+
+Para probarlo, compilá antes la solución en la misma configuración que la API (`dotnet run` solo no copia las dll a `Plugins/`) e importá `Datos/importacion/skills.json` con el importador JSON, pasando su ruta absoluta en el servidor.

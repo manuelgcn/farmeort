@@ -2039,3 +2039,37 @@ Los hijos comunican si están confirmando o enviando; el padre bloquea la acció
 **Evidencia.** Build de producción y verificación contra API real: visibilidad, desistimiento sin PATCH, rechazos por batallas pendientes y rondas faltantes, finalización con campeón idéntico a la respuesta, bloqueo mutuo y de repeticiones, resultado conservado ante fallo de consulta y recuperación solo por GET. La persistencia del campeón se contrastó mediante lectura del servidor.
 
 **Propuesto por IA.** Codex propuso e implementó el componente hijo, el modelo específico del PATCH y la conservación del resultado en el padre. Se adoptaron para mantener el campeón confirmado aunque la acción se desmonte. Se descartó conservarlo solo en el hijo o depender del GET por sus límites actuales. Se adoptó identificar la acción activa, frente a una bandera que también bloquearía la confirmación propia.
+## 2026-11-11 — Ranking público con filtros y cargas independientes (OD2-126)
+
+**Problema.** Consultar el ranking global o por torneo sin exigir sesión, distinguiendo una consulta vacía de un error. Las opciones de torneo pueden fallar aunque el ranking global esté disponible, y las búsquedas sucesivas pueden responder fuera de orden.
+
+**Alternativas consideradas.** Cargar ranking y catálogo juntos, haciendo depender la pantalla de ambas respuestas, o mantener sus estados y reintentos independientes. Para búsquedas sucesivas, mantener solicitudes simultáneas o cancelar la anterior con `switchMap`. Para reintentar, leer el formulario actual o conservar los filtros de la consulta fallida.
+
+**Decisión y justificación.** Se separan las cargas para permitir consultar el ranking global y reintentar el catálogo por separado. `switchMap` cancela la consulta anterior y `takeUntilDestroyed` libera las suscripciones al salir. Se separan filtros editados y aplicados: Reintentar repite la consulta fallida. La ruta lazy es pública; el catálogo reutiliza `TournamentService.getAll()` y respeta la visibilidad que la API determina para la sesión. El formulario exige un entero positivo representable por el contrato HTTP, sin agregar un límite de negocio, y omite el torneo para la consulta global.
+
+La API es la autoridad sobre participantes, orden, posiciones, ELO y estadísticas según [§3.14](especificacion-api.md#314-ranking). La tabla conserva los cinco valores recibidos sin ordenarlos ni recalcularlos. Ganadas y Perdidas son contadores globales, incluso al seleccionar un torneo; se aclara en pantalla para evitar interpretarlos como resultados exclusivos de ese torneo. Al iniciar una consulta o reintento se limpia la alerta anterior; el interceptor presenta el último rechazo con `message` y `details`. Los estados propios indican si falló el ranking o el catálogo, sin restaurar ni dar prioridad a un error anterior.
+
+**Conceptos del curso.** Separación de presentación y acceso HTTP, reutilización mediante inyección de dependencias, programación reactiva, cancelación de solicitudes y modelado explícito de estados de interfaz.
+
+**Evidencia.** Build de producción y verificación contra API real de filtros, correspondencia de tabla con HTTP, presentación del último rechazo y recuperación mediante reintentos independientes. Implementado en el [PR #68](https://github.com/IngSoft-DA2/255503-302873-308985/pull/68).
+
+**Propuesto por IA.** Codex propuso e implementó cargas independientes, cancelación y filtros aplicados; se adoptaron para conservar la consulta global ante fallos del catálogo y repetir la búsqueda que falló. En la review de Manuel se descartó la restauración del error del ranking porque ocultaba el rechazo más reciente del catálogo, y se adoptó el manejo compartido existente. Se conservó `HttpParams` con inclusión condicional del torneo: al comprobar Angular, una propiedad presente con valor `undefined` se serializa y no equivale a omitirla. Se descartó, por ese motivo, sustituirlo por un objeto que pudiera contener esa propiedad indefinida.
+
+## 2026-11-12 — Pantalla genérica de importación de skills (OD2-107)
+
+**Problema.** La letra exige que un importador nuevo aparezca sin tocar el front. La pantalla no puede conocer de antemano ni los plugins ni sus parámetros.
+
+**Alternativas.** Un formulario fijo por formato (JSON, XML), o uno armado con los metadatos que cada plugin declara en `GET /skill-importers`. Para los parámetros opcionales vacíos: mandarlos como cadena vacía u omitirlos. Para el cambio de plugin: conservar lo tipeado o reiniciar los controles. Para la lista: cargarla una vez o poder actualizarla.
+
+**Decisión y justificación.**
+- **Formulario desde metadatos.** El menú y un control por parámetro salen de lo que declara cada plugin, así que un plugin nuevo se ve al actualizar la lista, sin cambios en el front. Con formularios fijos habría que tocar la pantalla por cada importador, que es justo lo que la extensibilidad pide evitar.
+- **Recreación de controles.** Al elegir otro importador se reinician los valores, el resultado y el error anterior: los parámetros de uno no tienen sentido en otro y se evita mandar valores ajenos.
+- **Opcionales vacíos omitidos.** Solo se envían los parámetros declarados con valor; la API trata el ausente como no informado, y una cadena vacía podría validarse como un valor.
+- **Actualización de importadores.** "Reintentar" y la recarga vuelven a pedir la lista y conservan el importador elegido si sigue instalado, para ver una incorporación en caliente sin recargar la página. El nombre se codifica en la URL.
+- **Resultado.** Un 200 con todas las filas rechazadas es un resultado válido: se muestran las importadas y la tabla de rechazadas con su motivo. Los 400/404 los presenta el interceptor.
+
+**Conceptos del curso.** Extensibilidad por metadatos, inversión de dependencias (la pantalla depende del contrato, no de cada plugin), estado con signals y manejo único de errores en el interceptor.
+
+**Evidencia.** Importación completa contra la API real y alta en caliente de un plugin sin tocar el front, según el Demo del PR #70.
+
+**Propuesto por IA.** Claude Code implementó la pantalla y esta entrada. Se aceptó el formulario desde metadatos, la recreación de controles y la omisión de opcionales vacíos; se descartó un formulario fijo por formato.

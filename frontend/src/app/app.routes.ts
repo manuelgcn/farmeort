@@ -53,10 +53,25 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'ranking',
+        loadComponent: () =>
+          import('./features/ranking/components/ranking-list/ranking-list.component').then(
+            (m) => m.RankingListComponent,
+          ),
+      },
+      {
         path: 'elo-rules',
         canActivate: [roleGuard('Administrator')],
         loadChildren: () =>
           import('./features/elo-rules/elo-rules.routes').then((m) => m.eloRulesRoutes),
+      },
+      {
+        path: 'skill-imports',
+        canActivate: [roleGuard('Administrator')],
+        loadComponent: () =>
+          import('./features/skill-imports/components/skill-import/skill-import.component').then(
+            (m) => m.SkillImportComponent,
+          ),
       },
       {
         path: 'audit-logs',
