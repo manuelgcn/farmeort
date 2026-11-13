@@ -2018,9 +2018,9 @@ La API decide cupo y batallas sin resolver; los rechazos pasan por la alerta com
 
 **Conceptos del curso.** Componentes contenedor y presentacional, input/output, reutilización y servidor como autoridad de reglas y resultados.
 
-**Evidencia.** Se conserva la verificación histórica del incremento inicial en PROGRESO. La corrección de review pasó build productivo, Prettier y revisión del diff. La API real confirmó correspondencia entre rondas y GET y rechazos esperados. El control del navegador se bloqueó al gestionar la confirmación nativa; quedó una ronda creada con resultado de interacción incierto. Desistimiento, repetición durante envío, recorrido de acciones, recuperación del GET y capturas actualizadas siguen pendientes de verificación de interfaz; no se dan por aprobados con las comprobaciones HTTP.
+**Evidencia.** Se conserva la verificación histórica del incremento inicial en PROGRESO. La corrección de review pasó build productivo, Prettier y revisión del diff. La API real confirmó correspondencia entre rondas y GET y rechazos esperados. Juan completó después el recorrido de interfaz (desistimiento, envío único, rechazos y recuperación del GET) y actualizó las capturas del PR #71. Manuel revisó y aprobó el PR el 13/11/2026.
 
-**Propuesto por IA.** Codex implementó inicialmente la confirmación en pantalla y el estado separado; esas decisiones se descartaron en la review de Manuel. Codex aplicó la confirmación nativa y la lectura desde GET solicitadas, reduciendo estados y manteniendo las reglas en el servidor. Pendiente de revisión local.
+**Propuesto por IA.** Codex implementó inicialmente la confirmación en pantalla y el estado separado; esas decisiones se descartaron en la review de Manuel. Codex aplicó la confirmación nativa y la lectura desde GET solicitadas, reduciendo estados y manteniendo las reglas en el servidor.
 
 ## 2026-11-12 — Finalización y campeón confirmado por la API (OD2-127, incremento 2)
 
@@ -2030,13 +2030,13 @@ La API decide cupo y batallas sin resolver; los rechazos pasan por la alerta com
 
 **Decisión y justificación vigente.** El hijo solo se ofrece al Organizador dueño en InProgress, confirma mediante el diálogo nativo y envía `{ status: 'Finished' }`. Mantiene indicador propio de envío y carga del padre, manejo compartido de errores y notificación `updated` sin resultado para recargar. La API decide las precondiciones y el campeón; la UI no ofrece selector ni deduce un ganador desde inscripciones o batallas. El detalle tipa `champion: { id, nickname } | null` y presenta `detail.champion` para Finished. Así una recarga o consulta pública obtiene el resultado del servidor. El fallo del GET usa error/reintento habitual, exclusivamente GET.
 
-**Dependencia backend.** La corrección frontend se verificó por HTTP contra los binarios conservados de `fix/OD2-127-campeon-detalle`, HEAD `0508eb8`, que implementan el contrato revisado. Sus commits no se incorporaron a esta rama; develop aún necesita esa ampliación antes de integrar el frontend.
+**Dependencia backend.** La corrección frontend se verificó por HTTP contra los binarios conservados de `fix/OD2-127-campeon-detalle`, HEAD `0508eb8`, que implementan el contrato revisado. Sus commits no se incorporaron a esta rama: van en un PR backend aparte, con la sección de `GET /tournaments/{id}` de la especificación primero. El front se integró antes; mientras el GET no devuelva `champion`, la sección del campeón no se muestra y el resto del detalle funciona igual.
 
 **Conceptos del curso.** Separación de comandos y consultas, contratos tipados, reutilización y persistencia del servidor como fuente del resultado.
 
-**Evidencia.** Se conserva en PROGRESO la verificación histórica de la versión que usaba el PATCH. Para esta corrección pasaron build productivo y Prettier. En base aislada, el PATCH válido y dos GET públicos independientes devolvieron el mismo campeón; también se comprobaron los rechazos por batallas pendientes y rondas faltantes. La finalización desde UI, su desistimiento, bloqueo de repetición, campeón visible tras recarga/sesión pública, recuperación de GET fallido, consola y capturas actualizadas siguen pendientes por el bloqueo del control del navegador con diálogos nativos. La comprobación HTTP no sustituye esa aceptación.
+**Evidencia.** Se conserva en PROGRESO la verificación histórica de la versión que usaba el PATCH. Para esta corrección pasaron build productivo y Prettier. En base aislada, el PATCH válido y dos GET públicos independientes devolvieron el mismo campeón; también se comprobaron los rechazos por batallas pendientes y rondas faltantes. Juan completó después el recorrido desde la UI (finalización, desistimiento, envío único, campeón tras recargar y recuperación del GET) contra esos binarios y actualizó las capturas del PR #71. La prueba en Suspendido queda pendiente de OD2-109/110.
 
-**Propuesto por IA.** Codex implementó el modelo y conservación iniciales. A pedido de Manuel se descartaron esas decisiones y la coordinación de acciones, aceptando la lectura de resultados desde GET y el patrón compartido de Cancelar. No se cambió backend en esta rama. Pendiente de revisión local.
+**Propuesto por IA.** Codex implementó el modelo y conservación iniciales. A pedido de Manuel se descartaron esas decisiones y la coordinación de acciones, aceptando la lectura de resultados desde GET y el patrón compartido de Cancelar. No se cambió backend en esta rama. En la review final, Claude Code (con Manuel) actualizó esta evidencia al estado del PR.
 
 ## 2026-11-11 — Ranking público con filtros y cargas independientes (OD2-126)
 
