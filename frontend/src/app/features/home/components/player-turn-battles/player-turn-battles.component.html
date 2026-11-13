@@ -1,7 +1,32 @@
-<section aria-labelledby="my-turn-heading" class="mt-4">
-  <h2 id="my-turn-heading" class="h4 mb-3">Te toca lanzar</h2>
+@let current = result();
+<section
+  aria-labelledby="my-turn-heading"
+  class="mt-4"
+  [attr.aria-busy]="current.kind === 'loading'"
+>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 id="my-turn-heading" class="h4 mb-0">Te toca lanzar</h2>
+    <button
+      type="button"
+      class="btn btn-outline-primary"
+      [disabled]="current.kind === 'loading'"
+      (click)="refresh()"
+    >
+      @if (current.kind === 'loading') {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      }
+      {{ current.kind === 'loading' ? 'Actualizando…' : 'Actualizar' }}
+    </button>
+  </div>
 
-  @if (battles().length === 0) {
+  @if (current.kind === 'loading') {
+    <p class="text-body-secondary" role="status">Cargando tus batallas con turno propio…</p>
+  } @else if (current.kind === 'error') {
+    <p role="status">
+      No se pudieron cargar tus batallas. El motivo aparece en la alerta de errores.
+    </p>
+    <button type="button" class="btn btn-outline-primary" (click)="refresh()">Reintentar</button>
+  } @else if (current.battles.length === 0) {
     <p class="text-body-secondary" role="status">No tenés batallas con turno propio.</p>
   } @else {
     <div class="table-responsive">
@@ -15,7 +40,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (battle of battles(); track battle.id) {
+          @for (battle of current.battles; track battle.id) {
             <tr>
               <td>{{ battle.tournamentName }}</td>
               <td>{{ battle.round }}</td>
