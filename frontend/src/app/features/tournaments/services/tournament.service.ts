@@ -3,7 +3,6 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { TournamentDetail, TournamentRound } from '../models/tournament-detail.model';
-import { TournamentFinishResponse } from '../models/tournament-finish-response.model';
 import {
   TournamentFilters,
   TournamentRequest,
@@ -33,8 +32,8 @@ export class TournamentService {
     return this.http.post<TournamentRound>(`${this.url}/${id}/rounds`, null);
   }
 
-  finish(id: number): Observable<TournamentFinishResponse> {
-    return this.http.patch<TournamentFinishResponse>(`${this.url}/${id}`, { status: 'Finished' });
+  finish(id: number): Observable<unknown> {
+    return this.http.patch(`${this.url}/${id}`, { status: 'Finished' });
   }
 
   create(request: TournamentRequest): Observable<{ id: number }> {

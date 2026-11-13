@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ErrorService } from '../../../../core/services/error.service';
-import { TournamentDetail, TournamentRound } from '../../models/tournament-detail.model';
+import { TournamentDetail } from '../../models/tournament-detail.model';
 import { TournamentService } from '../../services/tournament.service';
 
 @Component({
@@ -15,42 +15,25 @@ export class TournamentGenerateRoundComponent {
 
   readonly tournament = input.required<TournamentDetail>();
   readonly loading = input(false);
-  readonly updated = output<TournamentRound>();
-  readonly activeChange = output<boolean>();
+  readonly updated = output<void>();
   protected readonly generating = signal(false);
-  protected readonly confirming = signal(false);
-
-  protected confirmGeneration(): void {
-    if (this.generating() || this.loading() || this.confirming()) return;
-    this.confirming.set(true);
-    this.activeChange.emit(true);
-  }
-
-  protected cancelConfirmation(): void {
-    this.confirming.set(false);
-    this.activeChange.emit(false);
-  }
 
   protected generate(): void {
-    if (this.generating() || this.loading() || !this.confirming()) return;
-    const { id } = this.tournament();
+    if (this.generating() || this.loading()) return;
+    const { id, name } = this.tournament();
+    if (!confirm(`¿Generar la siguiente ronda del torneo «${name}»?`)) return;
 
-    this.confirming.set(false);
     this.errors.clear();
     this.generating.set(true);
     this.service
       .generateRound(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (round) => {
+        next: () => {
+          this.updated.emit();
           this.generating.set(false);
-          this.updated.emit(round);
-          this.activeChange.emit(false);
         },
-        error: () => {
-          this.generating.set(false);
-          this.activeChange.emit(false);
-        },
+        error: () => this.generating.set(false),
       });
   }
 }

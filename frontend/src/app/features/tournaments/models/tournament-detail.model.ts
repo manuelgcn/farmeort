@@ -34,4 +34,5 @@ export interface TournamentDetail extends TournamentSummary {
   mandatorySkills: Skill[];
   players: TournamentPlayer[];
   rounds: TournamentRound[];
+  champion: { id: number; nickname: string } | null;
 }

@@ -21,18 +21,9 @@
     } @else {
       <p role="status">No se pudo cargar el torneo. El motivo aparece en la alerta de errores.</p>
     }
-    <button type="button" class="btn btn-outline-primary" (click)="load()">
-      {{
-        generatedRound() || finishedTournament()
-          ? 'Reintentar actualización del detalle'
-          : 'Reintentar'
-      }}
-    </button>
+    <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
   } @else if (tournament(); as detail) {
     <app-tournament-overview [tournament]="detail" />
-    @if (detail.status === 'Finished' && !finishedTournament()) {
-      <p>El campeón solo está disponible en la confirmación de finalización de este torneo.</p>
-    }
 
     <section aria-label="Acciones del torneo">
       <!-- Acciones: los hijos reciben detail y, tras una acción exitosa, emiten updated.
@@ -41,23 +32,17 @@
       @if (user?.role === 'Player') {
         <!-- OD2-123: inscripción y cancelación propia. -->
       }
-      @if (user?.role === 'Organizer' && user.id === detail.organizerId && !finishedTournament()) {
+      @if (user?.role === 'Organizer' && user.id === detail.organizerId) {
         <!-- OD2-122: gestionar skills obligatorias. -->
         @if (detail.status === 'Open' || detail.status === 'InProgress') {
           <app-tournament-generate-round
             [tournament]="detail"
-            [loading]="loading() || activeAction() === 'finish'"
-            (activeChange)="activeAction.set($event ? 'round' : null)"
-            (updated)="onRoundGenerated($event)"
+            [loading]="loading()"
+            (updated)="load()"
           />
         }
         @if (detail.status === 'InProgress') {
-          <app-tournament-finish
-            [tournament]="detail"
-            [loading]="loading() || activeAction() === 'round'"
-            (activeChange)="activeAction.set($event ? 'finish' : null)"
-            (updated)="onTournamentFinished($event)"
-          />
+          <app-tournament-finish [tournament]="detail" [loading]="loading()" (updated)="load()" />
         }
         <!-- OD2-111: suspender y reanudar el torneo. -->
       }
@@ -77,90 +62,61 @@
       }
     </section>
 
-    <!-- OD2-129: cuadro gráfico público con detail.rounds. -->
-  }
-
-  @if (generatedRound(); as round) {
-    <section class="mt-4" aria-label="Resultado de generación de ronda">
-      <div class="alert alert-success" role="status">
-        <h2 class="h5">Ronda {{ round.number }} generada</h2>
-        @if (finishedTournament()) {
-          <p class="mb-0">Resultado de generación anterior a la finalización.</p>
-        } @else if (loading()) {
-          <p class="mb-0">La ronda se generó. Actualizando el detalle del torneo…</p>
-        } @else if (errorStatus() !== null) {
-          <p class="mb-0">
-            La ronda se generó, pero el detalle quedó sin actualizar. Reintentá la actualización del
-            detalle para consultar el estado vigente; no hace falta repetir la generación.
-          </p>
-        } @else {
-          <p class="mb-0">El detalle del torneo está actualizado.</p>
-        }
-      </div>
-      <div class="table-responsive">
-        <table class="table" aria-label="Batallas de la ronda generada">
-          <caption>
-            Resultado confirmado al generar la ronda.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Batalla</th>
-              <th scope="col">Jugadores</th>
-              <th scope="col">Comienza</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (battle of round.battles; track battle.id) {
-              <tr>
-                <td>
-                  <a
-                    [routerLink]="['/battles', battle.id]"
-                    [queryParams]="{ tournamentId: tournament()?.id }"
-                    >Batalla #{{ battle.id }}</a
-                  >
-                </td>
-                <td>
-                  @for (participant of battle.participants; track participant.registrationId) {
-                    <div>{{ participant.nickname }} (ELO {{ participant.eloBefore }})</div>
-                  }
-                </td>
-                <td>
-                  @for (participant of battle.participants; track participant.registrationId) {
-                    @if (participant.playsFirst) {
-                      {{ participant.nickname }}
-                    }
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
-  }
-
-  @if (finishedTournament(); as result) {
-    <section
-      class="alert alert-success mt-4"
-      aria-label="Confirmación de finalización"
-      role="status"
-    >
-      <h2 class="h5">Torneo finalizado</h2>
-      <p>
-        Campeón: <strong>{{ result.champion.nickname }}</strong
-        >.
-      </p>
-      @if (loading()) {
-        <p>La finalización se confirmó. Actualizando el detalle del torneo…</p>
-      } @else if (errorStatus() !== null) {
-        <p>
-          El torneo ya finalizó, pero el detalle quedó sin actualizar. Reintentá únicamente la
-          actualización del detalle; no hace falta repetir la finalización.
+    @if (detail.status === 'Finished' && detail.champion; as champion) {
+      <section class="alert alert-success mt-4" aria-label="Campeón del torneo">
+        <h2 class="h5">Torneo finalizado</h2>
+        <p class="mb-0">
+          Campeón: <strong>{{ champion.nickname }}</strong
+          >.
         </p>
-      } @else {
-        <p>El detalle del torneo está actualizado.</p>
-      }
-      <p class="mb-0">Esta confirmación se conserva hasta salir o recargar la página.</p>
-    </section>
+      </section>
+    }
+
+    @if (detail.rounds.at(-1); as round) {
+      <section class="mt-4" aria-label="Última ronda">
+        <h2 class="h5">Ronda {{ round.number }}</h2>
+        <div class="table-responsive">
+          <table class="table" aria-label="Batallas de la última ronda">
+            <caption>
+              Última ronda consultada en el servidor.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Batalla</th>
+                <th scope="col">Jugadores</th>
+                <th scope="col">Comienza</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (battle of round.battles; track battle.id) {
+                <tr>
+                  <td>
+                    <a
+                      [routerLink]="['/battles', battle.id]"
+                      [queryParams]="{ tournamentId: detail.id }"
+                      >Batalla #{{ battle.id }}</a
+                    >
+                  </td>
+                  <td>
+                    @for (participant of battle.participants; track participant.registrationId) {
+                      <div>{{ participant.nickname }} (ELO {{ participant.eloBefore }})</div>
+                    }
+                  </td>
+                  <td>
+                    @for (participant of battle.participants; track participant.registrationId) {
+                      @if (participant.playsFirst) {
+                        {{ participant.nickname }}
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <!-- OD2-129: cuadro gráfico público con detail.rounds. -->
   }
 </section>

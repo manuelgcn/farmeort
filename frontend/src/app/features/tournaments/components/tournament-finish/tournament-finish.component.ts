@@ -2,7 +2,6 @@ import { Component, DestroyRef, inject, input, output, signal } from '@angular/c
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ErrorService } from '../../../../core/services/error.service';
 import { TournamentDetail } from '../../models/tournament-detail.model';
-import { TournamentFinishResponse } from '../../models/tournament-finish-response.model';
 import { TournamentService } from '../../services/tournament.service';
 
 @Component({
@@ -16,40 +15,25 @@ export class TournamentFinishComponent {
 
   readonly tournament = input.required<TournamentDetail>();
   readonly loading = input(false);
-  readonly updated = output<TournamentFinishResponse>();
-  readonly activeChange = output<boolean>();
-  protected readonly confirming = signal(false);
+  readonly updated = output<void>();
   protected readonly finishing = signal(false);
 
-  protected confirmFinish(): void {
-    if (this.loading() || this.finishing() || this.confirming()) return;
-    this.confirming.set(true);
-    this.activeChange.emit(true);
-  }
-
-  protected cancelConfirmation(): void {
-    this.confirming.set(false);
-    this.activeChange.emit(false);
-  }
-
   protected finish(): void {
-    if (this.loading() || this.finishing() || !this.confirming()) return;
-    this.confirming.set(false);
-    this.finishing.set(true);
+    if (this.finishing() || this.loading()) return;
+    const { id, name } = this.tournament();
+    if (!confirm(`¿Finalizar el torneo «${name}»?`)) return;
+
     this.errors.clear();
+    this.finishing.set(true);
     this.service
-      .finish(this.tournament().id)
+      .finish(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (result) => {
+        next: () => {
+          this.updated.emit();
           this.finishing.set(false);
-          this.updated.emit(result);
-          this.activeChange.emit(false);
         },
-        error: () => {
-          this.finishing.set(false);
-          this.activeChange.emit(false);
-        },
+        error: () => this.finishing.set(false),
       });
   }
 }

@@ -6,8 +6,7 @@ import { distinctUntilChanged, map, Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ErrorService } from '../../../../core/services/error.service';
 import { parsePositiveId } from '../../../../shared/utils/positive-id';
-import { TournamentDetail, TournamentRound } from '../../models/tournament-detail.model';
-import { TournamentFinishResponse } from '../../models/tournament-finish-response.model';
+import { TournamentDetail } from '../../models/tournament-detail.model';
 import { TournamentService } from '../../services/tournament.service';
 import { TournamentCancelComponent } from '../tournament-cancel/tournament-cancel.component';
 import { TournamentFinishComponent } from '../tournament-finish/tournament-finish.component';
@@ -39,9 +38,6 @@ export class TournamentDetailComponent implements OnInit {
   readonly loading = signal(false);
   readonly invalidId = signal(false);
   readonly errorStatus = signal<number | null>(null);
-  readonly generatedRound = signal<TournamentRound | null>(null);
-  readonly finishedTournament = signal<TournamentFinishResponse | null>(null);
-  readonly activeAction = signal<'round' | 'finish' | null>(null);
   // Los filtros del listado viajan en la URL del detalle, no solo en history.state.
   readonly listQueryParams = toSignal(
     this.route.queryParamMap.pipe(
@@ -68,26 +64,11 @@ export class TournamentDetailComponent implements OnInit {
         this.id = parsePositiveId(rawId);
         this.invalidId.set(this.id === null);
         this.tournament.set(null);
-        this.generatedRound.set(null);
-        this.finishedTournament.set(null);
-        this.activeAction.set(null);
         this.errorStatus.set(null);
         this.loading.set(false);
         this.errors.clear();
         if (this.id !== null) this.load();
       });
-  }
-
-  onRoundGenerated(round: TournamentRound): void {
-    // El POST ya confirmó la creación, aunque falle la consulta posterior del detalle.
-    this.generatedRound.set(round);
-    this.load();
-  }
-
-  onTournamentFinished(result: TournamentFinishResponse): void {
-    // El campeón viene del PATCH y no puede recuperarse con el GET de detalle actual.
-    this.finishedTournament.set(result);
-    this.load();
   }
 
   load(): void {
