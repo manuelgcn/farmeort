@@ -14,6 +14,7 @@ namespace FarmeORT.WebApi.Controllers;
 public sealed class PlayerBattlesController(IBattleService battles) : ControllerBase
 {
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult Get()
     {
         new PlayerTurnBattlesQuery(Request.Query["myTurn"].ToArray(), Request.Query.ContainsKey("playerId")).Validate();
