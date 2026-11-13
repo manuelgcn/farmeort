@@ -33,7 +33,7 @@ Un importador referencia **una sola dll**: `FarmeORT.SkillImporters.Abstractions
 </Project>
 ```
 
-**`<Private>false</Private>` es obligatorio.** Hace que el build no copie la dll del contrato a la carpeta de salida. El contrato lo aporta la aplicación. Si apareciera una segunda copia en `Plugins/`, el `ISkillImporter` del plugin sería otro tipo y el importador no aparecería en el menú. La aplicación igual ignora una dll que se llame como el contrato, pero conviene no distribuirla.
+**`<Private>false</Private>` es obligatorio.** Hace que el build no copie la dll del contrato a la carpeta de salida. El contrato lo aporta la aplicación: el plugin tiene que usar ese mismo `ISkillImporter`, porque una segunda copia cargada sería otro tipo y ningún importador sería asignable al de la aplicación. Por eso la aplicación se protege: una dll en `Plugins/` que se llame como el contrato no se carga, y el plugin se resuelve contra el contrato de la aplicación (lo comprueba `ContractCopiedWithPluginIsNotLoadedAgain`). Igual no hay que distribuirla: es un archivo que sobra y que puede quedar desactualizado.
 
 El importador no puede referenciar `FarmeORT.Domain` ni ningún otro assembly de la solución: solo devuelve datos (`ImportedSkill`), y las reglas de las skills las aplica FarmeORT.
 
@@ -179,7 +179,7 @@ FarmeORT ignora en silencio lo que no puede usar, para que un plugin roto no ocu
 
 | Síntoma probable | Causa |
 |---|---|
-| No aparece ningún importador del plugin | La dll no está en la carpeta de `Plugins:Path`, no es un assembly .NET, o se compiló sin `<Private>false</Private>` y `Plugins/` tiene otra copia del contrato. |
+| No aparece ningún importador del plugin | La dll no está en la carpeta de `Plugins:Path` o no es un assembly .NET. Una copia del contrato junto al plugin no es la causa: la aplicación la ignora. |
 | No aparece un importador concreto | La clase es abstracta o genérica abierta, no tiene un constructor público sin parámetros, o su constructor lanza una excepción. |
 | No aparece ninguno del plugin, que usa otra librería | Falta la dll de esa dependencia en `Plugins/`. |
 | Aparece, pero el `POST` da 404 | La URL usa otro nombre o con otras mayúsculas que `Name`. |
@@ -193,7 +193,8 @@ La importación es `POST /api/v1/skill-importers/{name}/imports`, solo para el A
 | No existe un importador con ese `name` | **404** `SkillImporterNotFound` |
 | Falta un parámetro `Required` o está en blanco | **400** `Validation`, con el `Label` en el mensaje |
 | `Import` lanza `SkillImportSourceException` | **400** `SkillImportSourceUnreadable`, con el mensaje del importador |
-| `Import` lanza cualquier otra excepción | **500**: se corta el lote. Las skills ya importadas quedan, porque cada una tiene su propia transacción. |
+| `Import` lanza cualquier otra excepción | **500**. No se guarda ninguna skill: FarmeORT lee toda la fuente antes de dar de alta la primera. |
+| Falla algo inesperado mientras se dan de alta las skills (no una regla de 2.2) | **500**: se corta el lote. Las skills ya dadas de alta quedan, porque cada una tiene su propia transacción; la que estaba en curso se revierte. |
 | `Import` devuelve `null` | Se trata como una lista vacía: `200 OK` con `imported: 0`. |
 | Una skill no cumple las reglas de 2.2 o su código ya existe | Esa skill se rechaza y el resto sigue: `200 OK` con la lista `rejected`. |
 
