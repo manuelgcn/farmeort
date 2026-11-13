@@ -380,6 +380,85 @@ Response: **200 OK**
 | Headers: Authorization<br>Path: id (int, obligatorio) | 200 OK Batalla encontrada. { "id", "tournamentId", "round", "status", "participants": [ { "playerId", "nickname", "playsFirst", "isWinner", "eloBefore", "eloAfter", "eloDelta" } ], "currentPlayerId", "turns": [ { "turnNumber", "playerId", "nickname", "skill": { representación de la skill }, "castAt" } ], "verdictComment", "finishedAt" }. turns en orden de lanzamiento; verdictComment y finishedAt null hasta el fallo<br>403 NotBattleParticipant: el Jugador no participa del torneo de la batalla \| NotTournamentOrganizer: el Organizador no organiza su torneo<br>404 BattleNotFound: la batalla no existe, o id no numérico<br>401 sin token o token inválido · 500 error no previsto |
 | **Ejemplo real** (API local, 2026-10-06, después de la carpeta battles de Postman). GET {{baseUrl}}/battles?tournamentId=1&round=1 con Authorization: <token del administrador> → 200 OK [ { "id": 1, "tournamentId": 1, "round": 1, "status": "Finished", "participants": [ { "playerId": 24, "nickname": "bp14bf33e83d07f", "playsFirst": true, "isWinner": false, "eloBefore": 1200, "eloAfter": 1184, "eloDelta": -16 }, { "playerId": 27, "nickname": "bp44bf33e83d07f", "playsFirst": false, "isWinner": true, "eloBefore": 1200, "eloAfter": 1216, "eloDelta": 16 } ], "currentPlayerId": null }, { "id": 2, ... } ]. GET {{baseUrl}}/battles/1 → 200 OK { "id": 1, "tournamentId": 1, "round": 1, "status": "Finished", "participants": [ (los mismos dos) ], "currentPlayerId": null, "turns": [ { "turnNumber": 1, "playerId": 24, "nickname": "bp14bf33e83d07f", "skill": { "id": 2, "code": "B24bf33e83d07f", "name": "Skill de batalla 2", "description": "Skill del catálogo para probar los lanzamientos", "category": "Gestual", "difficulty": 3, "isActive": true }, "castAt": "2026-10-06T23:20:58.4737514Z" }, { "turnNumber": 2, "playerId": 27, ... }, (8 turnos) ], "verdictComment": "El jugador ganó por mejor ejecución del aura.", "finishedAt": "2026-10-06T23:21:01.3671254Z" }. GET {{baseUrl}}/battles sin tournamentId → 400 Bad Request { "status": 400, "error": "Validation", "message": "El filtro tournamentId es obligatorio.", "details": [] } |
 
+#### 3.11.1 Mis batallas con turno (OD2-130 — propuesta pendiente de revisión)
+
+**Estado:** contrato propuesto el 13/11/2026; endpoint todavía no implementado ni probado. Amplía las consultas con una colección personal entre torneos. Los contratos de GET /battles (incluido `tournamentId` obligatorio), GET /battles/{id}, POST /battles/{id}/turns y POST /battles/{id}/verdict conservan íntegramente su comportamiento.
+
+**GET /api/v1/players/me/battles?myTurn=true** — Solo rol **Player**. El jugador se obtiene de la sesión resuelta por `Authorization: <token>` (sin Bearer). No hay un identificador de jugador en la ruta; enviar `playerId` en la query se rechaza con 400, nunca selecciona a otro usuario. No requiere `tournamentId`.
+
+Devuelve todas las batallas que cumplan simultáneamente:
+
+- El torneo está `InProgress` y la batalla está `Pending`.
+- El jugador autenticado es uno de los dos participantes de esa batalla. Estar inscripto en su torneo no basta.
+- El participante al que le corresponde lanzar es ese jugador: quien tiene `playsFirst` cuando la cantidad de turnos es par, y el otro cuando es impar, conforme a `Battle.CurrentParticipant`.
+
+Se excluyen el turno del rival, las batallas de otros jugadores (incluso del mismo torneo), `InArbitration`, `Finished`, `Cancelled` y cualquier torneo fuera de `InProgress`. La consulta informa una oportunidad de turno, sin garantizar que el jugador tenga una skill válida para lanzar; las validaciones y rechazos del POST de turnos siguen siendo los de §3.12. No persiste una bandera de turno ni reserva la batalla.
+
+**Suspendido:** excluirlo por exigir `InProgress` es una **propuesta técnica**, pendiente de acuerdo. No se encontró una respuesta docente verificable en las fuentes accesibles consultadas; Jira deja explícitamente esa alternativa sujeta al foro. En esta base `TournamentStatus` todavía no contiene Suspendido. No se implementan OD2-109/110: la verificación real de suspensión/reanudación requiere una API que soporte esas transiciones. No se presenta esta regla propuesta como una prueba ya ejecutada.
+
+**Parámetro `myTurn`:** esta colección solo cubre tareas para lanzar, no historial ni consultas de turnos ajenos.
+
+| Valor | Resultado con sesión Player válida |
+|---|---|
+| Ausente | Equivale a `true`. |
+| `true` | Consulta las batallas con turno propio. Se acepta sin distinguir mayúsculas. |
+| `false` | 400 `Validation`: esta consulta solo admite `myTurn=true`. |
+| Vacío, otro texto (p. ej. `yes`, `1`, `null`) o más de un valor | 400 `Validation`: debe informarse un único booleano válido. |
+
+**Representación y navegación.** Array JSON sin envoltorio ni paginación, con una entrada por batalla; no se trunca a un solo torneo. Cada entrada tiene `id` (ID global de batalla), `tournamentId`, `tournamentName`, `round` (número de ronda, no su ID) y `opponent: { playerId, nickname }` (el otro participante). Son valores actuales de persistencia. Los identificadores permiten consultar GET /api/v1/battles/{id} y enlazar la ruta existente de la SPA `/battles/{id}` desde el futuro inicio del jugador, sin consultas adicionales por fila para identificar torneo o rival. No se agregan enlaces de frontend al JSON ni se incluyen turnos, skills o ELO que esta lista no necesita.
+
+**Orden determinista:** `tournamentId` ascendente, luego `round` ascendente y finalmente `id` ascendente. No depende del orden de inserción, del nombre del torneo ni del orden de los participantes.
+
+| Respuesta | Semántica |
+|---|---|
+| **200 OK** | Array con las entradas elegibles, o `[]` si no hay ninguna, incluso si el jugador no tiene torneos. No es 404 ni 204. |
+| **400 Bad Request — Validation** | `myTurn=false`, vacío, inválido o repetido; o presencia de `playerId`. Cuerpo de error común `{ status, error, message, details }` con motivo. |
+| **401 Unauthorized — Unauthorized** | Token ausente, vacío o inválido. Mismo cuerpo de error de autenticación vigente. |
+| **403 Forbidden — Forbidden** | Sesión válida con rol Organizer o Administrator. Mismo cuerpo de error de autorización vigente. |
+| **500 Internal Server Error** | Error no previsto, según el tratamiento común. |
+
+Autenticación y autorización preceden a la validación de query, como en los filtros actuales: sin sesión se devuelve 401, y con otro rol 403, aunque `myTurn` sea inválido. No hay 403 por no tener batallas propias: corresponde 200 con `[]`.
+
+**Caché y actualización.** La respuesta 200 lleva `Cache-Control: no-store, no-cache` y `Pragma: no-cache`, siguiendo el patrón `[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]` de las consultas de torneos dependientes de sesión. Sin ETag, 304 ni caché de resultados entre solicitudes. El frontend consultará al ingresar o mediante botón; no requiere polling, eventos ni tiempo real. Cada GET vuelve a consultar el estado confirmado: después de un lanzamiento exitoso, la siguiente consulta del lanzador deja de incluir esa batalla y la del rival la incluye si continúa `Pending` en un torneo `InProgress`; después del octavo lanzamiento ninguna la incluye. Una modificación concurrente posterior al GET puede invalidar la acción: el POST mantiene sus controles actuales.
+
+**Ejemplos ilustrativos del contrato propuesto (no son evidencia de ejecución).** Sesión del jugador 42; ambos torneos están InProgress y ambas batallas Pending, con turno de 42:
+
+```http
+GET /api/v1/players/me/battles?myTurn=true
+Authorization: <token del jugador 42>
+```
+
+200 OK; `Cache-Control: no-store, no-cache`; `Pragma: no-cache`:
+
+```json
+[
+  {
+    "id": 31,
+    "tournamentId": 7,
+    "tournamentName": "Copa de primavera",
+    "round": 2,
+    "opponent": { "playerId": 45, "nickname": "AuraRival" }
+  },
+  {
+    "id": 18,
+    "tournamentId": 9,
+    "tournamentName": "Copa del sur",
+    "round": 1,
+    "opponent": { "playerId": 53, "nickname": "AuraSur" }
+  }
+]
+```
+
+Si 42 lanza en la batalla 31 y sigue Pending, el siguiente GET de 42 conserva solo la entrada 18; el de 45 incluye la 31. Si no queda ninguna elegible, 200 OK con los mismos headers de caché y `[]`.
+
+Ejemplo de `myTurn=false`, con sesión Player válida: 400 Bad Request:
+
+```json
+{ "status": 400, "error": "Validation", "message": "Esta consulta solo admite myTurn=true.", "details": [] }
+```
+
+Sin sesión: 401 con `{ "status": 401, "error": "Unauthorized", "message": "La sesión es inválida.", "details": [] }`. Con sesión de otro rol: 403 con `{ "status": 403, "error": "Forbidden", "message": "No tiene permisos para realizar esta acción.", "details": [] }`.
+
 ### 3.12 Turnos (lanzar skill)
 
 **Resource:** /battles/{battleId}/turns — **Description:** Lanzamiento de una skill por un participante. 8 turnos alternados (4 por jugador), empieza quien tiene playsFirst; la skill debe estar en el repertorio y no repetirse en la batalla; las obligatorias se fuerzan cuando las pendientes igualan los turnos restantes. El 8.º lanzamiento pasa la batalla a InArbitration. Lanzar crea un BattleTurn: POST sobre la colección de turnos de la batalla, no POST /battles/{id}/throw. Cada rechazo indica su motivo (1.8): 409 si choca con el estado de la batalla, 403 si quien lanza no participa (recurso ajeno, igual que en el resto de la API).
