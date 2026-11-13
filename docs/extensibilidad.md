@@ -139,8 +139,8 @@ public sealed class CsvSkillImporter : ISkillImporter
 ```
 
 Requisitos para que FarmeORT lo encuentre:
-- la clase es pública, no abstracta y no genérica;
-- tiene un **constructor sin parámetros** (FarmeORT la crea con `Activator.CreateInstance`, sin inyección de dependencias);
+- la clase es concreta (no abstracta) y no es genérica abierta;
+- tiene un **constructor público sin parámetros** (FarmeORT la crea con `Activator.CreateInstance`, sin inyección de dependencias);
 - el constructor no lanza excepciones.
 
 Para compilarlo, con el `.csproj` de §1 y la dll del contrato en `lib/`:
@@ -180,7 +180,7 @@ FarmeORT ignora en silencio lo que no puede usar, para que un plugin roto no ocu
 | Síntoma probable | Causa |
 |---|---|
 | No aparece ningún importador del plugin | La dll no está en la carpeta de `Plugins:Path`, no es un assembly .NET, o se compiló sin `<Private>false</Private>` y `Plugins/` tiene otra copia del contrato. |
-| No aparece un importador concreto | La clase no es pública, es abstracta o genérica, no tiene constructor sin parámetros, o su constructor lanza una excepción. |
+| No aparece un importador concreto | La clase es abstracta o genérica abierta, no tiene un constructor público sin parámetros, o su constructor lanza una excepción. |
 | No aparece ninguno del plugin, que usa otra librería | Falta la dll de esa dependencia en `Plugins/`. |
 | Aparece, pero el `POST` da 404 | La URL usa otro nombre o con otras mayúsculas que `Name`. |
 
@@ -239,7 +239,7 @@ Con `csv` en minúscula en la URL:
 En cada `GetImporters()`:
 1. Lista los `*.dll` de la carpeta. Si la carpeta no existe, no hay importadores.
 2. Cada dll pasa por un caché por ruta y fecha de modificación. Solo si cambió, la lee como bytes y la carga con `Assembly.Load(byte[])`. La que se llama como el contrato no se carga.
-3. Toma los tipos que implementan `ISkillImporter`, son concretos, no genéricos y tienen constructor sin parámetros, y los crea con `Activator.CreateInstance`.
+3. Toma los tipos que implementan `ISkillImporter`, son concretos, no genéricos y tienen constructor público sin parámetros, y los crea con `Activator.CreateInstance`.
 4. Si un plugin pide una dependencia que la aplicación no tiene, el evento `AppDomain.AssemblyResolve` la busca como `<nombre>.dll` en la misma carpeta y la carga con el mismo caché.
 
 Por qué `Assembly.Load(byte[])` y no `LoadFrom` o un `AssemblyLoadContext` propio: la bitácora del 2026-10-31 (D4, D5) compara las alternativas.
