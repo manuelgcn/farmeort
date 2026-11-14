@@ -91,4 +91,15 @@ public sealed class TournamentSuspensionTests
 
         Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
     }
+
+    [TestMethod]
+    public void CancellingSuspendedTournamentClearsTheReason()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+        tournament.Suspend("Falla técnica en el servidor");
+
+        tournament.Cancel();
+
+        Assert.IsNull(tournament.SuspensionReason);
+    }
 }
