@@ -30,6 +30,15 @@ export interface BattleSummary {
   currentPlayerId: number | null;
 }
 
+// Consulta personal entre torneos (especificación 3.11.1).
+export interface PlayerTurnBattle {
+  id: number;
+  tournamentId: number;
+  tournamentName: string;
+  round: number;
+  opponent: { playerId: number; nickname: string };
+}
+
 export interface BattleTurn {
   turnNumber: number;
   playerId: number;
