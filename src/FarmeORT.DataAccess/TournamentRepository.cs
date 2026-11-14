@@ -27,6 +27,21 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
     public IEnumerable<Tournament> GetAll(Expression<Func<Tournament, bool>> predicate) =>
         WithAggregate().Where(predicate).ToList();
 
+    // Proyección de lectura: el turno equivale a CurrentParticipant sin materializar el historial.
+    public IReadOnlyList<TurnBattleData> GetTurnBattles(int playerId) =>
+        (from tournament in context.Tournaments
+         where tournament.Status == TournamentStatus.InProgress
+         from round in EF.Property<List<Round>>(tournament, FarmeORTContext.RoundsField)
+         from battle in round.Battles
+         where battle.Status == BattleStatus.Pending && battle.Participants.Any(participant =>
+             participant.Registration.Player.Id == playerId &&
+             participant.PlaysFirst == (battle.Turns.Count % 2 == 0))
+         from opponent in battle.Participants
+         where opponent.Registration.Player.Id != playerId
+         orderby tournament.Id, round.Number, battle.Id
+         select new TurnBattleData(battle.Id, tournament.Id, tournament.Name, round.Number,
+             opponent.Registration.Player.Id, opponent.Registration.Player.Nickname)).ToList();
+
     public void Update(Tournament tournament)
     {
         var trackedUsers = context.ChangeTracker.Entries<User>().Select(entry => entry.Entity).ToHashSet();
