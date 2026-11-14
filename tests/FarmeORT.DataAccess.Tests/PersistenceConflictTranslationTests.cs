@@ -88,6 +88,7 @@ public sealed class PersistenceConflictTranslationTests
         Assert.HasCount(1, original.Registrations);
     }
 
+    // Directo al contexto: lo que se verifica es que su traducción no confunda otra unicidad con una inscripción.
     [TestMethod]
     public void RealUserUniqueConstraintRemainsAnUntranslatedDatabaseFailure()
     {
@@ -100,7 +101,8 @@ public sealed class PersistenceConflictTranslationTests
         using var write = database.NewContext();
         var duplicate = RepositoryDatabase.Player();
         duplicate.Email = "different@example.com";
-        var failure = Assert.ThrowsExactly<DbUpdateException>(() => new UserRepository(write).Add(duplicate));
+        write.Users.Add(duplicate);
+        var failure = Assert.ThrowsExactly<DbUpdateException>(() => write.SaveChanges());
         Assert.AreEqual(2067, ((SqliteException)failure.InnerException!).SqliteExtendedErrorCode);
         using var read = database.NewContext();
         Assert.AreEqual(1, read.Users.Count());
