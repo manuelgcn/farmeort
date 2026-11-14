@@ -220,7 +220,11 @@ public sealed class Tournament
 
     public string? SuspensionReason { get; private set; }
 
-    public void Suspend(string? reason) => throw new NotImplementedException();
+    public void Suspend(string? reason)
+    {
+        SuspensionReason = reason;
+        Status = TournamentStatus.Suspended;
+    }
 
     public void Cancel()
     {
