@@ -56,6 +56,8 @@ export class TournamentMandatorySkillsComponent implements OnInit {
   }
 
   protected loadSkills(): void {
+    // Al reintentar, la alerta del GET fallido anterior no debe quedar visible.
+    this.errors.clear();
     this.skillsFailed.set(false);
     this.loadingSkills.set(true);
     this.skillService
