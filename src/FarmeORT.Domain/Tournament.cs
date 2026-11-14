@@ -15,6 +15,8 @@ public sealed class Tournament
     private const int MinimumCapacity = 4;
     private const int MaximumCapacity = 64;
     private const int MaximumRequiredSkills = 2;
+    private const int MinimumSuspensionReasonLength = 10;
+    private const int MaximumSuspensionReasonLength = 200;
 
     private string name = string.Empty;
     private string code = string.Empty;
@@ -227,7 +229,11 @@ public sealed class Tournament
             throw new TournamentNotInProgressException("Solo se puede suspender un torneo En curso.");
         }
 
-        SuspensionReason = reason;
+        SuspensionReason = TrimmedWithLengthBetween(
+            reason,
+            MinimumSuspensionReasonLength,
+            MaximumSuspensionReasonLength,
+            "El motivo de la suspensión");
         Status = TournamentStatus.Suspended;
     }
 
