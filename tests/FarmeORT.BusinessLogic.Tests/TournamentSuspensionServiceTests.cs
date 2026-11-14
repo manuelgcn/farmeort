@@ -99,6 +99,44 @@ public sealed class TournamentSuspensionServiceTests
             "Se cambió el estado del torneo: Suspendido → En curso.", actor), Times.Once);
     }
 
+    [TestMethod]
+    public void TournamentInProgressCannotBeResumed()
+    {
+        var tournament = GivenTournament(TournamentStatus.InProgress);
+
+        Assert.ThrowsExactly<TournamentNotSuspendedException>(
+            () => service.SetStatus(TournamentId, TournamentStatus.InProgress, User(OrganizerId, Role.Organizer)));
+
+        AssertUnchanged(tournament, TournamentStatus.InProgress);
+    }
+
+    [TestMethod]
+    public void AdministratorCancelsSuspendedTournamentWithoutRepeatingTheReason()
+    {
+        var tournament = GivenTournament(TournamentStatus.InProgress);
+        tournament.Suspend(Reason);
+        var actor = User(1, Role.Administrator);
+
+        service.SetStatus(TournamentId, TournamentStatus.Cancelled, actor);
+
+        Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
+        audit.Verify(l => l.Record(AuditEntityType.Tournament, TournamentId,
+            "Se cambió el estado del torneo: Suspendido → Cancelado.", actor), Times.Once);
+    }
+
+    [TestMethod]
+    public void OrganizerCannotCancelSuspendedTournament()
+    {
+        var tournament = GivenTournament(TournamentStatus.InProgress);
+        tournament.Suspend(Reason);
+
+        Assert.ThrowsExactly<ForbiddenException>(
+            () => service.SetStatus(TournamentId, TournamentStatus.Cancelled, User(OrganizerId, Role.Organizer)));
+
+        Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
+        audit.VerifyNoOtherCalls();
+    }
+
     private void AssertUnchanged(Tournament tournament, TournamentStatus status)
     {
         Assert.AreEqual(status, tournament.Status);
