@@ -189,6 +189,20 @@ public sealed class TournamentSuspensionIntegrationTests
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
     }
 
+    [TestMethod]
+    public async Task NumericStatusOutsideTheEnumReturnsBadRequest()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournamentInProgress(factory);
+        Authenticate(factory, client, Role.Organizer, OrganizerId);
+
+        using var response = await client.PatchAsJsonAsync(TournamentUrl(tournament), new { status = 999 });
+
+        await AssertError(response, HttpStatusCode.BadRequest, "Validation");
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+    }
+
     private static async Task AssertError(HttpResponseMessage response, HttpStatusCode status, string error)
     {
         Assert.AreEqual(status, response.StatusCode);
