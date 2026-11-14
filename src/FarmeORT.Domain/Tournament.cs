@@ -239,6 +239,11 @@ public sealed class Tournament
 
     public void Resume()
     {
+        if (Status != TournamentStatus.Suspended)
+        {
+            throw new TournamentNotSuspendedException("Solo se puede reanudar un torneo Suspendido.");
+        }
+
         SuspensionReason = null;
         Status = TournamentStatus.InProgress;
     }
