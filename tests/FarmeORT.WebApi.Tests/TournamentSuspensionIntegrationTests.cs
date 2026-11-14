@@ -114,6 +114,8 @@ public sealed class TournamentSuspensionIntegrationTests
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
         Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.IsFalse(result.TryGetProperty("suspensionReason", out _));
     }
 
     [TestMethod]
