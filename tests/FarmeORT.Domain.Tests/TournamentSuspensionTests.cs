@@ -1,3 +1,5 @@
+using FarmeORT.Exceptions;
+
 namespace FarmeORT.Domain.Tests;
 
 [TestClass]
@@ -12,5 +14,14 @@ public sealed class TournamentSuspensionTests
 
         Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
         Assert.AreEqual("Falla técnica en el servidor", tournament.SuspensionReason);
+    }
+
+    [TestMethod]
+    public void SuspendingOpenTournamentThrows()
+    {
+        var tournament = new Tournament();
+
+        Assert.ThrowsExactly<TournamentNotInProgressException>(() => tournament.Suspend("Falla técnica en el servidor"));
+        Assert.AreEqual(TournamentStatus.Open, tournament.Status);
     }
 }
