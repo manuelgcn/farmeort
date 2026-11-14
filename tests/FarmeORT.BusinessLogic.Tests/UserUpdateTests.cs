@@ -48,6 +48,7 @@ public sealed class UserUpdateTests
         var changes = Changes() with { Role = newRole, Password = "NewPassword#12345" };
         AllowUnique(changes);
         repository.Setup(r => r.Update(target));
+        sessions.Setup(s => s.RemoveByUserId(target.Id));
 
         var result = service.Update(admin, target.Id, changes);
 
