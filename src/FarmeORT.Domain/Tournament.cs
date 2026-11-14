@@ -237,7 +237,11 @@ public sealed class Tournament
         Status = TournamentStatus.Suspended;
     }
 
-    public void Resume() => throw new NotImplementedException();
+    public void Resume()
+    {
+        SuspensionReason = null;
+        Status = TournamentStatus.InProgress;
+    }
 
     public void Cancel()
     {
