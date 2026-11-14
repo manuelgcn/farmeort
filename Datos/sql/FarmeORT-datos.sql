@@ -348,6 +348,15 @@ VALUES (N'20261106161116_AddTournamentEloRule', N'10.0.12');
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+ALTER TABLE [Tournaments] ADD [SuspensionReason] nvarchar(200) NULL;
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261114153548_AddTournamentSuspensionReason', N'10.0.12');
+
+COMMIT;
+GO
+
 
 -- Datos de demostración. Fechas relativas a la restauración; horas en UTC.
 BEGIN TRANSACTION;
@@ -355,17 +364,17 @@ DECLARE @Now datetime2 = SYSUTCDATETIME();
 DECLARE @Today date = CONVERT(date, @Now);
 SET IDENTITY_INSERT [Users] ON;
 INSERT INTO [Users] ([Id], [Name], [LastName], [Email], [Nickname], [PasswordHash], [BirthDate], [Role], [Elo], [IsDeleted]) VALUES
-(1, N'Admin', N'FarmeORT', N'admin@farmeort.local', N'AdminFarmeORT', N'AQAAAAIAAYagAAAAENel/4dNnKfAzYQPITAyAqRjfq7ciOCQB0rLEoXA7vcy1NerbWLQ7B0g7HeIpiTSsQ==', '19900101', N'Administrator', 1200, 0),
-(2, N'Organizador', N'FarmeORT', N'organizador@farmeort.local', N'OrganizaFarmeORT', N'AQAAAAIAAYagAAAAEEi1fYYUp/lgiuzC/XE/xx2+DI7diqn7wgyQm+Wbj6GZoDapQJn7F1ZuYKrH2hnRTQ==', '19900101', N'Organizer', 1200, 0),
-(3, N'Organizadora', N'FarmeORT', N'organizador2@farmeort.local', N'OrganizaDos', N'AQAAAAIAAYagAAAAEGbKolxNS+eyv6nZIpvJcUMqHI0zpIdm65ZkKCAywZB0uawd6JtUfhU7DnkYLkKZLQ==', '19900101', N'Organizer', 1200, 0),
-(4, N'Jugador1', N'Prueba', N'jugador1@farmeort.local', N'Jugador1', N'AQAAAAIAAYagAAAAEJtb56n5j14Nm0jb7F0soQ4vJTAMeqEfzrS5blBpyh+W6UX7b/D+GY2yp22sPDiRuQ==', '19900101', N'Player', 1216, 0),
-(5, N'Jugador2', N'Prueba', N'jugador2@farmeort.local', N'Jugador2', N'AQAAAAIAAYagAAAAEEiuRsV2z2KEYBxjI6/51wfgHglFVtym8QOEOwZaqJeHqQ8l+VAz+tMkE6It7U0Xkg==', '19900101', N'Player', 1184, 0),
-(6, N'Jugador3', N'Prueba', N'jugador3@farmeort.local', N'Jugador3', N'AQAAAAIAAYagAAAAEELnS542eoa2SOcHGyW6ly58X9qBWyaYB2ggxIuWjDj1uzOfJ+ZSt5yPxLHkZQ42nQ==', '19900101', N'Player', 1216, 0),
-(7, N'Jugador4', N'Prueba', N'jugador4@farmeort.local', N'Jugador4', N'AQAAAAIAAYagAAAAEMWPiQV7IuAPOj53mRDI+/jl2lzMNZyI3ToWRr2dJT8O2vGtcndBm7UNh/J8Wx5YzA==', '19900101', N'Player', 1184, 0),
-(8, N'Jugador5', N'Prueba', N'jugador5@farmeort.local', N'Jugador5', N'AQAAAAIAAYagAAAAENE3DLUjTS3xwMmFhWARWTcYmL4bPGcY12cGoQTegIkrltCblW0AuORJU6JMGGEkyA==', '19900101', N'Player', 1200, 0),
-(9, N'Jugador6', N'Prueba', N'jugador6@farmeort.local', N'Jugador6', N'AQAAAAIAAYagAAAAELeLCScQeD5bjlnrc5vFOdeQYhpDkjRdEZXVeOCCMRcAgBiwQrQDXIISN04Bx+mrTw==', '19900101', N'Player', 1200, 0),
-(10, N'Jugador7', N'Prueba', N'jugador7@farmeort.local', N'Jugador7', N'AQAAAAIAAYagAAAAEDi4RyUI2Zuibv6XuLT3GtvdmCsr8RHaR0eZ+rFlYMQmQKUWY2ndMD+6IDw3F5wNSw==', '19900101', N'Player', 1200, 0),
-(11, N'Jugador8', N'Prueba', N'jugador8@farmeort.local', N'Jugador8', N'AQAAAAIAAYagAAAAEOrl3epF365OgpjwZ1mak4WF2TYKak88Bv1QfJ4fJEN+bXkpQUb7nT63EIe6Arp41g==', '19900101', N'Player', 1200, 0);
+(1, N'Admin', N'FarmeORT', N'admin@farmeort.local', N'AdminFarmeORT', N'AQAAAAIAAYagAAAAEBVm/NU/tjy3WeKR31E/302hjeAC85ncQ3GUm4nJsiLd1ZxhsE3xNzUzE/NkNXrlJQ==', '19900101', N'Administrator', 1200, 0),
+(2, N'Organizador', N'FarmeORT', N'organizador@farmeort.local', N'OrganizaFarmeORT', N'AQAAAAIAAYagAAAAEL2B6It/YCNPIQkbxXU1scU+zuKuCjwssmkNzqmEQ6HsofV4jFFen12Nc9yQnu2noQ==', '19900101', N'Organizer', 1200, 0),
+(3, N'Organizadora', N'FarmeORT', N'organizador2@farmeort.local', N'OrganizaDos', N'AQAAAAIAAYagAAAAEMbOGhdO+hup80yxdzU2Fnqk108FZUrJKvW449u3NzGOVFz0/tC+ARZp0kLmjXYVdw==', '19900101', N'Organizer', 1200, 0),
+(4, N'Jugador1', N'Prueba', N'jugador1@farmeort.local', N'Jugador1', N'AQAAAAIAAYagAAAAEHpBUm/r63xHre6XmGhcbvLqvKn8lZsta7fWbvWum+Tk6zJFHO4tQtKPOhI7esIteg==', '19900101', N'Player', 1216, 0),
+(5, N'Jugador2', N'Prueba', N'jugador2@farmeort.local', N'Jugador2', N'AQAAAAIAAYagAAAAEFhzbYfamDZ7bs5TuUxF7vgO/n+q9IuvF9ns8X/p15H3FhCsJ8u1MNqfQU6vzDgVIg==', '19900101', N'Player', 1184, 0),
+(6, N'Jugador3', N'Prueba', N'jugador3@farmeort.local', N'Jugador3', N'AQAAAAIAAYagAAAAEFGJ/fRPDTiLlULA0Mdyxn17HWYAcXiOG+08mUq5wYdEDcNfWxg+iwGYd3HHDeZnjQ==', '19900101', N'Player', 1216, 0),
+(7, N'Jugador4', N'Prueba', N'jugador4@farmeort.local', N'Jugador4', N'AQAAAAIAAYagAAAAEEPIAlHDH3jKEKGG+Ht0JyUARzUfiJhx9pcs25fLxhWGccYRG1jw9pUxSR+cGdeCsw==', '19900101', N'Player', 1184, 0),
+(8, N'Jugador5', N'Prueba', N'jugador5@farmeort.local', N'Jugador5', N'AQAAAAIAAYagAAAAECaXzheV02f0x5hMlaNgFsJmzbXI6+rg4V9Sxw6Y2hSJihetq2tL20hNgm2jeD4Uiw==', '19900101', N'Player', 1200, 0),
+(9, N'Jugador6', N'Prueba', N'jugador6@farmeort.local', N'Jugador6', N'AQAAAAIAAYagAAAAEJecb/vXJQw56zd1ilHha/GfwyFky2RSYl6otAq/0v3HtejVaBpScdCiMQz8Y6LrZg==', '19900101', N'Player', 1200, 0),
+(10, N'Jugador7', N'Prueba', N'jugador7@farmeort.local', N'Jugador7', N'AQAAAAIAAYagAAAAENoUobsorMWb8Xuqvzum0kK53FFXXtbM54hv/PzFhRx6OCT4xJ01yrvy0YQn1rDDPA==', '19900101', N'Player', 1200, 0),
+(11, N'Jugador8', N'Prueba', N'jugador8@farmeort.local', N'Jugador8', N'AQAAAAIAAYagAAAAEOGs8ROQmoxije/kI53AMzQKLVj9L0HZAN0JaDTAsKvAxpXrdbl+hPZHRG2HTooYiA==', '19900101', N'Player', 1200, 0);
 SET IDENTITY_INSERT [Users] OFF;
 SET IDENTITY_INSERT [Skills] ON;
 INSERT INTO [Skills] ([Id], [Code], [Name], [Description], [Category], [Difficulty], [IsActive]) VALUES

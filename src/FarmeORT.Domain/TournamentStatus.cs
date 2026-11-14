@@ -5,5 +5,6 @@ public enum TournamentStatus
     Open,
     InProgress,
     Cancelled,
-    Finished
+    Finished,
+    Suspended
 }

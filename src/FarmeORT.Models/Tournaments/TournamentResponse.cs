@@ -20,6 +20,9 @@ public sealed record TournamentResponse(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ChampionResponse? Champion { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SuspensionReason { get; init; }
+
     public static TournamentResponse FromEntity(Tournament tournament) => new(
         tournament.Id,
         tournament.Code,
@@ -35,5 +38,6 @@ public sealed record TournamentResponse(
         Champion = tournament.ChampionId is int championId
             ? new ChampionResponse(championId, tournament.Registrations.First(r => r.Player.Id == championId).Player.Nickname)
             : null,
+        SuspensionReason = tournament.SuspensionReason,
     };
 }

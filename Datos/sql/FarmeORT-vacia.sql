@@ -347,3 +347,12 @@ VALUES (N'20261106161116_AddTournamentEloRule', N'10.0.12');
 
 COMMIT;
 GO
+
+BEGIN TRANSACTION;
+ALTER TABLE [Tournaments] ADD [SuspensionReason] nvarchar(200) NULL;
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261114153548_AddTournamentSuspensionReason', N'10.0.12');
+
+COMMIT;
+GO

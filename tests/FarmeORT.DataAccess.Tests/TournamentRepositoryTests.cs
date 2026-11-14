@@ -341,6 +341,46 @@ public sealed class TournamentRepositoryTests
     }
 
     [TestMethod]
+    public void SuspensionReasonMappingIsOptionalAndHoldsTwoHundredChars()
+    {
+        using var database = new RepositoryDatabase();
+        using var context = database.NewContext();
+        var reason = context.Model.FindEntityType(typeof(Tournament))!.FindProperty(nameof(Tournament.SuspensionReason))!;
+
+        Assert.AreEqual(200, reason.GetMaxLength());
+        Assert.IsTrue(reason.IsNullable);
+    }
+
+    [TestMethod]
+    public void SuspendedTournamentIsReadBackWithItsReasonAndLosesItWhenResumed()
+    {
+        using var database = new RepositoryDatabase();
+        SaveStartedTournament(database);
+        using (var context = database.NewContext())
+        {
+            var repository = new TournamentRepository(context);
+            var tournament = repository.GetById(1)!;
+            tournament.Suspend("Corte de luz en la sede");
+            repository.Update(tournament);
+        }
+
+        using (var read = database.NewContext())
+        {
+            var repository = new TournamentRepository(read);
+            var suspended = repository.GetById(1)!;
+            Assert.AreEqual(TournamentStatus.Suspended, suspended.Status);
+            Assert.AreEqual("Corte de luz en la sede", suspended.SuspensionReason);
+            suspended.Resume();
+            repository.Update(suspended);
+        }
+
+        using var again = database.NewContext();
+        var resumed = new TournamentRepository(again).GetById(1)!;
+        Assert.AreEqual(TournamentStatus.InProgress, resumed.Status);
+        Assert.IsNull(resumed.SuspensionReason);
+    }
+
+    [TestMethod]
     public void ResolvedBattleIsReadBackWithItsWinnerVerdictAndElo()
     {
         using var database = new RepositoryDatabase();
