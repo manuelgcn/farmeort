@@ -2207,4 +2207,6 @@ Contra SQL Server real, con 12 `POST /skills` en paralelo con el mismo código, 
 - con el repositorio de `develop`, la primera ronda dio 1 × 201, 4 × 409 y **7 × 500**;
 - con el arreglo, las cinco rondas dieron 1 × 201 y 11 × 409 `SkillCodeAlreadyExists`, sin ningún 500.
 
-Suite backend: 1410/1410.
+Por HTTP, un 409 del repositorio no se distingue de uno del chequeo del servicio. En otra ronda en frío con el arreglo (1 × 201 y 11 × 409), el log de la API registró al menos 7 `Cannot insert duplicate key row in object 'dbo.Skills' with unique index 'IX_Skills_Code'` (error 2601) del mismo código. Así que esos 409 salieron de la traducción nueva y no del chequeo previo.
+
+newman contra SQL Server, sin fallos: `skills` (61 requests), `tournaments` (108), `users` (37), `players` (50) y `skill-importers` (11). Suite backend: 1410/1410.
