@@ -222,6 +222,11 @@ public sealed class Tournament
 
     public void Suspend(string? reason)
     {
+        if (Status != TournamentStatus.InProgress)
+        {
+            throw new TournamentNotInProgressException("Solo se puede suspender un torneo En curso.");
+        }
+
         SuspensionReason = reason;
         Status = TournamentStatus.Suspended;
     }
