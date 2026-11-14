@@ -24,8 +24,10 @@ internal static class TournamentAuditDescription
     private static string DescribeRule(int id, EloRule? rule) =>
         rule is null ? $"#{id}" : $"{rule.Name} (#{id})";
 
-    public static string StatusChange(TournamentStatus before, TournamentStatus after) =>
-        $"Se cambió el estado del torneo: {StatusLabel(before)} → {StatusLabel(after)}.";
+    // La descripción dice qué cambió; el motivo, por qué (foro 15/10).
+    public static string StatusChange(TournamentStatus before, TournamentStatus after, string? reason = null) =>
+        $"Se cambió el estado del torneo: {StatusLabel(before)} → {StatusLabel(after)}."
+        + (reason is null ? string.Empty : $" Motivo: {reason}.");
 
     private static string StatusLabel(TournamentStatus status) => status switch
     {
@@ -33,6 +35,7 @@ internal static class TournamentAuditDescription
         TournamentStatus.InProgress => "En curso",
         TournamentStatus.Finished => "Finalizado",
         TournamentStatus.Cancelled => "Cancelado",
+        TournamentStatus.Suspended => "Suspendido",
         _ => status.ToString(),
     };
 }

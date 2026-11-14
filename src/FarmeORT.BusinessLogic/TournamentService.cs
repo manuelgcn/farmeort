@@ -94,7 +94,7 @@ public sealed class TournamentService(
             return ChangeStatus(cancelledTournament, cancelledTournament.Cancel, actor);
         }
 
-        if (status != TournamentStatus.Finished)
+        if (status is not (TournamentStatus.Finished or TournamentStatus.Suspended))
         {
             throw new ValidationException("Solo se puede pasar un torneo a estado Cancelled o Finished.");
         }
@@ -106,7 +106,8 @@ public sealed class TournamentService(
 
         var tournament = GetById(id);
         tournament.EnsureOrganizedBy(actor.Id);
-        return ChangeStatus(tournament, tournament.Finish, actor);
+        Action transition = status == TournamentStatus.Suspended ? () => tournament.Suspend(reason) : tournament.Finish;
+        return ChangeStatus(tournament, transition, actor);
     }
 
     private Tournament ChangeStatus(Tournament tournament, Action transition, User actor) =>
@@ -115,8 +116,9 @@ public sealed class TournamentService(
             var previous = tournament.Status;
             transition();
             tournaments.Update(tournament);
+            var reason = tournament.Status == TournamentStatus.Suspended ? tournament.SuspensionReason : null;
             auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
-                TournamentAuditDescription.StatusChange(previous, tournament.Status), actor);
+                TournamentAuditDescription.StatusChange(previous, tournament.Status, reason), actor);
             return tournament;
         });
 
