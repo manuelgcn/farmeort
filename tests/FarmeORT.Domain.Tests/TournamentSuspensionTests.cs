@@ -24,4 +24,13 @@ public sealed class TournamentSuspensionTests
         Assert.ThrowsExactly<TournamentNotInProgressException>(() => tournament.Suspend("Falla técnica en el servidor"));
         Assert.AreEqual(TournamentStatus.Open, tournament.Status);
     }
+
+    [TestMethod]
+    public void SuspensionReasonShorterThanTenCharsThrows()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+
+        Assert.ThrowsExactly<ValidationException>(() => tournament.Suspend("Falla"));
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+    }
 }
