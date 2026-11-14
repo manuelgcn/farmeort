@@ -33,4 +33,31 @@ public sealed class TournamentSuspensionTests
         Assert.ThrowsExactly<ValidationException>(() => tournament.Suspend("Falla"));
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
     }
+
+    [TestMethod]
+    public void SuspensionReasonLongerThanTwoHundredCharsThrows()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+
+        Assert.ThrowsExactly<ValidationException>(() => tournament.Suspend(new string('a', 201)));
+    }
+
+    [TestMethod]
+    public void MissingSuspensionReasonThrows()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+
+        Assert.ThrowsExactly<ValidationException>(() => tournament.Suspend(null));
+    }
+
+    [TestMethod]
+    public void SuspensionReasonIsTrimmedBeforeCheckingItsLength()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+
+        Assert.ThrowsExactly<ValidationException>(() => tournament.Suspend("   Falla     "));
+        tournament.Suspend("  Corte de luz en la sede  ");
+
+        Assert.AreEqual("Corte de luz en la sede", tournament.SuspensionReason);
+    }
 }
