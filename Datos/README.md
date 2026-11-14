@@ -77,6 +77,10 @@ Los POST y PUT de torneos incluyen `eloRuleId`, obligatorio y positivo. La carpe
 
 Las carpetas preparan sus propios usuarios, códigos y tokens: no editar IDs ni tokens a mano. Se puede repetir sin recargar la base. Para otro puerto: `--env-var baseUrl=http://localhost:5198/api/v1`.
 
+La carpeta `player-turn-battles (OD2-130)` se ejecuta completa e independientemente. Prepara cinco jugadores (uno sin torneos), cuatro skills y dos torneos mediante endpoints. Comprueba turnos propios entre torneos, rival/ajenos, representación/orden/caché, variantes de query y precedencia 401/403; lanza hasta InArbitration y verifica la siguiente consulta de ambos jugadores. Incluye fallo y cancelación usando sus contratos existentes y cierra las sesiones creadas. No usa SQL para fabricar estados. Suspendido/reanudación requiere OD2-109/110 y no se verifica en esa carpeta.
+
+Verificación local del 13/11/2026: Newman 6.2.3 contra API Release `22b2644`, SQL Server Express en base aislada `FarmeORT_QA130_20261113`: **89 solicitudes, 206 aserciones, cero fallos**. Ejecutar solo esta carpeta con `--folder 'player-turn-battles (OD2-130)'`; no necesita los datos del Demo video.
+
 La primera carpeta, `Demo video (OD2-48)`, es el recorrido corto del video: 45 pasos numerados que van del login al ranking, con al menos dos rechazos de cada funcionalidad `*`. Necesita la base con datos (usa las skills 1–4 y los jugadores `jugador5`–`jugador8`).
 
 La carpeta `skill-importers` usa el primer importador que encuentra (`JSON`, si están los dos). La importación completa se saltea salvo que se pase la ruta del archivo de ejemplo: `--env-var importSourcePath=C:/<repo>/Datos/importacion/skills.json`.
