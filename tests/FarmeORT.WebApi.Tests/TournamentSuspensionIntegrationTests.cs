@@ -33,6 +33,23 @@ public sealed class TournamentSuspensionIntegrationTests
         Assert.AreEqual(TournamentStatus.Suspended, tournament.Status);
     }
 
+    [TestMethod]
+    public async Task AnonymousFindsSuspendedTournamentWithItsReasonInTheList()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournamentInProgress(factory);
+        tournament.Suspend(Reason);
+
+        using var response = await client.GetAsync("/api/v1/tournaments?status=Suspended");
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var result = (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Single();
+        Assert.AreEqual(tournament.Id, result.GetProperty("id").GetInt32());
+        Assert.AreEqual("Suspended", result.GetProperty("status").GetString());
+        Assert.AreEqual(Reason, result.GetProperty("suspensionReason").GetString());
+    }
+
     private static HttpClient CreateClient(InMemoryApiFactory factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
