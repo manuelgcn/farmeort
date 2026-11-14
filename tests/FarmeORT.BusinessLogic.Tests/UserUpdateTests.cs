@@ -12,6 +12,7 @@ public sealed class UserUpdateTests
 {
     private Mock<IUserRepository> repository = null!;
     private Mock<ITournamentRepository> tournaments = null!;
+    private Mock<ISessionRepository> sessions = null!;
     private User target = null!;
     private User admin = null!;
     private IUserService service = null!;
@@ -31,8 +32,9 @@ public sealed class UserUpdateTests
         repository = new Mock<IUserRepository>(MockBehavior.Strict);
         tournaments = new Mock<ITournamentRepository>(MockBehavior.Strict);
         tournaments.Setup(r => r.GetAll()).Returns([]);
+        sessions = new Mock<ISessionRepository>(MockBehavior.Strict);
         repository.Setup(r => r.GetById(target.Id)).Returns(target);
-        service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, tournaments.Object, new Moq.Mock<FarmeORT.IDataAccess.ISessionRepository>(Moq.MockBehavior.Strict).Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
+        service = new UserService(repository.Object, new Moq.Mock<FarmeORT.IDataAccess.IBattleRepository>(Moq.MockBehavior.Strict).Object, tournaments.Object, sessions.Object, new FarmeORT.BusinessLogic.IdentityPasswordHasher());
     }
 
     [TestMethod]
