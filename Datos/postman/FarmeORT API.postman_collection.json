@@ -10856,7 +10856,7 @@
               "response": []
             },
             {
-              "name": "Invalido - pasar a InProgress",
+              "name": "Invalido - pasar a Open",
               "event": [
                 {
                   "listen": "test",
@@ -10890,7 +10890,7 @@
                       "language": "json"
                     }
                   },
-                  "raw": "{\n  \"status\": \"InProgress\"\n}",
+                  "raw": "{\n  \"status\": \"Open\"\n}",
                   "mode": "raw"
                 }
               },
@@ -16642,7 +16642,7 @@
               "response": []
             },
             {
-              "name": "PATCH directo InProgress como Organizador -> 400",
+              "name": "PATCH directo Open como Organizador -> 400",
               "event": [
                 {
                   "listen": "test",
@@ -16694,6 +16694,69 @@
                 },
                 "body": {
                   "mode": "raw",
+                  "raw": "{\n  \"status\": \"Open\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH InProgress (reanudar) un torneo Open -> 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentNotSuspended');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
                   "raw": "{\n  \"status\": \"InProgress\"\n}",
                   "options": {
                     "raw": {
@@ -16705,19 +16768,82 @@
               "response": []
             },
             {
-              "name": "PATCH directo InProgress como Administrador -> 400",
+              "name": "PATCH Suspended un torneo Open -> 409",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
                       "pm.test('Error explícito y contrato uniforme', () => {",
                       " const b = pm.response.json();",
                       " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
-                      " pm.expect(b.status).to.eql(400);",
-                      " pm.expect(b.error).to.eql('Validation');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentNotInProgress');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\",\n  \"reason\": \"Corte de luz en la sede\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH InProgress (reanudar) como Administrador -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('Forbidden');",
                       " pm.expect(b.message).to.be.a('string').and.not.empty;",
                       " pm.expect(b.details).to.be.an('array');",
                       "});"
@@ -17255,6 +17381,891 @@
                 "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
                 "auth": {
                   "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Suspender sin motivo -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(400);",
+                      " pm.expect(b.error).to.eql('Validation');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Suspender con motivo de menos de 10 caracteres -> 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(400);",
+                      " pm.expect(b.error).to.eql('Validation');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\",\n  \"reason\": \"Falla\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Suspender Organizador ajeno -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('NotTournamentOrganizer');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsForeignToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\",\n  \"reason\": \"Corte de luz en la sede\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Suspender como Administrador -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('Forbidden');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\",\n  \"reason\": \"Corte de luz en la sede\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Suspender como Player -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('Forbidden');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsPlayer1Token}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\",\n  \"reason\": \"Corte de luz en la sede\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Suspender anónimo -> 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(401);",
+                      " pm.expect(b.error).to.eql('Unauthorized');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\",\n  \"reason\": \"Corte de luz en la sede\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Suspender (Organizador dueño) -> 200 con el motivo recortado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Suspended con su motivo', () => { const t=pm.response.json(); pm.expect(t.status).to.eql('Suspended'); pm.expect(t.suspensionReason).to.eql('Corte de luz en la sede'); pm.expect(t.id).to.eql(Number(pm.collectionVariables.get('roundsTournamentId'))); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\",\n  \"reason\": \"  Corte de luz en la sede  \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Listado anónimo status=Suspended -> incluye el torneo con su motivo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Torneo Suspended visible con motivo', () => { const t=pm.response.json().find(x => x.id === Number(pm.collectionVariables.get('roundsTournamentId'))); pm.expect(t).to.be.an('object'); pm.expect(t.status).to.eql('Suspended'); pm.expect(t.suspensionReason).to.eql('Corte de luz en la sede'); pm.expect(pm.response.json().every(x => x.status === 'Suspended')).to.eql(true); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments?status=Suspended",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detalle anónimo del torneo Suspended -> 200 con motivo y cuadro",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Estado, motivo y ronda conservada', () => { const t=pm.response.json(); pm.expect(t.status).to.eql('Suspended'); pm.expect(t.suspensionReason).to.eql('Corte de luz en la sede'); pm.expect(t.rounds).to.eql([JSON.parse(pm.collectionVariables.get('roundsCreatedRound'))]); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Suspender un torneo ya Suspended -> 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentNotInProgress');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\",\n  \"reason\": \"Corte de luz en la sede\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Reanudar (Organizador dueño) -> 200 sin motivo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('InProgress sin motivo', () => { const t=pm.response.json(); pm.expect(t.status).to.eql('InProgress'); pm.expect(t).not.to.have.property('suspensionReason'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"InProgress\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Reanudar un torneo InProgress -> 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentNotSuspended');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"InProgress\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Suspender otra vez para cancelarlo -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Suspended', () => pm.expect(pm.response.json().status).to.eql('Suspended'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\",\n  \"reason\": \"Corte de luz en la sede\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Organizador no cancela un torneo Suspended -> 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(403);",
+                      " pm.expect(b.error).to.eql('Forbidden');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Administrador cancela el torneo Suspended -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Cancelled', () => pm.expect(pm.response.json().status).to.eql('Cancelled'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsAdminToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Cancelled\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Reanudar un torneo Cancelled -> 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error explícito y contrato uniforme', () => {",
+                      " const b = pm.response.json();",
+                      " pm.expect(b).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(b.status).to.eql(409);",
+                      " pm.expect(b.error).to.eql('TournamentNotSuspended');",
+                      " pm.expect(b.message).to.be.a('string').and.not.empty;",
+                      " pm.expect(b.details).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{roundsTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{roundsOwnerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"InProgress\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
               },
               "response": []
