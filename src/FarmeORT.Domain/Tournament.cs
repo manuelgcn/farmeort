@@ -218,6 +218,10 @@ public sealed class Tournament
         Status = TournamentStatus.Finished;
     }
 
+    public string? SuspensionReason { get; private set; }
+
+    public void Suspend(string? reason) => throw new NotImplementedException();
+
     public void Cancel()
     {
         if (Status is TournamentStatus.Finished or TournamentStatus.Cancelled)
