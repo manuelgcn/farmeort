@@ -81,7 +81,7 @@ public sealed class TournamentService(
             return tournament;
         });
 
-    public Tournament SetStatus(int id, TournamentStatus status, User actor)
+    public Tournament SetStatus(int id, TournamentStatus status, User actor, string? reason = null)
     {
         if (status == TournamentStatus.Cancelled)
         {

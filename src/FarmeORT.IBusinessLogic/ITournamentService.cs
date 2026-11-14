@@ -8,7 +8,8 @@ public interface ITournamentService
 
     Tournament Update(int id, Tournament changes, User actor);
 
-    Tournament SetStatus(int id, TournamentStatus status, User actor);
+    // El motivo solo se usa al suspender.
+    Tournament SetStatus(int id, TournamentStatus status, User actor, string? reason = null);
 
     Tournament GetById(int id);
 
