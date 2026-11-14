@@ -145,12 +145,11 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
             rule.HasData(new EloRule { Id = 1, Name = "Estándar", KFactor = 32 });
         });
 
-        modelBuilder.Entity<AuditLog>()
-            .Property(log => log.OccurredAt)
-            .HasConversion(UtcDateTime);
-
-        modelBuilder.Entity<AuditLog>()
-            .HasIndex(log => new { log.EntityType, log.EntityId, log.OccurredAt });
+        modelBuilder.Entity<AuditLog>(auditLog =>
+        {
+            auditLog.Property(log => log.OccurredAt).HasConversion(UtcDateTime);
+            auditLog.HasIndex(log => new { log.EntityType, log.EntityId, log.OccurredAt });
+        });
 
         modelBuilder.Entity<PlayerSkill>(playerSkill =>
         {
