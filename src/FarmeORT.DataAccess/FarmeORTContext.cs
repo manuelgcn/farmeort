@@ -149,6 +149,9 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
             .Property(log => log.OccurredAt)
             .HasConversion(UtcDateTime);
 
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(log => new { log.EntityType, log.EntityId, log.OccurredAt });
+
         modelBuilder.Entity<PlayerSkill>(playerSkill =>
         {
             playerSkill.Property(ps => ps.Level);

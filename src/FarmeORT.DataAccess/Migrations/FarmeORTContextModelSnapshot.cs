@@ -54,6 +54,8 @@ namespace FarmeORT.DataAccess.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EntityType", "EntityId", "OccurredAt");
+
                     b.ToTable("AuditLogs");
                 });
 
