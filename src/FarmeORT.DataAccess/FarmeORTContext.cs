@@ -164,6 +164,7 @@ public sealed class FarmeORTContext(DbContextOptions<FarmeORTContext> options) :
             tournament.Property(t => t.Code).HasMaxLength(20);
             tournament.Property(t => t.Name).HasMaxLength(60);
             tournament.Property(t => t.Description).HasMaxLength(500);
+            tournament.Property(t => t.SuspensionReason).HasMaxLength(200);
             tournament.Property(t => t.RequiredSkillIds);
             tournament.HasIndex(t => t.Code).IsUnique();
             tournament.HasOne<User>().WithMany().HasForeignKey(t => t.OrganizerId).OnDelete(DeleteBehavior.Restrict);
