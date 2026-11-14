@@ -94,19 +94,26 @@ public sealed class TournamentService(
             return ChangeStatus(cancelledTournament, cancelledTournament.Cancel, actor);
         }
 
-        if (status is not (TournamentStatus.Finished or TournamentStatus.Suspended))
+        if (status == TournamentStatus.Open)
         {
-            throw new ValidationException("Solo se puede pasar un torneo a estado Cancelled o Finished.");
+            throw new ValidationException(
+                "Solo se puede pasar un torneo a estado Cancelled, Finished, Suspended o InProgress.");
         }
 
+        // D9: finalizar, suspender y reanudar son del Organizador dueño; cancelar, del Administrador.
         if (actor.Role != Role.Organizer)
         {
-            throw new ForbiddenException("Solo un Organizador puede finalizar un torneo.");
+            throw new ForbiddenException("Solo un Organizador puede finalizar, suspender o reanudar un torneo.");
         }
 
         var tournament = GetById(id);
         tournament.EnsureOrganizedBy(actor.Id);
-        Action transition = status == TournamentStatus.Suspended ? () => tournament.Suspend(reason) : tournament.Finish;
+        Action transition = status switch
+        {
+            TournamentStatus.Suspended => () => tournament.Suspend(reason),
+            TournamentStatus.InProgress => tournament.Resume,
+            _ => tournament.Finish,
+        };
         return ChangeStatus(tournament, transition, actor);
     }
 
