@@ -72,4 +72,12 @@ public sealed class TournamentSuspensionTests
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.IsNull(tournament.SuspensionReason);
     }
+
+    [TestMethod]
+    public void ResumingTournamentInProgressThrows()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+
+        Assert.ThrowsExactly<TournamentNotSuspendedException>(tournament.Resume);
+    }
 }
