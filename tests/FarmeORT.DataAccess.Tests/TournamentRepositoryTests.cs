@@ -341,6 +341,17 @@ public sealed class TournamentRepositoryTests
     }
 
     [TestMethod]
+    public void SuspensionReasonMappingIsOptionalAndHoldsTwoHundredChars()
+    {
+        using var database = new RepositoryDatabase();
+        using var context = database.NewContext();
+        var reason = context.Model.FindEntityType(typeof(Tournament))!.FindProperty(nameof(Tournament.SuspensionReason))!;
+
+        Assert.AreEqual(200, reason.GetMaxLength());
+        Assert.IsTrue(reason.IsNullable);
+    }
+
+    [TestMethod]
     public void ResolvedBattleIsReadBackWithItsWinnerVerdictAndElo()
     {
         using var database = new RepositoryDatabase();
