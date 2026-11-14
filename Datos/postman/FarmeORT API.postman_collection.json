@@ -18152,7 +18152,7 @@
               "response": []
             },
             {
-              "name": "Administrador cancela el torneo Suspended -> 200",
+              "name": "Administrador cancela el torneo Suspended -> 200 sin motivo",
               "event": [
                 {
                   "listen": "test",
@@ -18160,7 +18160,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                      "pm.test('Cancelled', () => pm.expect(pm.response.json().status).to.eql('Cancelled'));"
+                      "pm.test('Cancelled sin motivo', () => { const t=pm.response.json(); pm.expect(t.status).to.eql('Cancelled'); pm.expect(t).not.to.have.property('suspensionReason'); });"
                     ]
                   }
                 }
