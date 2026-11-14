@@ -356,3 +356,12 @@ VALUES (N'20261114153548_AddTournamentSuspensionReason', N'10.0.12');
 
 COMMIT;
 GO
+
+BEGIN TRANSACTION;
+CREATE INDEX [IX_AuditLogs_EntityType_EntityId_OccurredAt] ON [AuditLogs] ([EntityType], [EntityId], [OccurredAt]);
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261114163220_AddAuditLogEntityRangeIndex', N'10.0.12');
+
+COMMIT;
+GO
