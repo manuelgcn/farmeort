@@ -81,13 +81,13 @@ dotnet run --project src/FarmeORT.WebApi --launch-profile http        # http://l
 npx --yes newman run "Datos/postman/FarmeORT API.postman_collection.json" -e Datos/postman/FarmeORT.postman_environment.json --folder tournaments
 ```
 
-Usuarios y sesiones ya se guardan con EF Core, así que la API necesita la base migrada (`dotnet ef database update`, ver abajo) antes de arrancar. Al arrancar, `AdministratorBootstrap` siembra, si no existen, `admin@farmeort.local` / `AdminPassword#123` (Administrador) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador). Cada carpeta de la colección se corre completa y en orden (prepara sus datos y guarda ids en variables); se puede repetir sin reiniciar la API porque genera códigos y emails aleatorios.
+La API guarda todo con EF Core, así que necesita la base migrada (`dotnet ef database update`, ver abajo) antes de arrancar. Al arrancar, `AdministratorBootstrap` siembra, si no existen, `admin@farmeort.local` / `AdminPassword#123` (Administrador) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador). Cada carpeta de la colección se corre completa y en orden (prepara sus datos y guarda ids en variables); se puede repetir sin reiniciar la API porque genera códigos y emails aleatorios.
 
 Los importadores llegan a `Plugins/` porque **su** build copia cada dll a `src/FarmeORT.WebApi/bin/<Configuración>/net10.0/Plugins/`; `dotnet run` de la WebApi sola no los compila, así que antes hay que compilar la solución en la misma configuración. El publish de la WebApi copia esa carpeta. Archivos de ejemplo en `Datos/importacion/`; la carpeta `skill-importers` de Postman hace la importación completa si se le pasa `--env-var importSourcePath=<ruta absoluta de skills.json>`.
 
 ### Frontend Angular (desde `frontend/`)
 
-El front vive en `frontend/`, en la raíz del repo y **fuera de `FarmeORT.slnx`**, para que `dotnet format` no lo recorra (decisión D10). La carpeta la crea OD2-117, el proyecto base.
+El front vive en `frontend/`, en la raíz del repo y **fuera de `FarmeORT.slnx`**, para que `dotnet format` no lo recorra (decisión D10).
 
 ```bash
 npm ci
@@ -124,7 +124,7 @@ Un assembly por paquete lógico (lo exige el ítem "Independencia de librerías"
 | Proyecto | Responsabilidad |
 |---|---|
 | `FarmeORT.WebApi` | Controllers, filtros (auth y excepciones), `Bootstrap/`, `Program.cs`, registro de DI |
-| `FarmeORT.Domain` | Entidades y reglas puras (`User`, `Session`, `Skill`, `PlayerSkill`, `Tournament`, `Registration`, `Round`, `Battle`, `BattleParticipant`, `BattleTurn`) y enums |
+| `FarmeORT.Domain` | Entidades y reglas puras (`User`, `Session`, `Skill`, `PlayerSkill`, `Tournament`, `Registration`, `Round`, `Battle`, `BattleParticipant`, `BattleTurn`, `EloRule`, `AuditLog`) y enums |
 | `FarmeORT.IBusinessLogic` / `FarmeORT.BusinessLogic` | Interfaces de servicios / casos de uso + ELO |
 | `FarmeORT.IDataAccess` / `FarmeORT.DataAccess` | Interfaces de repositorios / repositorios EF Core (Scoped); los en memoria quedan para los tests de integración |
 | `FarmeORT.Models` | DTOs de request/response con `ToEntity()` / `FromEntity()` |
@@ -158,7 +158,7 @@ Reglas de diseño que la rúbrica mira explícitamente:
 - **Frontera 400 vs 409** (decisión ya tomada, mantenerla consistente): 400 = request mal formado o violación de una regla del atributo en sí; 409 = request bien formado que choca con el estado del sistema (cupo lleno, ya inscripto, torneo no Abierto, no es tu turno, skill inactiva, duplicados, organizador sin rol).
 - Cuerpo de error único en toda la API: `{ "status", "error", "message", "details" }`. La letra exige "rechazada, indicando el motivo" en 1.5, 1.8, 1.9, 2.4 y 2.5.
 
-Implementado en `develop` o en PR: `sessions`, `players` (registro), `skills` (2.2) y `tournaments` (2.3, PR #9: `POST`, `PUT`, `PATCH`; 1.3: `GET` con filtros `status`, `from`, `to`, `name`, `mandatorySkillId` y `GET /{id}` con el detalle completo, ambos públicos con `[AuthenticationFilter(optional: true)]`: el anónimo no ve Cancelados, un token inválido da 401, `Cache-Control: no-store`) y `tournaments/{id}/mandatory-skills` (2.4: `PUT` del Organizador dueño del torneo con `{ "skillIds": [...] }`, `GET` público), `players/me/skills` (1.4), `tournaments/{id}/registrations` (1.5), `tournaments/{id}/rounds` (2.5), `battles/{id}/turns` (1.8: `POST` del Jugador participante con `{ "skillId": int }`; las reglas viven en `Battle.Cast`) y `battles/{id}/verdict` (1.9: `POST` del Organizador del torneo con `{ "winnerId": int, "comment": string }`; las reglas viven en `Battle.Resolve`, que recibe `IEloCalculator.Calculate` como función; ganadas y perdidas no se guardan, se derivan del ganador de cada batalla Finished). El contrato completo está en `docs/especificacion-api.md`, sección 3.
+El contrato completo, recurso por recurso, está en `docs/especificacion-api.md`, sección 3. Decisiones que el contrato no muestra: `GET /tournaments` y `GET /tournaments/{id}` son públicos con `[AuthenticationFilter(optional: true)]` (el anónimo no ve Cancelados, un token inválido da 401, `Cache-Control: no-store`); las reglas del turno viven en `Battle.Cast` y las del fallo en `Battle.Resolve`, que recibe `IEloCalculator.Calculate` como función; ganadas y perdidas no se guardan, se derivan del ganador de cada batalla Finished.
 
 ## CI y flujo de trabajo
 
@@ -185,14 +185,7 @@ GitFlow:
 5. Las reviews no esperan: si el revisor no revisó en 24 h, revisa el otro integrante.
 6. Cada endpoint nuevo se escribe primero en `docs/especificacion-api.md`, en un PR chico, y después se implementa.
 
-**Migraciones:** una por PR. Si chocan en el `ModelSnapshot`, se rebasea sobre `develop` y se regenera. Las cinco del Ob2 se mergean en este orden:
-1. E1-1, token de concurrencia en `Tournament`;
-2. E2-1, `EloRules`;
-3. E5-1, `AuditLogs`;
-4. E4-1, motivo de suspensión;
-5. E2-2, FK de la regla en `Tournament`.
-
-Nadie espera a una migración atrasada: se mergean las que están listas y la atrasada se regenera después.
+**Migraciones:** una por PR. Si chocan en el `ModelSnapshot`, se rebasea sobre `develop` y se regenera. De las cinco del Ob2 solo falta E4-1 (motivo de suspensión), que se genera sobre la última de `develop`.
 
 ### Commits y TDD
 

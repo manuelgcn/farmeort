@@ -1,0 +1,56 @@
+<section class="card mb-3" aria-labelledby="mandatory-edit-title">
+  <div class="card-body">
+    <h2 id="mandatory-edit-title" class="h5">Gestionar skills obligatorias</h2>
+    @if (loadingSkills()) {
+      <div class="d-flex align-items-center gap-2" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Cargando skills…
+      </div>
+    } @else if (skillsFailed()) {
+      <p role="status">
+        No se pudieron cargar las skills. El motivo aparece en la alerta de errores.
+      </p>
+      <button type="button" class="btn btn-outline-primary" (click)="loadSkills()">
+        Reintentar
+      </button>
+    } @else if (options().length === 0) {
+      <p class="text-body-secondary">No hay skills activas en el catálogo.</p>
+    } @else {
+      <fieldset [disabled]="saving() || loading()">
+        <legend class="form-text mb-2" id="mandatory-hint">
+          Elegí hasta 2 skills. Todos los jugadores inscriptos deben tenerlas en su repertorio. Sin
+          ninguna marcada, el torneo queda sin skills obligatorias.
+        </legend>
+        <div class="border rounded p-2 overflow-auto" style="max-height: 16rem">
+          @for (skill of options(); track skill.id) {
+            <div class="form-check">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                [id]="'mandatory-' + skill.id"
+                [checked]="selectedIds().includes(skill.id)"
+                (change)="toggle(skill.id, $any($event.target).checked)"
+              />
+              <label class="form-check-label text-break" [for]="'mandatory-' + skill.id">
+                <strong>{{ skill.name }}</strong> ({{ skill.code }}) · {{ skill.category }}
+                @if (!skill.isActive) {
+                  <span class="badge text-bg-secondary ms-1">Inactiva</span>
+                }
+              </label>
+            </div>
+          }
+        </div>
+      </fieldset>
+      <button
+        type="button"
+        class="btn btn-primary mt-3"
+        [disabled]="saving() || loading() || unchanged()"
+        (click)="save()"
+      >
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        }
+        {{ saving() ? 'Guardando…' : 'Guardar skills obligatorias' }}
+      </button>
+    }
+  </div>
+</section>

@@ -11,6 +11,7 @@ import { TournamentService } from '../../services/tournament.service';
 import { TournamentCancelComponent } from '../tournament-cancel/tournament-cancel.component';
 import { TournamentFinishComponent } from '../tournament-finish/tournament-finish.component';
 import { TournamentGenerateRoundComponent } from '../tournament-generate-round/tournament-generate-round.component';
+import { TournamentMandatorySkillsComponent } from '../tournament-mandatory-skills/tournament-mandatory-skills.component';
 import { TournamentOverviewComponent } from '../tournament-overview/tournament-overview.component';
 
 @Component({
@@ -20,6 +21,7 @@ import { TournamentOverviewComponent } from '../tournament-overview/tournament-o
     TournamentCancelComponent,
     TournamentFinishComponent,
     TournamentGenerateRoundComponent,
+    TournamentMandatorySkillsComponent,
     TournamentOverviewComponent,
   ],
   templateUrl: './tournament-detail.component.html',
