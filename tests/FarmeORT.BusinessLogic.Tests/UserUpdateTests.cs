@@ -193,6 +193,18 @@ public sealed class UserUpdateTests
         sessions.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Update_WithoutPasswordKeepsTheUserSessions()
+    {
+        var changes = Changes();
+        AllowUnique(changes);
+        repository.Setup(r => r.Update(target));
+
+        service.Update(admin, target.Id, changes);
+
+        sessions.VerifyNoOtherCalls();
+    }
+
     private void AllowUnique(UserUpdate changes)
     {
         repository.Setup(r => r.ExistsByEmail(changes.Email, target.Id)).Returns(false);
