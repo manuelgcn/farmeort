@@ -94,7 +94,8 @@ public sealed class TournamentService(
             return ChangeStatus(cancelledTournament, cancelledTournament.Cancel, actor);
         }
 
-        if (status == TournamentStatus.Open)
+        // JsonStringEnumConverter acepta números: un valor fuera del enum también se rechaza acá.
+        if (status is not (TournamentStatus.Finished or TournamentStatus.Suspended or TournamentStatus.InProgress))
         {
             throw new ValidationException(
                 "Solo se puede pasar un torneo a estado Cancelled, Finished, Suspended o InProgress.");
@@ -112,7 +113,7 @@ public sealed class TournamentService(
         {
             TournamentStatus.Suspended => () => tournament.Suspend(reason),
             TournamentStatus.InProgress => tournament.Resume,
-            _ => tournament.Finish,
+            _ => tournament.Finish, // después de la validación, solo puede ser Finished
         };
         return ChangeStatus(tournament, transition, actor);
     }
