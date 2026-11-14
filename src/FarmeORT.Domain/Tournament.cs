@@ -252,7 +252,7 @@ public sealed class Tournament
     {
         if (Status is TournamentStatus.Finished or TournamentStatus.Cancelled)
         {
-            throw new TournamentCannotBeCancelledException("Solo se puede cancelar un torneo Abierto o En curso.");
+            throw new TournamentCannotBeCancelledException("Solo se puede cancelar un torneo Abierto, En curso o Suspendido.");
         }
 
         Status = TournamentStatus.Cancelled;
