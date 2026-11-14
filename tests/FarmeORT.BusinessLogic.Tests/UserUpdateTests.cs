@@ -178,6 +178,20 @@ public sealed class UserUpdateTests
         hasher.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    public void Update_NewPasswordRevokesTheTargetUserSessions()
+    {
+        var changes = Changes() with { Password = "NewPassword#12345" };
+        AllowUnique(changes);
+        repository.Setup(r => r.Update(target));
+        sessions.Setup(s => s.RemoveByUserId(target.Id));
+
+        service.Update(admin, target.Id, changes);
+
+        sessions.Verify(s => s.RemoveByUserId(target.Id), Times.Once);
+        sessions.VerifyNoOtherCalls();
+    }
+
     private void AllowUnique(UserUpdate changes)
     {
         repository.Setup(r => r.ExistsByEmail(changes.Email, target.Id)).Returns(false);
