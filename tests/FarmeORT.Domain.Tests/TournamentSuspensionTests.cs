@@ -80,4 +80,15 @@ public sealed class TournamentSuspensionTests
 
         Assert.ThrowsExactly<TournamentNotSuspendedException>(tournament.Resume);
     }
+
+    [TestMethod]
+    public void SuspendedTournamentCanBeCancelled()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+        tournament.Suspend("Falla técnica en el servidor");
+
+        tournament.Cancel();
+
+        Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
+    }
 }
