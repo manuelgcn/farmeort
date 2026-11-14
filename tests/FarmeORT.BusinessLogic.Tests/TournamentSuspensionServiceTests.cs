@@ -1,4 +1,5 @@
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.IDataAccess;
 
@@ -37,6 +38,58 @@ public sealed class TournamentSuspensionServiceTests
         tournaments.Verify(r => r.Update(tournament), Times.Once);
         audit.Verify(l => l.Record(AuditEntityType.Tournament, TournamentId,
             $"Se cambió el estado del torneo: En curso → Suspendido. Motivo: {Reason}.", actor), Times.Once);
+    }
+
+    [TestMethod]
+    public void ForeignOrganizerCannotSuspendTournament()
+    {
+        var tournament = GivenTournament(TournamentStatus.InProgress);
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(
+            () => service.SetStatus(TournamentId, TournamentStatus.Suspended, User(99, Role.Organizer), Reason));
+
+        AssertUnchanged(tournament, TournamentStatus.InProgress);
+    }
+
+    [TestMethod]
+    public void AdministratorCannotSuspendTournament()
+    {
+        var tournament = GivenTournament(TournamentStatus.InProgress);
+
+        Assert.ThrowsExactly<ForbiddenException>(
+            () => service.SetStatus(TournamentId, TournamentStatus.Suspended, User(OrganizerId, Role.Administrator), Reason));
+
+        AssertUnchanged(tournament, TournamentStatus.InProgress);
+    }
+
+    [TestMethod]
+    public void InvalidReasonLeavesTournamentInProgress()
+    {
+        var tournament = GivenTournament(TournamentStatus.InProgress);
+
+        Assert.ThrowsExactly<ValidationException>(
+            () => service.SetStatus(TournamentId, TournamentStatus.Suspended, User(OrganizerId, Role.Organizer), "Falla"));
+
+        AssertUnchanged(tournament, TournamentStatus.InProgress);
+    }
+
+    [TestMethod]
+    public void OpenTournamentCannotBeSuspended()
+    {
+        var tournament = GivenTournament(TournamentStatus.Open);
+
+        Assert.ThrowsExactly<TournamentNotInProgressException>(
+            () => service.SetStatus(TournamentId, TournamentStatus.Suspended, User(OrganizerId, Role.Organizer), Reason));
+
+        AssertUnchanged(tournament, TournamentStatus.Open);
+    }
+
+    private void AssertUnchanged(Tournament tournament, TournamentStatus status)
+    {
+        Assert.AreEqual(status, tournament.Status);
+        Assert.IsNull(tournament.SuspensionReason);
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
     }
 
     private static User User(int id, Role role) =>
