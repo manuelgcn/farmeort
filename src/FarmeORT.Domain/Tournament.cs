@@ -256,6 +256,7 @@ public sealed class Tournament
         }
 
         Status = TournamentStatus.Cancelled;
+        SuspensionReason = null;
 
         // Las Eliminadas y las batallas Finalizadas quedan como historia.
         foreach (var registration in Registrations.Where(r => r.Status == RegistrationStatus.Accepted))
