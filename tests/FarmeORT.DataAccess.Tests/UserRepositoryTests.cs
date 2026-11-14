@@ -262,6 +262,51 @@ public sealed class UserRepositoryTests
         Assert.IsFalse(queries.ExistsByNickname("Unknown"));
     }
 
+    // Simula dos pedidos simultáneos que pasaron el chequeo del servicio: el índice único rechaza el segundo.
+    [TestMethod]
+    [DataRow("email", false)]
+    [DataRow("nickname", false)]
+    [DataRow("email", true)]
+    [DataRow("nickname", true)]
+    public void WriteOfUniqueFieldSavedConcurrentlyThrowsItsConflict(string field, bool update)
+    {
+        using var database = new RepositoryDatabase();
+        var other = RepositoryDatabase.Player("OtherPlayer");
+        using (var context = database.NewContext())
+        {
+            new UserRepository(context).Add(RepositoryDatabase.Player());
+            if (update)
+            {
+                new UserRepository(context).Add(other);
+            }
+        }
+
+        if (field == "email")
+        {
+            other.Email = "PlayerOne@example.com";
+        }
+        else
+        {
+            other.Nickname = "PlayerOne";
+        }
+
+        using var write = database.NewContext();
+        var repository = new UserRepository(write);
+        var error = Assert.Throws<BusinessRuleException>(() =>
+        {
+            if (update)
+            {
+                repository.Update(other);
+            }
+            else
+            {
+                repository.Add(other);
+            }
+        });
+        Assert.AreEqual(field == "email" ? typeof(EmailAlreadyInUseException) : typeof(NicknameAlreadyInUseException), error.GetType());
+        Assert.AreEqual(field == "email" ? "El email ya está en uso." : "El nickname ya está en uso.", error.Message);
+    }
+
     [TestMethod]
     public void PasswordHashMappingIsRequiredAndSupportsIdentityHashes()
     {
