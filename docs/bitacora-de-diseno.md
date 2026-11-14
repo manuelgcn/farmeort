@@ -2195,3 +2195,16 @@ Las capturas están en el [PR #73](https://github.com/IngSoft-DA2/255503-302873-
 **Propuesta de IA:** el problema y el arreglo salieron de la auditoría de Claude Code del 13/11 (hallazgo 3). Se aceptaron tal cual. El cambio del test de OD2-96 también lo propuso la IA, para no perder lo que ese test cuida; lo revisa Ciapessoni, su autor.
 
 **Conceptos del curso:** concurrencia optimista e integridad declarativa (el índice único es la garantía real y el chequeo del servicio es un atajo para el mensaje), la frontera 400/409, el contrato uniforme de errores, alta cohesión (cada repositorio traduce su propia regla) y no esconder fallos ajenos.
+
+**Evidencia:** `SkillRepository`, `TournamentRepository` y `UserRepository` (método privado `SaveChanges`). Un ciclo por repositorio, con un test Sqlite que inserta el duplicado sin pasar por el chequeo del servicio y prueba el alta y la modificación:
+- skills: rojo `29caba5` y verde `1757597`;
+- torneos: rojo `16973e5` y verde `2b7e470`;
+- usuarios, con email y nickname: refactor del test de OD2-96 en `876bed5`, rojo `f60d608` y verde `b4ced71`.
+
+Cada rojo falló con `DbUpdateException` en lugar de la excepción de dominio. En `6a01f62`, `SkillImportPersistenceTests` simula la carrera en la segunda de tres skills: queda rechazada con su motivo, las otras dos se importan con su auditoría, y sin el arreglo el lote se corta con `UNIQUE constraint failed: Skills.Code`.
+
+Contra SQL Server real, con 12 `POST /skills` en paralelo con el mismo código, 5 rondas y la API recién arrancada:
+- con el repositorio de `develop`, la primera ronda dio 1 × 201, 4 × 409 y **7 × 500**;
+- con el arreglo, las cinco rondas dieron 1 × 201 y 11 × 409 `SkillCodeAlreadyExists`, sin ningún 500.
+
+Suite backend: 1410/1410.
