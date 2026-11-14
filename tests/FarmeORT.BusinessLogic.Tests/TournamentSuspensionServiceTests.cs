@@ -84,6 +84,21 @@ public sealed class TournamentSuspensionServiceTests
         AssertUnchanged(tournament, TournamentStatus.Open);
     }
 
+    [TestMethod]
+    public void OwnerResumesSuspendedTournamentAndAuditsIt()
+    {
+        var tournament = GivenTournament(TournamentStatus.InProgress);
+        tournament.Suspend(Reason);
+        var actor = User(OrganizerId, Role.Organizer);
+
+        service.SetStatus(TournamentId, TournamentStatus.InProgress, actor);
+
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        tournaments.Verify(r => r.Update(tournament), Times.Once);
+        audit.Verify(l => l.Record(AuditEntityType.Tournament, TournamentId,
+            "Se cambió el estado del torneo: Suspendido → En curso.", actor), Times.Once);
+    }
+
     private void AssertUnchanged(Tournament tournament, TournamentStatus status)
     {
         Assert.AreEqual(status, tournament.Status);
