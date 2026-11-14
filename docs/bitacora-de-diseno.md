@@ -2174,3 +2174,24 @@ Las capturas están en el [PR #73](https://github.com/IngSoft-DA2/255503-302873-
 **Regresión y entrega.** Suite backend **1401/1401**, build Release, formato y diff check aprobados. Las **2/2 líneas nuevas instrumentables** del modelo están cubiertas, sin ramas nuevas; migraciones/snapshot excluidos de cobertura, sin atribuirles porcentajes. La API contra QA devolvió las mismas siete filas, vacío y 401. Los scripts SQL se regeneraron conservando el seed oficial (solo nuevos salts); su instalación completa y Newman en otra base QA limpia dieron **757 solicitudes / 1993 aserciones / 0 fallos**. La separación evita que el historial sintético colisione con las expectativas de un único evento de la colección demo. Planes, logs y arnés temporal quedan ignorados en TestResults. OD2-144 deberá realizar el corte final tras las migraciones restantes. La implementación se presentó en el [PR #77](https://github.com/IngSoft-DA2/255503-302873-308985/pull/77) y recibió la revisión técnica de Manuel García Conde (`manuelgcn`).
 
 **Conceptos y participación de IA.** Índices compuestos según predicados de igualdad/rango, integridad del esquema por migraciones y verificación empírica del plan sin depender del optimizador en el test estable. Codex implementó el índice solicitado y su prueba, generó la migración y preparó la comparación reproducible con datos expresamente sintéticos. Se siguió la elección de columnas del ticket; se descartaron un índice por fecha sola, cambios en Find e índices forzados.
+
+## 2026-11-14 — Altas simultáneas con el mismo valor único responden 409 (OD2-154)
+
+**Problema:** `SkillService`, `TournamentService` y `UserService` primero preguntan `ExistsBy...` y después guardan. Si dos pedidos pasan la pregunta al mismo tiempo, el índice único de la base rechaza al segundo, y esa `DbUpdateException` llegaba al `ExceptionFilter` como 500 "Ocurrió un error inesperado" en vez del 409 con el motivo. En una importación, ese 500 cortaba todo el lote, porque `SkillImportService` solo deja seguir con `ValidationException` y `BusinessRuleException`. Los datos nunca quedaban mal, porque el índice ya los protegía; lo que estaba mal era la respuesta.
+
+**Alternativas:**
+1. En cada repositorio, atrapar la `DbUpdateException` solo si el valor ya existe (`catch ... when (ExistsByX(...))`) y lanzar la excepción de dominio. Es el patrón de `EloRuleRepository` (OD2-101).
+2. Ampliar la traducción de `FarmeORTContext.SaveChanges`, que hoy reconoce solo el índice de inscripciones aceptadas, por número de error y nombre de índice de cada proveedor.
+3. Serializar las altas con un bloqueo o con una transacción `SERIALIZABLE`.
+4. Reintentar el alta.
+
+**Decisión y justificación:** la 1.
+- Cada repositorio conoce su regla de unicidad y ya tiene la consulta (`ExistsByCode`, `ExistsByEmail`, `ExistsByNickname`). El filtro vuelve a preguntar después del fallo: si el valor existe, el fallo fue el índice y se lanza `SkillCodeAlreadyExists`, `TournamentCodeAlreadyExists`, `EmailAlreadyInUse` o `NicknameAlreadyInUse`, con el mismo mensaje que da el servicio. Si no existe, la excepción sigue como estaba (500), así que un fallo ajeno no se esconde como 409. Se respeta la decisión de OD2-96 de no traducir en forma amplia.
+- La 2 ataría la regla a los textos de diagnóstico de SQL Server y de SQLite para tres tablas más, como ya pasa con las inscripciones. La 3 frena todas las altas para resolver un caso raro. La 4 no tiene sentido: el segundo pedido tiene que perder.
+- `TournamentRepository.Update` también pasa por el filtro. Los conflictos de versión no llegan ahí, porque el contexto ya los convirtió en `ConcurrentModificationException`, que no es una `DbUpdateException`.
+- En la importación no hace falta limpiar nada a mano: `TransactionRunner` revierte y hace `ChangeTracker.Clear()` cuando la skill falla, y la siguiente se guarda sola.
+- El test de OD2-96 `RealUserUniqueConstraintRemainsAnUntranslatedDatabaseFailure` pasaba por `UserRepository` para comprobar que el contexto no confunde otra unicidad con una inscripción duplicada. Ahora guarda directo con el contexto, que es lo que verifica; la traducción del repositorio la cubre su propio test.
+
+**Propuesta de IA:** el problema y el arreglo salieron de la auditoría de Claude Code del 13/11 (hallazgo 3). Se aceptaron tal cual. El cambio del test de OD2-96 también lo propuso la IA, para no perder lo que ese test cuida; lo revisa Ciapessoni, su autor.
+
+**Conceptos del curso:** concurrencia optimista e integridad declarativa (el índice único es la garantía real y el chequeo del servicio es un atajo para el mensaje), la frontera 400/409, el contrato uniforme de errores, alta cohesión (cada repositorio traduce su propia regla) y no esconder fallos ajenos.
