@@ -237,6 +237,8 @@ public sealed class Tournament
         Status = TournamentStatus.Suspended;
     }
 
+    public void Resume() => throw new NotImplementedException();
+
     public void Cancel()
     {
         if (Status is TournamentStatus.Finished or TournamentStatus.Cancelled)

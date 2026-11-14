@@ -60,4 +60,16 @@ public sealed class TournamentSuspensionTests
 
         Assert.AreEqual("Corte de luz en la sede", tournament.SuspensionReason);
     }
+
+    [TestMethod]
+    public void ResumingSuspendedTournamentReturnsItToInProgressWithoutReason()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+        tournament.Suspend("Falla técnica en el servidor");
+
+        tournament.Resume();
+
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        Assert.IsNull(tournament.SuspensionReason);
+    }
 }
