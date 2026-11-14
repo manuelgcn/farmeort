@@ -66,6 +66,135 @@ public sealed class TournamentSuspensionIntegrationTests
         Assert.AreEqual(Reason, result.GetProperty("suspensionReason").GetString());
     }
 
+    [TestMethod]
+    public async Task SuspensionIsAuditedWithItsReason()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournamentInProgress(factory);
+        Authenticate(factory, client, Role.Organizer, OrganizerId);
+
+        using var response = await client.PatchAsJsonAsync(TournamentUrl(tournament), new { status = "Suspended", reason = Reason });
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var log = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>().GetById(1);
+        Assert.IsNotNull(log);
+        Assert.AreEqual(OrganizerId, log.ResponsibleUserId);
+        Assert.AreEqual($"Se cambió el estado del torneo: En curso → Suspendido. Motivo: {Reason}.", log.Description);
+    }
+
+    [TestMethod]
+    public async Task OwnerResumesTournamentAndTheReasonDisappears()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournamentInProgress(factory);
+        tournament.Suspend(Reason);
+        Authenticate(factory, client, Role.Organizer, OrganizerId);
+
+        using var response = await client.PatchAsJsonAsync(TournamentUrl(tournament), new { status = "InProgress" });
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("InProgress", result.GetProperty("status").GetString());
+        Assert.IsFalse(result.TryGetProperty("suspensionReason", out _));
+    }
+
+    [TestMethod]
+    public async Task AdministratorCancelsSuspendedTournament()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournamentInProgress(factory);
+        tournament.Suspend(Reason);
+        Authenticate(factory, client, Role.Administrator, 1);
+
+        using var response = await client.PatchAsJsonAsync(TournamentUrl(tournament), new { status = "Cancelled" });
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual(TournamentStatus.Cancelled, tournament.Status);
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("Falla")]
+    public async Task InvalidReasonReturnsBadRequest(string? reason)
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournamentInProgress(factory);
+        Authenticate(factory, client, Role.Organizer, OrganizerId);
+
+        using var response = await client.PatchAsJsonAsync(TournamentUrl(tournament), new { status = "Suspended", reason });
+
+        await AssertError(response, HttpStatusCode.BadRequest, "Validation");
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+    }
+
+    [TestMethod]
+    public async Task OpenTournamentCannotBeSuspended()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournamentInProgress(factory);
+        tournament.Status = TournamentStatus.Open;
+        Authenticate(factory, client, Role.Organizer, OrganizerId);
+
+        using var response = await client.PatchAsJsonAsync(TournamentUrl(tournament), new { status = "Suspended", reason = Reason });
+
+        await AssertError(response, HttpStatusCode.Conflict, "TournamentNotInProgress");
+    }
+
+    [TestMethod]
+    public async Task TournamentInProgressCannotBeResumed()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournamentInProgress(factory);
+        Authenticate(factory, client, Role.Organizer, OrganizerId);
+
+        using var response = await client.PatchAsJsonAsync(TournamentUrl(tournament), new { status = "InProgress" });
+
+        await AssertError(response, HttpStatusCode.Conflict, "TournamentNotSuspended");
+    }
+
+    [TestMethod]
+    public async Task ForeignOrganizerCannotSuspendTournament()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournamentInProgress(factory);
+        Authenticate(factory, client, Role.Organizer, 99);
+
+        using var response = await client.PatchAsJsonAsync(TournamentUrl(tournament), new { status = "Suspended", reason = Reason });
+
+        await AssertError(response, HttpStatusCode.Forbidden, "NotTournamentOrganizer");
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+    }
+
+    [TestMethod]
+    public async Task PlayerCannotSuspendTournament()
+    {
+        using var factory = new InMemoryApiFactory();
+        using var client = CreateClient(factory);
+        var tournament = SeedTournamentInProgress(factory);
+        Authenticate(factory, client, Role.Player, 10);
+
+        using var response = await client.PatchAsJsonAsync(TournamentUrl(tournament), new { status = "Suspended", reason = Reason });
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+    }
+
+    private static async Task AssertError(HttpResponseMessage response, HttpStatusCode status, string error)
+    {
+        Assert.AreEqual(status, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual(error, body.GetProperty("error").GetString());
+        Assert.IsFalse(string.IsNullOrWhiteSpace(body.GetProperty("message").GetString()));
+    }
+
     private static HttpClient CreateClient(InMemoryApiFactory factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
