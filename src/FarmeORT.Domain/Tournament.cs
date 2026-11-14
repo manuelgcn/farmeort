@@ -15,6 +15,8 @@ public sealed class Tournament
     private const int MinimumCapacity = 4;
     private const int MaximumCapacity = 64;
     private const int MaximumRequiredSkills = 2;
+    private const int MinimumSuspensionReasonLength = 10;
+    private const int MaximumSuspensionReasonLength = 200;
 
     private string name = string.Empty;
     private string code = string.Empty;
@@ -218,14 +220,43 @@ public sealed class Tournament
         Status = TournamentStatus.Finished;
     }
 
+    public string? SuspensionReason { get; private set; }
+
+    public void Suspend(string? reason)
+    {
+        if (Status != TournamentStatus.InProgress)
+        {
+            throw new TournamentNotInProgressException("Solo se puede suspender un torneo En curso.");
+        }
+
+        SuspensionReason = TrimmedWithLengthBetween(
+            reason,
+            MinimumSuspensionReasonLength,
+            MaximumSuspensionReasonLength,
+            "El motivo de la suspensión");
+        Status = TournamentStatus.Suspended;
+    }
+
+    public void Resume()
+    {
+        if (Status != TournamentStatus.Suspended)
+        {
+            throw new TournamentNotSuspendedException("Solo se puede reanudar un torneo Suspendido.");
+        }
+
+        SuspensionReason = null;
+        Status = TournamentStatus.InProgress;
+    }
+
     public void Cancel()
     {
         if (Status is TournamentStatus.Finished or TournamentStatus.Cancelled)
         {
-            throw new TournamentCannotBeCancelledException("Solo se puede cancelar un torneo Abierto o En curso.");
+            throw new TournamentCannotBeCancelledException("Solo se puede cancelar un torneo Abierto, En curso o Suspendido.");
         }
 
         Status = TournamentStatus.Cancelled;
+        SuspensionReason = null;
 
         // Las Eliminadas y las batallas Finalizadas quedan como historia.
         foreach (var registration in Registrations.Where(r => r.Status == RegistrationStatus.Accepted))

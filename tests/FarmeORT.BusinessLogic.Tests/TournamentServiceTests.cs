@@ -223,11 +223,11 @@ public sealed class TournamentServiceTests
     }
 
     [TestMethod]
-    public void SetStatusToInProgressThrows()
+    public void SetStatusToOpenThrows()
     {
         tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
 
-        Assert.ThrowsExactly<ValidationException>(() => service.SetStatus(1, TournamentStatus.InProgress, UserWithRole(Role.Administrator)));
+        Assert.ThrowsExactly<ValidationException>(() => service.SetStatus(1, TournamentStatus.Open, UserWithRole(Role.Administrator)));
         tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
         audit.VerifyNoOtherCalls();
     }

@@ -81,7 +81,7 @@ public sealed class TournamentService(
             return tournament;
         });
 
-    public Tournament SetStatus(int id, TournamentStatus status, User actor)
+    public Tournament SetStatus(int id, TournamentStatus status, User actor, string? reason = null)
     {
         if (status == TournamentStatus.Cancelled)
         {
@@ -94,19 +94,28 @@ public sealed class TournamentService(
             return ChangeStatus(cancelledTournament, cancelledTournament.Cancel, actor);
         }
 
-        if (status != TournamentStatus.Finished)
+        // JsonStringEnumConverter acepta números: un valor fuera del enum también se rechaza acá.
+        if (status is not (TournamentStatus.Finished or TournamentStatus.Suspended or TournamentStatus.InProgress))
         {
-            throw new ValidationException("Solo se puede pasar un torneo a estado Cancelled o Finished.");
+            throw new ValidationException(
+                "Solo se puede pasar un torneo a estado Cancelled, Finished, Suspended o InProgress.");
         }
 
+        // D9: finalizar, suspender y reanudar son del Organizador dueño; cancelar, del Administrador.
         if (actor.Role != Role.Organizer)
         {
-            throw new ForbiddenException("Solo un Organizador puede finalizar un torneo.");
+            throw new ForbiddenException("Solo un Organizador puede finalizar, suspender o reanudar un torneo.");
         }
 
         var tournament = GetById(id);
         tournament.EnsureOrganizedBy(actor.Id);
-        return ChangeStatus(tournament, tournament.Finish, actor);
+        Action transition = status switch
+        {
+            TournamentStatus.Suspended => () => tournament.Suspend(reason),
+            TournamentStatus.InProgress => tournament.Resume,
+            _ => tournament.Finish, // después de la validación, solo puede ser Finished
+        };
+        return ChangeStatus(tournament, transition, actor);
     }
 
     private Tournament ChangeStatus(Tournament tournament, Action transition, User actor) =>
@@ -115,8 +124,9 @@ public sealed class TournamentService(
             var previous = tournament.Status;
             transition();
             tournaments.Update(tournament);
+            var reason = tournament.Status == TournamentStatus.Suspended ? tournament.SuspensionReason : null;
             auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
-                TournamentAuditDescription.StatusChange(previous, tournament.Status), actor);
+                TournamentAuditDescription.StatusChange(previous, tournament.Status, reason), actor);
             return tournament;
         });
 

@@ -35,7 +35,7 @@ public sealed class TournamentsController(ITournamentService tournamentService) 
     [AuthenticationFilter]
     [AuthorizationFilter(Role.Administrator, Role.Organizer)]
     public IActionResult SetStatus(int id, SetTournamentStatusRequest request) =>
-        Ok(TournamentResponse.FromEntity(tournamentService.SetStatus(id, request.ToStatus(), CurrentUser)));
+        Ok(TournamentResponse.FromEntity(tournamentService.SetStatus(id, request.ToStatus(), CurrentUser, request.Reason)));
 
     // no-store: la respuesta depende de quién pregunta (el anónimo no ve Cancelados) y cambia con cada batalla.
     [HttpGet]

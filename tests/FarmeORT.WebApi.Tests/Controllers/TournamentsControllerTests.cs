@@ -118,13 +118,31 @@ public sealed class TournamentsControllerTests
         var actor = Organizer();
         controller.ControllerContext.HttpContext = new DefaultHttpContext();
         controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = actor;
-        service.Setup(s => s.SetStatus(1, TournamentStatus.Cancelled, actor)).Returns(cancelledTournament);
+        service.Setup(s => s.SetStatus(1, TournamentStatus.Cancelled, actor, null)).Returns(cancelledTournament);
 
         var result = controller.SetStatus(1, new SetTournamentStatusRequest(TournamentStatus.Cancelled));
 
         Assert.IsInstanceOfType<OkObjectResult>(result);
         Assert.AreEqual(SpringResponse() with { Status = TournamentStatus.Cancelled }, ((OkObjectResult)result).Value);
-        service.Verify(s => s.SetStatus(1, TournamentStatus.Cancelled, actor), Times.Once);
+        service.Verify(s => s.SetStatus(1, TournamentStatus.Cancelled, actor, null), Times.Once);
+    }
+
+    [TestMethod]
+    public void PatchForwardsTheSuspensionReason()
+    {
+        var suspendedTournament = SpringTournament();
+        suspendedTournament.Status = TournamentStatus.InProgress;
+        suspendedTournament.Suspend("Falla técnica en el servidor");
+        var actor = Organizer();
+        controller.ControllerContext.HttpContext = new DefaultHttpContext();
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = actor;
+        service.Setup(s => s.SetStatus(1, TournamentStatus.Suspended, actor, "Falla técnica en el servidor"))
+            .Returns(suspendedTournament);
+
+        var result = controller.SetStatus(1, new SetTournamentStatusRequest(TournamentStatus.Suspended, "Falla técnica en el servidor"));
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        service.Verify(s => s.SetStatus(1, TournamentStatus.Suspended, actor, "Falla técnica en el servidor"), Times.Once);
     }
 
     [TestMethod]

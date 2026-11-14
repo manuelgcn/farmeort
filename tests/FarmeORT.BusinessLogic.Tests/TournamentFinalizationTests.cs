@@ -194,6 +194,18 @@ public sealed class TournamentFinalizationTests
         AssertUnchanged(tournament, TournamentStatus.InProgress);
     }
 
+    [TestMethod]
+    public void UnknownStatusIsRejectedWithoutFinishingTheTournament()
+    {
+        var tournament = GivenTournament();
+        tournament.Registrations.Add(RegistrationFor(42));
+
+        Assert.ThrowsExactly<ValidationException>(
+            () => service.SetStatus(TournamentId, (TournamentStatus)999, Organizer(OrganizerId)));
+
+        AssertUnchanged(tournament, TournamentStatus.InProgress);
+    }
+
     private static User Organizer(int id) =>
         new("Pedro", "Perez", "organizer@farmeort.uy", "organizer", "PepePassword#12345",
             new DateTime(2000, 1, 1), Role.Organizer)

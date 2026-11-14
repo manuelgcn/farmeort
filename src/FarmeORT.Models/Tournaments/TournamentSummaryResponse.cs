@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using FarmeORT.Domain;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models.EloRules;
@@ -18,6 +20,9 @@ public sealed record TournamentSummaryResponse(
     string OrganizerName,
     EloRuleResponse EloRule)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SuspensionReason { get; init; }
+
     public static TournamentSummaryResponse FromEntity(TournamentSummary summary) => new(
         summary.Tournament.Id,
         summary.Tournament.Code,
@@ -30,5 +35,8 @@ public sealed record TournamentSummaryResponse(
         summary.Tournament.Registrations.Count(registration => registration.Status == RegistrationStatus.Accepted),
         summary.Organizer.Id,
         $"{summary.Organizer.Name} {summary.Organizer.LastName}",
-        EloRuleResponse.FromEntity(summary.Tournament.EloRule));
+        EloRuleResponse.FromEntity(summary.Tournament.EloRule))
+    {
+        SuspensionReason = summary.Tournament.SuspensionReason,
+    };
 }

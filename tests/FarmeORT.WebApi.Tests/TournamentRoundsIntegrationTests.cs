@@ -65,8 +65,9 @@ public sealed class TournamentRoundsIntegrationTests
     [DataRow(Role.Organizer, 99, 1, "Finished", HttpStatusCode.Forbidden, "NotTournamentOrganizer")]
     [DataRow(Role.Organizer, 2, 99, "Finished", HttpStatusCode.NotFound, "TournamentNotFound")]
     [DataRow(Role.Organizer, 2, 1, "Finished", HttpStatusCode.Conflict, "TournamentRoundsMissing")]
-    [DataRow(Role.Organizer, 2, 1, "InProgress", HttpStatusCode.BadRequest, "Validation")]
-    [DataRow(Role.Administrator, 2, 1, "InProgress", HttpStatusCode.BadRequest, "Validation")]
+    [DataRow(Role.Organizer, 2, 1, "Open", HttpStatusCode.BadRequest, "Validation")]
+    [DataRow(Role.Organizer, 2, 1, "InProgress", HttpStatusCode.Conflict, "TournamentNotSuspended")]
+    [DataRow(Role.Administrator, 2, 1, "InProgress", HttpStatusCode.Forbidden, "Forbidden")]
     public async Task PatchPreservesTransitionAuthorizationAndErrors(Role? role, int actorId, int requestedId,
         string status, HttpStatusCode expectedStatus, string expectedError)
     {
