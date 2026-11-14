@@ -1,7 +1,10 @@
 using System.Linq.Expressions;
 
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IDataAccess;
+
+using Microsoft.EntityFrameworkCore;
 
 namespace FarmeORT.DataAccess;
 
@@ -10,7 +13,7 @@ public sealed class UserRepository(FarmeORTContext context) : IUserRepository
     public void Add(User user)
     {
         context.Users.Add(user);
-        context.SaveChanges();
+        SaveChanges(user);
     }
 
     public User? GetByEmail(string email)
@@ -30,7 +33,7 @@ public sealed class UserRepository(FarmeORTContext context) : IUserRepository
     public void Update(User user)
     {
         context.Users.Update(user);
-        context.SaveChanges();
+        SaveChanges(user);
     }
 
     public void Remove(User user)
@@ -49,5 +52,22 @@ public sealed class UserRepository(FarmeORTContext context) : IUserRepository
     {
         var normalizedNickname = nickname.ToUpperInvariant();
         return context.Users.Any(user => user.Id != excludeUserId && user.Nickname.ToUpper() == normalizedNickname);
+    }
+
+    // Dos pedidos simultáneos pueden pasar el chequeo del servicio; el índice único rechaza al segundo.
+    private void SaveChanges(User user)
+    {
+        try
+        {
+            context.SaveChanges();
+        }
+        catch (DbUpdateException) when (ExistsByEmail(user.Email, user.Id))
+        {
+            throw new EmailAlreadyInUseException("El email ya está en uso.");
+        }
+        catch (DbUpdateException) when (ExistsByNickname(user.Nickname, user.Id))
+        {
+            throw new NicknameAlreadyInUseException("El nickname ya está en uso.");
+        }
     }
 }
