@@ -33,7 +33,13 @@
         <!-- OD2-123: inscripción y cancelación propia. -->
       }
       @if (user?.role === 'Organizer' && user.id === detail.organizerId) {
-        <!-- OD2-122: gestionar skills obligatorias. -->
+        @if (detail.status === 'Open') {
+          <app-tournament-mandatory-skills
+            [tournament]="detail"
+            [loading]="loading()"
+            (updated)="load()"
+          />
+        }
         @if (detail.status === 'Open' || detail.status === 'InProgress') {
           <app-tournament-generate-round
             [tournament]="detail"
