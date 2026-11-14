@@ -7,6 +7,7 @@ import {
   BattleFilters,
   BattleSummary,
   CastResult,
+  PlayerTurnBattle,
   VerdictResult,
 } from '../models/battle.model';
 
@@ -14,6 +15,12 @@ import {
 export class BattleService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/battles`;
+
+  getMyTurnBattles(): Observable<PlayerTurnBattle[]> {
+    return this.http.get<PlayerTurnBattle[]>(`${environment.apiUrl}/players/me/battles`, {
+      params: { myTurn: true },
+    });
+  }
 
   getAll(filters: BattleFilters): Observable<BattleSummary[]> {
     let params = new HttpParams();
