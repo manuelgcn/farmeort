@@ -99,6 +99,8 @@ node Datos/sql/generar-scripts.cjs
 
 Ejecuta `dotnet ef migrations script`, agrega la creación protegida de la base y arma el script con datos con el mismo esquema más el seed. Requiere las herramientas de EF y genera salts nuevos cada vez. Regenerar después de cambiar migraciones y volver a correr la colección completa.
 
+Actualización OD2-152 (14/11/2026): ambos scripts incluyen `AddTournamentSuspensionReason` y `AddAuditLogEntityRangeIndex`, que crea el índice no único `(EntityType, EntityId, OccurredAt)` de AuditLogs. El seed de demostración se conserva; las auditorías sintéticas de rendimiento permanecen exclusivamente en QA. El script con datos se instaló en una base nueva y la colección completa terminó con **757 solicitudes / 1993 aserciones / 0 fallos**. **OD2-144 deberá generar y verificar el corte final después de las migraciones restantes**; esta actualización no constituye el empaquetado final.
+
 ## Validación de OD2-102 — 06/11/2026
 
 - Ambos scripts definitivos se instalaron en bases nuevas e independientes de SQL Server Express con la receta de arriba, sin añadir sqlcmd -I. El encabezado fija QUOTED_IDENTIFIER ON, necesario para el índice filtrado de inscripciones aceptadas.

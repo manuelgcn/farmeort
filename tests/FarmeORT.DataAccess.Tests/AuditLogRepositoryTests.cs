@@ -12,6 +12,25 @@ public sealed class AuditLogRepositoryTests
     private static readonly DateTime OccurredAt = new(2026, 11, 3, 14, 30, 0, DateTimeKind.Utc);
 
     [TestMethod]
+    public void AuditLogsHaveAPhysicalNonUniqueIndexByEntityTypeEntityIdAndOccurredAt()
+    {
+        using var database = new RepositoryDatabase();
+        using var context = database.NewContext();
+
+        var matchingIndexes = context.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*) AS Value
+            FROM pragma_index_list('AuditLogs') AS indexes
+            WHERE indexes.[unique] = 0
+              AND (SELECT group_concat(name, ',')
+                   FROM (SELECT name FROM pragma_index_info(indexes.name) ORDER BY seqno))
+                  = 'EntityType,EntityId,OccurredAt'
+            """).Single();
+
+        Assert.AreEqual(1, matchingIndexes,
+            "AuditLogs requires a physical non-unique index with EntityType, EntityId, OccurredAt in that order.");
+    }
+
+    [TestMethod]
     public void FindReturnsOnlyTheRequestedEntityAndItsHistoricalValues()
     {
         using var database = new RepositoryDatabase();
