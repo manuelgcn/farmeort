@@ -173,7 +173,7 @@ y `app.routes.ts` suma **una sola línea** lazy dentro de `children` del layout:
 
 `roleGuard()` sin argumentos exige solo sesión; `roleGuard('Player', 'Organizer')` exige uno de esos roles. Sin sesión manda al login; con otro rol, al inicio. Si la funcionalidad tiene una sola pantalla, alcanza con `loadComponent` (como `login` en `app.routes.ts`).
 
-**5. Menú.** El ítem ya está en `menuItems` de `layouts/main-layout/main-layout.component.ts` con sus roles; si cambia la ruta o los roles, se ajusta esa línea.
+**5. Menú.** El ítem ya está en `menuGroups` de `layouts/main-layout/main-layout.component.ts`, dentro de su grupo y con sus roles; si cambia la ruta o los roles, se ajusta esa línea.
 
 **6. Errores.** El interceptor muestra `message` y `details` de cualquier rechazo arriba de la pantalla y, ante un 401, limpia la sesión y manda al login. Por eso la pantalla **no** vuelve a mostrar el error. **Todo `subscribe` tiene su callback `error`**, aunque solo corte la carga: si falta, Angular deja un `ERROR` en la consola. Las validaciones del formulario replican los límites de la letra, pero el backend sigue siendo la fuente de verdad.
 
