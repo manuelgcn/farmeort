@@ -1,4 +1,4 @@
-<span class="badge" [class]="status() === 'Suspended' ? 'text-bg-warning' : 'text-bg-secondary'">
+<span class="badge border" [class]="statusClasses[status()]">
   {{ statusNames[status()] }}
 </span>
 @if (status() === 'Suspended') {
