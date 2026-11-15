@@ -78,7 +78,25 @@ export class TournamentRegistrationComponent implements OnInit {
         this.saving.set(null);
         this.updated.emit();
       },
-      error: () => this.saving.set(null),
+      error: () => {
+        this.saving.set(null);
+        this.nameMissingSkills();
+      },
     });
+  }
+
+  // El mensaje de la API lista los ids que faltan (especificación 3.8); el interceptor ya lo
+  // mostró, y acá se agregan como details con el nombre y el código que trae el detalle.
+  private nameMissingSkills(): void {
+    const error = this.errors.current();
+    if (error?.error !== 'MandatorySkillsNotDeclared') return;
+    const ids = error.message.match(/\d+/g)?.map(Number) ?? [];
+    const missing = this.tournament().mandatorySkills.filter((skill) => ids.includes(skill.id));
+    if (missing.length > 0) {
+      this.errors.current.set({
+        ...error,
+        details: missing.map((skill) => `${skill.name} (${skill.code})`),
+      });
+    }
   }
 }
