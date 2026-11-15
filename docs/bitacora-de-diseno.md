@@ -2216,4 +2216,10 @@ La consulta 1.6 está en `/registrations`, con guard para los tres roles. Todos 
 
 **Skills faltantes con nombre.** El mensaje de `MandatorySkillsNotDeclared` lista los ids que faltan (especificación 3.8), pero el detalle muestra las skills por nombre y código, así que el id solo no se puede relacionar con la skill. A pedido de Manuel, cuando llega ese rechazo la tarjeta toma los ids del mensaje y agrega como `details` el nombre y el código de esas skills, sacados del `mandatorySkills` del detalle que ya está cargado. Alternativas descartadas: pedir el repertorio del jugador y calcular las faltantes, que es un request más y repite la regla de `Tournament.Register`; o cambiar el mensaje en el backend, fuera del alcance de un ticket de front. Si el formato del mensaje cambiara, no se encontraría ningún id y se vería solo el mensaje de la API. Se verificó con una obligatoria declarada y otra sin declarar: el rechazo nombra solo la que falta, y los demás rechazos siguen sin `details`.
 
+**Review de Juan Ciapessoni (PR #83).** Pidió dos cambios en la recuperación de errores, y se hicieron los dos:
+- Si falla la carga de torneos del filtro de 1.6, ahora se avisa debajo del selector, con un botón para reintentar solo esa carga sin perder los filtros elegidos.
+- "Reintentar" en la tarjeta de inscripción limpia la alerta del intento anterior.
+
+Se verificaron provocando en el navegador el fallo de cada GET por separado y recuperando sin recargar la página. Su observación no bloqueante, que nombrar las skills por los ids del mensaje queda acoplado a ese texto, quedó anotada como `shortcut:` en el código, además de en esta entrada.
+
 **Propuesto por IA.** Claude (Claude Code) propuso dejar los botones visibles y que decida la API, obtener el id con la consulta de 1.6 en lugar de cambiar el backend, el filtro de torneo con todos los torneos y cómo nombrar las skills faltantes, y escribió el código a pedido de Manuel, que eligió mostrar esos nombres. Se descartaron ocultar los botones por estado y agregar el id de la inscripción al detalle.
