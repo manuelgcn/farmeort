@@ -227,6 +227,48 @@ public sealed class TournamentRepositoryTests
         Assert.IsFalse(repository.ExistsByCode("OTRO2026"));
     }
 
+    // Simula dos pedidos simultáneos que pasaron el chequeo del servicio: el índice único rechaza el segundo.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WriteOfCodeSavedConcurrentlyThrowsCodeAlreadyExists(bool update)
+    {
+        using var database = new RepositoryDatabase();
+        var organizer = RepositoryDatabase.Organizer();
+        Tournament other;
+        using (var context = database.NewContext())
+        {
+            context.Add(organizer);
+            context.SaveChanges();
+            other = RepositoryDatabase.Tournament(organizer.Id, "OTRO2026");
+            new TournamentRepository(context).Add(RepositoryDatabase.Tournament(organizer.Id));
+            if (update)
+            {
+                new TournamentRepository(context).Add(other);
+            }
+        }
+
+        using var write = database.NewContext();
+        var repository = new TournamentRepository(write);
+        if (update)
+        {
+            other.Code = "AURA2026";
+        }
+
+        var error = Assert.ThrowsExactly<TournamentCodeAlreadyExistsException>(() =>
+        {
+            if (update)
+            {
+                repository.Update(other);
+            }
+            else
+            {
+                repository.Add(RepositoryDatabase.Tournament(organizer.Id));
+            }
+        });
+        Assert.AreEqual("Ya existe un torneo con el código 'AURA2026'.", error.Message);
+    }
+
     [TestMethod]
     public void GetAllListsEveryTournamentOrOnlyThoseMatchingATranslatedFilter()
     {

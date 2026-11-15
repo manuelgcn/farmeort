@@ -2200,6 +2200,42 @@ Las capturas están en el [PR #73](https://github.com/IngSoft-DA2/255503-302873-
 
 **Evidencia:** `src/FarmeORT.BusinessLogic/UserService.cs` (`Update`). Refactor del mock en `71f4332`, rojo en `905a0b6` (`Update_NewPasswordRevokesTheTargetUserSessions`: se esperaba una llamada a `RemoveByUserId(7)` y hubo 0) y verde en `ff74d54`. Cobertura en `99912c1` (sin contraseña no se toca ninguna sesión) y `d7b45cd` (por HTTP, el token previo da 401 y el del Administrador sigue valiendo; sin el arreglo falla la fila con contraseña). En Postman, la carpeta `users` suma "Token previo revocado tras el cambio de contraseña" (401) y "Sin cambio de contraseña el token sigue valiendo" (200); "Nueva contraseña permite login" guarda el token nuevo para "Eliminar como Player". newman contra SQL Server: 39 requests, 109 aserciones, 0 fallos. Suite backend: 1405/1405.
 
+## 2026-11-14 — Altas simultáneas con el mismo valor único responden 409 (OD2-154)
+
+**Problema:** `SkillService`, `TournamentService` y `UserService` primero preguntan `ExistsBy...` y después guardan. Si dos pedidos pasan la pregunta al mismo tiempo, el índice único de la base rechaza al segundo, y esa `DbUpdateException` llegaba al `ExceptionFilter` como 500 "Ocurrió un error inesperado" en vez del 409 con el motivo. En una importación, ese 500 cortaba todo el lote, porque `SkillImportService` solo deja seguir con `ValidationException` y `BusinessRuleException`. Los datos nunca quedaban mal, porque el índice ya los protegía; lo que estaba mal era la respuesta.
+
+**Alternativas:**
+1. En cada repositorio, atrapar la `DbUpdateException` solo si el valor ya existe (`catch ... when (ExistsByX(...))`) y lanzar la excepción de dominio. Es el patrón de `EloRuleRepository` (OD2-101).
+2. Ampliar la traducción de `FarmeORTContext.SaveChanges`, que hoy reconoce solo el índice de inscripciones aceptadas, por número de error y nombre de índice de cada proveedor.
+3. Serializar las altas con un bloqueo o con una transacción `SERIALIZABLE`.
+4. Reintentar el alta.
+
+**Decisión y justificación:** la 1.
+- Cada repositorio conoce su regla de unicidad y ya tiene la consulta (`ExistsByCode`, `ExistsByEmail`, `ExistsByNickname`). El filtro vuelve a preguntar después del fallo: si el valor existe, el fallo fue el índice y se lanza `SkillCodeAlreadyExists`, `TournamentCodeAlreadyExists`, `EmailAlreadyInUse` o `NicknameAlreadyInUse`, con el mismo mensaje que da el servicio. Si no existe, la excepción sigue como estaba (500), así que un fallo ajeno no se esconde como 409. Se respeta la decisión de OD2-96 de no traducir en forma amplia.
+- La 2 ataría la regla a los textos de diagnóstico de SQL Server y de SQLite para tres tablas más, como ya pasa con las inscripciones. La 3 frena todas las altas para resolver un caso raro. La 4 no tiene sentido: el segundo pedido tiene que perder.
+- `TournamentRepository.Update` también pasa por el filtro. Los conflictos de versión no llegan ahí, porque el contexto ya los convirtió en `ConcurrentModificationException`, que no es una `DbUpdateException`.
+- En la importación no hace falta limpiar nada a mano: `TransactionRunner` revierte y hace `ChangeTracker.Clear()` cuando la skill falla, y la siguiente se guarda sola.
+- El test de OD2-96 `RealUserUniqueConstraintRemainsAnUntranslatedDatabaseFailure` pasaba por `UserRepository` para comprobar que el contexto no confunde otra unicidad con una inscripción duplicada. Ahora guarda directo con el contexto, que es lo que verifica; la traducción del repositorio la cubre su propio test.
+
+**Propuesta de IA:** el problema y el arreglo salieron de la auditoría de Claude Code del 13/11 (hallazgo 3). Se aceptaron tal cual. El cambio del test de OD2-96 también lo propuso la IA, para no perder lo que ese test cuida; lo revisa Ciapessoni, su autor.
+
+**Conceptos del curso:** concurrencia optimista e integridad declarativa (el índice único es la garantía real y el chequeo del servicio es un atajo para el mensaje), la frontera 400/409, el contrato uniforme de errores, alta cohesión (cada repositorio traduce su propia regla) y no esconder fallos ajenos.
+
+**Evidencia:** `SkillRepository`, `TournamentRepository` y `UserRepository` (método privado `SaveChanges`). Un ciclo por repositorio, con un test Sqlite que inserta el duplicado sin pasar por el chequeo del servicio y prueba el alta y la modificación:
+- skills: rojo `29caba5` y verde `1757597`;
+- torneos: rojo `16973e5` y verde `2b7e470`;
+- usuarios, con email y nickname: refactor del test de OD2-96 en `876bed5`, rojo `f60d608` y verde `b4ced71`.
+
+Cada rojo falló con `DbUpdateException` en lugar de la excepción de dominio. En `6a01f62`, `SkillImportPersistenceTests` simula la carrera en la segunda de tres skills: queda rechazada con su motivo, las otras dos se importan con su auditoría, y sin el arreglo el lote se corta con `UNIQUE constraint failed: Skills.Code`.
+
+Contra SQL Server real, con 12 `POST /skills` en paralelo con el mismo código, 5 rondas y la API recién arrancada:
+- con el repositorio de `develop`, la primera ronda dio 1 × 201, 4 × 409 y **7 × 500**;
+- con el arreglo, las cinco rondas dieron 1 × 201 y 11 × 409 `SkillCodeAlreadyExists`, sin ningún 500.
+
+Por HTTP, un 409 del repositorio no se distingue de uno del chequeo del servicio. En otra ronda en frío con el arreglo (1 × 201 y 11 × 409), el log de la API registró al menos 7 `Cannot insert duplicate key row in object 'dbo.Skills' with unique index 'IX_Skills_Code'` (error 2601) del mismo código. Así que esos 409 salieron de la traducción nueva y no del chequeo previo.
+
+newman contra SQL Server, sin fallos: `skills` (61 requests), `tournaments` (108), `users` (37), `players` (50) y `skill-importers` (11). Suite backend: 1410/1410.
+
 ## 2026-11-15 — Suspender, reanudar y cancelar desde el detalle del torneo (OD2-111)
 
 **Problema.** El Organizador dueño tiene que poder suspender (con motivo) y reanudar su torneo desde el front, el Administrador tiene que poder cancelarlo también desde Suspendido, y cualquiera, incluido el anónimo, tiene que ver el estado Suspendido y su motivo en el listado y en el detalle (OD2-109, 3.10.1).
