@@ -1,21 +1,34 @@
 /*
  * Tema de FarmeORT sobre Bootstrap 5.3 (solo CSS). Se pisan las variables de Bootstrap y,
  * donde su CSS compilado trae el azul fijo (botones, foco, checks, pills), las del componente.
+ * El modo oscuro sigue al sistema (script de index.html) y redefine los mismos tokens más abajo.
  */
 :root {
   --fo-ink: #17162f;
   --fo-paper: #f2f3f7;
   --fo-surface: #ffffff;
+  --fo-surface-alt: #f7f8fb;
+  --fo-row-hover: #f5f8f9;
   --fo-line: #d9dce6;
   --fo-muted: #565c72;
+  /* Relleno de botones (con texto blanco) y color de texto o borde: en oscuro dejan de coincidir. */
   --fo-aura: #0c7480;
   --fo-aura-rgb: 12, 116, 128;
   --fo-aura-hover: #095e68;
   --fo-aura-active: #08515a;
+  --fo-aura-text: #0c7480;
   --fo-aura-tint: #e3f2f3;
   --fo-aura-light: #3fc1c9;
   --fo-flare: #f2a33a;
   --fo-danger: #b42a37;
+  --fo-danger-active: #9a2430;
+  --fo-on-danger: #ffffff;
+  --fo-success: #157347;
+  --fo-success-active: #0f5c38;
+  --fo-on-success: #ffffff;
+  --fo-neutral: #3d4257;
+  --fo-neutral-line: #b9bdcc;
+  --fo-neutral-hover: #e6e8ef;
 
   --bs-body-font-family:
     'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -35,7 +48,7 @@
   --bs-primary-text-emphasis: #064249;
   --bs-primary-bg-subtle: var(--fo-aura-tint);
   --bs-primary-border-subtle: #a9d6da;
-  --bs-link-color: var(--fo-aura);
+  --bs-link-color: var(--fo-aura-text);
   --bs-link-color-rgb: var(--fo-aura-rgb);
   --bs-link-hover-color: var(--fo-aura-active);
   --bs-link-hover-color-rgb: 8, 81, 90;
@@ -48,9 +61,53 @@
   --bs-form-invalid-border-color: var(--fo-danger);
 }
 
+/* Modo oscuro (HIG): fondo casi negro, superficies un escalón más claras y acentos aclarados. */
+[data-bs-theme='dark'] {
+  --fo-paper: #0e0e19;
+  --fo-surface: #1a1a2c;
+  --fo-surface-alt: #20213a;
+  --fo-row-hover: #222339;
+  --fo-line: #303149;
+  --fo-muted: #a6aac0;
+  --fo-aura-text: #5fd0d7;
+  --fo-aura-tint: #0c3135;
+  --fo-danger: #ff8b95;
+  --fo-danger-active: #ff6f7b;
+  --fo-on-danger: #16161f;
+  --fo-success: #6fd39b;
+  --fo-success-active: #54c487;
+  --fo-on-success: #16161f;
+  --fo-neutral: #c9ccdb;
+  --fo-neutral-line: #4a4d66;
+  --fo-neutral-hover: #2a2b42;
+
+  --bs-body-bg: var(--fo-surface);
+  --bs-body-color: #e4e5ef;
+  --bs-emphasis-color: #f5f5fb;
+  --bs-heading-color: #f5f5fb;
+  --bs-secondary-color: var(--fo-muted);
+  --bs-border-color: var(--fo-line);
+  --bs-primary-text-emphasis: #8fe3e8;
+  --bs-primary-bg-subtle: var(--fo-aura-tint);
+  --bs-primary-border-subtle: #17616a;
+  --bs-link-color: var(--fo-aura-text);
+  --bs-link-color-rgb: 95, 208, 215;
+  --bs-link-hover-color: #8fe3e8;
+  --bs-link-hover-color-rgb: 143, 227, 232;
+  --bs-focus-ring-color: rgba(95, 208, 215, 0.35);
+  --bs-danger-rgb: 255, 139, 149;
+}
+
 body {
   background-color: var(--fo-paper);
   font-variant-numeric: tabular-nums;
+}
+
+/* En el celular la barra superior queda fija: al moverse con Tab, el campo enfocado no queda tapado. */
+@media (max-width: 991.98px) {
+  html {
+    scroll-padding-top: 5.5rem;
+  }
 }
 
 /* Títulos condensados y pesados, como un marcador; el cuerpo queda en ancho normal. */
@@ -75,7 +132,7 @@ h3,
 
 a:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--fo-aura);
+  outline: 2px solid var(--fo-aura-text);
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -98,38 +155,54 @@ summary:focus-visible {
 }
 
 .btn-outline-primary {
-  --bs-btn-color: var(--fo-aura);
-  --bs-btn-border-color: var(--fo-aura);
+  --bs-btn-color: var(--fo-aura-text);
+  --bs-btn-border-color: var(--fo-aura-text);
   --bs-btn-hover-bg: var(--fo-aura);
   --bs-btn-hover-border-color: var(--fo-aura);
   --bs-btn-focus-shadow-rgb: var(--fo-aura-rgb);
   --bs-btn-active-bg: var(--fo-aura-active);
   --bs-btn-active-border-color: var(--fo-aura-active);
-  --bs-btn-disabled-color: var(--fo-aura);
-  --bs-btn-disabled-border-color: var(--fo-aura);
+  --bs-btn-disabled-color: var(--fo-aura-text);
+  --bs-btn-disabled-border-color: var(--fo-aura-text);
 }
 
 .btn-outline-secondary {
-  --bs-btn-color: #3d4257;
-  --bs-btn-border-color: #b9bdcc;
-  --bs-btn-hover-bg: #e6e8ef;
-  --bs-btn-hover-color: var(--fo-ink);
-  --bs-btn-hover-border-color: #a3a8ba;
-  --bs-btn-active-bg: #d9dce6;
-  --bs-btn-active-color: var(--fo-ink);
-  --bs-btn-active-border-color: #a3a8ba;
+  --bs-btn-color: var(--fo-neutral);
+  --bs-btn-border-color: var(--fo-neutral-line);
+  --bs-btn-hover-bg: var(--fo-neutral-hover);
+  --bs-btn-hover-color: var(--bs-emphasis-color);
+  --bs-btn-hover-border-color: var(--fo-neutral-line);
+  --bs-btn-active-bg: var(--fo-line);
+  --bs-btn-active-color: var(--bs-emphasis-color);
+  --bs-btn-active-border-color: var(--fo-neutral-line);
 }
 
 .btn-outline-danger {
   --bs-btn-color: var(--fo-danger);
   --bs-btn-border-color: var(--fo-danger);
   --bs-btn-hover-bg: var(--fo-danger);
+  --bs-btn-hover-color: var(--fo-on-danger);
   --bs-btn-hover-border-color: var(--fo-danger);
-  --bs-btn-focus-shadow-rgb: 180, 42, 55;
-  --bs-btn-active-bg: #9a2430;
-  --bs-btn-active-border-color: #9a2430;
+  --bs-btn-focus-shadow-rgb: var(--bs-danger-rgb);
+  --bs-btn-active-bg: var(--fo-danger-active);
+  --bs-btn-active-color: var(--fo-on-danger);
+  --bs-btn-active-border-color: var(--fo-danger-active);
   --bs-btn-disabled-color: var(--fo-danger);
   --bs-btn-disabled-border-color: var(--fo-danger);
+}
+
+/* El verde de Bootstrap da 4,08:1 sobre el fondo gris y 3,77:1 en oscuro («Activar» skill). */
+.btn-outline-success {
+  --bs-btn-color: var(--fo-success);
+  --bs-btn-border-color: var(--fo-success);
+  --bs-btn-hover-bg: var(--fo-success);
+  --bs-btn-hover-color: var(--fo-on-success);
+  --bs-btn-hover-border-color: var(--fo-success);
+  --bs-btn-active-bg: var(--fo-success-active);
+  --bs-btn-active-color: var(--fo-on-success);
+  --bs-btn-active-border-color: var(--fo-success-active);
+  --bs-btn-disabled-color: var(--fo-success);
+  --bs-btn-disabled-border-color: var(--fo-success);
 }
 
 .btn-close {
@@ -167,8 +240,8 @@ summary:focus-visible {
 .form-control:focus,
 .form-select:focus,
 .form-check-input:focus {
-  border-color: var(--fo-aura);
-  box-shadow: 0 0 0 0.25rem rgba(var(--fo-aura-rgb), 0.2);
+  border-color: var(--fo-aura-text);
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
 }
 
 .form-check-input:checked {
@@ -176,10 +249,40 @@ summary:focus-visible {
   border-color: var(--fo-aura);
 }
 
+.form-check-input,
+.form-check-label {
+  cursor: pointer;
+}
+
+/* HIG: radios y casillas también llegan a 44 pt; toda la fila, con su etiqueta, es tocable. */
+@media (max-width: 991.98px), (pointer: coarse) {
+  .form-check {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 44px;
+    margin: 0;
+    padding-left: 0;
+  }
+
+  .form-check .form-check-input {
+    flex: none;
+    float: none;
+    width: 1.35em;
+    height: 1.35em;
+    margin: 0;
+  }
+
+  .form-check-label {
+    flex: 1;
+    padding-block: 0.6rem;
+  }
+}
+
 .nav-pills {
   --bs-nav-pills-link-active-bg: var(--fo-aura);
-  --bs-nav-link-color: var(--fo-aura);
-  --bs-nav-link-hover-color: var(--fo-aura-active);
+  --bs-nav-link-color: var(--fo-aura-text);
+  --bs-nav-link-hover-color: var(--bs-link-hover-color);
 }
 
 .nav-link:focus-visible {
@@ -206,11 +309,11 @@ summary:focus-visible {
 
 .table {
   --bs-table-bg: var(--fo-surface);
-  --bs-table-hover-bg: #f5f8f9;
+  --bs-table-hover-bg: var(--fo-row-hover);
 }
 
 .table > thead th {
-  background: #f7f8fb;
+  background: var(--fo-surface-alt);
   color: var(--fo-muted);
   font-size: 0.85rem;
   font-weight: 600;
