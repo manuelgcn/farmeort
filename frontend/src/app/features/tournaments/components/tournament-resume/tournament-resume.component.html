@@ -1,0 +1,11 @@
+<button
+  type="button"
+  class="btn btn-primary"
+  [disabled]="resuming() || loading()"
+  (click)="resume()"
+>
+  @if (resuming()) {
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+  }
+  {{ resuming() ? 'Reanudando…' : 'Reanudar torneo' }}
+</button>
