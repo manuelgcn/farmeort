@@ -2235,3 +2235,24 @@ Contra SQL Server real, con 12 `POST /skills` en paralelo con el mismo código, 
 Por HTTP, un 409 del repositorio no se distingue de uno del chequeo del servicio. En otra ronda en frío con el arreglo (1 × 201 y 11 × 409), el log de la API registró al menos 7 `Cannot insert duplicate key row in object 'dbo.Skills' with unique index 'IX_Skills_Code'` (error 2601) del mismo código. Así que esos 409 salieron de la traducción nueva y no del chequeo previo.
 
 newman contra SQL Server, sin fallos: `skills` (61 requests), `tournaments` (108), `users` (37), `players` (50) y `skill-importers` (11). Suite backend: 1410/1410.
+
+## 2026-11-15 — Suspender, reanudar y cancelar desde el detalle del torneo (OD2-111)
+
+**Problema.** El Organizador dueño tiene que poder suspender (con motivo) y reanudar su torneo desde el front, el Administrador tiene que poder cancelarlo también desde Suspendido, y cualquiera, incluido el anónimo, tiene que ver el estado Suspendido y su motivo en el listado y en el detalle (OD2-109, 3.10.1).
+
+**Alternativas.** Para el motivo se descartó `prompt()`: no permite mostrar los límites ni validar antes de enviar, y la letra pide indicar el motivo del rechazo. Se descartó también un único componente con suspender y reanudar: el detalle ya usa un hijo por acción (Cancelar, Finalizar, Generar ronda) y el PR #71 fijó ese patrón.
+
+**Decisión y justificación.** Dos hijos nuevos con el mismo contrato que Cancelar y Finalizar (`tournament`, `loading`, `updated`, confirmación nativa, errores en la alerta compartida y recarga del padre):
+- `TournamentSuspendComponent`, solo para el Organizador dueño en En curso: un campo de motivo que cuenta los caracteres sin los espacios de los extremos, porque la API recorta antes de medir; el botón queda deshabilitado fuera de 10–200 y se envía el texto recortado.
+- `TournamentResumeComponent`, solo en Suspendido: un botón.
+
+Cada uno se monta según el estado, así que al cambiar de estado el campo del motivo vuelve a empezar vacío. El Cancelar del Administrador ya incluía Suspendido. La lectura del estado y del motivo (`TournamentStatusComponent`) ya estaba en el listado y el detalle; se agregó Suspendido a los estados del filtro, porque la API acepta `status=Suspended`. La API sigue siendo la autoridad: el 409 de un torneo que cambió de estado en otra pestaña se muestra con su `message`.
+
+**Conceptos del curso.** Componentes contenedor y presentacional, input/output, validación en el cliente que replica la del servidor sin reemplazarla, y estados del torneo como máquina de estados (diagrama de estados de 3.10.1).
+
+**Evidencia.** `ng build` y Prettier sin errores. Contra la API real, con dos torneos En curso armados para la prueba:
+- Organizador dueño: la validación del motivo (5/200 marca el campo inválido), desistir de la confirmación sin request, suspender con el motivo recortado, reanudar, y el 409 `TournamentNotInProgress` al suspender un torneo ya suspendido desde otra pestaña.
+- Administrador: cancelar un torneo Suspendido.
+- Anónimo: el filtro Suspendido y el detalle muestran estado y motivo, sin acciones.
+
+**Propuesto por IA.** Claude Code (con Manuel) implementó los dos componentes, el filtro y esta entrada, siguiendo el patrón de Cancelar y Finalizar. Se quitaron los comentarios que dejaban el filtro y las acciones pendientes de OD2-109 y OD2-111.

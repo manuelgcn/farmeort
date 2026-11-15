@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { TournamentStatus, tournamentStatusNames } from '../../models/tournament.model';
 
-// Lectura compartida por listado/detalle, independiente del rol y de las futuras acciones OD2-111.
+// Lectura compartida por listado y detalle, igual para todos los roles y el anónimo.
 @Component({
   selector: 'app-tournament-status',
   templateUrl: './tournament-status.component.html',
