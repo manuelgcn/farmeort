@@ -2175,6 +2175,31 @@ Las capturas están en el [PR #73](https://github.com/IngSoft-DA2/255503-302873-
 
 **Conceptos y participación de IA.** Índices compuestos según predicados de igualdad/rango, integridad del esquema por migraciones y verificación empírica del plan sin depender del optimizador en el test estable. Codex implementó el índice solicitado y su prueba, generó la migración y preparó la comparación reproducible con datos expresamente sintéticos. Se siguió la elección de columnas del ticket; se descartaron un índice por fecha sola, cambios en Find e índices forzados.
 
+## 2026-11-14 — Cambiar la contraseña cierra las sesiones del usuario (OD2-153)
+
+**Problema:** las sesiones no vencen (2026-09-30). Cuando el Administrador cambiaba la contraseña de un usuario con `PUT /users/{id}`, `UserService.Update` guardaba el hash nuevo y nada más, así que el token que el usuario ya tenía seguía valiendo. Si la contraseña se cambia porque la cuenta quedó comprometida, quien tiene el token sigue adentro. La baja (`Delete`) ya revocaba las sesiones.
+
+**Alternativas:**
+1. Revocar todas las sesiones del usuario cuando el request trae una contraseña nueva.
+2. Revocarlas ante cualquier modificación del usuario, también al cambiar el rol o el email.
+3. Agregar expiración a las sesiones.
+4. Dejarlo como está, porque la letra no lo pide.
+
+**Decisión y justificación:** la 1, con `sessions.RemoveByUserId(target.Id)`, el mismo método que usa la baja.
+- La revocación va después de `_repository.Update(target)`. Si una regla rechaza el cambio (duplicado, compromisos activos, política de contraseña), las sesiones quedan como estaban.
+- Sin contraseña en el body (omitida o `null`) no se revoca nada, porque editar el nombre no tiene por qué sacar al usuario. El front ya omite `password` cuando el campo queda vacío.
+- La 2 no hace falta: `SessionService.GetUserByToken` lee el usuario guardado en cada request, así que un cambio de rol rige desde el request siguiente sin cerrar la sesión.
+- La 3 cambia el contrato de las sesiones y la letra no la pide (YAGNI, igual que el 2026-09-30).
+- La sesión del Administrador que hace el cambio no se toca. Su propia contraseña no la puede cambiar por este endpoint (`SelfModification`).
+- El front no cambia: el próximo request del usuario da 401 y `errorInterceptor` lo manda al login.
+- Igual que en la baja, son dos escrituras separadas. Si falla la segunda, la contraseña ya cambió y la API responde 500; repetir el cambio revoca las sesiones.
+
+**Propuesta de IA:** el problema y el arreglo salieron de la auditoría de Claude Code del 13/11 (hallazgo 2). Manuel lo confirmó y se aceptó tal cual; la alternativa 2 también la descartó la IA.
+
+**Conceptos del curso:** sesiones con estado en el servidor (a diferencia de un JWT, se pueden revocar), mínimo privilegio, reutilización de `ISessionRepository.RemoveByUserId` e inyección por interfaz, y validar todo lo que puede fallar antes de modificar.
+
+**Evidencia:** `src/FarmeORT.BusinessLogic/UserService.cs` (`Update`). Refactor del mock en `71f4332`, rojo en `905a0b6` (`Update_NewPasswordRevokesTheTargetUserSessions`: se esperaba una llamada a `RemoveByUserId(7)` y hubo 0) y verde en `ff74d54`. Cobertura en `99912c1` (sin contraseña no se toca ninguna sesión) y `d7b45cd` (por HTTP, el token previo da 401 y el del Administrador sigue valiendo; sin el arreglo falla la fila con contraseña). En Postman, la carpeta `users` suma "Token previo revocado tras el cambio de contraseña" (401) y "Sin cambio de contraseña el token sigue valiendo" (200); "Nueva contraseña permite login" guarda el token nuevo para "Eliminar como Player". newman contra SQL Server: 39 requests, 109 aserciones, 0 fallos. Suite backend: 1405/1405.
+
 ## 2026-11-15 — Inscribirse, cancelar y consultar inscripciones desde el front (OD2-123)
 
 **Problema.** 1.5 es funcionalidad `*` y el video se graba desde Angular, mostrando desde la UI los rechazos de negocio del backend (supuesto vigente del foro del Ob2). Además, el detalle del torneo trae los jugadores con su id de usuario, pero el `PATCH` de cancelación necesita el id de la inscripción.

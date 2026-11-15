@@ -411,6 +411,29 @@ public sealed class UserMaintenanceIntegrationTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task Put_NewPasswordRevokesOnlyTheTargetSessions(bool changesPassword)
+    {
+        var target = Seed(role: Role.Administrator);
+        await Login(target.Email);
+        var targetToken = client.DefaultRequestHeaders.GetValues("Authorization").Single();
+        await LoginAdmin();
+        var request = Request(Role.Administrator);
+        request["password"] = changesPassword ? "NewPassword#12345" : null;
+
+        using var updated = await client.PutAsJsonAsync($"/api/v1/users/{target.Id}", request);
+
+        Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
+        using var query = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users");
+        query.Headers.Add("Authorization", targetToken);
+        using var targetResponse = await client.SendAsync(query);
+        Assert.AreEqual(changesPassword ? HttpStatusCode.Unauthorized : HttpStatusCode.OK, targetResponse.StatusCode);
+        using var adminResponse = await client.GetAsync("/api/v1/users");
+        Assert.AreEqual(HttpStatusCode.OK, adminResponse.StatusCode);
+    }
+
+    [TestMethod]
     [DataRow("self")]
     [DataRow("battle")]
     [DataRow("tournament")]
