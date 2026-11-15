@@ -113,6 +113,26 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
+    public void ResolvingInSuspendedTournamentThrowsConflictWithoutApplyingElo()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+        var battle = tournament.GetRounds().Single().Battles.Single();
+
+        var error = Assert.Throws<BusinessRuleException>(
+            () => service.Resolve(BattleId, OrganizerId, SecondPlayerId, Comment));
+
+        StringAssert.Contains(error.Message, "Suspendido");
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        Assert.AreEqual(User.InitialElo, battle.Participants[0].Registration.Player.Elo);
+        Assert.AreEqual(User.InitialElo, battle.Participants[1].Registration.Player.Elo);
+        Assert.AreEqual(RegistrationStatus.Accepted, battle.Participants[0].Registration.Status);
+        elo.Verify(e => e.Calculate(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
     public void ResolvingAppliesTheInjectedEloCalculatorAndPersistsBothPlayersAndTheTournament()
     {
         var tournament = GivenTournamentWithBattle();
