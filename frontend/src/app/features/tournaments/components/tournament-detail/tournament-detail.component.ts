@@ -14,6 +14,8 @@ import { TournamentGenerateRoundComponent } from '../tournament-generate-round/t
 import { TournamentMandatorySkillsComponent } from '../tournament-mandatory-skills/tournament-mandatory-skills.component';
 import { TournamentOverviewComponent } from '../tournament-overview/tournament-overview.component';
 import { TournamentRegistrationComponent } from '../tournament-registration/tournament-registration.component';
+import { TournamentResumeComponent } from '../tournament-resume/tournament-resume.component';
+import { TournamentSuspendComponent } from '../tournament-suspend/tournament-suspend.component';
 
 @Component({
   selector: 'app-tournament-detail',
@@ -25,6 +27,8 @@ import { TournamentRegistrationComponent } from '../tournament-registration/tour
     TournamentMandatorySkillsComponent,
     TournamentOverviewComponent,
     TournamentRegistrationComponent,
+    TournamentResumeComponent,
+    TournamentSuspendComponent,
   ],
   templateUrl: './tournament-detail.component.html',
 })

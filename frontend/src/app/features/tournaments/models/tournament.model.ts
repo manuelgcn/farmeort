@@ -1,10 +1,15 @@
 import { EloRule } from '../../../shared/models/elo-rule.model';
 
-// Filtros admitidos por el servidor actual; ampliar al integrar el contrato de OD2-109.
-export const tournamentFilterStatuses = ['Open', 'InProgress', 'Finished', 'Cancelled'] as const;
+// Todos los estados se pueden usar como filtro del listado, incluido Suspendido (OD2-109).
+export const tournamentFilterStatuses = [
+  'Open',
+  'InProgress',
+  'Suspended',
+  'Finished',
+  'Cancelled',
+] as const;
 export type TournamentFilterStatus = (typeof tournamentFilterStatuses)[number];
-// La presentación puede leer Suspendido sin habilitar todavía su consulta como filtro.
-export type TournamentStatus = TournamentFilterStatus | 'Suspended';
+export type TournamentStatus = TournamentFilterStatus;
 
 export const tournamentStatusNames: Record<TournamentStatus, string> = {
   Open: 'Abierto',
@@ -20,7 +25,7 @@ export interface TournamentSummary {
   name: string;
   description: string;
   status: TournamentStatus;
-  // Nombre JSON propuesto por camelCase de SuspensionReason; pendiente de confirmar en OD2-109.
+  // Solo viene mientras el torneo está Suspended (OD2-109); al reanudar desaparece.
   suspensionReason?: string | null;
   // DateOnly de la API: se conservan como fechas ISO de calendario, sin convertir a Date.
   startDate: string;
