@@ -34,7 +34,7 @@ const menuGroups: MenuGroup[] = [
     items: [
       { label: 'Catálogo', path: '/skills' },
       { label: 'Mis skills', path: '/my-skills', roles: ['Player'] },
-      { label: 'Importar skills', path: '/skill-imports', roles: ['Administrator'] },
+      { label: 'Importar', path: '/skill-imports', roles: ['Administrator'] },
     ],
   },
   {

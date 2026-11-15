@@ -260,7 +260,7 @@ La cancelación desde Suspendido queda pendiente de verificación con OD2-109. L
 
 ## Importar skills (OD2-107)
 
-Como Administrador, entrá a **Importar skills** en el menú (`/skill-imports`, con `roleGuard('Administrator')`). La pantalla no conoce ningún importador: arma las pestañas con `GET /skill-importers` y, para el elegido, un campo por cada parámetro que declara (etiqueta, obligatorio u opcional). Al importar envía `POST /skill-importers/{name}/imports` solo con los argumentos declarados, sin los opcionales vacíos, y muestra cuántas skills entraron y la tabla de rechazadas con su posición, código y motivo, también cuando se rechazaron todas. Un 400 (`SkillImportSourceUnreadable`, falta un argumento) o un 404 se ven en la alerta con `message` y `details`.
+Como Administrador, entrá a **Skills → Importar** en el menú (`/skill-imports`, con `roleGuard('Administrator')`). La pantalla no conoce ningún importador: arma las pestañas con `GET /skill-importers` y, para el elegido, un campo por cada parámetro que declara (etiqueta, obligatorio u opcional). Al importar envía `POST /skill-importers/{name}/imports` solo con los argumentos declarados, sin los opcionales vacíos, y muestra cuántas skills entraron y la tabla de rechazadas con su posición, código y motivo, también cuando se rechazaron todas. Un 400 (`SkillImportSourceUnreadable`, falta un argumento) o un 404 se ven en la alerta con `message` y `details`.
 
 **Actualizar importadores** repite el `GET`, sin caché: un plugin copiado a `Plugins/` con la API corriendo aparece sin tocar el front ni reiniciar. Hoy los plugins solo declaran parámetros `Text`; cualquier otro tipo se muestra como texto.
 
