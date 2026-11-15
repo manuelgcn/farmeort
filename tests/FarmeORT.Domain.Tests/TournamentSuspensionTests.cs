@@ -82,6 +82,27 @@ public sealed class TournamentSuspensionTests
     }
 
     [TestMethod]
+    public void NotSuspendedTournamentAllowsAnOperation()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+
+        tournament.EnsureIsNotSuspended("lanzar una skill");
+    }
+
+    [TestMethod]
+    public void SuspendedTournamentWithoutStoredReasonStillRejectsTheOperation()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.Suspended };
+
+        var error = Assert.ThrowsExactly<TournamentSuspendedException>(
+            () => tournament.EnsureIsNotSuspended("fallar una batalla"));
+
+        Assert.AreEqual(
+            "No se puede fallar una batalla mientras el torneo está Suspendido.",
+            error.Message);
+    }
+
+    [TestMethod]
     public void SuspendedTournamentCanBeCancelled()
     {
         var tournament = new Tournament { Status = TournamentStatus.InProgress };
