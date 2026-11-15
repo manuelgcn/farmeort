@@ -63,6 +63,20 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
+    public void OutsiderCastingInSuspendedTournamentStillThrowsNotBattleParticipant()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(
+            () => service.CastSkill(BattleId, 99, SkillId));
+
+        Assert.IsEmpty(tournament.GetRounds().Single().Battles.Single().Turns);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
     public void TournamentMandatorySkillsAreForcedWithoutSavingTheRejectedCast()
     {
         var tournament = GivenTournamentWithBattle(1, 2);
