@@ -160,8 +160,8 @@ export class SkillListComponent implements OnInit {
 
 ```ts
 export const skillsRoutes: Routes = [
-  { path: '', component: SkillListComponent },
-  { path: 'new', component: SkillFormComponent, canActivate: [roleGuard('Administrator')] },
+  { path: '', title: 'Catálogo de skills', component: SkillListComponent },
+  { path: 'new', title: 'Nueva skill', component: SkillFormComponent, canActivate: [roleGuard('Administrator')] },
 ];
 ```
 
@@ -171,7 +171,7 @@ y `app.routes.ts` suma **una sola línea** lazy dentro de `children` del layout:
 { path: 'skills', loadChildren: () => import('./features/skills/skills.routes').then((m) => m.skillsRoutes) },
 ```
 
-`roleGuard()` sin argumentos exige solo sesión; `roleGuard('Player', 'Organizer')` exige uno de esos roles. Sin sesión manda al login; con otro rol, al inicio. Si la funcionalidad tiene una sola pantalla, alcanza con `loadComponent` (como `login` en `app.routes.ts`).
+`roleGuard()` sin argumentos exige solo sesión; `roleGuard('Player', 'Organizer')` exige uno de esos roles. Sin sesión manda al login; con otro rol, al inicio. Si la funcionalidad tiene una sola pantalla, alcanza con `loadComponent` (como `login` en `app.routes.ts`). Cada ruta lleva `title`, el mismo texto que el `<h1>`: `PageTitleStrategy` lo muestra en la pestaña como «Catálogo de skills | FarmeORT».
 
 **5. Menú.** El ítem ya está en `menuGroups` de `layouts/main-layout/main-layout.component.ts`, dentro de su grupo y con sus roles; si cambia la ruta o los roles, se ajusta esa línea.
 
