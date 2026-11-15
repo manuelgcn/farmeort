@@ -2319,6 +2319,16 @@ El indicador de turno con batallas pendientes se verificó simulando en el naveg
 - *Navegación con teclado.* Se agregó un botón «Saltar al contenido», que es lo primero que se enfoca. Escape cierra el menú del celular y devuelve el foco al botón Menú.
 - *Error encontrado.* En escritorio con poca altura (1280 × 640) el menú del Administrador no hacía scroll y Salir quedaba fuera de la pantalla; se corrigió con `min-height: 0` en el cuerpo de la barra.
 
-Al terminar, el script no encontró controles por debajo de 44 px a 375 px ni de 24 px en escritorio, ni textos por debajo de 4,5:1. No se agregó modo oscuro, que las guías recomiendan: queda fuera del alcance a cuatro días de la entrega.
+Al terminar, el script no encontró controles por debajo de 44 px a 375 px ni de 24 px en escritorio, ni textos por debajo de 4,5:1.
+
+**Segunda vuelta: modo oscuro y otros estándares de UX.** A pedido de Manuel se sumó lo que había quedado afuera:
+- *Modo oscuro que sigue al sistema.* Las guías piden respetar la apariencia elegida en el sistema y no agregar un ajuste propio de la app. Un script en `index.html` pone `data-bs-theme` según `prefers-color-scheme` antes de la primera pintura y lo actualiza si el sistema cambia. Así los componentes de Bootstrap pasan a su versión oscura, y `styles.css` redefine nuestros tokens bajo `[data-bs-theme='dark']`. El turquesa se separó en dos tokens: el relleno de los botones (con texto blanco) y el de textos y bordes. En oscuro el segundo se aclara, porque el mismo color no sirve para las dos cosas. Se agregó `color-scheme` para que los controles nativos (fechas, scroll) también salgan oscuros.
+- *Radios y casillas de 44 pt.* En pantallas táctiles toda la fila es tocable: la etiqueta ocupa el ancho y la casilla es más grande. Los radios de Fallar batalla pasan a ir uno por fila.
+- *Título de la pestaña por pantalla.* Cada ruta lleva `title`, igual que su `<h1>`, y `PageTitleStrategy` lo muestra como «Torneos | FarmeORT». Sirve para el historial, los marcadores y los lectores de pantalla.
+- *Scroll al cambiar de pantalla.* Abrir un torneo desde el fondo del listado dejaba el detalle a esa altura; ahora cada navegación empieza arriba.
+- *Detalles.* `scroll-padding` evita que la barra fija del celular tape el campo enfocado. Se agregó un favicon con la marca y `theme-color` para la barra del navegador en el celular. En el grupo Skills, «Importar skills» pasa a «Importar» (Manuel lo marcó como redundante).
+- *Verde accesible.* En oscuro, el botón «Activar» de skills daba 3,77:1; se le dio un verde propio para cada modo.
+
+El mismo script, en modo claro y en oscuro, a 375 px y en escritorio, con Administrador y Organizador, no encontró controles por debajo del mínimo ni textos por debajo de 4,5:1.
 
 **Propuesto por IA.** Claude Code propuso e implementó la capa de tema, la paleta, la tipografía, la barra lateral, los colores de estado y los accesos del inicio. Se descartó reescribir las pantallas para no chocar con los PR abiertos.
