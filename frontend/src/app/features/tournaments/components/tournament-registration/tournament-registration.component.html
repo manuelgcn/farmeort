@@ -1,0 +1,52 @@
+<section aria-labelledby="registration-title" class="card mb-3">
+  <div class="card-body">
+    <h2 id="registration-title" class="h5 card-title">Tu inscripción</h2>
+    @if (tournament().status !== 'Open') {
+      <p class="text-body-secondary">
+        El torneo está {{ statusNames[tournament().status] }}: inscribirse y cancelar solo se
+        permite mientras está Abierto. Si lo intentás, la API rechaza el pedido e indica el motivo.
+      </p>
+    }
+
+    @if (lookupFailed()) {
+      <p role="status">
+        No se pudo consultar tu inscripción. El motivo aparece en la alerta de errores.
+      </p>
+      <button type="button" class="btn btn-outline-primary" (click)="lookup()">Reintentar</button>
+    } @else if (registrationId() === undefined) {
+      <div class="d-flex align-items-center gap-2" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        Consultando tu inscripción…
+      </div>
+    } @else {
+      <p>
+        @if (registrationId()) {
+          <strong>Estás inscripto en este torneo.</strong>
+        } @else {
+          No tenés una inscripción aceptada en este torneo.
+        }
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="register()">
+          @if (saving() === 'register') {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          }
+          {{ saving() === 'register' ? 'Inscribiendo…' : 'Inscribirme' }}
+        </button>
+        @if (registrationId()) {
+          <button
+            type="button"
+            class="btn btn-outline-danger"
+            [disabled]="busy()"
+            (click)="cancel()"
+          >
+            @if (saving() === 'cancel') {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            }
+            {{ saving() === 'cancel' ? 'Cancelando…' : 'Cancelar inscripción' }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+</section>

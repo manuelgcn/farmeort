@@ -38,6 +38,14 @@ export const routes: Routes = [
         loadChildren: () => import('./features/skills/skills.routes').then((m) => m.skillsRoutes),
       },
       {
+        path: 'registrations',
+        canActivate: [roleGuard('Player', 'Organizer', 'Administrator')],
+        loadComponent: () =>
+          import('./features/registrations/components/registration-list/registration-list.component').then(
+            (m) => m.RegistrationListComponent,
+          ),
+      },
+      {
         path: 'battles',
         canActivate: [roleGuard('Player', 'Organizer', 'Administrator')],
         canActivateChild: [roleGuard('Player', 'Organizer', 'Administrator')],
