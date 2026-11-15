@@ -2174,3 +2174,24 @@ Las capturas están en el [PR #73](https://github.com/IngSoft-DA2/255503-302873-
 **Regresión y entrega.** Suite backend **1401/1401**, build Release, formato y diff check aprobados. Las **2/2 líneas nuevas instrumentables** del modelo están cubiertas, sin ramas nuevas; migraciones/snapshot excluidos de cobertura, sin atribuirles porcentajes. La API contra QA devolvió las mismas siete filas, vacío y 401. Los scripts SQL se regeneraron conservando el seed oficial (solo nuevos salts); su instalación completa y Newman en otra base QA limpia dieron **757 solicitudes / 1993 aserciones / 0 fallos**. La separación evita que el historial sintético colisione con las expectativas de un único evento de la colección demo. Planes, logs y arnés temporal quedan ignorados en TestResults. OD2-144 deberá realizar el corte final tras las migraciones restantes. La implementación se presentó en el [PR #77](https://github.com/IngSoft-DA2/255503-302873-308985/pull/77) y recibió la revisión técnica de Manuel García Conde (`manuelgcn`).
 
 **Conceptos y participación de IA.** Índices compuestos según predicados de igualdad/rango, integridad del esquema por migraciones y verificación empírica del plan sin depender del optimizador en el test estable. Codex implementó el índice solicitado y su prueba, generó la migración y preparó la comparación reproducible con datos expresamente sintéticos. Se siguió la elección de columnas del ticket; se descartaron un índice por fecha sola, cambios en Find e índices forzados.
+
+## 2026-11-15 — Suspender, reanudar y cancelar desde el detalle del torneo (OD2-111)
+
+**Problema.** El Organizador dueño tiene que poder suspender (con motivo) y reanudar su torneo desde el front, el Administrador tiene que poder cancelarlo también desde Suspendido, y cualquiera, incluido el anónimo, tiene que ver el estado Suspendido y su motivo en el listado y en el detalle (OD2-109, 3.10.1).
+
+**Alternativas.** Para el motivo se descartó `prompt()`: no permite mostrar los límites ni validar antes de enviar, y la letra pide indicar el motivo del rechazo. Se descartó también un único componente con suspender y reanudar: el detalle ya usa un hijo por acción (Cancelar, Finalizar, Generar ronda) y el PR #71 fijó ese patrón.
+
+**Decisión y justificación.** Dos hijos nuevos con el mismo contrato que Cancelar y Finalizar (`tournament`, `loading`, `updated`, confirmación nativa, errores en la alerta compartida y recarga del padre):
+- `TournamentSuspendComponent`, solo para el Organizador dueño en En curso: un campo de motivo que cuenta los caracteres sin los espacios de los extremos, porque la API recorta antes de medir; el botón queda deshabilitado fuera de 10–200 y se envía el texto recortado.
+- `TournamentResumeComponent`, solo en Suspendido: un botón.
+
+Cada uno se monta según el estado, así que al cambiar de estado el campo del motivo vuelve a empezar vacío. El Cancelar del Administrador ya incluía Suspendido. La lectura del estado y del motivo (`TournamentStatusComponent`) ya estaba en el listado y el detalle; se agregó Suspendido a los estados del filtro, porque la API acepta `status=Suspended`. La API sigue siendo la autoridad: el 409 de un torneo que cambió de estado en otra pestaña se muestra con su `message`.
+
+**Conceptos del curso.** Componentes contenedor y presentacional, input/output, validación en el cliente que replica la del servidor sin reemplazarla, y estados del torneo como máquina de estados (diagrama de estados de 3.10.1).
+
+**Evidencia.** `ng build` y Prettier sin errores. Contra la API real, con dos torneos En curso armados para la prueba:
+- Organizador dueño: la validación del motivo (5/200 marca el campo inválido), desistir de la confirmación sin request, suspender con el motivo recortado, reanudar, y el 409 `TournamentNotInProgress` al suspender un torneo ya suspendido desde otra pestaña.
+- Administrador: cancelar un torneo Suspendido.
+- Anónimo: el filtro Suspendido y el detalle muestran estado y motivo, sin acciones.
+
+**Propuesto por IA.** Claude Code (con Manuel) implementó los dos componentes, el filtro y esta entrada, siguiendo el patrón de Cancelar y Finalizar. Se quitaron los comentarios que dejaban el filtro y las acciones pendientes de OD2-109 y OD2-111.
