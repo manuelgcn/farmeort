@@ -1,0 +1,45 @@
+/* Indicador de turno: el único lugar donde la interfaz usa el ámbar para llamar la atención. */
+.turn-panel {
+  padding: clamp(0.85rem, 0.5rem + 1.5vw, 1.25rem);
+  background: var(--fo-surface);
+  border: 1px solid var(--fo-line);
+  border-radius: var(--bs-border-radius-lg);
+}
+
+.turn-panel.has-turns {
+  border-color: var(--fo-flare);
+  box-shadow: inset 4px 0 0 var(--fo-flare);
+}
+
+.turn-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--fo-flare);
+  animation: turn-pulse 1.8s ease-out infinite;
+}
+
+.turn-count {
+  min-width: 1.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 50rem;
+  background: var(--fo-flare);
+  color: var(--fo-ink);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+@keyframes turn-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(242, 163, 58, 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 0.6rem rgba(242, 163, 58, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-dot {
+    animation: none;
+  }
+}
