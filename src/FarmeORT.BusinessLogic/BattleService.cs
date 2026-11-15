@@ -17,6 +17,7 @@ public sealed class BattleService(
     public Battle CastSkill(int battleId, int playerId, int skillId)
     {
         var (tournament, battle) = FindBattle(battleId);
+        tournament.EnsureIsNotSuspended("lanzar una skill");
         battle.Cast(playerId, skillId, playerSkills.GetAllByPlayerId(playerId).Select(playerSkill => playerSkill.Skill),
             tournament.RequiredSkillIds);
         tournaments.Update(tournament);

@@ -248,6 +248,18 @@ public sealed class Tournament
         Status = TournamentStatus.InProgress;
     }
 
+    public void EnsureIsNotSuspended(string operation)
+    {
+        if (Status != TournamentStatus.Suspended)
+        {
+            return;
+        }
+
+        var reason = string.IsNullOrWhiteSpace(SuspensionReason) ? string.Empty : $" Motivo: {SuspensionReason}.";
+        throw new TournamentSuspendedException(
+            $"No se puede {operation} mientras el torneo está Suspendido.{reason}");
+    }
+
     public void Cancel()
     {
         if (Status is TournamentStatus.Finished or TournamentStatus.Cancelled)
