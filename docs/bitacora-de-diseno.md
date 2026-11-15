@@ -2220,3 +2220,45 @@ Cada uno se monta según el estado, así que al cambiar de estado el campo del m
 - Anónimo: el filtro Suspendido y el detalle muestran estado y motivo, sin acciones.
 
 **Propuesto por IA.** Claude Code (con Manuel) implementó los dos componentes, el filtro y esta entrada, siguiendo el patrón de Cancelar y Finalizar. Se quitaron los comentarios que dejaban el filtro y las acciones pendientes de OD2-109 y OD2-111.
+
+## 2026-11-15 — Estilo visual y navegación del front
+
+**Problema.** El front usaba Bootstrap sin tema y eso afectaba la UX:
+- La barra superior, con hasta nueve ítems para el Administrador, se partía en dos líneas.
+- Todos los estados del torneo salvo Suspendido se veían con el mismo gris.
+- La alerta de errores quedaba fuera de vista al hacer scroll, aunque las pantallas remiten a ella ("el motivo aparece en la alerta de errores").
+- El inicio estaba casi vacío para el anónimo, el Organizador y el Administrador.
+
+**Alternativas.**
+- Reescribir las plantillas con otra librería (Angular Material) o con componentes propios: cambia todas las pantallas a cuatro días de la entrega y choca con los PR abiertos.
+- Compilar Bootstrap desde Sass con variables propias: suma una cadena de Sass para cambiar colores y tipografía.
+- Una capa de tema en `styles.css` que pisa las variables CSS de Bootstrap 5.3 (elegida).
+
+**Decisión y justificación.** Capa de tema, sin reescribir las pantallas:
+- `styles.css` define la paleta (`--fo-ink`, `--fo-paper`, `--fo-aura`, `--fo-flare`) y pisa las variables de Bootstrap. Donde el CSS compilado trae el azul fijo (`.btn-primary`, `.btn-outline-primary`, foco de inputs, checks, pills, `.btn-close`) se pisan las variables o las reglas de cada componente.
+- Tipografía Archivo (Google Fonts; sin conexión cae a la fuente del sistema): títulos condensados y pesados, cuerpo en ancho normal y números tabulares en las tablas.
+- `MainLayoutComponent`: en escritorio, barra lateral con el menú agrupado (Competencia, Skills, Administración); en el celular, barra superior con un botón Menú manejado con una señal, porque no se carga el JS de Bootstrap. El botón tiene `aria-expanded` y el ítem activo `aria-current`. La alerta de errores queda fija arriba al hacer scroll.
+- `TournamentStatusComponent`: un color por estado, además del nombre.
+- Inicio: portada para el anónimo y accesos por rol. El indicador de turno del Jugador (OD2-130) se resalta en ámbar, con un contador y un punto que pulsa (sin animación si el sistema pide reducir movimiento).
+
+**Conceptos del curso.** Separación de presentación y lógica: el cambio es CSS y plantillas, y servicios, guards e interceptores no cambian. El layout como componente contenedor de la navegación. Accesibilidad: foco visible, blanco sobre el color primario con contraste 5:1 (AA) y menú navegable con teclado.
+
+**Evidencia.** `ng build` sin errores. Recorrido contra la API real como anónimo, Jugador, Organizador y Administrador, a 1024 px y a 375 px, sin enviar ningún cambio sobre los datos de prueba:
+- el menú del celular abre y cierra, también al elegir un ítem y al salir, y la página no tiene scroll horizontal;
+- cada estado tiene su color en el listado;
+- la alerta de error queda fija arriba (404 de una batalla inexistente);
+- el Organizador ve las acciones del torneo y el formulario de fallo con el color nuevo en los radios. De paso se separaron los botones Generar ronda y Finalizar torneo, que quedaban pegados.
+
+El indicador de turno con batallas pendientes se verificó simulando en el navegador la respuesta de `GET /players/me/battles?myTurn=true`, porque ningún jugador de los datos de prueba tiene un turno pendiente.
+
+**Revisión con las guías de interfaz de Apple (Human Interface Guidelines).** Antes del PR se midieron en el navegador, con un script, el tamaño de cada control y el contraste de cada texto de las diez pantallas del Administrador. Resultados y ajustes:
+- *Tamaño táctil de 44 × 44 pt.* A 375 px los inputs y botones medían 38 px, los botones chicos 31 y los ítems del menú 39. En pantallas angostas o táctiles (`max-width: 991.98px` o `pointer: coarse`) pasan a 44 px como mínimo; con mouse se conserva la densidad de Bootstrap.
+- *Contraste 4,5:1.* El rojo de Bootstrap daba 4,08:1 sobre el fondo gris («Cancelar torneo», mensajes de validación). Se oscureció a `#b42a37` (5,7:1).
+- *Estilo destructivo solo para lo destructivo.* «Fallar batalla» usaba el botón rojo, pero registrar el veredicto no borra nada: pasa a ser la acción principal.
+- *Consistencia.* El menú decía «Catálogo» y la pantalla «Skills»: el título pasa a «Catálogo de skills». El ámbar queda solo para el indicador de turno; en la barra oscura, el ítem activo y el botón Ingresar usan el turquesa claro.
+- *Navegación con teclado.* Se agregó un botón «Saltar al contenido», que es lo primero que se enfoca. Escape cierra el menú del celular y devuelve el foco al botón Menú.
+- *Error encontrado.* En escritorio con poca altura (1280 × 640) el menú del Administrador no hacía scroll y Salir quedaba fuera de la pantalla; se corrigió con `min-height: 0` en el cuerpo de la barra.
+
+Al terminar, el script no encontró controles por debajo de 44 px a 375 px ni de 24 px en escritorio, ni textos por debajo de 4,5:1. No se agregó modo oscuro, que las guías recomiendan: queda fuera del alcance a cuatro días de la entrega.
+
+**Propuesto por IA.** Claude Code propuso e implementó la capa de tema, la paleta, la tipografía, la barra lateral, los colores de estado y los accesos del inicio. Se descartó reescribir las pantallas para no chocar con los PR abiertos.
