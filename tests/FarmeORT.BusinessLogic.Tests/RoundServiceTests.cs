@@ -177,6 +177,7 @@ public sealed class RoundServiceTests
     [DataRow(TournamentStatus.Open)]
     [DataRow(TournamentStatus.Cancelled)]
     [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Suspended)]
     public void SubsequentRoundRequiresInProgressTournament(TournamentStatus status)
     {
         var tournament = GivenFullTournament();
@@ -272,6 +273,7 @@ public sealed class RoundServiceTests
     [DataRow(TournamentStatus.InProgress)]
     [DataRow(TournamentStatus.Cancelled)]
     [DataRow(TournamentStatus.Finished)]
+    [DataRow(TournamentStatus.Suspended)]
     public void FirstRoundRequiresOpenTournament(TournamentStatus status)
     {
         var tournament = GivenTournament();
