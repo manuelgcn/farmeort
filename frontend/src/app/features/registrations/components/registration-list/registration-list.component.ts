@@ -45,16 +45,26 @@ export class RegistrationListComponent implements OnInit {
   protected readonly scopeText = scopeTexts[this.auth.user()?.role ?? 'Player'];
   // Todos los torneos: si el Organizador elige uno ajeno, la API lo rechaza con su motivo.
   protected readonly tournaments = signal<TournamentSummary[]>([]);
+  protected readonly tournamentsFailed = signal(false);
   protected readonly validationError = signal('');
   protected readonly result = signal<ListResult>({ kind: 'loading' });
 
   ngOnInit(): void {
-    // Si falla, el interceptor ya mostró el motivo y el filtro por torneo queda sin opciones.
+    this.loadTournaments();
+    this.search();
+  }
+
+  // Opciones del filtro de torneo; reintentar no toca los filtros ya elegidos.
+  protected loadTournaments(): void {
+    this.tournamentsFailed.set(false);
+    this.errors.clear();
     this.tournamentService
       .getAll()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (tournaments) => this.tournaments.set(tournaments), error: () => {} });
-    this.search();
+      .subscribe({
+        next: (tournaments) => this.tournaments.set(tournaments),
+        error: () => this.tournamentsFailed.set(true),
+      });
   }
 
   protected search(): void {
