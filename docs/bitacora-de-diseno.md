@@ -2200,6 +2200,42 @@ Las capturas están en el [PR #73](https://github.com/IngSoft-DA2/255503-302873-
 
 **Evidencia:** `src/FarmeORT.BusinessLogic/UserService.cs` (`Update`). Refactor del mock en `71f4332`, rojo en `905a0b6` (`Update_NewPasswordRevokesTheTargetUserSessions`: se esperaba una llamada a `RemoveByUserId(7)` y hubo 0) y verde en `ff74d54`. Cobertura en `99912c1` (sin contraseña no se toca ninguna sesión) y `d7b45cd` (por HTTP, el token previo da 401 y el del Administrador sigue valiendo; sin el arreglo falla la fila con contraseña). En Postman, la carpeta `users` suma "Token previo revocado tras el cambio de contraseña" (401) y "Sin cambio de contraseña el token sigue valiendo" (200); "Nueva contraseña permite login" guarda el token nuevo para "Eliminar como Player". newman contra SQL Server: 39 requests, 109 aserciones, 0 fallos. Suite backend: 1405/1405.
 
+## 2026-11-14 — Altas simultáneas con el mismo valor único responden 409 (OD2-154)
+
+**Problema:** `SkillService`, `TournamentService` y `UserService` primero preguntan `ExistsBy...` y después guardan. Si dos pedidos pasan la pregunta al mismo tiempo, el índice único de la base rechaza al segundo, y esa `DbUpdateException` llegaba al `ExceptionFilter` como 500 "Ocurrió un error inesperado" en vez del 409 con el motivo. En una importación, ese 500 cortaba todo el lote, porque `SkillImportService` solo deja seguir con `ValidationException` y `BusinessRuleException`. Los datos nunca quedaban mal, porque el índice ya los protegía; lo que estaba mal era la respuesta.
+
+**Alternativas:**
+1. En cada repositorio, atrapar la `DbUpdateException` solo si el valor ya existe (`catch ... when (ExistsByX(...))`) y lanzar la excepción de dominio. Es el patrón de `EloRuleRepository` (OD2-101).
+2. Ampliar la traducción de `FarmeORTContext.SaveChanges`, que hoy reconoce solo el índice de inscripciones aceptadas, por número de error y nombre de índice de cada proveedor.
+3. Serializar las altas con un bloqueo o con una transacción `SERIALIZABLE`.
+4. Reintentar el alta.
+
+**Decisión y justificación:** la 1.
+- Cada repositorio conoce su regla de unicidad y ya tiene la consulta (`ExistsByCode`, `ExistsByEmail`, `ExistsByNickname`). El filtro vuelve a preguntar después del fallo: si el valor existe, el fallo fue el índice y se lanza `SkillCodeAlreadyExists`, `TournamentCodeAlreadyExists`, `EmailAlreadyInUse` o `NicknameAlreadyInUse`, con el mismo mensaje que da el servicio. Si no existe, la excepción sigue como estaba (500), así que un fallo ajeno no se esconde como 409. Se respeta la decisión de OD2-96 de no traducir en forma amplia.
+- La 2 ataría la regla a los textos de diagnóstico de SQL Server y de SQLite para tres tablas más, como ya pasa con las inscripciones. La 3 frena todas las altas para resolver un caso raro. La 4 no tiene sentido: el segundo pedido tiene que perder.
+- `TournamentRepository.Update` también pasa por el filtro. Los conflictos de versión no llegan ahí, porque el contexto ya los convirtió en `ConcurrentModificationException`, que no es una `DbUpdateException`.
+- En la importación no hace falta limpiar nada a mano: `TransactionRunner` revierte y hace `ChangeTracker.Clear()` cuando la skill falla, y la siguiente se guarda sola.
+- El test de OD2-96 `RealUserUniqueConstraintRemainsAnUntranslatedDatabaseFailure` pasaba por `UserRepository` para comprobar que el contexto no confunde otra unicidad con una inscripción duplicada. Ahora guarda directo con el contexto, que es lo que verifica; la traducción del repositorio la cubre su propio test.
+
+**Propuesta de IA:** el problema y el arreglo salieron de la auditoría de Claude Code del 13/11 (hallazgo 3). Se aceptaron tal cual. El cambio del test de OD2-96 también lo propuso la IA, para no perder lo que ese test cuida; lo revisa Ciapessoni, su autor.
+
+**Conceptos del curso:** concurrencia optimista e integridad declarativa (el índice único es la garantía real y el chequeo del servicio es un atajo para el mensaje), la frontera 400/409, el contrato uniforme de errores, alta cohesión (cada repositorio traduce su propia regla) y no esconder fallos ajenos.
+
+**Evidencia:** `SkillRepository`, `TournamentRepository` y `UserRepository` (método privado `SaveChanges`). Un ciclo por repositorio, con un test Sqlite que inserta el duplicado sin pasar por el chequeo del servicio y prueba el alta y la modificación:
+- skills: rojo `29caba5` y verde `1757597`;
+- torneos: rojo `16973e5` y verde `2b7e470`;
+- usuarios, con email y nickname: refactor del test de OD2-96 en `876bed5`, rojo `f60d608` y verde `b4ced71`.
+
+Cada rojo falló con `DbUpdateException` en lugar de la excepción de dominio. En `6a01f62`, `SkillImportPersistenceTests` simula la carrera en la segunda de tres skills: queda rechazada con su motivo, las otras dos se importan con su auditoría, y sin el arreglo el lote se corta con `UNIQUE constraint failed: Skills.Code`.
+
+Contra SQL Server real, con 12 `POST /skills` en paralelo con el mismo código, 5 rondas y la API recién arrancada:
+- con el repositorio de `develop`, la primera ronda dio 1 × 201, 4 × 409 y **7 × 500**;
+- con el arreglo, las cinco rondas dieron 1 × 201 y 11 × 409 `SkillCodeAlreadyExists`, sin ningún 500.
+
+Por HTTP, un 409 del repositorio no se distingue de uno del chequeo del servicio. En otra ronda en frío con el arreglo (1 × 201 y 11 × 409), el log de la API registró al menos 7 `Cannot insert duplicate key row in object 'dbo.Skills' with unique index 'IX_Skills_Code'` (error 2601) del mismo código. Así que esos 409 salieron de la traducción nueva y no del chequeo previo.
+
+newman contra SQL Server, sin fallos: `skills` (61 requests), `tournaments` (108), `users` (37), `players` (50) y `skill-importers` (11). Suite backend: 1410/1410.
+
 ## 2026-11-15 — Suspender, reanudar y cancelar desde el detalle del torneo (OD2-111)
 
 **Problema.** El Organizador dueño tiene que poder suspender (con motivo) y reanudar su torneo desde el front, el Administrador tiene que poder cancelarlo también desde Suspendido, y cualquiera, incluido el anónimo, tiene que ver el estado Suspendido y su motivo en el listado y en el detalle (OD2-109, 3.10.1).
@@ -2220,6 +2256,30 @@ Cada uno se monta según el estado, así que al cambiar de estado el campo del m
 - Anónimo: el filtro Suspendido y el detalle muestran estado y motivo, sin acciones.
 
 **Propuesto por IA.** Claude Code (con Manuel) implementó los dos componentes, el filtro y esta entrada, siguiendo el patrón de Cancelar y Finalizar. Se quitaron los comentarios que dejaban el filtro y las acciones pendientes de OD2-109 y OD2-111.
+
+## 2026-11-15 — Inscribirse, cancelar y consultar inscripciones desde el front (OD2-123)
+
+**Problema.** 1.5 es funcionalidad `*` y el video se graba desde Angular, mostrando desde la UI los rechazos de negocio del backend (supuesto vigente del foro del Ob2). Además, el detalle del torneo trae los jugadores con su id de usuario, pero el `PATCH` de cancelación necesita el id de la inscripción.
+
+**Alternativas.** (a) Mostrar "Inscribirme" solo si el torneo está Abierto, hay cupo y el jugador no está inscripto. (b) Mostrar siempre los botones al Jugador y dejar que la API decida. Para el id de la inscripción: (c) agregar el id al detalle del torneo en el backend, o (d) consultar `GET /registrations?tournamentId={id}&status=Accepted` con el token del Jugador, que por alcance devuelve solo las propias.
+
+**Decisión.** Se eligieron (b) y (d), sin tocar el backend. Con (a), tres de los cuatro rechazos de la letra (torneo no Abierto, ya inscripto, cupo lleno) no se podrían mostrar en el video, y el front duplicaría reglas que viven en `Tournament.Register`. Es el mismo criterio que lanzar skill (OD2-128): la tarjeta "Tu inscripción" avisa, si el torneo no está Abierto, que la API va a rechazar el pedido, y el rechazo se ve en la alerta global con `message` y `details`. "Cancelar inscripción" aparece solo si hay una inscripción Aceptada propia, pide confirmación y, al terminar, el detalle se recarga con `(updated)="load()"`. Cancelar una inscripción ajena (403 `NotRegistrationOwner`) no se puede provocar desde la UI, porque el front solo cancela la propia; queda en Postman.
+
+La consulta 1.6 está en `/registrations`, con guard para los tres roles. Todos los filtros son opcionales: carga sin filtros al entrar, y el alcance lo resuelve la API. El filtro de torneo ofrece todos los torneos, así que un Organizador que elige uno ajeno ve el 403 `NotTournamentOrganizer` con su motivo. Antes de consultar, el front valida que "hasta" no sea anterior a "desde".
+
+**Conceptos del curso.** Componentes padre e hijo con `input`/`output` (el detalle es el padre y la tarjeta de inscripción el hijo); servicio inyectado que encapsula HTTP; las reglas de negocio quedan en el dominio (el front no las duplica); un único manejo de errores con interceptor.
+
+**Evidencia.** `ng build` sin errores. Se recorrió contra la API local y SQL Server con datos de demo: inscribirse, el rechazo por ya inscripto, cancelar (con confirmación aceptada y rechazada) y reinscribirse; los rechazos por skills obligatorias faltantes, cupo lleno y torneo En curso, tanto al inscribirse como al cancelar; y "no cancelable", cancelando desde una tarjeta desactualizada una inscripción que ya se había cancelado por fuera, como pasaría con dos pestañas. En 1.6, el Jugador ve solo las propias; el Organizador, las de sus torneos y el 403 por un torneo ajeno; el Administrador, todas. También se probaron los filtros por estado, torneo y fechas, el rango inválido y el estado vacío. En la consola solo aparecen los rechazos provocados. Las capturas están en el PR.
+
+**Skills faltantes con nombre.** El mensaje de `MandatorySkillsNotDeclared` lista los ids que faltan (especificación 3.8), pero el detalle muestra las skills por nombre y código, así que el id solo no se puede relacionar con la skill. A pedido de Manuel, cuando llega ese rechazo la tarjeta toma los ids del mensaje y agrega como `details` el nombre y el código de esas skills, sacados del `mandatorySkills` del detalle que ya está cargado. Alternativas descartadas: pedir el repertorio del jugador y calcular las faltantes, que es un request más y repite la regla de `Tournament.Register`; o cambiar el mensaje en el backend, fuera del alcance de un ticket de front. Si el formato del mensaje cambiara, no se encontraría ningún id y se vería solo el mensaje de la API. Se verificó con una obligatoria declarada y otra sin declarar: el rechazo nombra solo la que falta, y los demás rechazos siguen sin `details`.
+
+**Review de Juan Ciapessoni (PR #83).** Pidió dos cambios en la recuperación de errores, y se hicieron los dos:
+- Si falla la carga de torneos del filtro de 1.6, ahora se avisa debajo del selector, con un botón para reintentar solo esa carga sin perder los filtros elegidos.
+- "Reintentar" en la tarjeta de inscripción limpia la alerta del intento anterior.
+
+Se verificaron provocando en el navegador el fallo de cada GET por separado y recuperando sin recargar la página. Su observación no bloqueante, que nombrar las skills por los ids del mensaje queda acoplado a ese texto, quedó anotada como `shortcut:` en el código, además de en esta entrada.
+
+**Propuesto por IA.** Claude (Claude Code) propuso dejar los botones visibles y que decida la API, obtener el id con la consulta de 1.6 en lugar de cambiar el backend, el filtro de torneo con todos los torneos y cómo nombrar las skills faltantes, y escribió el código a pedido de Manuel, que eligió mostrar esos nombres. Se descartaron ocultar los botones por estado y agregar el id de la inscripción al detalle.
 
 ## 2026-11-15 — Estilo visual y navegación del front
 
