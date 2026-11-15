@@ -53,4 +53,12 @@ export class TournamentService {
   cancel(id: number): Observable<unknown> {
     return this.http.patch(`${this.url}/${id}`, { status: 'Cancelled' });
   }
+
+  suspend(id: number, reason: string): Observable<unknown> {
+    return this.http.patch(`${this.url}/${id}`, { status: 'Suspended', reason });
+  }
+
+  resume(id: number): Observable<unknown> {
+    return this.http.patch(`${this.url}/${id}`, { status: 'InProgress' });
+  }
 }

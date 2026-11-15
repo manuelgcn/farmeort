@@ -13,6 +13,8 @@ import { TournamentFinishComponent } from '../tournament-finish/tournament-finis
 import { TournamentGenerateRoundComponent } from '../tournament-generate-round/tournament-generate-round.component';
 import { TournamentMandatorySkillsComponent } from '../tournament-mandatory-skills/tournament-mandatory-skills.component';
 import { TournamentOverviewComponent } from '../tournament-overview/tournament-overview.component';
+import { TournamentResumeComponent } from '../tournament-resume/tournament-resume.component';
+import { TournamentSuspendComponent } from '../tournament-suspend/tournament-suspend.component';
 
 @Component({
   selector: 'app-tournament-detail',
@@ -23,6 +25,8 @@ import { TournamentOverviewComponent } from '../tournament-overview/tournament-o
     TournamentGenerateRoundComponent,
     TournamentMandatorySkillsComponent,
     TournamentOverviewComponent,
+    TournamentResumeComponent,
+    TournamentSuspendComponent,
   ],
   templateUrl: './tournament-detail.component.html',
 })

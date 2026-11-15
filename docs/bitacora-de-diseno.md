@@ -2199,3 +2199,24 @@ Las capturas están en el [PR #73](https://github.com/IngSoft-DA2/255503-302873-
 **Conceptos del curso:** sesiones con estado en el servidor (a diferencia de un JWT, se pueden revocar), mínimo privilegio, reutilización de `ISessionRepository.RemoveByUserId` e inyección por interfaz, y validar todo lo que puede fallar antes de modificar.
 
 **Evidencia:** `src/FarmeORT.BusinessLogic/UserService.cs` (`Update`). Refactor del mock en `71f4332`, rojo en `905a0b6` (`Update_NewPasswordRevokesTheTargetUserSessions`: se esperaba una llamada a `RemoveByUserId(7)` y hubo 0) y verde en `ff74d54`. Cobertura en `99912c1` (sin contraseña no se toca ninguna sesión) y `d7b45cd` (por HTTP, el token previo da 401 y el del Administrador sigue valiendo; sin el arreglo falla la fila con contraseña). En Postman, la carpeta `users` suma "Token previo revocado tras el cambio de contraseña" (401) y "Sin cambio de contraseña el token sigue valiendo" (200); "Nueva contraseña permite login" guarda el token nuevo para "Eliminar como Player". newman contra SQL Server: 39 requests, 109 aserciones, 0 fallos. Suite backend: 1405/1405.
+
+## 2026-11-15 — Suspender, reanudar y cancelar desde el detalle del torneo (OD2-111)
+
+**Problema.** El Organizador dueño tiene que poder suspender (con motivo) y reanudar su torneo desde el front, el Administrador tiene que poder cancelarlo también desde Suspendido, y cualquiera, incluido el anónimo, tiene que ver el estado Suspendido y su motivo en el listado y en el detalle (OD2-109, 3.10.1).
+
+**Alternativas.** Para el motivo se descartó `prompt()`: no permite mostrar los límites ni validar antes de enviar, y la letra pide indicar el motivo del rechazo. Se descartó también un único componente con suspender y reanudar: el detalle ya usa un hijo por acción (Cancelar, Finalizar, Generar ronda) y el PR #71 fijó ese patrón.
+
+**Decisión y justificación.** Dos hijos nuevos con el mismo contrato que Cancelar y Finalizar (`tournament`, `loading`, `updated`, confirmación nativa, errores en la alerta compartida y recarga del padre):
+- `TournamentSuspendComponent`, solo para el Organizador dueño en En curso: un campo de motivo que cuenta los caracteres sin los espacios de los extremos, porque la API recorta antes de medir; el botón queda deshabilitado fuera de 10–200 y se envía el texto recortado.
+- `TournamentResumeComponent`, solo en Suspendido: un botón.
+
+Cada uno se monta según el estado, así que al cambiar de estado el campo del motivo vuelve a empezar vacío. El Cancelar del Administrador ya incluía Suspendido. La lectura del estado y del motivo (`TournamentStatusComponent`) ya estaba en el listado y el detalle; se agregó Suspendido a los estados del filtro, porque la API acepta `status=Suspended`. La API sigue siendo la autoridad: el 409 de un torneo que cambió de estado en otra pestaña se muestra con su `message`.
+
+**Conceptos del curso.** Componentes contenedor y presentacional, input/output, validación en el cliente que replica la del servidor sin reemplazarla, y estados del torneo como máquina de estados (diagrama de estados de 3.10.1).
+
+**Evidencia.** `ng build` y Prettier sin errores. Contra la API real, con dos torneos En curso armados para la prueba:
+- Organizador dueño: la validación del motivo (5/200 marca el campo inválido), desistir de la confirmación sin request, suspender con el motivo recortado, reanudar, y el 409 `TournamentNotInProgress` al suspender un torneo ya suspendido desde otra pestaña.
+- Administrador: cancelar un torneo Suspendido.
+- Anónimo: el filtro Suspendido y el detalle muestran estado y motivo, sin acciones.
+
+**Propuesto por IA.** Claude Code (con Manuel) implementó los dos componentes, el filtro y esta entrada, siguiendo el patrón de Cancelar y Finalizar. Se quitaron los comentarios que dejaban el filtro y las acciones pendientes de OD2-109 y OD2-111.
