@@ -17,6 +17,7 @@ public sealed class BattleServiceTests
     private const int SkillId = 10;
     private const int OrganizerId = 7;
     private const string Comment = "El rival abandonó la batalla.";
+    private const string SuspensionReason = "Falla técnica en el servidor";
     private readonly Mock<ITournamentRepository> tournaments = new();
     private readonly Mock<IPlayerSkillRepository> playerSkills = new();
     private readonly Mock<IEloCalculator> elo = new();
@@ -43,6 +44,22 @@ public sealed class BattleServiceTests
 
         Assert.AreEqual(SkillId, battle.Turns.Single().Skill.Id);
         tournaments.Verify(t => t.Update(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void CastingInSuspendedTournamentThrowsConflictWithoutRegisteringTheTurn()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+        GivenRepertoire(FirstPlayerId, SkillId);
+
+        var error = Assert.Throws<BusinessRuleException>(
+            () => service.CastSkill(BattleId, FirstPlayerId, SkillId));
+
+        StringAssert.Contains(error.Message, "Suspendido");
+        Assert.IsEmpty(tournament.GetRounds().Single().Battles.Single().Turns);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
     [TestMethod]
