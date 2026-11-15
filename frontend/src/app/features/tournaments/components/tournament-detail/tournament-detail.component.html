@@ -30,7 +30,11 @@
            El padre conectará (updated)="load()" para volver a cargar el detalle. -->
       @let user = auth.user();
       @if (user?.role === 'Player') {
-        <!-- OD2-123: inscripción y cancelación propia. -->
+        <app-tournament-registration
+          [tournament]="detail"
+          [loading]="loading()"
+          (updated)="load()"
+        />
       }
       @if (user?.role === 'Organizer' && user.id === detail.organizerId) {
         @if (detail.status === 'Open') {
