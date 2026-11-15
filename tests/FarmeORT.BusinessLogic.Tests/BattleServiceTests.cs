@@ -77,6 +77,17 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
+    public void PlayerOutOfTurnCastingInSuspendedTournamentStillThrowsNotYourTurn()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+
+        Assert.ThrowsExactly<NotYourTurnException>(
+            () => service.CastSkill(BattleId, SecondPlayerId, SkillId));
+    }
+
+    [TestMethod]
     public void TournamentMandatorySkillsAreForcedWithoutSavingTheRejectedCast()
     {
         var tournament = GivenTournamentWithBattle(1, 2);
@@ -110,6 +121,17 @@ public sealed class BattleServiceTests
             () => service.Resolve(BattleId, OrganizerId + 1, SecondPlayerId, Comment));
         Assert.AreEqual(BattleStatus.Pending, battle.Status);
         tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void ForeignOrganizerCannotResolveSuspendedTournament()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(
+            () => service.Resolve(BattleId, OrganizerId + 1, SecondPlayerId, Comment));
     }
 
     [TestMethod]
