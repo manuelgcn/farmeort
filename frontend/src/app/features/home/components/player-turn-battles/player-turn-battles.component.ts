@@ -14,6 +14,7 @@ type TurnBattleResult =
   selector: 'app-player-turn-battles',
   imports: [RouterLink],
   templateUrl: './player-turn-battles.component.html',
+  styleUrl: './player-turn-battles.component.css',
 })
 export class PlayerTurnBattlesComponent implements OnInit {
   private readonly service = inject(BattleService);

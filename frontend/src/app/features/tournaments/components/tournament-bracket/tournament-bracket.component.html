@@ -1,0 +1,65 @@
+<section class="mt-4" aria-labelledby="bracket-title">
+  <h2 id="bracket-title" class="h5">Cuadro del torneo</h2>
+  @if (tournament().status === 'Suspended') {
+    <!-- Quien llega directo al cuadro ve por qué está detenido. -->
+    <app-tournament-status
+      class="mb-2"
+      [status]="tournament().status"
+      [suspensionReason]="tournament().suspensionReason"
+    />
+  }
+  <div class="bracket" role="region" aria-label="Cuadro del torneo por rondas" tabindex="0">
+    @for (column of columns(); track column.number) {
+      <div class="bracket-column">
+        <h3 class="h6 text-center">Ronda {{ column.number }}</h3>
+        <ol class="bracket-slots" [attr.aria-label]="'Batallas de la ronda ' + column.number">
+          @for (battle of column.battles; track $index) {
+            <li class="bracket-battle">
+              @if (battle) {
+                <div class="bracket-header">
+                  Batalla #{{ battle.id }} · {{ battleStatusNames[battle.status] }}
+                </div>
+                @for (participant of battle.participants; track participant.registrationId) {
+                  @let won = participant.playerId === battle.winnerId;
+                  <div
+                    class="bracket-player"
+                    [class.bracket-winner]="won"
+                    [class.text-body-secondary]="battle.winnerId !== null && !won"
+                  >
+                    <span class="text-truncate" [title]="participant.nickname">{{
+                      participant.nickname
+                    }}</span>
+                    @if (won) {
+                      <span aria-hidden="true">✓</span>
+                      <span class="visually-hidden">(ganador)</span>
+                    }
+                  </div>
+                }
+              } @else {
+                <div class="bracket-header">Sin generar</div>
+                <div class="bracket-player text-body-secondary">{{ emptyLabel() }}</div>
+                <div class="bracket-player text-body-secondary">{{ emptyLabel() }}</div>
+              }
+            </li>
+          }
+        </ol>
+      </div>
+    }
+    <div class="bracket-column">
+      <h3 class="h6 text-center">Campeón</h3>
+      <div class="bracket-slots">
+        @if (champion(); as champion) {
+          <p class="bracket-champion mb-0 text-truncate" [title]="champion.nickname">
+            <span aria-hidden="true">🏆 </span>{{ champion.nickname }}
+          </p>
+        } @else {
+          <p class="bracket-battle bracket-player text-body-secondary mb-0">{{ emptyLabel() }}</p>
+        }
+      </div>
+    </div>
+  </div>
+  <p class="small text-body-secondary mt-2">
+    Cada columna es una ronda. Las rondas se emparejan de nuevo por ELO, así que un casillero no
+    indica contra quién juega el ganador en la ronda siguiente.
+  </p>
+</section>

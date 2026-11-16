@@ -2301,3 +2301,75 @@ Se verificaron provocando en el navegador el fallo de cada GET por separado y re
 **Propuesto por IA.** Codex propuso el guard en `Tournament` y la excepción propia, mantuvo las precedencias de participación/turno y autorización, y escribió los ciclos TDD, los casos de Postman y la documentación a pedido de Manuel. Se aceptó el nombre `TournamentSuspended` y el mensaje con el motivo. Se descartaron el guard en controllers y reutilizar `TournamentNotInProgress` para las batallas.
 
 **Límite.** La pantalla que muestra y opera la suspensión es OD2-111.
+
+## 2026-11-15 — Estilo visual y navegación del front
+
+**Problema.** El front usaba Bootstrap sin tema y eso afectaba la UX:
+- La barra superior, con hasta nueve ítems para el Administrador, se partía en dos líneas.
+- Todos los estados del torneo salvo Suspendido se veían con el mismo gris.
+- La alerta de errores quedaba fuera de vista al hacer scroll, aunque las pantallas remiten a ella ("el motivo aparece en la alerta de errores").
+- El inicio estaba casi vacío para el anónimo, el Organizador y el Administrador.
+
+**Alternativas.**
+- Reescribir las plantillas con otra librería (Angular Material) o con componentes propios: cambia todas las pantallas a cuatro días de la entrega y choca con los PR abiertos.
+- Compilar Bootstrap desde Sass con variables propias: suma una cadena de Sass para cambiar colores y tipografía.
+- Una capa de tema en `styles.css` que pisa las variables CSS de Bootstrap 5.3 (elegida).
+
+**Decisión y justificación.** Capa de tema, sin reescribir las pantallas:
+- `styles.css` define la paleta (`--fo-ink`, `--fo-paper`, `--fo-aura`, `--fo-flare`) y pisa las variables de Bootstrap. Donde el CSS compilado trae el azul fijo (`.btn-primary`, `.btn-outline-primary`, foco de inputs, checks, pills, `.btn-close`) se pisan las variables o las reglas de cada componente.
+- Tipografía Archivo (Google Fonts; sin conexión cae a la fuente del sistema): títulos condensados y pesados, cuerpo en ancho normal y números tabulares en las tablas.
+- `MainLayoutComponent`: en escritorio, barra lateral con el menú agrupado (Competencia, Skills, Administración); en el celular, barra superior con un botón Menú manejado con una señal, porque no se carga el JS de Bootstrap. El botón tiene `aria-expanded` y el ítem activo `aria-current`. La alerta de errores queda fija arriba al hacer scroll.
+- `TournamentStatusComponent`: un color por estado, además del nombre.
+- Inicio: portada para el anónimo y accesos por rol. El indicador de turno del Jugador (OD2-130) se resalta en ámbar, con un contador y un punto que pulsa (sin animación si el sistema pide reducir movimiento).
+
+**Conceptos del curso.** Separación de presentación y lógica: el cambio es CSS y plantillas, y servicios, guards e interceptores no cambian. El layout como componente contenedor de la navegación. Accesibilidad: foco visible, blanco sobre el color primario con contraste 5:1 (AA) y menú navegable con teclado.
+
+**Evidencia.** `ng build` sin errores. Recorrido contra la API real como anónimo, Jugador, Organizador y Administrador, a 1024 px y a 375 px, sin enviar ningún cambio sobre los datos de prueba:
+- el menú del celular abre y cierra, también al elegir un ítem y al salir, y la página no tiene scroll horizontal;
+- cada estado tiene su color en el listado;
+- la alerta de error queda fija arriba (404 de una batalla inexistente);
+- el Organizador ve las acciones del torneo y el formulario de fallo con el color nuevo en los radios. De paso se separaron los botones Generar ronda y Finalizar torneo, que quedaban pegados.
+
+El indicador de turno con batallas pendientes se verificó simulando en el navegador la respuesta de `GET /players/me/battles?myTurn=true`, porque ningún jugador de los datos de prueba tiene un turno pendiente.
+
+**Revisión con las guías de interfaz de Apple (Human Interface Guidelines).** Antes del PR se midieron en el navegador, con un script, el tamaño de cada control y el contraste de cada texto de las diez pantallas del Administrador. Resultados y ajustes:
+- *Tamaño táctil de 44 × 44 pt.* A 375 px los inputs y botones medían 38 px, los botones chicos 31 y los ítems del menú 39. En pantallas angostas o táctiles (`max-width: 991.98px` o `pointer: coarse`) pasan a 44 px como mínimo; con mouse se conserva la densidad de Bootstrap.
+- *Contraste 4,5:1.* El rojo de Bootstrap daba 4,08:1 sobre el fondo gris («Cancelar torneo», mensajes de validación). Se oscureció a `#b42a37` (5,7:1).
+- *Estilo destructivo solo para lo destructivo.* «Fallar batalla» usaba el botón rojo, pero registrar el veredicto no borra nada: pasa a ser la acción principal.
+- *Consistencia.* El menú decía «Catálogo» y la pantalla «Skills»: el título pasa a «Catálogo de skills». El ámbar queda solo para el indicador de turno; en la barra oscura, el ítem activo y el botón Ingresar usan el turquesa claro.
+- *Navegación con teclado.* Se agregó un botón «Saltar al contenido», que es lo primero que se enfoca. Escape cierra el menú del celular y devuelve el foco al botón Menú.
+- *Error encontrado.* En escritorio con poca altura (1280 × 640) el menú del Administrador no hacía scroll y Salir quedaba fuera de la pantalla; se corrigió con `min-height: 0` en el cuerpo de la barra.
+
+Al terminar, el script no encontró controles por debajo de 44 px a 375 px ni de 24 px en escritorio, ni textos por debajo de 4,5:1.
+
+**Segunda vuelta: modo oscuro y otros estándares de UX.** A pedido de Manuel se sumó lo que había quedado afuera:
+- *Modo oscuro que sigue al sistema.* Las guías piden respetar la apariencia elegida en el sistema y no agregar un ajuste propio de la app. Un script en `index.html` pone `data-bs-theme` según `prefers-color-scheme` antes de la primera pintura y lo actualiza si el sistema cambia. Así los componentes de Bootstrap pasan a su versión oscura, y `styles.css` redefine nuestros tokens bajo `[data-bs-theme='dark']`. El turquesa se separó en dos tokens: el relleno de los botones (con texto blanco) y el de textos y bordes. En oscuro el segundo se aclara, porque el mismo color no sirve para las dos cosas. Se agregó `color-scheme` para que los controles nativos (fechas, scroll) también salgan oscuros.
+- *Radios y casillas de 44 pt.* En pantallas táctiles toda la fila es tocable: la etiqueta ocupa el ancho y la casilla es más grande. Los radios de Fallar batalla pasan a ir uno por fila.
+- *Título de la pestaña por pantalla.* Cada ruta lleva `title`, igual que su `<h1>`, y `PageTitleStrategy` lo muestra como «Torneos | FarmeORT». Sirve para el historial, los marcadores y los lectores de pantalla.
+- *Scroll al cambiar de pantalla.* Abrir un torneo desde el fondo del listado dejaba el detalle a esa altura; ahora cada navegación empieza arriba.
+- *Detalles.* `scroll-padding` evita que la barra fija del celular tape el campo enfocado. Se agregó un favicon con la marca y `theme-color` para la barra del navegador en el celular. En el grupo Skills, «Importar skills» pasa a «Importar» (Manuel lo marcó como redundante).
+- *Verde accesible.* En oscuro, el botón «Activar» de skills daba 3,77:1; se le dio un verde propio para cada modo.
+
+El mismo script, en modo claro y en oscuro, a 375 px y en escritorio, con Administrador y Organizador, no encontró controles por debajo del mínimo ni textos por debajo de 4,5:1.
+
+**Propuesto por IA.** Claude Code propuso e implementó la capa de tema, la paleta, la tipografía, la barra lateral, los colores de estado y los accesos del inicio. Se descartó reescribir las pantallas para no chocar con los PR abiertos.
+
+## 2026-11-16 — Cuadro gráfico del torneo (OD2-129)
+
+**Problema.** El Ob2 pide dibujar el cuadro eliminatorio del torneo, visible también para el anónimo. Tiene que mostrar los dos jugadores de cada batalla, resaltar al ganador de cada una y al campeón, y dejar las rondas que faltan como casilleros vacíos. Además, `EloPairingStrategy` empareja cada ronda de nuevo, el ELO más alto contra el más bajo, así que los ganadores de las batallas 1 y 2 no tienen por qué cruzarse en la ronda siguiente. Al probarlo apareció un error previo: el modelo del front declaraba `champion` en el detalle, pero `GET /tournaments/{id}` no lo devuelve (solo lo trae la respuesta del PATCH a Finished), así que la alerta "Torneo finalizado" nunca se mostraba.
+
+**Alternativas.** Para el dibujo: (a) un árbol con líneas que unen cada batalla con las dos de la ronda anterior; (b) una columna por ronda, sin líneas. Para el campeón: (c) agregarlo al detalle en el backend, con TDD, especificación y un PR aparte; (d) derivarlo en el front de los datos que ya trae el detalle.
+
+**Decisión y justificación.** Se eligieron (b) y (d).
+- Con el reemparejamiento por ELO, las líneas de (a) indicarían cruces que no existen. Cada columna es una ronda, con sus batallas en el orden en que las devuelve la API, y una nota debajo del cuadro lo aclara. Las filas de la grilla tienen el mismo alto, así que cada ronda queda centrada entre las batallas de la anterior y conserva el aspecto de cuadro.
+- Hay log2(cupo) columnas. Una ronda que todavía no se generó tiene cupo / 2^n casilleros "Por definir", o "Sin disputar" si el torneo está Cancelado. Al final va la columna Campeón.
+- El campeón es la única inscripción que sigue Accepted en un torneo Finished: es la misma regla con la que `Tournament.Finish` fija `ChampionId`. La función `tournamentChampion` la usan el cuadro y la alerta del detalle, y se quitó `champion` del modelo porque la API no lo manda. Así el ticket usa solo `GET /tournaments/{id}`, como pide su checklist, sin cambiar el contrato.
+- `TournamentBracketComponent` es un hijo presentacional: recibe el detalle con `input()` y no hace requests. La carga y el error los resuelve el padre. Si el torneo está Suspendido, reusa `TournamentStatusComponent` para mostrar el estado y el motivo arriba del cuadro.
+- Con cupo 64 son 7 columnas: el cuadro se desplaza en horizontal dentro de una región con foco de teclado, y la página no se ensancha. El ganador se marca con color, negrita y un ✓, además de un texto "(ganador)" para lectores de pantalla, así que no depende solo del color. Los colores salen de variables de Bootstrap (`--bs-*`), y se verificó que el cuadro se lee bien con `data-bs-theme="dark"`, el atributo con el que OD2-156 activa el modo oscuro.
+- Las batallas del cuadro no tienen enlace, porque `/battles` exige rol y al anónimo lo mandaría al login. Los enlaces siguen en la tabla de la última ronda.
+
+**Conceptos del curso.** Componentes padre e hijo con `input` (el detalle es el contenedor y el cuadro el presentacional), propiedades derivadas con `computed`, reutilización de componentes (`TournamentStatusComponent`), y las reglas de negocio en el dominio: el front lee el campeón con la misma regla de `Tournament.Finish`, sin inventar una nueva.
+
+**Evidencia.** `ng build` y Prettier sin errores, y la consola sin errores. Se probó contra la API local y SQL Server, con torneos creados solo con endpoints: cupo 4 Finalizado; cupo 8 En curso (ronda 2 con una batalla Pendiente), Suspendido con motivo y Cancelado; cupo 64 Abierto, En curso y Finalizado. Se probó como anónimo, como Administrador (el Cancelado), como Organizador dueño y como Jugador participante. Como Organizador se falló la última batalla de la ronda 2 y se generó la ronda 3 desde el detalle: el cuadro mostró la batalla nueva sin recargar la página, porque el padre vuelve a pedir el detalle con `(updated)="load()"` y el `computed` del hijo se recalcula con el nuevo `input`. Con 64 jugadores, las columnas tienen 32, 16, 8, 4, 2 y 1 batallas más el campeón, y quedan 63 ganadores marcados. A 375 px el cuadro se desplaza adentro y la página no desborda. Las capturas están en el PR.
+
+**Propuesto por IA.** Claude (Claude Code) propuso no dibujar líneas por el reemparejamiento por ELO y derivar el campeón en el front, y escribió el componente, el arreglo y esta entrada. Se descartaron el árbol con líneas y el cambio de contrato en el backend.

@@ -160,8 +160,8 @@ export class SkillListComponent implements OnInit {
 
 ```ts
 export const skillsRoutes: Routes = [
-  { path: '', component: SkillListComponent },
-  { path: 'new', component: SkillFormComponent, canActivate: [roleGuard('Administrator')] },
+  { path: '', title: 'Catálogo de skills', component: SkillListComponent },
+  { path: 'new', title: 'Nueva skill', component: SkillFormComponent, canActivate: [roleGuard('Administrator')] },
 ];
 ```
 
@@ -171,9 +171,9 @@ y `app.routes.ts` suma **una sola línea** lazy dentro de `children` del layout:
 { path: 'skills', loadChildren: () => import('./features/skills/skills.routes').then((m) => m.skillsRoutes) },
 ```
 
-`roleGuard()` sin argumentos exige solo sesión; `roleGuard('Player', 'Organizer')` exige uno de esos roles. Sin sesión manda al login; con otro rol, al inicio. Si la funcionalidad tiene una sola pantalla, alcanza con `loadComponent` (como `login` en `app.routes.ts`).
+`roleGuard()` sin argumentos exige solo sesión; `roleGuard('Player', 'Organizer')` exige uno de esos roles. Sin sesión manda al login; con otro rol, al inicio. Si la funcionalidad tiene una sola pantalla, alcanza con `loadComponent` (como `login` en `app.routes.ts`). Cada ruta lleva `title`, el mismo texto que el `<h1>`: `PageTitleStrategy` lo muestra en la pestaña como «Catálogo de skills | FarmeORT».
 
-**5. Menú.** El ítem ya está en `menuItems` de `layouts/main-layout/main-layout.component.ts` con sus roles; si cambia la ruta o los roles, se ajusta esa línea.
+**5. Menú.** El ítem ya está en `menuGroups` de `layouts/main-layout/main-layout.component.ts`, dentro de su grupo y con sus roles; si cambia la ruta o los roles, se ajusta esa línea.
 
 **6. Errores.** El interceptor muestra `message` y `details` de cualquier rechazo arriba de la pantalla y, ante un 401, limpia la sesión y manda al login. Por eso la pantalla **no** vuelve a mostrar el error. **Todo `subscribe` tiene su callback `error`**, aunque solo corte la carga: si falta, Angular deja un `ERROR` en la consola. Las validaciones del formulario replican los límites de la letra, pero el backend sigue siendo la fuente de verdad.
 
@@ -260,7 +260,7 @@ La cancelación desde Suspendido queda pendiente de verificación con OD2-109. L
 
 ## Importar skills (OD2-107)
 
-Como Administrador, entrá a **Importar skills** en el menú (`/skill-imports`, con `roleGuard('Administrator')`). La pantalla no conoce ningún importador: arma las pestañas con `GET /skill-importers` y, para el elegido, un campo por cada parámetro que declara (etiqueta, obligatorio u opcional). Al importar envía `POST /skill-importers/{name}/imports` solo con los argumentos declarados, sin los opcionales vacíos, y muestra cuántas skills entraron y la tabla de rechazadas con su posición, código y motivo, también cuando se rechazaron todas. Un 400 (`SkillImportSourceUnreadable`, falta un argumento) o un 404 se ven en la alerta con `message` y `details`.
+Como Administrador, entrá a **Skills → Importar** en el menú (`/skill-imports`, con `roleGuard('Administrator')`). La pantalla no conoce ningún importador: arma las pestañas con `GET /skill-importers` y, para el elegido, un campo por cada parámetro que declara (etiqueta, obligatorio u opcional). Al importar envía `POST /skill-importers/{name}/imports` solo con los argumentos declarados, sin los opcionales vacíos, y muestra cuántas skills entraron y la tabla de rechazadas con su posición, código y motivo, también cuando se rechazaron todas. Un 400 (`SkillImportSourceUnreadable`, falta un argumento) o un 404 se ven en la alerta con `message` y `details`.
 
 **Actualizar importadores** repite el `GET`, sin caché: un plugin copiado a `Plugins/` con la API corriendo aparece sin tocar el front ni reiniciar. Hoy los plugins solo declaran parámetros `Text`; cualquier otro tipo se muestra como texto.
 
