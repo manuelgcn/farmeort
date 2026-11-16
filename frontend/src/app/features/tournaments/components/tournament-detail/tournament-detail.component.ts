@@ -8,6 +8,7 @@ import { ErrorService } from '../../../../core/services/error.service';
 import { parsePositiveId } from '../../../../shared/utils/positive-id';
 import { TournamentDetail } from '../../models/tournament-detail.model';
 import { TournamentService } from '../../services/tournament.service';
+import { TournamentBracketComponent } from '../tournament-bracket/tournament-bracket.component';
 import { TournamentCancelComponent } from '../tournament-cancel/tournament-cancel.component';
 import { TournamentFinishComponent } from '../tournament-finish/tournament-finish.component';
 import { TournamentGenerateRoundComponent } from '../tournament-generate-round/tournament-generate-round.component';
@@ -21,6 +22,7 @@ import { TournamentSuspendComponent } from '../tournament-suspend/tournament-sus
   selector: 'app-tournament-detail',
   imports: [
     RouterLink,
+    TournamentBracketComponent,
     TournamentCancelComponent,
     TournamentFinishComponent,
     TournamentGenerateRoundComponent,

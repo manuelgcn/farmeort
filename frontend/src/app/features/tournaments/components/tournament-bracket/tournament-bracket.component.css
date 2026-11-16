@@ -1,0 +1,67 @@
+:host {
+  display: block;
+}
+
+/* Con 64 jugadores son 7 columnas: se desplaza en horizontal y no se aprieta. */
+.bracket {
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.bracket-column {
+  flex: 0 0 11rem;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Filas de igual alto: cada ronda centra sus batallas entre las de la anterior. */
+.bracket-slots {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: 1fr;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bracket-battle {
+  margin: 0.25rem 0;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background-color: var(--bs-body-bg);
+  overflow: hidden;
+}
+
+.bracket-header {
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+  background-color: var(--bs-tertiary-bg);
+}
+
+.bracket-player {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.bracket-winner {
+  font-weight: 600;
+  color: var(--bs-success-text-emphasis);
+  background-color: var(--bs-success-bg-subtle);
+}
+
+.bracket-champion {
+  padding: 0.5rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--bs-warning-text-emphasis);
+  background-color: var(--bs-warning-bg-subtle);
+  border: 1px solid var(--bs-warning-border-subtle);
+  border-radius: var(--bs-border-radius);
+}
