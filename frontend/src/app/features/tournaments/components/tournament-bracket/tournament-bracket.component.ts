@@ -1,6 +1,10 @@
 import { Component, computed, input } from '@angular/core';
 import { battleStatusNames } from '../../../battles/models/battle.model';
-import { TournamentBattle, TournamentDetail } from '../../models/tournament-detail.model';
+import {
+  TournamentBattle,
+  TournamentDetail,
+  tournamentChampion,
+} from '../../models/tournament-detail.model';
 
 // Público (también el anónimo): dibuja solo el detalle que ya cargó el padre con GET /tournaments/{id}.
 @Component({
@@ -23,6 +27,8 @@ export class TournamentBracketComponent {
       return { number, battles };
     });
   });
+
+  readonly champion = computed(() => tournamentChampion(this.tournament()));
 
   // Un torneo Cancelado ya no va a generar las rondas que le faltaban.
   readonly emptyLabel = computed(() =>

@@ -40,7 +40,7 @@
     <div class="bracket-column">
       <h3 class="h6 text-center">Campeón</h3>
       <div class="bracket-slots">
-        @if (tournament().champion; as champion) {
+        @if (champion(); as champion) {
           <p class="bracket-champion mb-0 text-truncate" [title]="champion.nickname">
             <span aria-hidden="true">🏆 </span>{{ champion.nickname }}
           </p>

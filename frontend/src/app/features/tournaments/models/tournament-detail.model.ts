@@ -34,5 +34,10 @@ export interface TournamentDetail extends TournamentSummary {
   mandatorySkills: Skill[];
   players: TournamentPlayer[];
   rounds: TournamentRound[];
-  champion: { id: number; nickname: string } | null;
+}
+
+// El detalle no trae el campeón: al finalizar es la única inscripción que sigue Accepted (Tournament.Finish).
+export function tournamentChampion(detail: TournamentDetail): TournamentPlayer | null {
+  if (detail.status !== 'Finished') return null;
+  return detail.players.find((player) => player.status === 'Accepted') ?? null;
 }

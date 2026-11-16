@@ -80,7 +80,7 @@
       }
     </section>
 
-    @if (detail.status === 'Finished' && detail.champion; as champion) {
+    @if (champion(); as champion) {
       <section class="alert alert-success mt-4" aria-label="Campeón del torneo">
         <h2 class="h5">Torneo finalizado</h2>
         <p class="mb-0">
