@@ -1,13 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { distinctUntilChanged, map, Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ErrorService } from '../../../../core/services/error.service';
 import { parsePositiveId } from '../../../../shared/utils/positive-id';
-import { TournamentDetail } from '../../models/tournament-detail.model';
+import { TournamentDetail, tournamentChampion } from '../../models/tournament-detail.model';
 import { TournamentService } from '../../services/tournament.service';
+import { TournamentBracketComponent } from '../tournament-bracket/tournament-bracket.component';
 import { TournamentCancelComponent } from '../tournament-cancel/tournament-cancel.component';
 import { TournamentFinishComponent } from '../tournament-finish/tournament-finish.component';
 import { TournamentGenerateRoundComponent } from '../tournament-generate-round/tournament-generate-round.component';
@@ -21,6 +22,7 @@ import { TournamentSuspendComponent } from '../tournament-suspend/tournament-sus
   selector: 'app-tournament-detail',
   imports: [
     RouterLink,
+    TournamentBracketComponent,
     TournamentCancelComponent,
     TournamentFinishComponent,
     TournamentGenerateRoundComponent,
@@ -46,6 +48,10 @@ export class TournamentDetailComponent implements OnInit {
   readonly loading = signal(false);
   readonly invalidId = signal(false);
   readonly errorStatus = signal<number | null>(null);
+  readonly champion = computed(() => {
+    const tournament = this.tournament();
+    return tournament ? tournamentChampion(tournament) : null;
+  });
   // Los filtros del listado viajan en la URL del detalle, no solo en history.state.
   readonly listQueryParams = toSignal(
     this.route.queryParamMap.pipe(
