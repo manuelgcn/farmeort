@@ -1,0 +1,111 @@
+<h1 class="h3 mb-3">Inscripciones</h1>
+<p class="text-body-secondary">{{ scopeText }} Todos los filtros son opcionales.</p>
+
+@let state = result();
+<form class="row g-3 mb-4" (ngSubmit)="search()">
+  <div class="col-sm-6 col-lg-3">
+    <label for="registration-tournament" class="form-label">Torneo</label>
+    <select
+      id="registration-tournament"
+      name="tournamentId"
+      class="form-select"
+      [(ngModel)]="tournamentId"
+    >
+      <option value="">Todos</option>
+      @for (tournament of tournaments(); track tournament.id) {
+        <option [value]="tournament.id">{{ tournament.code }} — {{ tournament.name }}</option>
+      }
+    </select>
+    @if (tournamentsFailed()) {
+      <div class="form-text text-danger" role="status">
+        No se pudieron cargar los torneos.
+        <button
+          type="button"
+          class="btn btn-link btn-sm p-0 align-baseline"
+          (click)="loadTournaments()"
+        >
+          Reintentar
+        </button>
+      </div>
+    }
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <label for="registration-status" class="form-label">Estado</label>
+    <select id="registration-status" name="status" class="form-select" [(ngModel)]="status">
+      <option value="">Todos</option>
+      @for (option of statuses; track option) {
+        <option [value]="option">{{ statusNames[option] }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <label for="registration-from" class="form-label">Inscripta desde</label>
+    <input id="registration-from" name="from" type="date" class="form-control" [(ngModel)]="from" />
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <label for="registration-to" class="form-label">Inscripta hasta</label>
+    <input id="registration-to" name="to" type="date" class="form-control" [(ngModel)]="to" />
+  </div>
+  <div class="col-12">
+    <button type="submit" class="btn btn-primary" [disabled]="state.kind === 'loading'">
+      {{ state.kind === 'loading' ? 'Consultando…' : 'Consultar' }}
+    </button>
+  </div>
+  @if (validationError(); as error) {
+    <p class="col-12 text-danger mb-0" role="alert">{{ error }}</p>
+  }
+</form>
+
+<section aria-label="Resultados de inscripciones" [attr.aria-busy]="state.kind === 'loading'">
+  @if (state.kind === 'loading') {
+    <div class="d-flex align-items-center gap-2" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Cargando inscripciones…
+    </div>
+  } @else if (state.kind === 'error') {
+    <p role="status">
+      No se pudo completar la consulta. El motivo aparece en la alerta de errores.
+    </p>
+    <button type="button" class="btn btn-outline-primary" (click)="search()">Reintentar</button>
+  } @else if (state.kind === 'ready' && state.entries.length === 0) {
+    <p class="text-body-secondary" role="status">
+      No hay inscripciones para los filtros aplicados.
+    </p>
+  } @else if (state.kind === 'ready') {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <caption class="caption-top">
+          Resultados de la última consulta
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Jugador</th>
+            <th scope="col">ELO actual</th>
+            <th scope="col">Torneo</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Fecha de inscripción</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of state.entries; track entry.id) {
+            <tr>
+              <td class="text-break">{{ entry.nickname }}</td>
+              <td>{{ entry.elo }}</td>
+              <td>
+                <a [routerLink]="['/tournaments', entry.tournamentId]">{{
+                  entry.tournamentCode
+                }}</a>
+              </td>
+              <td>{{ statusNames[entry.status] }}</td>
+              <td class="text-nowrap">
+                <time [attr.datetime]="entry.registeredAt">{{
+                  entry.registeredAt | date: 'dd/MM/yyyy HH:mm'
+                }}</time>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

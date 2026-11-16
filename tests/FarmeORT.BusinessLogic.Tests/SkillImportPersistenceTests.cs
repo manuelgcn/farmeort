@@ -1,6 +1,7 @@
 using FarmeORT.DataAccess;
 using FarmeORT.Domain;
 using FarmeORT.IBusinessLogic;
+using FarmeORT.IDataAccess;
 using FarmeORT.SkillImporters.Abstractions;
 
 using Microsoft.Data.Sqlite;
@@ -66,6 +67,32 @@ public sealed class SkillImportPersistenceTests
         Assert.AreEqual(1, read.AuditLogs.Count());
     }
 
+    // Otro pedido guarda AURA02 después del chequeo del servicio: el índice único la rechaza y el lote sigue.
+    [TestMethod]
+    public void ACodeSavedConcurrentlyIsRejectedAndTheImportContinues()
+    {
+        using (var competing = NewContext())
+        {
+            new SkillRepository(competing).Add(new Skill { Code = "AURA02", Name = "Aura farming", Description = Description, Category = SkillCategory.Gestual, Difficulty = 3 });
+        }
+
+        using var context = NewContext();
+        var staleCheck = new Mock<ISkillRepository>();
+        staleCheck.Setup(r => r.ExistsByCode(It.IsAny<string>(), It.IsAny<int?>())).Returns(false);
+        staleCheck.Setup(r => r.Add(It.IsAny<Skill>())).Returns((Skill skill) => new SkillRepository(context).Add(skill));
+
+        var result = Service(context, staleCheck.Object, Item("AURA01"), Item("AURA02"), Item("AURA03"))
+            .Import("Fake", NoArguments, TrackedAdministrator(context));
+
+        Assert.AreEqual(2, result.Imported);
+        var rejected = result.Rejected.Single();
+        Assert.AreEqual(2, rejected.Position);
+        Assert.AreEqual("Ya existe una skill con el código 'AURA02'.", rejected.Reason);
+        using var read = NewContext();
+        CollectionAssert.AreEquivalent(new[] { "AURA01", "AURA02", "AURA03" }, read.Skills.Select(s => s.Code).ToList());
+        Assert.AreEqual(2, read.AuditLogs.Count());
+    }
+
     private static readonly Dictionary<string, string> NoArguments = [];
 
     private FarmeORTContext NewContext() =>
@@ -83,7 +110,10 @@ public sealed class SkillImportPersistenceTests
         return administrator;
     }
 
-    private static SkillImportService Service(FarmeORTContext context, params ImportedSkill[] items)
+    private static SkillImportService Service(FarmeORTContext context, params ImportedSkill[] items) =>
+        Service(context, new SkillRepository(context), items);
+
+    private static SkillImportService Service(FarmeORTContext context, ISkillRepository repository, params ImportedSkill[] items)
     {
         var importer = new Mock<ISkillImporter>();
         importer.Setup(i => i.Name).Returns("Fake");
@@ -94,6 +124,6 @@ public sealed class SkillImportPersistenceTests
         var transactions = new TransactionRunner(context, NullLogger<TransactionRunner>.Instance);
         var auditLogger = new AuditLogger(new AuditLogRepository(context), TimeProvider.System, transactions);
 
-        return new SkillImportService(provider.Object, new SkillService(new SkillRepository(context), transactions, auditLogger));
+        return new SkillImportService(provider.Object, new SkillService(repository, transactions, auditLogger));
     }
 }

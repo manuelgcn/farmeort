@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 
 using FarmeORT.Domain;
+using FarmeORT.Exceptions;
 using FarmeORT.IDataAccess;
 
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
     public Tournament Add(Tournament tournament)
     {
         context.Tournaments.Add(tournament);
-        context.SaveChanges();
+        SaveChanges(tournament);
         return tournament;
     }
 
@@ -61,7 +62,7 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
 
         // Adjuntar primero conserva el token original incluso si el agregado estaba desconectado.
         tournament.ConcurrencyToken = Guid.NewGuid();
-        context.SaveChanges();
+        SaveChanges(tournament);
     }
 
     public bool ExistsByCode(string code, int? excludeTournamentId = null)
@@ -69,6 +70,20 @@ public sealed class TournamentRepository(FarmeORTContext context) : ITournamentR
         var normalizedCode = code.ToUpperInvariant();
         return context.Tournaments.Any(tournament =>
             tournament.Id != excludeTournamentId && tournament.Code.ToUpper() == normalizedCode);
+    }
+
+    // Dos pedidos simultáneos pueden pasar el chequeo del servicio; el índice único rechaza al segundo.
+    // Los conflictos de versión no llegan acá: el contexto ya los tradujo a ConcurrentModificationException.
+    private void SaveChanges(Tournament tournament)
+    {
+        try
+        {
+            context.SaveChanges();
+        }
+        catch (DbUpdateException) when (ExistsByCode(tournament.Code, tournament.Id))
+        {
+            throw new TournamentCodeAlreadyExistsException($"Ya existe un torneo con el código '{tournament.Code}'.");
+        }
     }
 
     // Los turnos se ordenan al cargarlos: la base no garantiza el orden en que se insertaron.

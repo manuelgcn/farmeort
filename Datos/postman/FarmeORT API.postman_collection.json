@@ -5607,6 +5607,34 @@
           ]
         },
         {
+          "name": "Sin cambio de contraseña el token sigue valiendo",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{playerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Modificar con nueva contraseña",
           "request": {
             "method": "PUT",
@@ -5646,6 +5674,34 @@
                   "var usersResponse = pm.response.json();",
                   "pm.test(\"Sin password\", () => (Array.isArray(usersResponse)?usersResponse:[usersResponse]).forEach(u => pm.expect(u).not.to.have.property(\"password\")));",
                   "pm.test(\"Conserva identidad y ELO\",()=>{pm.expect(usersResponse.id).to.eql(Number(pm.collectionVariables.get(\"usersPlayerId\")));pm.expect(usersResponse.elo).to.eql(1200);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token previo revocado tras el cambio de contraseña",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{playerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/players/me/skills"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -5721,7 +5777,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "var usersResponse = pm.response.json();"
+                  "var usersResponse = pm.response.json();",
+                  "pm.environment.set(\"playerToken\",usersResponse.token);"
                 ]
               }
             }

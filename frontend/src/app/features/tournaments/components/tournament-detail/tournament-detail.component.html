@@ -30,7 +30,11 @@
            El padre conectará (updated)="load()" para volver a cargar el detalle. -->
       @let user = auth.user();
       @if (user?.role === 'Player') {
-        <!-- OD2-123: inscripción y cancelación propia. -->
+        <app-tournament-registration
+          [tournament]="detail"
+          [loading]="loading()"
+          (updated)="load()"
+        />
       }
       @if (user?.role === 'Organizer' && user.id === detail.organizerId) {
         @if (detail.status === 'Open') {
@@ -49,8 +53,16 @@
         }
         @if (detail.status === 'InProgress') {
           <app-tournament-finish [tournament]="detail" [loading]="loading()" (updated)="load()" />
+          <app-tournament-suspend
+            class="d-block mt-3"
+            [tournament]="detail"
+            [loading]="loading()"
+            (updated)="load()"
+          />
         }
-        <!-- OD2-111: suspender y reanudar el torneo. -->
+        @if (detail.status === 'Suspended') {
+          <app-tournament-resume [tournament]="detail" [loading]="loading()" (updated)="load()" />
+        }
       }
       @if (user?.role === 'Administrator') {
         <div class="d-flex flex-wrap gap-2">

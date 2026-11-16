@@ -1,0 +1,31 @@
+<section class="card mb-3" aria-labelledby="suspend-title">
+  <div class="card-body">
+    <h2 id="suspend-title" class="h5">Suspender torneo</h2>
+    <label for="suspension-reason" class="form-label">Motivo de la suspensión</label>
+    <textarea
+      id="suspension-reason"
+      class="form-control"
+      rows="2"
+      aria-describedby="suspension-reason-hint"
+      [class.is-invalid]="length() > 0 && !valid()"
+      [attr.aria-invalid]="length() > 0 && !valid()"
+      [value]="reason()"
+      [disabled]="suspending() || loading()"
+      (input)="reason.set($any($event.target).value)"
+    ></textarea>
+    <div id="suspension-reason-hint" class="form-text">
+      Entre {{ minLength }} y {{ maxLength }} caracteres ({{ length() }}/{{ maxLength }}).
+    </div>
+    <button
+      type="button"
+      class="btn btn-warning mt-2"
+      [disabled]="suspending() || loading() || !valid()"
+      (click)="suspend()"
+    >
+      @if (suspending()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      }
+      {{ suspending() ? 'Suspendiendo…' : 'Suspender torneo' }}
+    </button>
+  </div>
+</section>
