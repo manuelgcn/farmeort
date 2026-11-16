@@ -89,6 +89,7 @@
           </caption>
           <thead>
             <tr>
+              <th scope="col">ID del registro</th>
               <th scope="col">Fecha y hora</th>
               <th scope="col">Entidad</th>
               <th scope="col">ID de la entidad</th>
@@ -99,6 +100,7 @@
           <tbody>
             @for (entry of state.entries; track entry.id) {
               <tr>
+                <td>{{ entry.id }}</td>
                 <td class="text-nowrap">
                   <time [attr.datetime]="entry.occurredAt">{{
                     formatOccurredAt(entry.occurredAt)
