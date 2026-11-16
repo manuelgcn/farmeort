@@ -105,13 +105,12 @@
       @if (detail.turns.length === 0) {
         <p class="text-body-secondary">Todavía no se lanzó ninguna skill.</p>
       } @else {
-        <ol class="list-group list-group-numbered">
+        <ol class="list-group">
           @for (turn of detail.turns; track turn.turnNumber) {
             <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
               <span
-                ><strong>{{ turn.nickname }}</strong> lanzó {{ turn.skill.name }} ({{
-                  turn.skill.code
-                }})</span
+                >Turno {{ turn.turnNumber }} · <strong>{{ turn.nickname }}</strong> lanzó
+                {{ turn.skill.name }} ({{ turn.skill.code }})</span
               >
               <time class="text-body-secondary" [attr.datetime]="turn.castAt">{{
                 turn.castAt | date: 'dd/MM/yyyy HH:mm:ss'
