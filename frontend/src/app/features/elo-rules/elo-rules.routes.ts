@@ -4,7 +4,7 @@ import { EloRuleListComponent } from './components/elo-rule-list/elo-rule-list.c
 
 // Todo el recurso es del Administrador: el guard está en app.routes.ts.
 export const eloRulesRoutes: Routes = [
-  { path: '', component: EloRuleListComponent },
-  { path: 'new', component: EloRuleFormComponent },
-  { path: ':id/edit', component: EloRuleFormComponent },
+  { path: '', title: 'Reglas de ELO', component: EloRuleListComponent },
+  { path: 'new', title: 'Nueva regla de ELO', component: EloRuleFormComponent },
+  { path: ':id/edit', title: 'Modificar regla de ELO', component: EloRuleFormComponent },
 ];

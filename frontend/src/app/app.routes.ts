@@ -11,17 +11,20 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        title: 'Inicio',
         loadComponent: () =>
           import('./features/home/components/home/home.component').then((m) => m.HomeComponent),
       },
       {
         path: 'login',
+        title: 'Ingresar',
         canActivate: [anonymousGuard],
         loadComponent: () =>
           import('./features/auth/components/login/login.component').then((m) => m.LoginComponent),
       },
       {
         path: 'register',
+        title: 'Registro de jugador',
         canActivate: [anonymousGuard],
         loadComponent: () =>
           import('./features/auth/components/register/register.component').then(
@@ -39,6 +42,7 @@ export const routes: Routes = [
       },
       {
         path: 'registrations',
+        title: 'Inscripciones',
         canActivate: [roleGuard('Player', 'Organizer', 'Administrator')],
         loadComponent: () =>
           import('./features/registrations/components/registration-list/registration-list.component').then(
@@ -54,6 +58,7 @@ export const routes: Routes = [
       },
       {
         path: 'my-skills',
+        title: 'Mis skills',
         canActivate: [roleGuard('Player')],
         loadComponent: () =>
           import('./features/my-skills/components/my-skill-list/my-skill-list.component').then(
@@ -62,6 +67,7 @@ export const routes: Routes = [
       },
       {
         path: 'ranking',
+        title: 'Ranking de jugadores',
         loadComponent: () =>
           import('./features/ranking/components/ranking-list/ranking-list.component').then(
             (m) => m.RankingListComponent,
@@ -75,6 +81,7 @@ export const routes: Routes = [
       },
       {
         path: 'skill-imports',
+        title: 'Importar skills',
         canActivate: [roleGuard('Administrator')],
         loadComponent: () =>
           import('./features/skill-imports/components/skill-import/skill-import.component').then(
@@ -83,6 +90,7 @@ export const routes: Routes = [
       },
       {
         path: 'audit-logs',
+        title: 'Auditoría',
         canActivate: [roleGuard('Administrator')],
         loadComponent: () =>
           import('./features/audit-logs/components/audit-log-list/audit-log-list.component').then(

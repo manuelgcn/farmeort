@@ -1,11 +1,25 @@
 @let current = result();
 <section
   aria-labelledby="my-turn-heading"
-  class="mt-4"
+  class="turn-panel mt-4"
+  [class.has-turns]="current.kind === 'ready' && current.battles.length > 0"
   [attr.aria-busy]="current.kind === 'loading'"
 >
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h2 id="my-turn-heading" class="h4 mb-0">Te toca lanzar</h2>
+    <h2 id="my-turn-heading" class="h4 mb-0 d-flex align-items-center gap-2">
+      @if (current.kind === 'ready' && current.battles.length > 0) {
+        <span class="turn-dot" aria-hidden="true"></span>
+      }
+      Te toca lanzar
+      @if (current.kind === 'ready' && current.battles.length > 0) {
+        <span class="turn-count"
+          >{{ current.battles.length }}
+          <span class="visually-hidden">{{
+            current.battles.length === 1 ? 'batalla' : 'batallas'
+          }}</span></span
+        >
+      }
+    </h2>
     <button
       type="button"
       class="btn btn-outline-primary"
