@@ -54,10 +54,10 @@ public sealed class BattleServiceTests
         tournament.Suspend(SuspensionReason);
         GivenRepertoire(FirstPlayerId, SkillId);
 
-        var error = Assert.Throws<BusinessRuleException>(
+        var error = Assert.ThrowsExactly<TournamentSuspendedException>(
             () => service.CastSkill(BattleId, FirstPlayerId, SkillId));
 
-        StringAssert.Contains(error.Message, "Suspendido");
+        StringAssert.Contains(error.Message, SuspensionReason);
         Assert.IsEmpty(tournament.GetRounds().Single().Battles.Single().Turns);
         tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
     }
@@ -142,10 +142,10 @@ public sealed class BattleServiceTests
         tournament.Suspend(SuspensionReason);
         var battle = tournament.GetRounds().Single().Battles.Single();
 
-        var error = Assert.Throws<BusinessRuleException>(
+        var error = Assert.ThrowsExactly<TournamentSuspendedException>(
             () => service.Resolve(BattleId, OrganizerId, SecondPlayerId, Comment));
 
-        StringAssert.Contains(error.Message, "Suspendido");
+        StringAssert.Contains(error.Message, SuspensionReason);
         Assert.AreEqual(BattleStatus.Pending, battle.Status);
         Assert.AreEqual(User.InitialElo, battle.Participants[0].Registration.Player.Elo);
         Assert.AreEqual(User.InitialElo, battle.Participants[1].Registration.Player.Elo);
