@@ -5,10 +5,12 @@ import {
   TournamentDetail,
   tournamentChampion,
 } from '../../models/tournament-detail.model';
+import { TournamentStatusComponent } from '../tournament-status/tournament-status.component';
 
 // Público (también el anónimo): dibuja solo el detalle que ya cargó el padre con GET /tournaments/{id}.
 @Component({
   selector: 'app-tournament-bracket',
+  imports: [TournamentStatusComponent],
   templateUrl: './tournament-bracket.component.html',
   styleUrl: './tournament-bracket.component.css',
 })

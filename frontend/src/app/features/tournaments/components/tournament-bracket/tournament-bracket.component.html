@@ -1,5 +1,13 @@
 <section class="mt-4" aria-labelledby="bracket-title">
   <h2 id="bracket-title" class="h5">Cuadro del torneo</h2>
+  @if (tournament().status === 'Suspended') {
+    <!-- Quien llega directo al cuadro ve por qué está detenido. -->
+    <app-tournament-status
+      class="mb-2"
+      [status]="tournament().status"
+      [suspensionReason]="tournament().suspensionReason"
+    />
+  }
   <div class="bracket" role="region" aria-label="Cuadro del torneo por rondas" tabindex="0">
     @for (column of columns(); track column.number) {
       <div class="bracket-column">
