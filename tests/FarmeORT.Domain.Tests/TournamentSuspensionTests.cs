@@ -103,6 +103,20 @@ public sealed class TournamentSuspensionTests
     }
 
     [TestMethod]
+    public void ReasonEndingInPeriodIsNotDoubledInTheRejection()
+    {
+        var tournament = new Tournament { Status = TournamentStatus.InProgress };
+        tournament.Suspend("Falla técnica del servidor de streaming.");
+
+        var error = Assert.ThrowsExactly<TournamentSuspendedException>(
+            () => tournament.EnsureIsNotSuspended("lanzar una skill"));
+
+        Assert.AreEqual(
+            "No se puede lanzar una skill mientras el torneo está Suspendido. Motivo: Falla técnica del servidor de streaming.",
+            error.Message);
+    }
+
+    [TestMethod]
     public void SuspendedTournamentCanBeCancelled()
     {
         var tournament = new Tournament { Status = TournamentStatus.InProgress };
