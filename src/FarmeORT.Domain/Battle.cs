@@ -40,6 +40,7 @@ public sealed class Battle
         }
     }
 
+    // Público para que BattleService valide participación y turno antes de la suspensión; Cast lo repite para que la batalla nunca acepte un turno inválido, la llame quien la llame.
     public void EnsureCanBeCastBy(int playerId) => EnsureIsTurnOf(playerId);
 
     public BattleTurn Cast(int playerId, int skillId, IEnumerable<Skill> repertoire, IEnumerable<int> mandatorySkillIds)
