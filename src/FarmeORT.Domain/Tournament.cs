@@ -255,10 +255,13 @@ public sealed class Tournament
             return;
         }
 
-        var reason = string.IsNullOrWhiteSpace(SuspensionReason) ? string.Empty : $" Motivo: {SuspensionReason.TrimEnd('.')}.";
         throw new TournamentSuspendedException(
-            $"No se puede {operation} mientras el torneo está Suspendido.{reason}");
+            $"No se puede {operation} mientras el torneo está Suspendido.{SuspensionReasonSentence}");
     }
+
+    // El motivo se guarda tal cual; al citarlo se le quita el punto final para no terminar en "..".
+    public string SuspensionReasonSentence =>
+        string.IsNullOrWhiteSpace(SuspensionReason) ? string.Empty : $" Motivo: {SuspensionReason.TrimEnd('.')}.";
 
     public void Cancel()
     {
