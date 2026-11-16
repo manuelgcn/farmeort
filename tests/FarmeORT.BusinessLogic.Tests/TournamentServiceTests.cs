@@ -188,6 +188,19 @@ public sealed class TournamentServiceTests
     }
 
     [TestMethod]
+    public void UpdateSuspendedTournamentThrows()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.Status = TournamentStatus.InProgress;
+        storedTournament.Suspend("Falla técnica");
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => service.Update(1, SpringTournament(), UserWithRole(Role.Administrator)));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
     public void UpdateWithCodeOfAnotherTournamentThrows()
     {
         tournaments.Setup(r => r.GetById(1)).Returns(SpringTournament());
@@ -324,6 +337,19 @@ public sealed class TournamentServiceTests
     {
         var storedTournament = SpringTournament();
         storedTournament.Status = TournamentStatus.InProgress;
+        tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
+
+        Assert.ThrowsExactly<TournamentNotOpenException>(() => service.SetMandatorySkills(1, [3], Organizer()));
+        tournaments.Verify(r => r.Update(It.IsAny<Tournament>()), Times.Never);
+        audit.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public void SetMandatorySkillsOfSuspendedTournamentThrows()
+    {
+        var storedTournament = SpringTournament();
+        storedTournament.Status = TournamentStatus.InProgress;
+        storedTournament.Suspend("Falla técnica");
         tournaments.Setup(r => r.GetById(1)).Returns(storedTournament);
 
         Assert.ThrowsExactly<TournamentNotOpenException>(() => service.SetMandatorySkills(1, [3], Organizer()));

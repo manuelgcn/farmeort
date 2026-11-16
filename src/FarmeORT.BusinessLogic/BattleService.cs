@@ -17,6 +17,8 @@ public sealed class BattleService(
     public Battle CastSkill(int battleId, int playerId, int skillId)
     {
         var (tournament, battle) = FindBattle(battleId);
+        battle.EnsureCanBeCastBy(playerId);
+        tournament.EnsureIsNotSuspended("lanzar una skill");
         battle.Cast(playerId, skillId, playerSkills.GetAllByPlayerId(playerId).Select(playerSkill => playerSkill.Skill),
             tournament.RequiredSkillIds);
         tournaments.Update(tournament);
@@ -28,6 +30,7 @@ public sealed class BattleService(
     {
         var (tournament, battle) = FindBattle(battleId);
         tournament.EnsureOrganizedBy(organizerId);
+        tournament.EnsureIsNotSuspended("fallar una batalla");
 
         battle.Resolve(winnerId, comment, tournament.EloRule.KFactor, elo.Calculate);
         // El agregado incluye ambos jugadores: un único guardado valida el token y persiste todo el fallo.

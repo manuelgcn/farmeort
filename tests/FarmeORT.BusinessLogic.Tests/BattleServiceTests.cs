@@ -17,6 +17,7 @@ public sealed class BattleServiceTests
     private const int SkillId = 10;
     private const int OrganizerId = 7;
     private const string Comment = "El rival abandonó la batalla.";
+    private const string SuspensionReason = "Falla técnica en el servidor";
     private readonly Mock<ITournamentRepository> tournaments = new();
     private readonly Mock<IPlayerSkillRepository> playerSkills = new();
     private readonly Mock<IEloCalculator> elo = new();
@@ -43,6 +44,47 @@ public sealed class BattleServiceTests
 
         Assert.AreEqual(SkillId, battle.Turns.Single().Skill.Id);
         tournaments.Verify(t => t.Update(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void CastingInSuspendedTournamentThrowsConflictWithoutRegisteringTheTurn()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+        GivenRepertoire(FirstPlayerId, SkillId);
+
+        var error = Assert.ThrowsExactly<TournamentSuspendedException>(
+            () => service.CastSkill(BattleId, FirstPlayerId, SkillId));
+
+        StringAssert.Contains(error.Message, SuspensionReason);
+        Assert.IsEmpty(tournament.GetRounds().Single().Battles.Single().Turns);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void OutsiderCastingInSuspendedTournamentStillThrowsNotBattleParticipant()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(
+            () => service.CastSkill(BattleId, 99, SkillId));
+
+        Assert.IsEmpty(tournament.GetRounds().Single().Battles.Single().Turns);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void PlayerOutOfTurnCastingInSuspendedTournamentStillThrowsNotYourTurn()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+
+        Assert.ThrowsExactly<NotYourTurnException>(
+            () => service.CastSkill(BattleId, SecondPlayerId, SkillId));
     }
 
     [TestMethod]
@@ -78,6 +120,37 @@ public sealed class BattleServiceTests
         Assert.ThrowsExactly<NotTournamentOrganizerException>(
             () => service.Resolve(BattleId, OrganizerId + 1, SecondPlayerId, Comment));
         Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void ForeignOrganizerCannotResolveSuspendedTournament()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(
+            () => service.Resolve(BattleId, OrganizerId + 1, SecondPlayerId, Comment));
+    }
+
+    [TestMethod]
+    public void ResolvingInSuspendedTournamentThrowsConflictWithoutApplyingElo()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+        var battle = tournament.GetRounds().Single().Battles.Single();
+
+        var error = Assert.ThrowsExactly<TournamentSuspendedException>(
+            () => service.Resolve(BattleId, OrganizerId, SecondPlayerId, Comment));
+
+        StringAssert.Contains(error.Message, SuspensionReason);
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        Assert.AreEqual(User.InitialElo, battle.Participants[0].Registration.Player.Elo);
+        Assert.AreEqual(User.InitialElo, battle.Participants[1].Registration.Player.Elo);
+        Assert.AreEqual(RegistrationStatus.Accepted, battle.Participants[0].Registration.Status);
+        elo.Verify(e => e.Calculate(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
         tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
     }
 

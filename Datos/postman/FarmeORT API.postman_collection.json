@@ -23639,8 +23639,8 @@
           ]
         },
         {
-          "name": "06 Cancelación de un torneo En curso",
-          "description": "Con la primera ronda resuelta se genera la segunda (una batalla Pending entre los dos ganadores) y el Administrador cancela el torneo: la batalla Pending pasa a Cancelled, las Finished quedan como historia y en la cancelada ya no se puede lanzar ni fallar (2.3).",
+          "name": "06 Suspensión y cancelación de un torneo En curso",
+          "description": "Con la primera ronda resuelta se genera la segunda (una batalla Pending entre los dos ganadores). El Organizador suspende el torneo y se verifica que no se puede lanzar ni fallar (409 TournamentSuspended) ni generar otra ronda o finalizar (409 TournamentNotInProgress); al reanudarlo, el Administrador cancela el torneo: la batalla Pending pasa a Cancelled, las Finished quedan como historia y en la cancelada ya no se puede lanzar ni fallar (2.3).",
           "item": [
             {
               "name": "Segunda ronda con los dos ganadores -> 201",
@@ -23661,7 +23661,11 @@
                       " const winners = ['battlesSecondId', 'battlesPendingWinnerId'].map(v => Number(pm.collectionVariables.get(v))).sort((a, b) => a - b);",
                       " pm.expect(players).to.eql(winners);",
                       "});",
-                      "pm.collectionVariables.set('battlesFinalBattleId', round.battles[0].id);"
+                      "pm.collectionVariables.set('battlesFinalBattleId', round.battles[0].id);",
+                      "const playerIds = JSON.parse(pm.collectionVariables.get('battlesPlayerIds'));",
+                      "const playerTokens = JSON.parse(pm.collectionVariables.get('battlesPlayerTokens'));",
+                      "const starter = round.battles[0].participants.find(p => p.playsFirst);",
+                      "pm.collectionVariables.set('battlesFinalStarterToken', playerTokens[playerIds.indexOf(starter.playerId)]);"
                     ]
                   }
                 }
@@ -23694,7 +23698,362 @@
               "response": []
             },
             {
-              "name": "Cancelar el torneo En curso -> 200",
+              "name": "Suspender el torneo En curso -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('El torneo queda Suspended con el motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body.status).to.eql('Suspended');",
+                      " pm.expect(body.suspensionReason).to.eql('Falla técnica en el servidor');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Suspended\",\n  \"reason\": \"Falla técnica en el servidor\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Lanzar en una batalla de un torneo Suspendido -> 409 TournamentSuspended",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error TournamentSuspended con el motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(409);",
+                      " pm.expect(body.error).to.eql('TournamentSuspended');",
+                      " pm.expect(body.message).to.include('Suspendido');",
+                      " pm.expect(body.message).to.include('Falla técnica en el servidor');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesFinalBattleId}}/turns",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesFinalStarterToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skillId\": {{battlesSkill2}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Fallar una batalla de un torneo Suspendido -> 409 TournamentSuspended",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error TournamentSuspended con el motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(409);",
+                      " pm.expect(body.error).to.eql('TournamentSuspended');",
+                      " pm.expect(body.message).to.include('Suspendido');",
+                      " pm.expect(body.message).to.include('Falla técnica en el servidor');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/battles/{{battlesFinalBattleId}}/verdict",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"winnerId\": {{battlesSecondId}},\n  \"comment\": \"El jugador ganó por mejor ejecución del aura.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Generar una ronda con el torneo Suspendido -> 409 TournamentNotInProgress",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error TournamentNotInProgress con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(409);",
+                      " pm.expect(body.error).to.eql('TournamentNotInProgress');",
+                      " pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/tournaments/{{battlesTournamentId}}/rounds",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Finalizar el torneo Suspendido -> 409 TournamentNotInProgress",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error TournamentNotInProgress con motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body).to.have.all.keys('status', 'error', 'message', 'details');",
+                      " pm.expect(body.status).to.eql(409);",
+                      " pm.expect(body.error).to.eql('TournamentNotInProgress');",
+                      " pm.expect(body.message).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Finished\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Reanudar el torneo suspendido -> 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('El torneo vuelve a InProgress sin motivo', () => {",
+                      " const body = pm.response.json();",
+                      " pm.expect(body.status).to.eql('InProgress');",
+                      " pm.expect(body).to.not.have.property('suspensionReason');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/tournaments/{{battlesTournamentId}}",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    {
+                      "key": "value",
+                      "value": "{{battlesOrganizerToken}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "key",
+                      "value": "Authorization",
+                      "type": "string"
+                    },
+                    {
+                      "key": "in",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"InProgress\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7 Cancelar el torneo En curso -> 200",
               "event": [
                 {
                   "listen": "test",
@@ -23750,7 +24109,7 @@
               "response": []
             },
             {
-              "name": "La batalla Pending pasa a Cancelled y las Finished quedan -> 200",
+              "name": "8 La batalla Pending pasa a Cancelled y las Finished quedan -> 200",
               "event": [
                 {
                   "listen": "test",
@@ -23800,7 +24159,7 @@
               "response": []
             },
             {
-              "name": "Lanzar en la batalla cancelada -> 409 BattleNotPending",
+              "name": "9 Lanzar en la batalla cancelada -> 409 BattleNotPending",
               "event": [
                 {
                   "listen": "test",
@@ -23860,7 +24219,7 @@
               "response": []
             },
             {
-              "name": "Fallar la batalla cancelada -> 409 BattleNotResolvable",
+              "name": "10 Fallar la batalla cancelada -> 409 BattleNotResolvable",
               "event": [
                 {
                   "listen": "test",

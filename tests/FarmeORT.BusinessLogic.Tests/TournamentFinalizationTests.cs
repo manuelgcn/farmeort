@@ -53,6 +53,18 @@ public sealed class TournamentFinalizationTests
 
 
     [TestMethod]
+    public void SuspendedTournamentCannotBeFinished()
+    {
+        var tournament = GivenTournament();
+        tournament.Suspend("Falla técnica");
+        tournament.Registrations.Add(RegistrationFor(42));
+
+        Assert.ThrowsExactly<TournamentNotInProgressException>(() => service.SetStatus(TournamentId, TournamentStatus.Finished, Organizer(OrganizerId)));
+
+        AssertUnchanged(tournament, TournamentStatus.Suspended);
+    }
+
+    [TestMethod]
     public void FinishedTournamentCannotBeFinishedAgain()
     {
         var tournament = GivenTournament();
