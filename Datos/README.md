@@ -251,6 +251,26 @@ node Datos/sql/generar-scripts.cjs
 
 Ejecuta `dotnet ef migrations script`, agrega la creación protegida de la base y arma el script con datos con el mismo esquema más el seed. Requiere las herramientas de EF y genera salts nuevos cada vez. Regenerar después de cambiar migraciones y volver a correr la colección completa.
 
+El seed se arma antes de tocar los scripts. Si un dato rompe una regla, el generador falla con el motivo y no escribe nada: cupo, obligatorias declaradas, repertorio, skill repetida, obligatoria pendiente o turno esperado. Al terminar imprime el ELO final, las batallas pendientes con el turno y los totales.
+
+## Validación de OD2-147 — 17/11/2026 (seed de la demo)
+
+- Scripts regenerados sobre `develop` (`6834488`). El esquema no cambia; solo cambia el seed.
+- Instalación en una base nueva de SQL Server Express:
+  - 3 reglas, 18 usuarios, 13 skills y 92 declaraciones;
+  - 10 torneos, 52 inscripciones y 11 rondas;
+  - 23 batallas con 46 participantes y 147 turnos;
+  - 44 registros de auditoría.
+- API sobre la base con datos:
+  - login de los 18 usuarios;
+  - `GET` del detalle de los 10 torneos y de las 23 batallas con 200;
+  - el anónimo ve 9 torneos, sin el Cancelado;
+  - el ranking y el indicador de turno devuelven exactamente las tablas de arriba.
+- Ensayo completo del guion (`docs/guion-demo.md`) contra la API publicada en IIS: cada paso responde lo esperado, con el mensaje que la SPA muestra en su alerta. En la SPA se recorrieron el registro, el inicio con el indicador de turno, el panel de lanzar y el cuadro del torneo.
+- Newman:
+  - colección completa sobre la base con datos: **765 solicitudes / 2015 aserciones / 0 fallas**;
+  - carpeta `tournaments` sobre la base vacía: **108 / 318 / 0**.
+
 Actualización OD2-152 (14/11/2026): ambos scripts incluyen `AddTournamentSuspensionReason` y `AddAuditLogEntityRangeIndex`, que crea el índice no único `(EntityType, EntityId, OccurredAt)` de AuditLogs. El seed de demostración se conserva; las auditorías sintéticas de rendimiento permanecen exclusivamente en QA. El script con datos se instaló en una base nueva y la colección completa terminó con **757 solicitudes / 1993 aserciones / 0 fallos**.
 
 ## Validación de OD2-144 — 16/11/2026 (corte final)

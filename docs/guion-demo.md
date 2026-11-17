@@ -8,19 +8,21 @@ Criterios del foro (17/11):
 - no se usa Playwright;
 - los datos ya están cargados.
 
-Todos los IDs, nombres y mensajes de este guion salen de la base `Datos/sql/FarmeORT-datos.sql` recién cargada y de un ensayo completo del 17/11/2026. Si se cambia el orden de los bloques, cambian los IDs que se crean durante el video: la batalla de la ronda 2 del Aniversario y la skill importada.
+Todos los IDs, nombres y mensajes de este guion salen de la base `Datos/sql/FarmeORT-datos.sql` recién cargada. Se verificaron el 17/11/2026 con un ensayo completo contra la API, la misma que usa la SPA, y recorriendo en la SPA el registro, el inicio con el indicador de turno, el panel de lanzar y el cuadro del torneo. Los IDs de la base no cambian. Los que se crean durante el video, como la batalla de la ronda 2 del Aniversario, dependen del orden de los bloques.
 
 ## Antes de grabar (10 min)
 
-1. **Recargar la base.** Doble clic en `Datos\cargar-con-datos.cmd` y responder **N** a levantar la API, porque la levanta IIS. Si se usa la API de `Aplicación/` en vez de IIS, responder **S**. Cada ensayo cambia los datos: recargar siempre antes de grabar.
-2. **Archivos de importación.** En una consola de administrador, copiar `Datos\importacion\skills.json` y `skills.xml` a `C:\inetpub\wwwroot\importacion\`. IIS no puede leer la carpeta del repo en Documentos.
-3. **Comprobar** `http://localhost:8080`: el listado de torneos muestra 9 torneos.
-4. **Navegador.**
+1. **Cerrar la sesión** que haya quedado en `http://localhost:8080` con **Salir**, antes de recargar: después de recargar, el token guardado ya no sirve.
+2. **Recargar la base.** Doble clic en `Datos\cargar-con-datos.cmd` y responder **N** a levantar la API, porque la levanta IIS. Si se usa la API de `Aplicación/` en vez de IIS, responder **S**. Cada ensayo cambia los datos: recargar siempre antes de grabar.
+3. **Archivos de importación.** En una consola de administrador, copiar `Datos\importacion\skills.json` y `skills.xml` a `C:\inetpub\wwwroot\importacion\`. IIS no puede leer la carpeta del repo en Documentos. Sin esta copia se importan los archivos viejos y los números del paso 5.3 no coinciden.
+4. **Comprobar** `http://localhost:8080`: el listado de torneos muestra 9 torneos.
+5. **Navegador.**
    - Chrome en ventana nueva, a pantalla completa, zoom 110 % y sin otras pestañas.
-   - Sin sesión iniciada: si quedó una, usar **Salir**.
    - Notificaciones de Windows en "No molestar".
-5. **Grabador.** Pantalla completa a 1920 × 1080 y micrófono probado.
-6. **Tener a mano** esta hoja y la tabla de usuarios. La contraseña de todos los jugadores es la misma.
+6. **Grabador.** Pantalla completa a 1920 × 1080 y micrófono probado.
+7. **Tener a mano** esta hoja y la tabla de usuarios. La contraseña de todos los jugadores es la misma.
+
+Los tiempos son una estimación: falta el ensayo cronometrado desde la SPA. Si ese ensayo pasa de 14:00, recortar en este orden: 4.11, 3.7, el segundo filtro de 1.1 y la edición del usuario en 5.1.
 
 | Rol | Email | Contraseña | Nickname |
 |---|---|---|---|
@@ -52,7 +54,8 @@ Los tiempos son de inicio de cada bloque. **Hacer** es lo que se ve en pantalla;
 4. **Registro de jugador (1.2).**
    - **Hacer:** **Registrarme como jugador**. Completar Tomás, Benítez, `valentina@farmeort.local`, TomiAura, contraseña `tomas123` y nacimiento en 2015. Pulsar **Crear cuenta**: se marcan la contraseña y la edad. Corregir a `TomasBenitez#2026` y a 2005, y volver a pulsar.
    - **Se ve:** "El email ya está en uso."
-   - **Hacer:** cambiar el email a `tomas@farmeort.local` y pulsar **Crear cuenta**: la cuenta queda creada.
+   - **Hacer:** cambiar el email a `tomas@farmeort.local` y pulsar **Crear cuenta**.
+   - **Se ve:** "Tu cuenta fue creada. Ya podés ingresar con tu email y contraseña."
    - **Decir:** "El registro valida la contraseña, la edad mínima de 13 años y que el email y el nickname no estén usados. El jugador empieza con ELO 1200."
 
 ### 2. Jugador nuevo: TomiAura — 2:00 (1:45)
@@ -140,7 +143,7 @@ Los tiempos son de inicio de cada bloque. **Hacer** es lo que se ve en pantalla;
    - **Decir:** "Ganarle a alguien mejor rankeado da más puntos."
 7. **Segunda ronda y abandono (2.5 \* y 1.9 \*).**
    - **Hacer:** volver al torneo → **Generar ronda**. Se crea la ronda 2: CamiStare contra ValeAura y DiegoRayo contra PauGroove.
-   - **Hacer:** abrir la batalla #29, de DiegoRayo y PauGroove.
+   - **Hacer:** abrir desde el listado de la ronda 2 la batalla de DiegoRayo y PauGroove. En el ensayo fue la #29.
    - **Se ve:** "La batalla sigue Pendiente: fallarla registra el abandono del rival."
    - **Hacer:** fallar a favor de DiegoRayo con el comentario "PauGroove no se presentó a jugar la batalla."
 8. **Finalizar antes de tiempo (2.5 \*).**
@@ -178,7 +181,7 @@ Los tiempos son de inicio de cada bloque. **Hacer** es lo que se ve en pantalla;
    - **Se ve:** "La descripción de la skill debe tener entre 20 y 300 caracteres."
    - **Hacer:** código `sixseven` y una descripción válida.
    - **Se ve:** "Ya existe una skill con el código 'sixseven'." El código no distingue mayúsculas.
-   - **Hacer:** código `SKIBIDI` y la descripción "Movimientos de cabeza y hombros al ritmo de la canción del inodoro cantante." → guardar: se crea con el ID 14.
+   - **Hacer:** código `SKIBIDI` y la descripción "Movimientos de cabeza y hombros al ritmo de la canción del inodoro cantante." → guardar: se crea.
    - **Hacer:** **Modificar** y subir la dificultad a 4. Después **Desactivar**: queda Inactiva.
 3. **Importar skills (Ob2).**
    - **Hacer:** **Importar skills**. El menú muestra los importadores JSON y XML.
@@ -188,15 +191,15 @@ Los tiempos son de inicio de cada bloque. **Hacer** es lo que se ve en pantalla;
 4. **Reglas de ELO (Ob2).**
    - **Hacer:** **Reglas de ELO** → **Nueva regla** "competitivo".
    - **Se ve:** "Ya existe una regla de ELO con el nombre 'competitivo'."
-   - **Hacer:** "Relámpago" con K = 70: se rechaza, porque el máximo es 64. Cambiar a K = 48 → se crea.
+   - **Hacer:** "Relámpago" con K = 70: el formulario no deja guardar, porque el máximo es 64. Cambiar a K = 48 → se crea.
    - **Hacer:** modificar Competitivo a K = 36.
    - **Decir:** "Las batallas que se fallen desde ahora usan el K nuevo. Las ya falladas conservan su resultado, como la final del Desafío."
 5. **Torneos (2.3).**
    - **Hacer:** **Torneos** → **Crear torneo**: código `FINDEANIO`, Copa Fin de Año, una descripción, organizador NachoTorres y regla Relámpago.
    - **Hacer:** primero cupo 6.
    - **Se ve:** "El cupo del torneo debe ser una potencia de 2 (4, 8, 16, 32 o 64)."
-   - **Hacer:** cupo 8 e inicio ayer.
-   - **Se ve:** "La fecha de inicio del torneo no puede ser anterior a hoy."
+   - **Hacer:** cupo 8 y abrir el calendario de la fecha de inicio.
+   - **Se ve:** los días anteriores a hoy no se pueden elegir. Si se escribe la fecha de ayer a mano, el sistema responde "La fecha de inicio del torneo no puede ser anterior a hoy."
    - **Hacer:** fechas válidas → crear.
    - **Hacer:** **Liga Nocturna** → **Editar** → regla Competitivo → guardar.
    - **Hacer:** **Copa del Sur**, Suspendida → **Cancelar torneo** → confirmar.
@@ -208,8 +211,8 @@ Los tiempos son de inicio de cada bloque. **Hacer** es lo que se ve en pantalla;
      2. "Abierto → En curso", por MartinPereira;
      3. "En curso → Suspendido. Motivo: Corte de luz…", por MartinPereira;
      4. "Suspendido → Cancelado", por LuciaHerrera, recién.
-   - **Hacer:** Entidad Skill, ID 15.
-   - **Se ve:** "Se importó la skill 'ONDAEXPANSIVA' con el importador 'JSON'."
+   - **Hacer:** Entidad Skill, ID 11 (Bombardiro Crocodilo), desde hace 4 meses.
+   - **Se ve:** "Se importó la skill 'BOMBARDIRO' con el importador 'JSON'." Las importaciones también quedan auditadas, con el importador usado.
    - **Hacer:** poner la fecha desde después de la fecha hasta.
    - **Se ve:** "La fecha 'from' debe ser anterior a la fecha 'to'."
 
