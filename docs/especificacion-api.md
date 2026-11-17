@@ -530,7 +530,7 @@ La auditoría se escribe dentro de la transacción de cada operación. Cada even
 | Edición de torneo | Administrador autenticado | Antes y después por campo. La reasignación ELO identifica las dos reglas por nombre e ID; la de Organizador incluye nickname e ID de ambos, aun si el anterior fue dado de baja | API, SQLite y regresión HTTP en SQL Server |
 | Primera ronda | Organizador dueño autenticado | Abierto → En curso | API, SQLite y SQL Server |
 | Finalización | Organizador dueño autenticado | En curso → Finalizado | API, SQLite y SQL Server |
-| Suspensión (OD2-109) | Organizador dueño autenticado | En curso → Suspendido, más el motivo: "Se cambió el estado del torneo: En curso → Suspendido. Motivo: …." | Servicio y API |
+| Suspensión (OD2-109) | Organizador dueño autenticado | En curso → Suspendido, más el motivo: "Se cambió el estado del torneo: En curso → Suspendido. Motivo: …." (el motivo se cita con un solo punto final aunque se haya escrito con punto; OD2-160) | Servicio y API |
 | Reanudación (OD2-109) | Organizador dueño autenticado | Suspendido → En curso | Servicio y API |
 | Cancelación | Administrador autenticado | Estado anterior → Cancelado (también Suspendido → Cancelado, sin repetir el motivo) | API, SQLite y SQL Server |
 | Cambiar obligatorias | Organizador dueño autenticado | Códigos antes → después; conjunto vacío: ninguna. Sin evento si el conjunto no cambia | HTTP, SQLite y SQL Server en la corrección de PR #57 |
