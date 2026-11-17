@@ -311,7 +311,7 @@ Tabla: Herramientas de IA en el Obligatorio 2 {#tab-ia}
 <!-- cols: 18,22,60 -->
 | Integrante | Herramienta y modelo | Uso principal |
 |---|---|---|
-| Manuel García Conde | Claude Code (Claude Opus 5.5 y Fable 5.2) y Codex | Plan y tickets, reglas de ELO, plugins, suspender y reanudar, front base, cuadro gráfico, revisión de PR, diagramas Astah por su API y esta documentación. Sus más de 420 commits son coautorados: unos 400 con Claude y 24 con Codex. |
+| Manuel García Conde | Claude Code (Claude Opus 5.5 y Fable 5.2) y Codex | Plan y tickets, reglas de ELO, plugins, suspender y reanudar, front base, cuadro gráfico, revisión de PR, diagramas Astah por su API, esta documentación y la edición del video de la demo, narrado con una voz sintética (edge-tts). Sus más de 420 commits son coautorados: unos 400 con Claude y 24 con Codex. |
 | Juan Manuel Ciapessoni | Codex | Concurrencia (F1), visibilidad (F4), auditoría, consulta de torneos y pantallas del front. 112 de sus 216 commits son coautorados. |
 | Juan Manuel Rodríguez | OpenCode (Big Pickle) | Bloqueos de un torneo Suspendido y errores F2 y F3, con TDD. 8 de sus 22 commits son coautorados. |
 
