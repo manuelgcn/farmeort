@@ -1,0 +1,1 @@
+var t=[`Pending`,`InArbitration`,`Finished`,`Cancelled`];var e={Pending:`Pendiente`,InArbitration:`En arbitraje`,Finished:`Finalizada`,Cancelled:`Cancelada`};export{t as n,e as t};
