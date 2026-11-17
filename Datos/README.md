@@ -1,4 +1,128 @@
-# Datos: base de datos, API y Postman
+# Datos: instalación, base de datos y Postman
+
+## Instalación en IIS (defensa, dos máquinas)
+
+La **máquina 1** tiene SQL Server, la API y la SPA, cada una en su sitio de IIS. La **máquina 2** solo abre el navegador. Los puertos son fijos: así, el día de la defensa, lo único que cambia es la IP.
+
+| Qué | Sitio de IIS | Carpeta física | Puerto |
+|---|---|---|---|
+| API | `FarmeORT-API` | `C:\inetpub\wwwroot\FarmeORT` | `5193` |
+| SPA Angular | `FarmeORT-SPA` | `C:\inetpub\wwwroot\FarmeORT\spa` | `8080` |
+
+`Aplicación/` contiene:
+- la API publicada en Release, con `web.config` sin WebDAV y `appsettings.json` sin el archivo de desarrollo;
+- `Plugins/`, con los importadores `FarmeORT.SkillImporters.Json.dll` y `FarmeORT.SkillImporters.Xml.dll`. El contrato `FarmeORT.SkillImporters.Abstractions.dll` está en la raíz, no en `Plugins/`;
+- `spa/`, el build de producción de Angular (`ng build`) con su `web.config` de URL Rewrite.
+
+Todas las rutas de esta guía se copian tal cual, con las barras invertidas de Windows: `.\SQLEXPRESS`, `C:\inetpub\wwwroot`.
+
+### 0. Verificar la máquina 1 (2 min)
+
+1. **IIS** (`inetmgr`) → servidor → **Módulos**: tiene que aparecer `AspNetCoreModuleV2`. Si no aparece, instalar el **ASP.NET Core 10 Hosting Bundle** (el runtime, no el SDK) y ejecutar `iisreset` en una consola de administrador.
+2. **URL Rewrite**: tiene que existir `%SystemRoot%\system32\inetsrv\rewrite.dll`. Si no existe, instalar el módulo desde <https://www.microsoft.com/en-us/download/details.aspx?id=47337>.
+3. **SQL Server Express** con la instancia `.\SQLEXPRESS`. Si no está instalado: instalador de SQL Server 2025 Express, instalación **Básica**, nombre de instancia `SQLEXPRESS`. Además, SSMS o `sqlcmd`.
+
+### 1. Copiar los archivos (1 min)
+
+1. Copiar la carpeta `Aplicación` del repo a `C:\inetpub\wwwroot` y renombrarla a `FarmeORT`. El resultado es `C:\inetpub\wwwroot\FarmeORT\FarmeORT.WebApi.dll` y `C:\inetpub\wwwroot\FarmeORT\spa\index.html`.
+2. Para importar skills: copiar `Datos\importacion` a `C:\inetpub\wwwroot\importacion`. El importador lee el archivo desde el servidor, con la identidad del sitio, y `wwwroot` ya tiene permisos de lectura.
+
+### 2. Base de datos (2 min)
+
+Doble clic en `Datos\cargar-con-datos.cmd` (o en `cargar-vacia.cmd`). Cuando pregunte si levantar la API, responder **N**: la API la levanta IIS.
+
+Sin `sqlcmd`, desde SSMS:
+1. Conectarse a `.\SQLEXPRESS`.
+2. Abrir `Datos\sql\FarmeORT-datos.sql`.
+3. **Consulta → Modo SQLCMD**.
+4. Agregar `:setvar DatabaseName "FarmeORT"` como primera línea y ejecutar.
+
+### 3. IP de la máquina 1
+
+`Win + R` → `cmd` → `ipconfig`. Anotar la **Dirección IPv4**, por ejemplo `10.0.0.15`. En lo que sigue, `<IP>` es esa dirección.
+
+### 4. Sitio de la API (2 min)
+
+1. En IIS: **Sitios → Agregar sitio web**.
+   - Nombre: `FarmeORT-API`.
+   - Ruta de acceso física: `C:\inetpub\wwwroot\FarmeORT`.
+   - Puerto: `5193`.
+2. **Grupos de aplicaciones** → `FarmeORT-API` → **Configuración básica** → Versión de .NET CLR: **Sin código administrado**.
+3. Dar acceso a la base al usuario del sitio. En SSMS, conectado a `.\SQLEXPRESS`, ejecutar:
+
+   ```sql
+   CREATE LOGIN [IIS APPPOOL\FarmeORT-API] FROM WINDOWS;
+   ALTER SERVER ROLE sysadmin ADD MEMBER [IIS APPPOOL\FarmeORT-API];
+   ```
+
+   Es lo que indica la guía de la cátedra. Va a nivel de servidor, así que sobrevive si después se recarga la base con los `.cmd`.
+4. La connection string de `C:\inetpub\wwwroot\FarmeORT\appsettings.json` ya apunta a `Server=.\\SQLEXPRESS;Database=FarmeORT`. Dentro del JSON la barra va **doble**. Con otra instancia, cambiar solo el nombre del servidor.
+
+### 5. CORS: agregar el origen de la SPA (1 min)
+
+Editar `C:\inetpub\wwwroot\FarmeORT\appsettings.json` con el Bloc de notas:
+
+```json
+"Cors": {
+  "AllowedOrigins": [ "http://localhost:4200", "http://localhost:8080", "http://<IP>:8080" ]
+},
+```
+
+- Cada origen se escribe **exacto**: esquema, IP y puerto, sin barra final. Si la SPA se publicara en el puerto 80, el origen va sin puerto: `http://<IP>`.
+- La API lee CORS una sola vez, al arrancar. Después de guardar el archivo, ir a IIS → **Grupos de aplicaciones** → `FarmeORT-API` → **Reciclar**.
+
+### 6. Sitio de la SPA (1 min)
+
+1. En IIS: **Agregar sitio web**.
+   - Nombre: `FarmeORT-SPA`.
+   - Ruta de acceso física: `C:\inetpub\wwwroot\FarmeORT\spa`.
+   - Puerto: `8080`.
+2. Su `web.config` reescribe cualquier ruta a `index.html`. Así, recargar `/tournaments/1` no da 404.
+
+### 7. IP de la API en la SPA (1 min)
+
+La URL de la API se compila dentro de un `.js` de `spa`. Con `esbuild` **no queda en `main*.js`** sino en uno de los `chunk-*.js`, y el nombre cambia en cada build. Hay que buscar el texto `localhost:5193` y reemplazarlo por `<IP>:5193`. En PowerShell, cambiando solo la IP:
+
+```powershell
+$ip = '10.0.0.15'
+Get-ChildItem 'C:\inetpub\wwwroot\FarmeORT\spa\*.js' | Where-Object { Select-String -LiteralPath $_.FullName -Pattern 'localhost:5193' -SimpleMatch -Quiet } | ForEach-Object { [IO.File]::WriteAllText($_.FullName, ([IO.File]::ReadAllText($_.FullName) -replace 'localhost:5193', "${ip}:5193")); $_.Name }
+```
+
+Imprime el archivo que cambió. A mano, con Notepad++: **Buscar → Buscar en archivos**, buscar `localhost:5193` en `C:\inetpub\wwwroot\FarmeORT\spa`, abrir el archivo que aparece y reemplazar.
+
+### 8. Máquina 2 (1 min)
+
+1. **Desactivar el proxy**: Configuración → Red e Internet → Proxy, o desde Chrome. La opción se reactiva sola cada tanto: si en medio de la defensa deja de responder, revisarlo primero.
+2. Probar la API: `http://<IP>:5193/api/v1/tournaments` tiene que devolver JSON.
+3. Abrir `http://<IP>:8080` e ingresar, por ejemplo con `admin@farmeort.local`. Si se había abierto antes del paso 7, recargar con `Ctrl + F5`, porque el nombre del `.js` editado no cambia.
+
+### Si algo falla
+
+| Síntoma | Causa y arreglo |
+|---|---|
+| 500.19 en la SPA | Falta URL Rewrite (paso 0.2). Instalarlo y reiniciar el sitio. |
+| 500.19 o 500.21 en la API | Falta el Hosting Bundle, o se instaló antes que IIS. Instalarlo de nuevo y ejecutar `iisreset`. |
+| 500.30 en la API | La API no arranca. Casi siempre es el login `IIS APPPOOL\FarmeORT-API` (paso 4.3) o la connection string. Para ver el error, poner `stdoutLogEnabled="true"` en `C:\inetpub\wwwroot\FarmeORT\web.config` y crear la carpeta `logs` al lado. |
+| La SPA carga, pero el login dice "No se pudo conectar con la API.", o la consola del navegador muestra `CORS` | Falta el origen exacto en `Cors:AllowedOrigins` (paso 5) o no se recicló el pool. |
+| Las peticiones siguen yendo a `localhost:5193` | No se reemplazó la IP (paso 7), o el navegador usa la copia vieja (`Ctrl + F5`). |
+| La máquina 2 no llega, pero la máquina 1 sí | Proxy de la máquina 2, o el firewall de la máquina 1. En una consola de administrador: `netsh advfirewall firewall add rule name="FarmeORT" dir=in action=allow protocol=TCP localport=5193,8080`. |
+| `PUT` o `PATCH` dan 405 | WebDAV activo: verificar que se copió el `web.config` de `Aplicación`. |
+| El menú de importación aparece vacío | Falta `C:\inetpub\wwwroot\FarmeORT\Plugins\` con las dos dll. |
+
+### Regenerar `Aplicación/`
+
+Desde la raíz del repo, después del último cambio de código:
+
+```powershell
+Remove-Item -Recurse -Force Aplicación
+dotnet build FarmeORT.slnx -c Release
+dotnet publish src/FarmeORT.WebApi -c Release -r win-x64 --self-contained false -p:DebugType=none -o Aplicación
+cd frontend; npx ng build; cd ..
+Copy-Item -Recurse frontend/dist/farmeort/browser Aplicación/spa
+```
+
+- El `build` de la solución va primero: el publish copia `Plugins/` desde `src/FarmeORT.WebApi/bin/Release/net10.0/Plugins/`, y si no hay nada ahí solo avisa.
+- `ng build` usa la configuración de producción por defecto. `--prod` ya no existe en Angular.
 
 ## Qué hay en esta carpeta
 
@@ -40,7 +164,7 @@ dotnet run --project src/FarmeORT.WebApi --launch-profile http
 
 En SSMS: **Consulta → Modo SQLCMD** y `:setvar DatabaseName "FarmeORT"` antes de ejecutar el archivo. Los scripts son UTF-8 con BOM; `-f 65001` conserva los acentos. El seed se inserta en una transacción.
 
-`Aplicación/` es la publicación de la entrega: `dotnet publish src/FarmeORT.WebApi -c Release -r win-x64 --self-contained false -p:DebugType=none -o Aplicación`. Trae el `web.config` sin WebDAV y no incluye `appsettings.Development.json`. En IIS: instalar el ASP.NET Core Hosting Bundle 10, copiar `Aplicación/` a `C:\inetpub\wwwroot`, crear el sitio con un application pool en **Sin código administrado** y dar acceso a la base al login `IIS APPPOOL\<pool>`. La connection string de `Aplicación/appsettings.json` apunta a `.\SQLEXPRESS` y a la base `FarmeORT`.
+Para desplegar en IIS, ver [Instalación en IIS](#instalación-en-iis-defensa-dos-máquinas) más arriba.
 
 ## Usuarios de demostración
 
