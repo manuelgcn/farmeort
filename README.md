@@ -25,7 +25,7 @@ FarmeORT (Batallas de Aura): Web API REST en .NET 10 / ASP.NET Core 10 / EF Core
 | Carpeta | Qué tiene |
 |---|---|
 | `src/`, `tests/`, `FarmeORT.slnx` | Código fuente (un assembly por paquete lógico) y pruebas MSTest + Moq, separadas del código productivo. |
-| `Aplicación/` | API compilada en Release, lista para ejecutar o desplegar en IIS. |
+| `Aplicación/` | API compilada en Release con los importadores en `Plugins/`, y la SPA Angular compilada en `spa/`, lista para desplegar en IIS. |
 | `Datos/` | Scripts SQL de la base vacía y con datos de prueba, colección y environment de Postman, y `.cmd` para cargar la base y levantar la API. La guía de instalación está en [`Datos/README.md`](Datos/README.md). |
 | `docs/` | Bitácora de diseño, especificación de la API y diagramas UML (fuentes de los PDFs entregados en Gestión). |
 

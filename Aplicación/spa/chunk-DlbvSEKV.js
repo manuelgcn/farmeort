@@ -1,0 +1,1 @@
+import{Dt as h,L as N,gt as a2,lt as Wy}from"./chunk-DbwUEVgM.js";var o=class t{http=h(Wy);url=`${a2.apiUrl}/players/me/skills`;getAll(){return this.http.get(this.url)}add(r){return this.http.post(this.url,r)}remove(r){return this.http.delete(`${this.url}/${r}`)}static ɵfac=function(n){return new(n||t)};static ɵprov=N({token:t,factory:t.ɵfac,providedIn:`root`})};export{o as t};
