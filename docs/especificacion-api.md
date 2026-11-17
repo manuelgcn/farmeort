@@ -1,46 +1,6 @@
-**Universidad ORT Uruguay**
+# Especificación de la API de FarmeORT
 
-Facultad de Ingeniería
-
-**FarmeORT: Batallas de Aura**
-
-Evidencia del diseño y especificación de la API
-
-Obligatorio 1 — Diseño de Aplicaciones 2
-
-Manuel García Conde Neira — Nº 255503
-
-[COMPLETAR: Integrante 2] — Nº [COMPLETAR]
-
-[COMPLETAR: Integrante 3] — Nº [COMPLETAR]
-
-Docentes: [COMPLETAR]
-
-Repositorio: https://github.com/IngSoft-DA2/255503-302873-308985
-
-2026
-
-## Declaración de autoría
-
-Nosotros, Manuel García Conde Neira, **[COMPLETAR: Integrante 2]** y **[COMPLETAR: Integrante 3]**, declaramos que el trabajo que se presenta en esta obra es de nuestra propia mano. Podemos asegurar que:
-
-- La obra fue producida en su totalidad por nosotros;
-- Ninguna parte de este trabajo ha sido publicada en forma de libro, artículo o cualquier otro medio;
-- En todo momento hemos citado nuestras fuentes, dando crédito a los autores originales;
-- Este trabajo no ha sido presentado en la Universidad ORT Uruguay ni en ninguna otra institución como parte de la evaluación de ningún curso;
-- Hemos respetado las normas de ética y las buenas prácticas de la disciplina.
-
-**[COMPLETAR: cotejar con el texto vigente del Documento 302. Firmas y fecha.]**
-
-Montevideo, **[COMPLETAR: fecha]**
-
-## Abstract
-
-**[COMPLETAR al final, ≤ 400 palabras. Borrador:]** Este documento especifica el contrato HTTP de la API REST de FarmeORT, sistema de gestión de torneos de batallas de aura desarrollado para el Obligatorio 1 de Diseño de Aplicaciones 2. La API está implementada en ASP.NET Core 10 con EF Core 10 sobre SQL Server Express 2025, expone sus recursos bajo /api/v1 e intercambia JSON. La autenticación usa un token opaco emitido al iniciar sesión y enviado en el header Authorization; la autorización distingue los roles jugador, organizador y administrador. Se describen los criterios REST aplicados, el mecanismo de autenticación, la política de códigos de retorno y, para cada recurso, sus endpoints, parámetros, headers y respuestas. La colección Postman que ejercita cada endpoint se entrega en la carpeta Datos del repositorio.
-
-## Índice
-
-**[COMPLETAR: en Word, clic derecho sobre el índice → Actualizar campos → toda la tabla, antes de exportar el PDF.]**
+Contrato HTTP completo de la API. Los cambios del Obligatorio 2 se resumen en el anexo A del PDF de la entrega, que se arma desde `docs/documentacion-ob2.md`.
 
 ## 1. Introducción y criterios REST
 
@@ -50,7 +10,7 @@ Este documento especifica el contrato HTTP de la API de FarmeORT (primera entreg
 
 URL base: https://{host}:{port}/api/v1 (en Postman, {{baseUrl}}). La versión va en la URI porque es la opción más visible para el cliente y la que recomiendan las guías de la industria [2], [4]; un cambio incompatible se publicaría como /api/v2.
 
-Convenciones: JSON en request y response (Content-Type: application/json); propiedades en camelCase; rutas en minúscula, sustantivos en plural, palabras separadas con guion; identificadores enteros autonuméricos en la URI; fechas ISO 8601 (2026-10-08, 2026-10-08T21:00:00); enumeraciones como string con los nombres del dominio (roles Player | Organizer | Administrator; torneo Open | InProgress | Finished | Cancelled; inscripción Accepted | Cancelled | Eliminated; batalla Pending | InArbitration | Finished | Cancelled; categorías Gestual | Vocal | Baile | Meme). Los marcadores **[COMPLETAR ...]** y **[PENDIENTE ...]** señalan contenido faltante y decisiones no cerradas; ninguno puede quedar en la versión entregada.
+Convenciones: JSON en request y response (Content-Type: application/json); propiedades en camelCase; rutas en minúscula, sustantivos en plural, palabras separadas con guion; identificadores enteros autonuméricos en la URI; fechas ISO 8601 (2026-10-08, 2026-10-08T21:00:00); enumeraciones como string con los nombres del dominio (roles Player | Organizer | Administrator; torneo Open | InProgress | Suspended | Finished | Cancelled; inscripción Accepted | Cancelled | Eliminated; batalla Pending | InArbitration | Finished | Cancelled; categorías Gestual | Vocal | Baile | Meme).
 
 ### 1.2 Restricciones REST y cómo se cumplen
 
@@ -550,7 +510,7 @@ La consulta y la pantalla corresponden a OD2-114 y OD2-115. [Secuencia represent
 | **GET** /audit-logs — Consulta el historial de una entidad. **Roles:** Administrador (`Administrator`) | |
 | Header `Authorization` con el token de sesión, sin `Bearer`.<br>Query: `entityName` (`Skill` \| `Tournament`), `entityId` (entero positivo, obligatorio provisionalmente), `from` y `to` (fecha y hora ISO 8601). Los cuatro filtros son obligatorios según el criterio operativo de Jira. Sin body. | **200 OK** Array de registros con `id`, `occurredAt`, `entityName`, `entityId`, `description` y `responsibleUser`. Si no hay coincidencias, devuelve `[]`.<br>**400 Validation** Filtro faltante, vacío o inválido. Incluye un `entityName` distinto de `Skill` o `Tournament`, un `entityId` que no sea un entero positivo, una fecha inválida según las reglas de abajo o `from >= to`.<br>**401 Unauthorized** Token ausente o inválido.<br>**403 Forbidden** Token válido de un usuario con otro rol.<br>**500** Error no previsto. |
 
-**[PENDIENTE DE CONFIRMACIÓN DOCENTE]** `entityId` es obligatorio en la API por acuerdo con JMC, según el criterio de OD2-114. Su omisión y su envío vacío responden `400 Validation`. OD2-89 registra la pregunta al foro de Aulas. [OD2-114](https://manuelgarciaconde.atlassian.net/browse/OD2-114), [OD2-89](https://manuelgarciaconde.atlassian.net/browse/OD2-89).
+**`entityId` obligatorio.** La letra del Ob2 (5. Auditoría) dice que "los filtros serán obligatorios" y su ejemplo consulta una entidad por su id, así que la omisión y el envío vacío responden `400 Validation`. Era un supuesto acordado con JMC en OD2-114 y la letra lo confirma. [OD2-114](https://manuelgarciaconde.atlassian.net/browse/OD2-114), [OD2-89](https://manuelgarciaconde.atlassian.net/browse/OD2-89).
 
 **Convenciones verificadas.** `AuditLogger` obtiene el instante en UTC de `TimeProvider` y el registro lo conserva en UTC. D11 vincula la consulta con la zona de `TimeProvider`. La consulta de inscripciones ya usa `TimeProvider.LocalTimeZone` para sus filtros por día y devuelve `registeredAt` en UTC (§3.8). El ranking fija un desempate por ID ascendente (§3.14). [OD2-112](https://manuelgarciaconde.atlassian.net/browse/OD2-112), [bitácora de diseño](bitacora-de-diseno.md#od2-112-review-responsable).
 
@@ -606,9 +566,9 @@ La carpeta `audit-logs` de Postman se verificó con Newman contra una API local 
 
 [1] R. T. Fielding, "Architectural Styles and the Design of Network-based Software Architectures," Ph.D. dissertation, Univ. of California, Irvine, CA, USA, 2000.
 
-[2] Microsoft, "RESTful web API design," Azure Architecture Center. [Online]. Available: https://learn.microsoft.com/azure/architecture/best-practices/api-design. [Accessed: **[COMPLETAR]**].
+[2] Microsoft, "RESTful web API design," Azure Architecture Center. [Online]. Available: https://learn.microsoft.com/azure/architecture/best-practices/api-design. [Accessed: Oct. 8, 2026].
 
-[3] Spotify, "Web API Reference." [Online]. Available: https://developer.spotify.com/documentation/web-api/reference/. [Accessed: **[COMPLETAR]**].
+[3] Spotify, "Web API Reference." [Online]. Available: https://developer.spotify.com/documentation/web-api/reference/. [Accessed: Oct. 8, 2026].
 
 [4] Apigee, "Web API Design: The Missing Link," Google Cloud, 2018.
 

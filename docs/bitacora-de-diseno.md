@@ -992,7 +992,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí. Claude Code propuso ampliar la definición del ticket a la alternativa 2 para no romper al inscripto sin rondas, y aplicar el 403 a todo jugador ajeno en el listado.
 
-**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+**Aceptado/Rechazado:** aceptado por Ciapessoni (2.º dueño), que aprobó el PR #44 el 18/10 sin pedir cambios. Del review automático de Codex se aceptó escapar el `|` de la tabla de la especificación.
 
 ## 2026-10-18 — Backend para el front: CORS configurable y datos del usuario en la sesión
 
@@ -1012,7 +1012,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí. Claude Code propuso poner `UseCors` antes de la redirección HTTPS, sumar el test del preflight y exponer solo id, nickname y rol.
 
-**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+**Aceptado/Rechazado:** aceptado por Ciapessoni (2.º dueño), que aprobó el PR #45 el 19/10 sin pedir cambios.
 
 ## 2026-10-21 — Proyecto base del front Angular: ubicación, librería de UI, token y estructura (D7, D8, D10)
 
@@ -1041,7 +1041,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí. Claude Code propuso Bootstrap solo CSS, el manejo global de errores con la excepción del login, limitar el token a la URL de la API, el menú como lista de datos con roles, y documentar que la URL queda en un `chunk-*.js` para la defensa. Codex, en la review automática del PR, señaló que el logout borraba el token aunque la revocación fallara; se aceptó. Manuel eligió las versiones (las últimas de Angular y Node) y pidió alinear la estructura y las convenciones con el teórico del curso.
 
-**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+**Aceptado/Rechazado:** aceptado por Ciapessoni (2.º dueño), que aprobó el PR #46 el 21/10 sin pedir cambios. Del review automático de Codex se aceptaron los tres señalamientos: conservar el token si el logout falla, deshabilitar «Salir» mientras se revoca y `anonymousGuard` en el login.
 
 ## 2026-10-21 — Reglas de ELO: la regla es un dato con nombre y K, y `IEloCalculator` sigue siendo el punto de extensión (D1)
 
@@ -1067,7 +1067,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí. La decisión D1 es del plan del Ob2 (Manuel). Claude Code implementó el ticket y propuso exigir `kFactor` en el DTO para no crear reglas con K = 0 por omisión, y los filtros de autorización a nivel de clase.
 
-**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+**Aceptado/Rechazado:** aceptado por Ciapessoni (2.º dueño), que aprobó el PR #47 el 25/10 sin pedir cambios. Del review automático de Codex se aceptó traducir la carrera del índice único a 409; se rechazó republicar `Aplicación/` en ese PR, porque se republica una sola vez para la entrega.
 
 ## 2026-10-31 — Importadores de skills: contrato aislado y carga de plugins desde bytes en cada pedido (D4, D5)
 
@@ -1092,7 +1092,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí. D4 y D5 son del plan del Ob2 (Manuel). Claude Code implementó el ticket y propuso cargar con `Assembly.Load(byte[])` en lugar de un contexto propio, saltear la copia del contrato y el caché por fecha de modificación. La resolución de dependencias propias y el descarte de plugins cuyos tipos no cargan, cuyo constructor falla o que son genéricos abiertos los señaló Codex en la review del PR #49; se aceptaron.
 
-**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+**Aceptado/Rechazado:** aceptado por Ciapessoni (2.º dueño), que aprobó el PR #49 el 2/11 sin pedir cambios. Del review automático de Codex se aceptaron los cuatro señalamientos: dependencias propias, tipos que no cargan, constructores que fallan y genéricos abiertos.
 
 ## 2026-11-02 — Visibilidad de subrecursos de torneos Cancelados (OD2-99)
 
