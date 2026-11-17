@@ -22,7 +22,7 @@
                   "Object.keys(pm.collectionVariables.toObject()).filter(k => k.startsWith('demo')).forEach(k => pm.collectionVariables.unset(k));",
                   "pm.collectionVariables.set('demoAdminToken', pm.response.json().token);",
                   "pm.collectionVariables.set('demoSuffix', pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 8));",
-                  "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+                  "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };",
                   "pm.collectionVariables.set('demoStartDate', date(7));",
                   "pm.collectionVariables.set('demoEndDate', date(9));",
                   "pm.collectionVariables.set('demoToday', date(0));"
@@ -5169,7 +5169,7 @@
                 "exec": [
                   "pm.collectionVariables.set(\"usersSuffix\", Date.now().toString(36)+Math.random().toString(36).slice(2,6));",
                   "const start=new Date(); start.setDate(start.getDate()+2); const end=new Date(start); end.setDate(end.getDate()+2);",
-                  "pm.collectionVariables.set(\"usersStart\",start.toISOString().slice(0,10)); pm.collectionVariables.set(\"usersEnd\",end.toISOString().slice(0,10));"
+                  "pm.collectionVariables.set(\"usersStart\",[start.getFullYear(), String(start.getMonth() + 1).padStart(2, '0'), String(start.getDate()).padStart(2, '0')].join('-')); pm.collectionVariables.set(\"usersEnd\",[end.getFullYear(), String(end.getMonth() + 1).padStart(2, '0'), String(end.getDate()).padStart(2, '0')].join('-'));"
                 ]
               }
             },
@@ -8967,7 +8967,7 @@
               "// Códigos y fechas calculados en cada request para poder correr la carpeta varias veces sin reiniciar la API.",
               "const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';",
               "pm.variables.set('uniqueCode', Array.from({ length: 10 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join(''));",
-              "const isoDate = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+              "const isoDate = days => { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };",
               "pm.variables.set('startDate', isoDate(7));",
               "pm.variables.set('endDate', isoDate(9));",
               "// Tres días de margen evitan que la conversión a UTC o la zona horaria de la API produzcan hoy.",
@@ -12694,7 +12694,7 @@
                     "exec": [
                       "const later = new Date();",
                       "later.setDate(later.getDate() + 30);",
-                      "pm.variables.set('laterDate', later.toISOString().slice(0, 10));"
+                      "pm.variables.set('laterDate', [later.getFullYear(), String(later.getMonth() + 1).padStart(2, '0'), String(later.getDate()).padStart(2, '0')].join('-'));"
                     ],
                     "type": "text/javascript"
                   }
@@ -13344,7 +13344,7 @@
               "// Códigos y fechas calculados en cada request para poder correr la carpeta varias veces sin reiniciar la API.",
               "const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';",
               "pm.variables.set('uniqueCode', Array.from({ length: 10 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join(''));",
-              "const isoDate = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+              "const isoDate = days => { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };",
               "pm.variables.set('startDate', isoDate(7));",
               "pm.variables.set('endDate', isoDate(9));",
               "pm.variables.set('organizerId', 2);"
@@ -15245,7 +15245,7 @@
                     "exec": [
                       "Object.keys(pm.collectionVariables.toObject()).filter(k => k.startsWith('rounds')).forEach(k => pm.collectionVariables.unset(k));",
                       "pm.collectionVariables.set('roundsSuffix', pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 12));",
-                      "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+                      "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };",
                       "pm.collectionVariables.set('roundsStartDate', date(7));",
                       "pm.collectionVariables.set('roundsEndDate', date(9));"
                     ]
@@ -18464,7 +18464,7 @@
                       "Object.keys(pm.collectionVariables.toObject()).filter(k => k.startsWith('finish')).forEach(k => pm.collectionVariables.unset(k));",
                       "pm.collectionVariables.set('finishAdminToken', pm.response.json().token);",
                       "pm.collectionVariables.set('finishSuffix', pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 12));",
-                      "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+                      "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };",
                       "pm.collectionVariables.set('finishStartDate', date(7));",
                       "pm.collectionVariables.set('finishEndDate', date(9));",
                       "pm.collectionVariables.set('finishLoop', 1);"
@@ -19194,7 +19194,7 @@
                       "Object.keys(pm.collectionVariables.toObject()).filter(k => k.startsWith('battles')).forEach(k => pm.collectionVariables.unset(k));",
                       "pm.collectionVariables.set('battlesAdminToken', pm.response.json().token);",
                       "pm.collectionVariables.set('battlesSuffix', pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 12));",
-                      "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+                      "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };",
                       "pm.collectionVariables.set('battlesStartDate', date(7));",
                       "pm.collectionVariables.set('battlesEndDate', date(9));",
                       "pm.collectionVariables.set('battlesDeclarationDate', date(-1));",
@@ -24300,7 +24300,7 @@
                       "Object.keys(pm.collectionVariables.toObject()).filter(k => k.startsWith('ranking')).forEach(k => pm.collectionVariables.unset(k));",
                       "pm.collectionVariables.set('rankingAdminToken', pm.response.json().token);",
                       "pm.collectionVariables.set('rankingSuffix', pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 12));",
-                      "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };",
+                      "const date = days => { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };",
                       "pm.collectionVariables.set('rankingStartDate', date(7));",
                       "pm.collectionVariables.set('rankingEndDate', date(9));",
                       "pm.collectionVariables.set('rankingLoop', 1);"
@@ -27208,7 +27208,7 @@
                   "Object.keys(pm.collectionVariables.toObject()).filter(k => k.startsWith('turns130')).forEach(k => pm.collectionVariables.unset(k));",
                   "pm.collectionVariables.set('turns130AdminToken', pm.response.json().token);",
                   "pm.collectionVariables.set('turns130Suffix', pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 10));",
-                  "const date = n => { const d = new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); };",
+                  "const date = n => { const d = new Date(); d.setDate(d.getDate()+n); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };",
                   "pm.collectionVariables.set('turns130StartDate', date(7));",
                   "pm.collectionVariables.set('turns130EndDate', date(9));",
                   "pm.collectionVariables.set('turns130DeclarationDate', date(-1));"
