@@ -124,9 +124,9 @@ public sealed class TournamentService(
             var previous = tournament.Status;
             transition();
             tournaments.Update(tournament);
-            var reason = tournament.Status == TournamentStatus.Suspended ? tournament.SuspensionReason : null;
+            // Solo un torneo Suspendido guarda motivo: reanudar y cancelar lo borran.
             auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
-                TournamentAuditDescription.StatusChange(previous, tournament.Status, reason), actor);
+                TournamentAuditDescription.StatusChange(previous, tournament.Status, tournament.SuspensionReasonSentence), actor);
             return tournament;
         });
 

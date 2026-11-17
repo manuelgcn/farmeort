@@ -21,7 +21,7 @@ Para volver a empezar de cero: cerrar la ventana de la API y repetir el paso 1. 
 
 Requisitos: SQL Server Express en `.\SQLEXPRESS` (probado con SQL Server Express 2025), `sqlcmd` y el ASP.NET Core Runtime 10. Con otra instancia o nombre de base, definir antes las variables `SERVER` y `DB` en la consola y ejecutar los `.cmd` desde ella; por ejemplo `set SERVER=(localdb)\MSSQLLocalDB`.
 
-La base vacía no tiene usuarios hasta que arranca la API: el bootstrap crea el administrador y el primer organizador. Sobre la base con datos conserva esas identidades sin duplicarlas. Las dos bases traen la regla de ELO 1, `Estándar` con K = 32, que carga la migración `AddEloRules`. Ambos torneos de demostración la referencian por `EloRuleId = 1`; el torneo no guarda una copia de K. La nueva migración asigna esa misma referencia a los torneos anteriores, sin modificar las reglas guardadas.
+La base vacía no tiene usuarios hasta que arranca la API: el bootstrap crea el administrador y el primer organizador. Sobre la base con datos conserva esas identidades sin duplicarlas. Las dos bases traen la regla de ELO 1, `Estándar` con K = 32, que carga la migración `AddEloRules`; la base con datos suma `Competitivo` y `Exhibición`. Cada torneo referencia su regla por `EloRuleId` y no guarda una copia de K.
 
 ## Sin los .cmd
 
@@ -55,15 +55,35 @@ Son credenciales públicas de prueba. En la base solo se almacenan hashes compat
 
 ## Escenarios incluidos
 
-- Regla de ELO 1, `Estándar` con K = 32 (la del Ob1).
-- Skills 1–4 (`AURA01`–`AURA04`) activas: Gestual, Vocal, Baile y Meme. Skills 5–6 inactivas.
-- Ocho jugadores, cada uno con las cuatro skills activas declaradas: 32 entradas de repertorio, niveles 2–5 y fecha diez días anterior a la restauración.
-- Torneo 1, `COPA01`: `Open`, organizador 2, cupo 8, ocho inscripciones aceptadas y obligatorias `[1,2]`. Comienza siete días después de restaurar.
-- Torneo 2, `COPA02`: `InProgress`, organizador 3, cupo 8, ocho inscripciones originales y obligatorias `[1,2]`. Comienza el día anterior a restaurar. Tiene la ronda 1 con cuatro batallas, todas con ocho turnos alternados y cuatro skills distintas por jugador.
-- Batallas 1 y 2: `Finished`. Ganadores: jugadores 1 y 3 (IDs 4 y 6), ELO 1216; perdedores: jugadores 2 y 4 (IDs 5 y 7), ELO 1184 e inscripción eliminada únicamente en `COPA02`. ELO previo 1200; cambio ±16 según K=32.
-- Batallas 3 y 4: `InArbitration`, sin ganador, comentario ni fecha de fallo. Los otros cuatro jugadores mantienen ELO 1200. El segundo organizador puede fallarlas y luego generar la próxima ronda.
+Fechas y horas se calculan al restaurar (UTC): el torneo abierto sigue siendo futuro y los en curso empezaron uno a tres días antes.
 
-La primera ronda está jugada pero tiene dos fallos pendientes: aún no se puede generar la segunda. Fechas y horas se calculan al restaurar (UTC), por lo que el ejemplo abierto sigue siendo futuro. Consultas iniciales: `GET /tournaments/1`, `GET /tournaments/2`; las consultas autenticadas de batallas usan las credenciales del participante o del organizador correspondiente.
+**Reglas de ELO:** 1 `Estándar` (K = 32, la carga la migración), 2 `Competitivo` (K = 40) y 3 `Exhibición` (K = 0).
+
+**Skills:** 1–4 (`AURA01`–`AURA04`) activas: Gestual, Vocal, Baile y Meme. 5–6 (`AURA05`, `AURA06`) inactivas. Los ocho jugadores declararon las cuatro activas: 32 entradas de repertorio, niveles 2–5, 55 días antes de restaurar (antes del torneo finalizado).
+
+**Torneos**, uno por estado. Organizador 2 = `organizador`, 3 = `organizador2`.
+
+| ID | Código | Estado | Regla | Org. | Cupo | Obligatorias | Jugadores | Qué muestra |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `COPA01` | Open | Estándar | 2 | 8 | AURA01, AURA02 | jugador1–8 | Cupo completo; empieza en siete días. |
+| 2 | `COPA02` | InProgress | Estándar | 3 | 8 | AURA01, AURA02 | jugador1–8 | Ronda 1 jugada. Batallas 1 y 2 Finished: ganan jugador1 y jugador3 (ELO 1216), pierden jugador2 y jugador4 (1184, eliminados). Batallas 3 y 4 InArbitration, para fallarlas y generar la ronda 2. |
+| 3 | `COPA03` | InProgress | Competitivo | 2 | 4 | AURA03 | jugador1–4 | Batallas 5 y 6 Pendientes, con turnos ya lanzados. |
+| 4 | `COPA04` | InProgress | Estándar | 3 | 4 | AURA01, AURA04 | jugador1–4 | Batallas 7 y 8 Pendientes. |
+| 5 | `COPA05` | Suspended | Estándar | 2 | 4 | — | jugador1–4 | Motivo: «Corte de luz en la sede; se retoma cuando vuelva la energía». Batallas 9 y 10 Pendientes y bloqueadas: lanzar da 409 `TournamentSuspended` con el motivo. |
+| 6 | `COPA06` | Finished | Exhibición | 3 | 4 | — | jugador5–8 | Dos rondas: jugador5 le gana a jugador7 y jugador6 a jugador8; en la final, jugador5 le gana a jugador6 y es campeón. Con K = 0 nadie cambió de ELO, pero cuentan victorias y derrotas; en el ranking empatan en 1200 y el ID ordena campeón, finalista y eliminados. |
+| 7 | `COPA07` | Cancelled | Competitivo | 2 | 4 | AURA02 | jugador5–8 | Cancelado en la ronda 1: inscripciones y batallas 14 y 15 Canceladas. El anónimo no lo ve. |
+
+**Indicador de turno** (`GET /players/me/battles`, solo torneos En curso):
+
+| Jugador | Le toca en | Rival |
+|---|---|---|
+| jugador1 | batalla 5 de `COPA03` (turno 3) y batalla 7 de `COPA04` (turno 1) | jugador2 y jugador3 |
+| jugador2 | batalla 8 de `COPA04` (turno 4); todavía debe lanzar AURA04 | jugador4 |
+| jugador4 | batalla 6 de `COPA03` (turno 2) | jugador3 |
+
+La batalla 9 de `COPA05` también es de jugador1, pero el torneo está Suspendido y no aparece. jugador3 y jugador5–8 no tienen turnos pendientes.
+
+**Auditoría:** 31 registros con los mismos textos que generan los servicios. Skills: alta de las seis, cambio de dificultad de AURA04 y baja de AURA05 y AURA06, todos del Administrador. Torneos: alta de los siete (Administrador), skills obligatorias y paso a En curso (organizador dueño), cambio de regla de `COPA07` de Estándar a Competitivo, suspensión de `COPA05` con su motivo, final de `COPA06` y cancelación de `COPA07`. Se consultan como Administrador con `GET /audit-logs?entityName=Tournament&entityId=5&from=…&to=…` (fechas locales ISO 8601, por ejemplo `2026-09-01T00:00:00`); los registros van de 60 días antes de restaurar hasta el día anterior.
 
 ## Postman
 
@@ -99,7 +119,15 @@ node Datos/sql/generar-scripts.cjs
 
 Ejecuta `dotnet ef migrations script`, agrega la creación protegida de la base y arma el script con datos con el mismo esquema más el seed. Requiere las herramientas de EF y genera salts nuevos cada vez. Regenerar después de cambiar migraciones y volver a correr la colección completa.
 
-Actualización OD2-152 (14/11/2026): ambos scripts incluyen `AddTournamentSuspensionReason` y `AddAuditLogEntityRangeIndex`, que crea el índice no único `(EntityType, EntityId, OccurredAt)` de AuditLogs. El seed de demostración se conserva; las auditorías sintéticas de rendimiento permanecen exclusivamente en QA. El script con datos se instaló en una base nueva y la colección completa terminó con **757 solicitudes / 1993 aserciones / 0 fallos**. **OD2-144 deberá generar y verificar el corte final después de las migraciones restantes**; esta actualización no constituye el empaquetado final.
+Actualización OD2-152 (14/11/2026): ambos scripts incluyen `AddTournamentSuspensionReason` y `AddAuditLogEntityRangeIndex`, que crea el índice no único `(EntityType, EntityId, OccurredAt)` de AuditLogs. El seed de demostración se conserva; las auditorías sintéticas de rendimiento permanecen exclusivamente en QA. El script con datos se instaló en una base nueva y la colección completa terminó con **757 solicitudes / 1993 aserciones / 0 fallos**.
+
+## Validación de OD2-144 — 16/11/2026 (corte final)
+
+- Scripts regenerados sobre `develop` (`84a3bb5`) con las 16 migraciones; el esquema es el mismo de OD2-152 y solo cambia el seed.
+- Ambos scripts se instalaron en bases nuevas de SQL Server Express. La vacía tiene la regla 1 y las tablas de negocio vacías, sin usuarios hasta que arranca la API. La con datos tiene 3 reglas, 11 usuarios, 6 skills, 32 declaraciones, 7 torneos, 36 inscripciones, 7 rondas, 15 batallas, 30 participantes, 66 turnos y 31 registros de auditoría.
+- API Release sobre la base con datos: login de los 11 usuarios; `GET` de los 7 torneos y las 15 batallas con 200 (EF vuelve a validar cada fila al leerla); el anónimo ve 6 torneos, sin el Cancelado; el indicador de turno devuelve exactamente la tabla de arriba; lanzar en `COPA05` da 409 `TournamentSuspended` con el motivo; la auditoría por entidad devuelve los textos esperados; acentos conservados.
+- Newman, colección completa sobre la base con datos y con la colección de OD2-161 (fechas en hora local): **764 solicitudes / 2013 aserciones / 0 fallas**, corrida a las 22:05. Antes de OD2-161 fallaba el paso 11 de `Demo video` entre las 21:00 y las 24:00: la colección mandaba la fecha UTC y la API la valida contra la local. Sobre la base vacía, todas las carpetas menos `Demo video`: 0 fallas.
+- `cargar-con-datos.cmd`, `cargar-vacia.cmd` y de nuevo `cargar-con-datos.cmd` sobre una base de prueba (`DB` y `SIN_CONFIRMAR=1`): 11, 0 y 11 usuarios. Ejecutar el script sobre una base existente se rechaza sin modificarla.
 
 ## Validación de OD2-102 — 06/11/2026
 

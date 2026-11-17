@@ -25,9 +25,8 @@ internal static class TournamentAuditDescription
         rule is null ? $"#{id}" : $"{rule.Name} (#{id})";
 
     // La descripción dice qué cambió; el motivo, por qué (foro 15/10).
-    public static string StatusChange(TournamentStatus before, TournamentStatus after, string? reason = null) =>
-        $"Se cambió el estado del torneo: {StatusLabel(before)} → {StatusLabel(after)}."
-        + (reason is null ? string.Empty : $" Motivo: {reason}.");
+    public static string StatusChange(TournamentStatus before, TournamentStatus after, string reasonSentence = "") =>
+        $"Se cambió el estado del torneo: {StatusLabel(before)} → {StatusLabel(after)}.{reasonSentence}";
 
     private static string StatusLabel(TournamentStatus status) => status switch
     {
