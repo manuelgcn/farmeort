@@ -1,28 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <skills>
   <skill>
-    <code>XML01</code>
+    <code>RAYODEAURA</code>
     <name>Rayo de aura</name>
     <description>Gesto rápido que lanza un destello de aura hacia el rival.</description>
     <category>Gestual</category>
     <difficulty>3</difficulty>
   </skill>
   <skill>
-    <code>XML02</code>
+    <code>ECOMONTANES</code>
     <name>Eco montañés</name>
     <description>Grito que vuelve tres veces, cada vez con más fuerza.</description>
     <category>Vocal</category>
     <difficulty>2</difficulty>
   </skill>
   <skill>
-    <code>XML03</code>
+    <code>GIRODELTROMPO</code>
     <name>Giro del trompo</name>
     <description>Serie de giros sobre un pie que termina en pose final.</description>
     <category>Baile</category>
     <difficulty>4</difficulty>
   </skill>
   <skill>
-    <code>XML04</code>
+    <code>PERROSORPRENDIDO</code>
     <name>Perro sorprendido</name>
     <description>Imitación del meme del perro que mira de reojo a la cámara.</description>
     <category>Meme</category>
@@ -77,16 +77,16 @@
     <difficulty>2.5</difficulty>
   </skill>
   <skill>
-    <code>XML01</code>
+    <code>RAYODEAURA</code>
     <name>Rayo repetido</name>
     <description>Se rechaza porque repite el código de la primera skill del archivo.</description>
     <category>Gestual</category>
     <difficulty>3</difficulty>
   </skill>
   <skill>
-    <code>aura02</code>
+    <code>aurastare</code>
     <name>Grito repetido</name>
-    <description>Con la base con datos se rechaza: AURA02 ya existe en el catálogo.</description>
+    <description>Con la base con datos se rechaza: AURASTARE ya existe en el catálogo.</description>
     <category>Vocal</category>
     <difficulty>2</difficulty>
   </skill>

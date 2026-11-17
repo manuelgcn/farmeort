@@ -180,46 +180,54 @@ Para desplegar en IIS, ver [Instalación en IIS](#instalación-en-iis-defensa-do
 
 ## Usuarios de demostración
 
-| ID | Email | Rol | Contraseña |
-|---|---|---|---|
-| 1 | admin@farmeort.local | Administrator | `AdminPassword#123` |
-| 2 | organizador@farmeort.local | Organizer | `OrganizerPassword#123` |
-| 3 | organizador2@farmeort.local | Organizer | `OrganizerPassword#123` |
-| 4–11 | jugador1@farmeort.local … jugador8@farmeort.local | Player | `PlayerPassword#123` |
+Personas creíbles para la demo al cliente (OD2-147): el guion del video está en [`docs/guion-demo.md`](../docs/guion-demo.md).
 
-Son credenciales públicas de prueba. En la base solo se almacenan hashes compatibles con ASP.NET Identity V3, con salt independiente por usuario. `POST /sessions` recibe `email` y `password`; enviar el token devuelto en `Authorization: <token>`, sin prefijo `Bearer`.
+| ID | Email | Rol | Contraseña | Nombre | Nickname |
+|---|---|---|---|---|---|
+| 1 | admin@farmeort.local | Administrator | `AdminPassword#123` | Lucía Herrera | LuciaHerrera |
+| 2 | organizador@farmeort.local | Organizer | `OrganizerPassword#123` | Martín Pereira | MartinPereira |
+| 3 | sofia@farmeort.local | Organizer | `OrganizerPassword#123` | Sofía Méndez | SofiMendez |
+| 4 | valentina@farmeort.local | Player | `PlayerPassword#123` | Valentina Suárez | ValeAura |
+| 5–17 | joaquin, camila, santiago, florencia, mateo, agustina, nicolas, martina, facundo, julieta, diego, lucas, paula `@farmeort.local` | Player | `PlayerPassword#123` | — | JoacoFlow, CamiStare, SantiSixSeven, FlorTralalero, MateoBeat, AguMoonwalk, NicoGriddy, MartuVibes, FacuBeatbox, JuliChill, DiegoRayo, LucasCroco, PauGroove |
+| 18 | bruno@farmeort.local | Player | `PlayerPassword#123` | Bruno Cabrera | BrunoCabrera (sin torneos: se puede eliminar) |
+
+`admin@` y `organizador@` son los emails que crea `AdministratorBootstrap` si faltan; sobre esta base los encuentra y no duplica nada. Son credenciales públicas de prueba. En la base solo se almacenan hashes compatibles con ASP.NET Identity V3, con salt independiente por usuario. `POST /sessions` recibe `email` y `password`; enviar el token devuelto en `Authorization: <token>`, sin prefijo `Bearer`.
 
 ## Escenarios incluidos
 
-Fechas y horas se calculan al restaurar (UTC): el torneo abierto sigue siendo futuro y los en curso empezaron uno a tres días antes.
+Fechas y horas se calculan al restaurar (UTC): los torneos abiertos siguen siendo futuros y los en curso empezaron uno a seis días antes. El generador juega la historia en orden de fecha con el mismo emparejamiento (`EloPairingStrategy`) y la misma fórmula de ELO que la API, y comprueba al generar las reglas de cada turno (repertorio, sin repetir, obligatorias): el ELO de cada jugador es el que resulta de sus batallas.
 
 **Reglas de ELO:** 1 `Estándar` (K = 32, la carga la migración), 2 `Competitivo` (K = 40) y 3 `Exhibición` (K = 0).
 
-**Skills:** 1–4 (`AURA01`–`AURA04`) activas: Gestual, Vocal, Baile y Meme. 5–6 (`AURA05`, `AURA06`) inactivas. Los ocho jugadores declararon las cuatro activas: 32 entradas de repertorio, niveles 2–5, 55 días antes de restaurar (antes del torneo finalizado).
+**Skills:** 13. Activas: 1 `SIXSEVEN` Six-Seven, 2 `AURASTARE` Aura Farming Stare, 3 `TRALALERO` Tralalero Tralala, 4 `MOONWALK` Moonwalk, 7 `GRIDDY` Griddy, 8 `BEATBOX` Beatbox de batalla, 9 `RICKROLL` Rickroll, 10 `CHILLGUY` Chill Guy, y 11 `BOMBARDIRO`, 12 `TUNGSAHUR` y 13 `MEWING`, que entraron por el importador JSON. Inactivas: 5 `HARLEMSHAKE` y 6 `DABBING`. Cada jugador declaró entre 3 y 8 skills con niveles 1–5 (92 declaraciones); FlorTralalero y JoacoFlow conservan Harlem Shake, declarada antes de que se desactivara. Los jugadores 8 a 11 tienen las skills 1–4, que usa la carpeta `Demo video` de Postman.
 
-**Torneos**, uno por estado. Organizador 2 = `organizador`, 3 = `organizador2`.
+**Torneos.** Organizador 2 = MartinPereira, 3 = SofiMendez.
 
-| ID | Código | Estado | Regla | Org. | Cupo | Obligatorias | Jugadores | Qué muestra |
+| ID | Código | Nombre | Estado | Regla | Org. | Cupo | Obligatorias | Qué muestra |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `COPA01` | Open | Estándar | 2 | 8 | AURA01, AURA02 | jugador1–8 | Cupo completo; empieza en siete días. |
-| 2 | `COPA02` | InProgress | Estándar | 3 | 8 | AURA01, AURA02 | jugador1–8 | Ronda 1 jugada. Batallas 1 y 2 Finished: ganan jugador1 y jugador3 (ELO 1216), pierden jugador2 y jugador4 (1184, eliminados). Batallas 3 y 4 InArbitration, para fallarlas y generar la ronda 2. |
-| 3 | `COPA03` | InProgress | Competitivo | 2 | 4 | AURA03 | jugador1–4 | Batallas 5 y 6 Pendientes, con turnos ya lanzados. |
-| 4 | `COPA04` | InProgress | Estándar | 3 | 4 | AURA01, AURA04 | jugador1–4 | Batallas 7 y 8 Pendientes. |
-| 5 | `COPA05` | Suspended | Estándar | 2 | 4 | — | jugador1–4 | Motivo: «Corte de luz en la sede; se retoma cuando vuelva la energía». Batallas 9 y 10 Pendientes y bloqueadas: lanzar da 409 `TournamentSuspended` con el motivo. |
-| 6 | `COPA06` | Finished | Exhibición | 3 | 4 | — | jugador5–8 | Dos rondas: jugador5 le gana a jugador7 y jugador6 a jugador8; en la final, jugador5 le gana a jugador6 y es campeón. Con K = 0 nadie cambió de ELO, pero cuentan victorias y derrotas; en el ranking empatan en 1200 y el ID ordena campeón, finalista y eliminados. |
-| 7 | `COPA07` | Cancelled | Competitivo | 2 | 4 | AURA02 | jugador5–8 | Cancelado en la ronda 1: inscripciones y batallas 14 y 15 Canceladas. El anónimo no lo ve. |
+| 1 | `GRANFINAL26` | Gran Final de Aura 2026 | Finished | Estándar | 3 | 8/8 | AURASTARE | Tres rondas completas; campeona CamiStare. El cuadro gráfico entero. |
+| 2 | `SOLIDARIA26` | Exhibición Solidaria | Finished | Exhibición | 2 | 4/4 | — | K = 0: campeona JuliChill, nadie cambió de ELO pero cuentan victorias y derrotas. |
+| 3 | `COSTAAZUL` | Copa Costa Azul | Cancelled | Competitivo | 2 | 4/4 | TRALALERO | Cancelado en la ronda 1 (batallas 11 y 12 Canceladas); antes cambió de regla Estándar → Competitivo. El anónimo no lo ve. |
+| 4 | `COPADELSUR` | Copa del Sur | Suspended | Estándar | 2 | 4/4 | — | Motivo: «Corte de luz en la sede; se retoma cuando vuelva la energía». Batallas 13 y 14 Pendientes; lanzar da 409 `TournamentSuspended` con el motivo. |
+| 5 | `DESAFIO26` | Desafío de Campeones | InProgress | Competitivo | 2 | 4/4 | MOONWALK | Ronda 1 fallada con K = 40; la final (batalla 19, AguMoonwalk contra FlorTralalero) En arbitraje, lista para fallar y finalizar. |
+| 6 | `LIGAJUEVES` | Liga de los Jueves | InProgress | Estándar | 2 | 4/4 | SIXSEVEN, AURASTARE | Batalla 17: a ValeAura le quedan dos turnos y las dos obligatorias. Batalla 18 a medio jugar. |
+| 7 | `ANIVERSARIO` | Torneo Aniversario FarmeORT | InProgress | Estándar | 2 | 8/8 | SIXSEVEN | Ronda 1: batallas 20 y 23 Finished, 22 (MartuVibes contra PauGroove) En arbitraje y 21 (NicoGriddy contra ValeAura) con 7 turnos: el octavo la pasa a En arbitraje. |
+| 8 | `TALENTOS26` | Copa Nuevos Talentos | Open | Estándar | 2 | 7/8 | SIXSEVEN, AURASTARE | Falta un jugador: el que se registra en la demo completa el cupo y se genera la ronda 1. |
+| 9 | `NOCTURNA26` | Liga Nocturna | Open | Estándar | 2 | 5/8 | — | Para asociar obligatorias (nadie más que ValeAura tiene Griddy; todos tienen Tralalero) y para el rechazo por cupo incompleto. |
+| 10 | `RELAMPAGO` | Copa Relámpago | Open | Competitivo | 3 | 4/4 | — | Cupo completo: inscribirse da 409 `TournamentCapacityReached`. |
+
+**Ranking al restaurar:** CamiStare 1261, AguMoonwalk 1234, DiegoRayo 1216, FlorTralalero 1205; NicoGriddy, MartuVibes, FacuBeatbox, LucasCroco, PauGroove y BrunoCabrera 1200; ValeAura y JuliChill 1184, SantiSixSeven 1179, JoacoFlow 1171 y MateoBeat 1166.
 
 **Indicador de turno** (`GET /players/me/battles`, solo torneos En curso):
 
 | Jugador | Le toca en | Rival |
 |---|---|---|
-| jugador1 | batalla 5 de `COPA03` (turno 3) y batalla 7 de `COPA04` (turno 1) | jugador2 y jugador3 |
-| jugador2 | batalla 8 de `COPA04` (turno 4); todavía debe lanzar AURA04 | jugador4 |
-| jugador4 | batalla 6 de `COPA03` (turno 2) | jugador3 |
+| ValeAura | batalla 17 de `LIGAJUEVES` (turno 6, solo obligatorias) y batalla 21 de `ANIVERSARIO` (turno 8) | MartuVibes y NicoGriddy |
+| JuliChill | batalla 18 de `LIGAJUEVES` (turno 3) | LucasCroco |
 
-La batalla 9 de `COPA05` también es de jugador1, pero el torneo está Suspendido y no aparece. jugador3 y jugador5–8 no tienen turnos pendientes.
+La batalla 14 de `COPADELSUR` también le toca a ValeAura, pero el torneo está Suspendido y no aparece. La 13 le toca a FacuBeatbox, en el mismo torneo.
 
-**Auditoría:** 31 registros con los mismos textos que generan los servicios. Skills: alta de las seis, cambio de dificultad de AURA04 y baja de AURA05 y AURA06, todos del Administrador. Torneos: alta de los siete (Administrador), skills obligatorias y paso a En curso (organizador dueño), cambio de regla de `COPA07` de Estándar a Competitivo, suspensión de `COPA05` con su motivo, final de `COPA06` y cancelación de `COPA07`. Se consultan como Administrador con `GET /audit-logs?entityName=Tournament&entityId=5&from=…&to=…` (fechas locales ISO 8601, por ejemplo `2026-09-01T00:00:00`); los registros van de 60 días antes de restaurar hasta el día anterior.
+**Auditoría:** 44 registros con los mismos textos que generan los servicios. Skills: alta de las diez primeras, importación de las tres últimas con el importador `JSON`, cambio de dificultad de MOONWALK y baja de HARLEMSHAKE y DABBING, todo de LuciaHerrera. Torneos: alta de los diez (LuciaHerrera), skills obligatorias y paso a En curso (organizador dueño), cambio de regla de `COSTAAZUL`, suspensión de `COPADELSUR` con su motivo, finales de `GRANFINAL26` y `SOLIDARIA26` y cancelación de `COSTAAZUL`. Se consultan como Administrador con `GET /audit-logs?entityName=Tournament&entityId=4&from=…&to=…` (fechas locales ISO 8601, por ejemplo `2026-09-01T00:00:00`); los registros van de 120 días antes de restaurar hasta el día anterior.
 
 ## Postman
 
@@ -237,7 +245,7 @@ La carpeta `player-turn-battles (OD2-130)` se ejecuta completa e independienteme
 
 Verificación local del 13/11/2026: Newman 6.2.3 contra API Release `22b2644`, SQL Server Express en base aislada `FarmeORT_QA130_20261113`: **89 solicitudes, 206 aserciones, cero fallos**. Ejecutar solo esta carpeta con `--folder 'player-turn-battles (OD2-130)'`; no necesita los datos del Demo video.
 
-La primera carpeta, `Demo video (OD2-48)`, es el recorrido corto del video: 45 pasos numerados que van del login al ranking, con al menos dos rechazos de cada funcionalidad `*`. Necesita la base con datos (usa las skills 1–4 y los jugadores `jugador5`–`jugador8`).
+La primera carpeta, `Demo video (OD2-48)`, es el recorrido corto del video: 45 pasos numerados que van del login al ranking, con al menos dos rechazos de cada funcionalidad `*`. Necesita la base con datos (usa las skills 1–4 y los jugadores 8 a 11: `florencia`, `mateo`, `agustina` y `nicolas`). Es la regresión de la API; el video del Ob2 se graba desde el front con `docs/guion-demo.md`.
 
 La carpeta `skill-importers` usa el primer importador que encuentra (`JSON`, si están los dos). La importación completa se saltea salvo que se pase la ruta del archivo de ejemplo: `--env-var importSourcePath=C:/<repo>/Datos/importacion/skills.json`.
 
@@ -245,7 +253,7 @@ La carpeta `skill-importers` usa el primer importador que encuentra (`JSON`, si 
 
 Los importadores `JSON` y `XML` son plugins: la API no los referencia y los carga desde `Plugins/`, junto a su dll. Al compilar la solución (`dotnet build FarmeORT.slnx -c Release`) cada importador copia su dll a `src/FarmeORT.WebApi/bin/Release/net10.0/Plugins/`, y `dotnet publish src/FarmeORT.WebApi -c Release -o <carpeta>`, con o sin `-r win-x64`, copia esa carpeta a `<carpeta>/Plugins/`. Si el publish avisa que no hay importadores, falta compilar la solución en esa configuración. Copiar una dll a `Plugins/` con la API corriendo alcanza para que aparezca en el menú.
 
-El parámetro `path` es la **ruta absoluta del archivo en el servidor** (por ejemplo `C:\<repo>\Datos\importacion\skills.xml`). Cada archivo de ejemplo trae cuatro skills válidas, siete inválidas (código corto, código con símbolos, sin nombre, descripción corta, categoría inexistente y dos dificultades fuera de regla) y dos duplicadas: una repite un código del mismo archivo y la otra (`aura01` en JSON, `aura02` en XML) repite una skill de la base con datos. Sobre la base vacía esa última entra. Los códigos válidos de un archivo no chocan con los del otro, así que se pueden importar los dos.
+El parámetro `path` es la **ruta absoluta del archivo en el servidor** (por ejemplo `C:\<repo>\Datos\importacion\skills.xml`). Cada archivo de ejemplo trae cuatro skills válidas, siete inválidas (código corto, código con símbolos, sin nombre, descripción corta, categoría inexistente y dos dificultades fuera de regla) y dos duplicadas: una repite un código del mismo archivo y la otra (`sixseven` en JSON, `aurastare` en XML) repite una skill de la base con datos. Sobre la base vacía esa última entra. Los códigos válidos de un archivo no chocan con los del otro, así que se pueden importar los dos.
 
 ## Regenerar los scripts SQL
 
@@ -254,6 +262,26 @@ node Datos/sql/generar-scripts.cjs
 ```
 
 Ejecuta `dotnet ef migrations script`, agrega la creación protegida de la base y arma el script con datos con el mismo esquema más el seed. Requiere las herramientas de EF y genera salts nuevos cada vez. Regenerar después de cambiar migraciones y volver a correr la colección completa.
+
+El seed se arma antes de tocar los scripts. Si un dato rompe una regla, el generador falla con el motivo y no escribe nada: cupo, obligatorias declaradas, repertorio, skill repetida, obligatoria pendiente o turno esperado. Al terminar imprime el ELO final, las batallas pendientes con el turno y los totales.
+
+## Validación de OD2-147 — 17/11/2026 (seed de la demo)
+
+- Scripts regenerados sobre `develop` (`6834488`). El esquema no cambia; solo cambia el seed.
+- Instalación en una base nueva de SQL Server Express:
+  - 3 reglas, 18 usuarios, 13 skills y 92 declaraciones;
+  - 10 torneos, 52 inscripciones y 11 rondas;
+  - 23 batallas con 46 participantes y 147 turnos;
+  - 44 registros de auditoría.
+- API sobre la base con datos:
+  - login de los 18 usuarios;
+  - `GET` del detalle de los 10 torneos y de las 23 batallas con 200;
+  - el anónimo ve 9 torneos, sin el Cancelado;
+  - el ranking y el indicador de turno devuelven exactamente las tablas de arriba.
+- Ensayo completo del guion (`docs/guion-demo.md`) contra la API publicada en IIS: cada paso responde lo esperado, con el mensaje que la SPA muestra en su alerta. En la SPA se recorrieron el registro, el inicio con el indicador de turno, el panel de lanzar y el cuadro del torneo.
+- Newman:
+  - colección completa sobre la base con datos: **765 solicitudes / 2015 aserciones / 0 fallas**;
+  - carpeta `tournaments` sobre la base vacía: **108 / 318 / 0**.
 
 Actualización OD2-152 (14/11/2026): ambos scripts incluyen `AddTournamentSuspensionReason` y `AddAuditLogEntityRangeIndex`, que crea el índice no único `(EntityType, EntityId, OccurredAt)` de AuditLogs. El seed de demostración se conserva; las auditorías sintéticas de rendimiento permanecen exclusivamente en QA. El script con datos se instaló en una base nueva y la colección completa terminó con **757 solicitudes / 1993 aserciones / 0 fallos**.
 
