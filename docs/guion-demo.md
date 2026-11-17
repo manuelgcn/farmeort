@@ -6,21 +6,26 @@ Criterios del foro (17/11):
 - se narra en términos del negocio;
 - no aparecen código, IDE, terminal, Postman, Swagger ni DevTools;
 - no se usa Playwright;
-- los datos ya están cargados.
+- los datos ya están cargados;
+- la aplicación está desplegada en Release, "como si fuera producción" (respuesta del 17/11, 11:43). Se graba sobre IIS, nunca con `ng serve` ni `dotnet run`.
 
 Todos los IDs, nombres y mensajes de este guion salen de la base `Datos/sql/FarmeORT-datos.sql` recién cargada. Se verificaron el 17/11/2026 con un ensayo completo contra la API, la misma que usa la SPA, y recorriendo en la SPA el registro, el inicio con el indicador de turno, el panel de lanzar y el cuadro del torneo. Los IDs de la base no cambian. Los que se crean durante el video, como la batalla de la ronda 2 del Aniversario, dependen del orden de los bloques.
 
 ## Antes de grabar (10 min)
 
-1. **Cerrar la sesión** que haya quedado en `http://localhost:8080` con **Salir**, antes de recargar: después de recargar, el token guardado ya no sirve.
-2. **Recargar la base.** Doble clic en `Datos\cargar-con-datos.cmd` y responder **N** a levantar la API, porque la levanta IIS. Si se usa la API de `Aplicación/` en vez de IIS, responder **S**. Cada ensayo cambia los datos: recargar siempre antes de grabar.
-3. **Archivos de importación.** En una consola de administrador, copiar `Datos\importacion\skills.json` y `skills.xml` a `C:\inetpub\wwwroot\importacion\`. IIS no puede leer la carpeta del repo en Documentos. Sin esta copia se importan los archivos viejos y los números del paso 5.3 no coinciden.
-4. **Comprobar** `http://localhost:8080`: el listado de torneos muestra 9 torneos.
-5. **Navegador.**
+1. **Cerrar la sesión** que haya quedado en `http://localhost:8080` con **Salir**, antes de reinstalar: después de recargar la base, el token guardado ya no sirve.
+2. **Desplegar en Release y cargar los datos.** Con el repo al día con `develop`, clic derecho en `Datos\instalar-iis.cmd` → **Ejecutar como administrador**. Hace todo:
+   - publica en IIS la API (puerto 5193) y la SPA (puerto 8080) de `Aplicación/`, compiladas en Release;
+   - recrea la base con datos;
+   - copia `Datos\importacion` a `C:\inetpub\wwwroot\importacion\`, la ruta que usa el paso 5.3.
+
+   Cada ensayo cambia los datos: volver a ejecutarlo antes de grabar. Si IIS ya quedó instalado y solo hay que recargar la base, alcanza con `Datos\cargar-con-datos.cmd`, respondiendo **N** a levantar la API.
+3. **Comprobar** `http://localhost:8080`: el listado de torneos muestra 9 torneos. La SPA llama a la API por la IP de la máquina, que el instalador escribe al desplegar. Si la IP cambió, por ejemplo con otra red, volver a ejecutar `instalar-iis.cmd`.
+4. **Navegador.**
    - Chrome en ventana nueva, a pantalla completa, zoom 110 % y sin otras pestañas.
    - Notificaciones de Windows en "No molestar".
-6. **Grabador.** Pantalla completa a 1920 × 1080 y micrófono probado.
-7. **Tener a mano** esta hoja y la tabla de usuarios. La contraseña de todos los jugadores es la misma.
+5. **Grabador.** Pantalla completa a 1920 × 1080 y micrófono probado.
+6. **Tener a mano** esta hoja y la tabla de usuarios. La contraseña de todos los jugadores es la misma.
 
 Los tiempos son una estimación: falta el ensayo cronometrado desde la SPA. Si ese ensayo pasa de 14:00, recortar en este orden: 4.11, 3.7, el segundo filtro de 1.1 y la edición del usuario en 5.1.
 
