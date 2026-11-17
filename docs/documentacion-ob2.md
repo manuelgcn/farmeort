@@ -51,19 +51,17 @@ Tabla: Qué demuestra la base con datos {#tab-seed}
 
 # 2. Vista lógica
 
+Los diagramas van después del texto de cada capítulo, en páginas A3, que el Documento 302 admite para diagramas complejos. Los de clases muestran los parámetros sin sus tipos.
+
 ## 2.1. Paquetes y dependencias
 
-La solución tiene once paquetes, cada uno en su assembly y con el nombre de su namespace (@fig-paquetes); no se incluyen los proyectos de test. El Obligatorio 2 agregó el contrato de los importadores y los dos importadores. Las dependencias van hacia el dominio y las abstracciones: WebApi referencia BusinessLogic y DataAccess solo para registrarlos en Program.cs, y nadie referencia a WebApi ni a los importadores, que se cargan por reflection. @fig-paquetes-anidados muestra con el conector de nesting los subpaquetes de Models y WebApi.
-
-![Diagrama de paquetes por capas](diagramas/diagrama-paquetes.png){#fig-paquetes}
-
-![Paquetes anidados de WebApi y Models](diagramas/diagrama-paquetes-anidados.png){#fig-paquetes-anidados width=9}
+La solución tiene once paquetes, cada uno en su assembly y con el nombre de su namespace (@fig-paquetes); no se incluyen los proyectos de test. Las dependencias van hacia el dominio y las abstracciones: WebApi referencia BusinessLogic y DataAccess solo para registrarlos en Program.cs, y nadie referencia a WebApi ni a los importadores, que se cargan por reflection. @fig-paquetes-anidados muestra con el conector de nesting los subpaquetes de Models y WebApi.
 
 Tabla: Responsabilidad de cada paquete {#tab-paquetes}
-<!-- cols: 27,48,25 -->
+<!-- cols: 25,45,30 -->
 | Paquete | Responsabilidad | Depende de |
 |---|---|---|
-| FarmeORT.WebApi | 16 controllers sin lógica de negocio, filtros de autenticación, autorización y excepciones, AdministratorBootstrap y Program.cs (registro de DI). | IBusinessLogic, IDataAccess, Models, Exceptions, Domain; BusinessLogic y DataAccess solo para DI |
+| FarmeORT.WebApi | 16 controllers sin lógica de negocio, filtros, AdministratorBootstrap y Program.cs (registro de DI). | IBusinessLogic, IDataAccess, Models, Exceptions, Domain; BusinessLogic y DataAccess solo para DI |
 | FarmeORT.Models | Records de request y response por recurso, con ToEntity() y FromEntity(). | Domain, IBusinessLogic, Exceptions, SkillImporters.Abstractions |
 | FarmeORT.IBusinessLogic | Interfaces de 12 servicios y 8 puntos de extensión; records de entrada y consulta. | Domain, SkillImporters.Abstractions |
 | FarmeORT.BusinessLogic | Casos de uso, ELO, emparejamiento, auditoría y carga de plugins. | IBusinessLogic, IDataAccess, Domain, Exceptions, SkillImporters.Abstractions |
@@ -74,117 +72,119 @@ Tabla: Responsabilidad de cada paquete {#tab-paquetes}
 | SkillImporters.Abstractions | Contrato de un importador: ISkillImporter, ImporterParameter, ImportedSkill. | – |
 | SkillImporters.Json / .Xml | Un importador por formato, copiado a Plugins/ al compilar. | SkillImporters.Abstractions |
 
-**Independencia de librerías.** Cada assembly publica una interfaz y oculta su implementación detrás de ella. IBusinessLogic, IDataAccess y SkillImporters.Abstractions son públicos por completo: son lo que otros usan. BusinessLogic y DataAccess tienen clases públicas, pero su único cliente es Program.cs al registrar la inyección; controllers y servicios solo conocen interfaces, así que cambiar un servicio o un repositorio no recompila a sus clientes. En Domain son públicas las entidades y sus métodos de negocio; los setters, los constructores para EF y Battle.Cancel() son privados o internal, para que el estado solo cambie por las reglas. Nadie referencia a WebApi, y cada importador expone solo su clase ISkillImporter.
+**Independencia de librerías.** Cada assembly publica una interfaz y oculta su implementación. Los tres assemblies de contratos (IBusinessLogic, IDataAccess y SkillImporters.Abstractions) son públicos por completo. BusinessLogic y DataAccess tienen clases públicas, pero su único cliente es Program.cs al registrar la inyección: controllers y servicios solo conocen interfaces, así que cambiar una implementación no recompila a sus clientes. En Domain, los setters, los constructores para EF y Battle.Cancel() son privados o internal, para que el estado solo cambie por las reglas.
 
-## 2.2. Domain
+## 2.2. Exceptions y jerarquía de herencia
 
-Tournament es la raíz del agregado con inscripciones, rondas, batallas, participantes y turnos (@fig-dominio); las reglas que los relacionan son métodos de Tournament y Battle, y el agregado se guarda entero. El Obligatorio 2 suma EloRule, que el torneo referencia; Suspended con su motivo y los métodos Suspend y Resume; AuditLog; y un ConcurrencyToken en Tournament y User.
+La única jerarquía de herencia propia es la de las excepciones (@fig-exceptions): una base por código HTTP y una subclase por motivo; del framework solo se heredan ControllerBase, DbContext y TypeFilterAttribute. El ExceptionFilter traduce por la base, así que el Obligatorio 2 sumó siete motivos, como ConcurrentModification y TournamentSuspended (409), sin tocarlo.
 
-![Modelo de dominio (paquete FarmeORT.Domain)](diagramas/Modelo de Dominio FarmeORT.png){#fig-dominio width=14.5}
+## 2.3. Domain, IBusinessLogic y BusinessLogic
 
-## 2.3. IBusinessLogic y BusinessLogic
+Tournament es la raíz del agregado con inscripciones, rondas, batallas, participantes y turnos (@fig-dominio); las reglas que los relacionan son métodos de Tournament y Battle. El Obligatorio 2 suma EloRule, que el torneo referencia; Suspended con su motivo y los métodos Suspend y Resume; AuditLog; y un ConcurrencyToken en Tournament y User.
 
-Cada servicio implementa su interfaz y recibe sus dependencias por constructor (@fig-servicios). @fig-extension muestra los puntos de extensión y quién los implementa. Los nuevos son ISkillImporterProvider, que esconde la reflection, e IAuditLogger, que los servicios de skills y torneos invocan dentro de la transacción de ITransactionRunner (@fig-auditoria).
+Cada servicio implementa su interfaz y recibe sus dependencias por constructor (@fig-servicios). @fig-extension muestra los puntos de extensión y quién los implementa. Los nuevos son ISkillImporterProvider, que esconde la reflection, e IAuditLogger, que los servicios de skills y torneos invocan dentro de la transacción de ITransactionRunner (@fig-auditoria-torneo).
 
-![Servicios de BusinessLogic y sus interfaces](diagramas/clases-businesslogic-servicios.png){#fig-servicios}
+## 2.4. WebApi, DataAccess, importadores y Models
 
-![Puntos de extensión: Strategy, Factory y Adapter](diagramas/clases-businesslogic-extension.png){#fig-extension}
+Los controllers dependen solo de interfaces de servicio (@fig-webapi). Cada repositorio EF implementa la interfaz de su raíz de agregado (@fig-dataaccess). El contrato de los importadores no referencia la solución (@fig-plugins): un importador declara nombre y parámetros y devuelve ImportedSkill con todo como texto, así la validación queda en un solo lugar, el alta de SkillService. En Models (@fig-models), los requests tienen propiedades nullables y ToEntity() pasa los valores al dominio, que los valida.
 
-![Auditoría: IAuditLogger, AuditLogger y la transacción compartida](diagramas/clases-auditoria.png){#fig-auditoria width=12}
+<!-- a3 landscape -->
 
-## 2.4. Importadores de skills
+![Diagrama de paquetes por capas](diagramas/diagrama-paquetes.png){#fig-paquetes height=9.2}
 
-El contrato vive en un assembly sin referencias a la solución (@fig-plugins). Un importador declara nombre y parámetros y devuelve ImportedSkill con todo como texto, así la validación queda en un solo lugar: el alta de SkillService.
+![Jerarquía de excepciones](diagramas/clases-exceptions.png){#fig-exceptions height=12.3}
 
-![Contrato de los importadores y su carga](diagramas/clases-plugins-importadores.png){#fig-plugins width=14}
+<!-- a3 portrait -->
 
-## 2.5. WebApi, IDataAccess, DataAccess y Models
+![Paquetes anidados de WebApi y Models](diagramas/diagrama-paquetes-anidados.png){#fig-paquetes-anidados height=9.7}
 
-Los controllers dependen solo de interfaces de servicio; AuthenticationFilter guarda el usuario autenticado en HttpContext.Items (@fig-webapi). Cada repositorio EF implementa la interfaz de su raíz de agregado (@fig-dataaccess). En Models (@fig-models), los requests tienen propiedades nullables y ToEntity() pasa los valores al dominio, que los valida; ErrorResponse es el cuerpo de error único.
+![Modelo de dominio (paquete FarmeORT.Domain)](diagramas/Modelo de Dominio FarmeORT.png){#fig-dominio height=24.2}
 
-![Controllers y filtros de WebApi](diagramas/clases-webapi.png){#fig-webapi width=15}
+<!-- a3 landscape -->
 
-![Repositorios de DataAccess y sus interfaces](diagramas/clases-dataaccess.png){#fig-dataaccess}
+![Servicios de BusinessLogic y sus interfaces](diagramas/clases-businesslogic-servicios.png){#fig-servicios height=10.8}
+
+![Puntos de extensión: Strategy, Factory y Adapter](diagramas/clases-businesslogic-extension.png){#fig-extension height=10.9}
+
+![Controllers y filtros de WebApi](diagramas/clases-webapi.png){#fig-webapi height=12.1}
+
+![Repositorios de DataAccess y sus interfaces](diagramas/clases-dataaccess.png){#fig-dataaccess height=9.6}
+
+<!-- a3 portrait -->
+
+![Contrato de los importadores y su carga](diagramas/clases-plugins-importadores.png){#fig-plugins}
 
 ![Records de request y response de Models](diagramas/clases-models.png){#fig-models}
 
-## 2.6. Exceptions y jerarquía de herencia
-
-La única jerarquía de herencia propia es la de las excepciones (@fig-exceptions): una base por código HTTP y una subclase por motivo; el resto hereda del framework (ControllerBase, DbContext, TypeFilterAttribute). El ExceptionFilter traduce por la base, así que el Obligatorio 2 sumó siete motivos, como ConcurrentModification y TournamentSuspended (409), sin tocarlo. Los roles son el enum Role y no subclases, porque un Administrador cambia el rol de un usuario existente.
-
-![Jerarquía de excepciones](diagramas/clases-exceptions.png){#fig-exceptions}
+<!-- a4 -->
 
 # 3. Vista de procesos
 
-Se documentan las interacciones nuevas y las prioritarias que cambiaron; la sección 3.6 indica qué pasó con las demás del Obligatorio 1.
+Cada secuencia muestra el camino principal de una interacción nueva o de una prioritaria que cambió; los rechazos se listan en su nota, y el diagrama completo, con un break por rechazo, está en docs/diagramas. De las secuencias del Obligatorio 1, inscripción (1.5) y Tournament.AddRound no cambiaron; las de skills (2.2) y rondas (2.5) se rehicieron con el patrón de @fig-auditoria-torneo.
 
 ## 3.1. Estados del torneo
 
 Suspended solo se alcanza desde InProgress y Resume vuelve a él (@fig-estados); mientras dura, Tournament.EnsureIsNotSuspended rechaza lanzar y fallar con 409 y el motivo. Toda transición se audita.
 
-![Máquina de estados del torneo](diagramas/estados-torneo.png){#fig-estados width=11}
+## 3.2. Cargar los plugins e importar skills
 
-## 3.2. Importar skills
-
-SkillImportService ejecuta el importador y crea cada skill con el alta de SkillService; la respuesta lista importadas y rechazadas con su motivo (@fig-importar). La carga (@fig-carga-plugins) lee cada dll como bytes, descarta la copia del contrato y cachea por ruta y fecha.
-
-![Secuencia de la importación de skills](diagramas/secuencia-importar-skills.png){#fig-importar width=12}
-
-![Secuencia de la carga de plugins desde Plugins/](diagramas/secuencia-carga-plugins.png){#fig-carga-plugins width=11}
+La carga lee cada dll como bytes, descarta la copia del contrato y cachea por ruta y fecha (@fig-carga-plugins). SkillImportService ejecuta el importador y crea cada skill con el alta de SkillService; la respuesta lista importadas y rechazadas con su motivo (@fig-importar).
 
 ## 3.3. Auditoría de un torneo
 
 TournamentService modifica dentro de ITransactionRunner.Execute y llama a IAuditLogger.Record después del guardado y antes de confirmar (@fig-auditoria-torneo). Si falla el registro se deshace el cambio: operación y auditoría son atómicas (foro, 11/11).
 
-![Secuencia de la auditoría al modificar un torneo](diagramas/secuencia-auditoria-torneo.png){#fig-auditoria-torneo width=15}
+## 3.4. Lanzar una skill (1.8) y fallar una batalla (1.9)
 
-## 3.4. Lanzar una skill (1.8)
+BattleService descarta un torneo Suspendido y delega en Battle.Cast, que valida turno, repertorio, repetición y obligatorias pendientes (@fig-lanzar). Si dos lanzamientos compiten, el token del torneo hace fallar al segundo con 409. Al fallar, Battle.Resolve recibe elo.Calculate y el K de la regla del torneo: el dominio decide ganador y perdedor sin depender de IEloCalculator (@fig-fallar). Jugadores y torneo se guardan en un único SaveChanges, así un conflicto no deja efectos a medias.
 
-BattleService obtiene el torneo, el repertorio y las obligatorias, descarta un torneo Suspendido y delega en Battle.Cast, que valida estado, participación, turno, repertorio, repetición y obligatorias pendientes (@fig-lanzar). Si dos lanzamientos compiten, el token del torneo hace fallar al segundo con 409.
+<!-- a3 portrait -->
 
-![Secuencia del lanzamiento de una skill](diagramas/secuencia-lanzar-skill.png){#fig-lanzar height=14}
+![Máquina de estados del torneo](diagramas/estados-torneo.png){#fig-estados}
 
-## 3.5. Fallar una batalla (1.9)
+![Secuencia de la carga de plugins desde Plugins/](diagramas/secuencia-carga-plugins-resumen.png){#fig-carga-plugins height=25.0}
 
-Battle.Resolve recibe elo.Calculate y el K de la regla del torneo: el dominio decide ganador y perdedor sin depender de IEloCalculator (@fig-fallar). Jugadores y torneo se guardan en un único SaveChanges, así un conflicto no deja efectos a medias.
+![Secuencia de la importación de skills](diagramas/secuencia-importar-skills-resumen.png){#fig-importar height=17.1}
 
-![Secuencia del fallo de una batalla](diagramas/secuencia-fallar-batalla.png){#fig-fallar width=15}
+![Secuencia de la auditoría al modificar un torneo](diagramas/secuencia-auditoria-torneo-resumen.png){#fig-auditoria-torneo height=16.9}
 
-## 3.6. Secuencias del Obligatorio 1
+![Secuencia del lanzamiento de una skill](diagramas/secuencia-lanzar-skill-resumen.png){#fig-lanzar height=17.8}
 
-Siguen vigentes, en docs/diagramas, las de inscripción (1.5) y de Tournament.AddRound. El alta de skill (2.2) y la generación y finalización de rondas (2.5) siguen ahora el patrón de @fig-auditoria-torneo: el servicio abre la transacción, delega en la entidad, guarda y registra la auditoría antes de confirmar.
+![Secuencia del fallo de una batalla](diagramas/secuencia-fallar-batalla-resumen.png){#fig-fallar height=16.1}
+
+<!-- a4 -->
 
 # 4. Vista de desarrollo y vista física
 
-## 4.1. Componentes
+## 4.1. Componentes y despliegue
 
-Cada componente es un assembly (@fig-componentes); las bolas son interfaces provistas y los sockets, requeridas. Los contratos (IBusinessLogic, IDataAccess y SkillImporters.Abstractions) están en componentes propios para que WebApi, BusinessLogic y los plugins dependan de abstracciones. Domain no depende de infraestructura, así sus reglas se prueban sin base. Models aísla el contrato HTTP del dominio. Cada importador se despliega por separado: un formato nuevo es una dll nueva. La SPA solo depende del contrato HTTP.
+Cada assembly es un componente y las flechas son las referencias directas de cada proyecto (@fig-componentes). Los contratos (IBusinessLogic, IDataAccess y SkillImporters.Abstractions) están en componentes propios para que WebApi, BusinessLogic y los plugins dependan de abstracciones: WebApi referencia BusinessLogic y DataAccess solo para registrarlos en Program.cs. Domain y Exceptions no dependen de infraestructura, así sus reglas se prueban sin base ni HTTP. Models aísla el contrato HTTP del dominio. Y cada importador se despliega por separado: un formato nuevo es una dll que nadie referencia y que BusinessLogic carga por reflection.
 
-![Diagrama de componentes](diagramas/diagrama-componentes.png){#fig-componentes width=15}
+El servidor tiene IIS con dos sitios (la SPA compilada y la WebApi publicada en Release con Plugins/) y SQL Server Express (@fig-despliegue). El navegador descarga la SPA y le habla a la API por HTTP; la API usa la base por TDS. CORS y la cadena de conexión se configuran en appsettings.json, sin recompilar.
 
-## 4.2. Despliegue
-
-El servidor tiene IIS con dos sitios, la SPA compilada y la WebApi publicada en Release con Plugins/, y SQL Server Express (@fig-despliegue). El navegador descarga la SPA y le habla a la API por HTTP; la API usa la base por TDS. CORS y la cadena de conexión se configuran en appsettings.json, sin recompilar.
-
-![Diagrama de despliegue](diagramas/diagrama-despliegue.png){#fig-despliegue width=14}
-
-## 4.3. Modelo de datos
+## 4.2. Modelo de datos y mecanismo de acceso
 
 EF Core Code First [8] genera doce tablas en dieciséis migraciones, ocho del Obligatorio 2 (@fig-tablas): EloRules, con la regla Estándar como dato semilla; AuditLogs, con un índice por entidad y fecha; en Tournaments, la FK a la regla, el motivo de suspensión y el token de concurrencia; y en Registrations, un índice único filtrado que impide dos inscripciones Aceptadas del mismo jugador. Los enums van como texto; las FK al padre de un agregado borran en cascada y las demás son Restrict, para no perder historia.
 
-![Modelo de tablas de la base de datos](diagramas/modelo-base-de-datos.png){#fig-tablas width=14.5}
+Cada raíz de agregado tiene su interfaz en IDataAccess y su implementación EF, registradas como Scoped: un FarmeORTContext por request. TournamentRepository carga el agregado entero y lo guarda en un único SaveChanges con un token nuevo; si otro request lo cambió antes, FarmeORTContext traduce el conflicto a 409 ConcurrentModification. ITransactionRunner abre una transacción en el mismo contexto cuando una operación se guarda junto con su auditoría.
 
-## 4.4. Mecanismo de acceso a datos
+<!-- a3 portrait -->
 
-Cada raíz de agregado tiene su interfaz en IDataAccess y su implementación EF, registradas como Scoped: un FarmeORTContext por request. Los filtros llegan como Expression y EF los traduce a SQL. TournamentRepository carga el agregado entero y lo guarda en un único SaveChanges con un token nuevo; si otro request lo cambió antes, FarmeORTContext traduce DbUpdateConcurrencyException a ConcurrentModificationException (409). ITransactionRunner abre una transacción en el mismo contexto cuando una operación se guarda junto con su auditoría. El mapeo usa Fluent API y constructores privados, y los tests de persistencia corren sobre Sqlite en memoria.
+![Diagrama de componentes](diagramas/diagrama-componentes.png){#fig-componentes}
+
+![Modelo de tablas de la base de datos](diagramas/modelo-base-de-datos.png){#fig-tablas height=18.2}
+
+![Diagrama de despliegue](diagramas/diagrama-despliegue.png){#fig-despliegue}
+
+![Estructura del front: core, shared, layouts y features](diagramas/estructura-frontend.png){#fig-front height=20.0}
+
+<!-- a4 -->
 
 # 5. Frontend Angular
 
 ## 5.1. Estructura
 
-La SPA vive en frontend/, fuera de la solución .NET (@fig-front). core/ tiene lo transversal: AuthService, los interceptores de autenticación y de errores, roleGuard y anonymousGuard; shared/, la alerta de error y validaciones; layouts/, el menú por rol; y features/, una carpeta por funcionalidad con componentes, servicio HTTP y modelos. Cada feature es una ruta lazy, con roleGuard si exige rol, así tres personas agregaron pantallas sin pisarse. Hay dos ciclos entre features (tournaments con battles y con registrations) porque el detalle del torneo usa sus componentes; mover los modelos compartidos a shared/ los quitaría.
-
-![Estructura del front: core, shared, layouts y features](diagramas/estructura-frontend.png){#fig-front width=11}
+La SPA vive en frontend/, fuera de la solución .NET (@fig-front, con los diagramas del capítulo 4). core/ tiene lo transversal: AuthService, los interceptores de autenticación y de errores, roleGuard y anonymousGuard; shared/, la alerta de error y validaciones; layouts/, el menú por rol; y features/, una carpeta por funcionalidad con componentes, servicio HTTP y modelos. Cada feature es una ruta lazy, con roleGuard si exige rol, así tres personas agregaron pantallas sin pisarse. Hay dos ciclos entre features (tournaments con battles y con registrations) porque el detalle del torneo usa sus componentes; mover los modelos compartidos a shared/ los quitaría.
 
 ## 5.2. Decisiones de diseño y usabilidad
 
@@ -195,7 +195,9 @@ La SPA vive en frontend/, fuera de la solución .NET (@fig-front). core/ tiene l
 - **Heurísticas de Nielsen [9]:** estado visible (carga, vacío y error en cada pantalla, color por estado del torneo), consistencia, prevención de errores (confirmación antes de cancelar, suspender o quitar, y botones bloqueados durante una operación), el motivo de cada rechazo tal cual lo da la API, y menú adaptado al celular con foco visible y contraste AA.
 - **Importación desde metadatos:** el menú y un control por parámetro salen de GET /skill-importers, así un importador nuevo aparece sin tocar el front.
 - **Cuadro gráfico:** una columna por ronda y sin líneas, porque EloPairingStrategy reempareja cada ronda y las líneas sugerirían cruces falsos; el campeón se deriva con la regla de Tournament.Finish. Es un componente presentacional que recibe el detalle con input().
-- **Indicador de turno:** un hijo del inicio, solo para el Jugador, que consume GET /players/me/battles.
+- **Indicador de turno:** un hijo del inicio, solo para el Jugador, que consume GET /players/me/battles (@fig-inicio-jugador, en un celular: el menú se reacomoda, el rol queda a la vista y cada fila lleva a su batalla).
+
+![Inicio del Jugador con el indicador de turno (docs/capturas)](capturas/od2-130-inicio-jugador-recorte.png){#fig-inicio-jugador height=6.5}
 
 # 6. Justificación del diseño
 
@@ -281,7 +283,7 @@ Tabla: Métricas por assembly (NDepend) {#tab-metricas}
 
 ## 7.2. Análisis por principio
 
-**Distancia y abstracciones estables (SAP).** Siete assemblies están sobre la secuencia principal o cerca (D ≤ 0,21): las implementaciones son concretas e inestables, lo esperado para código que nadie usa, e IBusinessLogic (A = 0,54, I = 0,43) está casi sobre la recta; con IDataAccess, cumplen SAP. Los desvíos son Exceptions (0,65) y Domain (0,47), concretos y estables, en la zona de dolor. Se aceptan: Exceptions crece por agregado (un motivo es una clase nueva) y sus bases no cambian, y abstraer Domain con interfaces sería especulativo. El costo es real: el Obligatorio 2 modificó Tournament y Battle y eso recompiló todo lo que depende de Domain.
+**Distancia y abstracciones estables (SAP).** Ocho assemblies están sobre la secuencia principal o cerca (D ≤ 0,21): las implementaciones son concretas e inestables, lo esperado para código que nadie usa, e IBusinessLogic (A = 0,54, I = 0,43) está casi sobre la recta; con IDataAccess, cumplen SAP. Los desvíos son Exceptions (0,65) y Domain (0,47), concretos y estables, en la zona de dolor. Se aceptan: Exceptions crece por agregado (un motivo es una clase nueva) y sus bases no cambian, y abstraer Domain con interfaces sería especulativo. El costo es real: el Obligatorio 2 modificó Tournament y Battle y eso recompiló todo lo que depende de Domain.
 
 **Dependencias estables (SDP).** Se va de lo inestable a lo estable: WebApi (1,00) → BusinessLogic (0,99) → IBusinessLogic (0,43) → Domain (0,33) → Exceptions (0,09). La excepción aparente, IBusinessLogic → SkillImporters.Abstractions (0,61), es efecto del framework: dentro de la solución el contrato no depende de nada, así que su inestabilidad real es 0.
 
@@ -289,7 +291,7 @@ Tabla: Métricas por assembly (NDepend) {#tab-metricas}
 
 **Reuso común (CRP).** SkillImporters.Abstractions tiene solo los cinco tipos que todo importador usa. IBusinessLogic la cumple a medias: quien solo quiere IEloCalculator arrastra los doce servicios.
 
-**Cohesión (H).** Es baja en los contratos (IDataAccess 0,20, IBusinessLogic 0,49) porque sus interfaces no se usan entre sí, y en BusinessLogic (0,26), cuyos servicios son independientes. Domain (1,48) y WebApi (1,55) están en el rango recomendado.
+**Cohesión (H).** Es baja en los contratos (IDataAccess 0,20, IBusinessLogic 0,49) porque sus interfaces no se usan entre sí, y en BusinessLogic (0,26), cuyos servicios son independientes. WebApi (1,55) está en el rango que recomienda NDepend (1,5 a 4,0) y Domain (1,48), en el borde.
 
 ## 7.3. Fábrica de software y qué se cambiaría
 
@@ -309,7 +311,7 @@ Tabla: Herramientas de IA en el Obligatorio 2 {#tab-ia}
 <!-- cols: 18,22,60 -->
 | Integrante | Herramienta y modelo | Uso principal |
 |---|---|---|
-| Manuel García Conde | Claude Code (Claude Opus 5.5) y Codex | Plan y tickets, reglas de ELO, plugins, suspender y reanudar, front base, cuadro gráfico, revisión de PR, diagramas Astah por su API y esta documentación. Sus 420 commits son coautorados: 396 con Claude y 24 con Codex. |
+| Manuel García Conde | Claude Code (Claude Opus 5.5 y Fable 5.2) y Codex | Plan y tickets, reglas de ELO, plugins, suspender y reanudar, front base, cuadro gráfico, revisión de PR, diagramas Astah por su API y esta documentación. Sus más de 420 commits son coautorados: unos 400 con Claude y 24 con Codex. |
 | Juan Manuel Ciapessoni | Codex | Concurrencia (F1), visibilidad (F4), auditoría, consulta de torneos y pantallas del front. 112 de sus 216 commits son coautorados. |
 | Juan Manuel Rodríguez | OpenCode (Big Pickle) | Bloqueos de un torneo Suspendido y errores F2 y F3, con TDD. 8 de sus 22 commits son coautorados. |
 
@@ -317,7 +319,7 @@ CLAUDE.md y AGENTS.md, con el mismo contenido, fijan la arquitectura, las conven
 
 ## 8.3. Bitácora de decisiones de diseño
 
-La bitácora completa, con más de cien entradas fechadas en el formato de la letra, está en docs/bitacora-de-diseno.md; @tab-bitacora resume las principales del Obligatorio 2.
+La bitácora completa, con cerca de cien entradas fechadas en el formato de la letra, está en docs/bitacora-de-diseno.md; @tab-bitacora resume las principales del Obligatorio 2.
 
 Tabla: Decisiones principales del Obligatorio 2 {#tab-bitacora}
 <!-- cols: 17,33,27,23 -->
@@ -407,7 +409,41 @@ Tabla: Cobertura por assembly {#tab-cobertura}
 | SkillImporters (Abstractions, Json, Xml) | 100 % (71/71) | 100 % (10/10) | 4 |
 | **Total** | **99,9 % (2716/2717)** | **98,8 % (591/598)** | **189** |
 
-Las clases de las funcionalidades prioritarias y las nuevas del Obligatorio 2 tienen 100 % de líneas: Tournament, Battle, Skill, EloRule, AuditLog, BattleService, RoundService, SkillService, EloRuleService, SkillImportService, PluginSkillImporterProvider, AuditLogger, AuditLogService, TransactionRunner, FarmeORTContext, los dos importadores y los cuatro controllers nuevos. Falta cubrir una línea y siete ramas:
+@tab-cobertura-clases detalla las clases de las funcionalidades prioritarias del Obligatorio 1 y las nuevas del Obligatorio 2; todas, salvo TournamentAuditDescription, tienen 100 % de líneas.
+
+Tabla: Cobertura por clase de las funcionalidades prioritarias y de lo nuevo {#tab-cobertura-clases}
+<!-- cols: 40,24,18,18 -->
+| Clase (assembly) | Funcionalidad | Líneas | Ramas |
+|---|---|---|---|
+| Tournament (Domain) | 1.5, 2.3, 2.5, Suspendido | 100 % (199/199) | 100 % (76/76) |
+| Registration (Domain) | 1.5 | 100 % (11/11) | 100 % (2/2) |
+| RegistrationService | 1.5 | 100 % (50/50) | 94,4 % (34/36) |
+| Battle (Domain) | 1.8, 1.9 | 100 % (85/85) | 100 % (32/32) |
+| BattleParticipant (Domain) | 1.9 | 100 % (18/18) | 100 % (2/2) |
+| BattleService | 1.8, 1.9 | 100 % (69/69) | 100 % (18/18) |
+| StandardEloCalculator | 1.9 | 100 % (6/6) | sin ramas |
+| Skill (Domain) | 2.2 | 100 % (52/52) | 100 % (16/16) |
+| SkillService | 2.2, importación | 100 % (85/85) | 100 % (6/6) |
+| Round (Domain) | 2.5 | 100 % (22/22) | 100 % (8/8) |
+| RoundService | 2.5 | 100 % (50/50) | 100 % (12/12) |
+| EloPairingStrategy, BattleFactory | 2.5 | 100 % (16/16) | 100 % (4/4) |
+| TournamentService | 2.3, 2.5, Suspendido | 100 % (188/188) | 97,7 % (43/44) |
+| TournamentRepository (DataAccess) | todas | 100 % (65/65) | 83,3 % (5/6) |
+| EloRule (Domain) | Reglas de ELO | 100 % (21/21) | 100 % (12/12) |
+| EloRuleService, EloRuleRepository | Reglas de ELO | 100 % (44/44) | 100 % (4/4) |
+| SkillImportService | Importación | 100 % (46/46) | 100 % (22/22) |
+| PluginSkillImporterProvider | Importación | 100 % (48/48) | 100 % (6/6) |
+| JsonSkillImporter, XmlSkillImporter | Importación | 100 % (64/64) | 100 % (10/10) |
+| AuditLog (Domain) | Auditoría | 100 % (27/27) | 100 % (10/10) |
+| AuditLogger, AuditLogService, AuditDescription | Auditoría | 100 % (53/53) | 100 % (24/24) |
+| TournamentAuditDescription | Auditoría | 96 % (24/25) | 80 % (8/10) |
+| AuditLogRepository, AuditLogQuery (Models) | Auditoría | 100 % (41/41) | 100 % (8/8) |
+| TransactionRunner (DataAccess) | Auditoría, concurrencia | 100 % (44/44) | 100 % (12/12) |
+| FarmeORTContext (DataAccess) | Concurrencia, todas | 100 % (163/163) | 100 % (10/10) |
+| PlayerTurnBattlesQuery (Models) | Indicador de turno | 100 % (14/14) | 100 % (10/10) |
+| EloRules, SkillImporters, AuditLogs y PlayerBattlesController | Ob2 | 100 % (24/24) | sin ramas |
+
+Falta cubrir una línea y siete ramas:
 
 - TournamentAuditDescription (una línea y dos ramas): el brazo por defecto del switch sobre TournamentStatus, inalcanzable porque los cinco estados tienen su texto, y la descripción de una regla de ELO que ya no existe, imposible porque las reglas no se borran.
 - TournamentService y ExceptionFilter (una rama cada uno): el organizador inexistente incluso entre los dados de baja y un tipo de excepción cuyo nombre no termina en Exception. Ya estaban en el Obligatorio 1 y son defensivas.
