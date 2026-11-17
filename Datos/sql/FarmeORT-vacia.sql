@@ -1,4 +1,4 @@
-﻿-- OD2-45, OD2-144. Base NUEVA; no ejecutar ambos scripts sobre la misma base.
+﻿-- OD2-45, OD2-144, OD2-147. Base NUEVA; no ejecutar ambos scripts sobre la misma base.
 -- sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -v DatabaseName=FarmeORT -i <este archivo>
 :On Error exit
 USE [master];

@@ -8,7 +8,7 @@
   "item": [
     {
       "name": "Demo video (OD2-48)",
-      "description": "Recorrido para el video de entrega. Requiere la base restaurada con Datos/FarmeORT-datos.sql: usa las skills 1–4 y los jugadores jugador5–8 del seed. Ejecutar en orden, uno por uno con Send o con el Runner; se puede repetir porque genera códigos y emails nuevos.",
+      "description": "Recorrido para el video de entrega. Requiere la base restaurada con Datos/FarmeORT-datos.sql: usa las skills 1–4 y los jugadores florencia, mateo, agustina y nicolas (IDs 8 a 11) del seed. Ejecutar en orden, uno por uno con Send o con el Runner; se puede repetir porque genera códigos y emails nuevos.",
       "item": [
         {
           "name": "01 Login Administrador (1.1) -> 200",
@@ -611,7 +611,7 @@
           "response": []
         },
         {
-          "name": "13 Inscripción de jugador5 (1.5) -> 201",
+          "name": "13 Inscripción de FlorTralalero (1.5) -> 201",
           "event": [
             {
               "listen": "prerequest",
@@ -621,7 +621,7 @@
                   "pm.sendRequest({",
                   " url: pm.variables.replaceIn('{{baseUrl}}/sessions'), method: 'POST',",
                   " header: { 'Content-Type': 'application/json' },",
-                  " body: { mode: 'raw', raw: JSON.stringify({ email: 'jugador5@farmeort.local', password: 'PlayerPassword#123' }) }",
+                  " body: { mode: 'raw', raw: JSON.stringify({ email: 'florencia@farmeort.local', password: 'PlayerPassword#123' }) }",
                   "}, (err, res) => pm.collectionVariables.set('demoPlayerToken', res.json().token));"
                 ]
               }
@@ -668,7 +668,7 @@
           "response": []
         },
         {
-          "name": "14 Inscripción de jugador6 -> 201",
+          "name": "14 Inscripción de MateoBeat -> 201",
           "event": [
             {
               "listen": "prerequest",
@@ -678,7 +678,7 @@
                   "pm.sendRequest({",
                   " url: pm.variables.replaceIn('{{baseUrl}}/sessions'), method: 'POST',",
                   " header: { 'Content-Type': 'application/json' },",
-                  " body: { mode: 'raw', raw: JSON.stringify({ email: 'jugador6@farmeort.local', password: 'PlayerPassword#123' }) }",
+                  " body: { mode: 'raw', raw: JSON.stringify({ email: 'mateo@farmeort.local', password: 'PlayerPassword#123' }) }",
                   "}, (err, res) => pm.collectionVariables.set('demoPlayerToken', res.json().token));"
                 ]
               }
@@ -725,7 +725,7 @@
           "response": []
         },
         {
-          "name": "15 Inscripción de jugador7 -> 201",
+          "name": "15 Inscripción de AguMoonwalk -> 201",
           "event": [
             {
               "listen": "prerequest",
@@ -735,7 +735,7 @@
                   "pm.sendRequest({",
                   " url: pm.variables.replaceIn('{{baseUrl}}/sessions'), method: 'POST',",
                   " header: { 'Content-Type': 'application/json' },",
-                  " body: { mode: 'raw', raw: JSON.stringify({ email: 'jugador7@farmeort.local', password: 'PlayerPassword#123' }) }",
+                  " body: { mode: 'raw', raw: JSON.stringify({ email: 'agustina@farmeort.local', password: 'PlayerPassword#123' }) }",
                   "}, (err, res) => pm.collectionVariables.set('demoPlayerToken', res.json().token));"
                 ]
               }
@@ -829,7 +829,7 @@
           "response": []
         },
         {
-          "name": "17 Inscripción de jugador8, completa el cupo -> 201",
+          "name": "17 Inscripción de NicoGriddy, completa el cupo -> 201",
           "event": [
             {
               "listen": "prerequest",
@@ -839,7 +839,7 @@
                   "pm.sendRequest({",
                   " url: pm.variables.replaceIn('{{baseUrl}}/sessions'), method: 'POST',",
                   " header: { 'Content-Type': 'application/json' },",
-                  " body: { mode: 'raw', raw: JSON.stringify({ email: 'jugador8@farmeort.local', password: 'PlayerPassword#123' }) }",
+                  " body: { mode: 'raw', raw: JSON.stringify({ email: 'nicolas@farmeort.local', password: 'PlayerPassword#123' }) }",
                   "}, (err, res) => pm.collectionVariables.set('demoPlayerToken', res.json().token));"
                 ]
               }
@@ -886,7 +886,7 @@
           "response": []
         },
         {
-          "name": "18 Rechazo 1.5: jugador8 ya inscripto -> 409 PlayerAlreadyRegistered",
+          "name": "18 Rechazo 1.5: NicoGriddy ya inscripto -> 409 PlayerAlreadyRegistered",
           "event": [
             {
               "listen": "test",
@@ -12486,7 +12486,7 @@
                       "    const tournament = pm.response.json().find(t => t.id === Number(pm.collectionVariables.get('queryTournamentId')));",
                       "    pm.expect(tournament).to.have.all.keys('id', 'code', 'name', 'description', 'status', 'startDate', 'endDate', 'capacity', 'acceptedRegistrations', 'organizerId', 'organizerName', 'eloRule');",
                       "    pm.expect(tournament.acceptedRegistrations).to.eql(0);",
-                      "    pm.expect(tournament.organizerName).to.eql('Organizador FarmeORT');",
+                      "    pm.expect(tournament.organizerName).to.be.oneOf(['Organizador FarmeORT', 'Martín Pereira']); // base vacía (bootstrap) o con datos",
                       "});",
                       "pm.test('El listado muestra la regla completa de cada torneo', () => {",
                       "  pm.response.json().forEach(t => pm.expect(t.eloRule).to.have.all.keys('id', 'name', 'kFactor'));",
@@ -12856,7 +12856,7 @@
                       "pm.test('trae todo el detalle en una sola respuesta', () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('queryTournamentId')));",
-                      "    pm.expect(body.organizerName).to.eql('Organizador FarmeORT');",
+                      "    pm.expect(body.organizerName).to.be.oneOf(['Organizador FarmeORT', 'Martín Pereira']); // base vacía (bootstrap) o con datos",
                       "    pm.expect(body.mandatorySkills.map(s => s.id)).to.eql([Number(pm.collectionVariables.get('querySkillId'))]);",
                       "    pm.expect(body.players).to.be.an('array');",
                       "    pm.expect(body.rounds).to.eql([]);",
