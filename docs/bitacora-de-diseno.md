@@ -2383,3 +2383,21 @@ El mismo script, en modo claro y en oscuro, a 375 px y en escritorio, con Admini
 **Problema y decisión.** La tabla omitía el ID autogenerado del registro, aunque la API y el modelo Angular ya lo incluían. Se agrega como primera columna «ID del registro», con `scope="col"` y el valor `entry.id`, separado de «ID de la entidad». Se usa la identidad persistida; un contador de filas no permitiría identificar el registro real. Se conservan filtros, orden, fechas con offset, permisos, estados y contenedor responsive.
 
 **Evidencia e IA.** Codex (GPT-6) asistió en la modificación mínima de la plantilla y la verificación. Se siguió la decisión indicada por JMC, sin ampliar el contrato ni el backend. Build de producción y formato de la plantilla correctos; recorrido como Administrador contra API real y SQL Server QA: Skill 1 muestra registro 13; Torneo 3 muestra 11, 10 y 9, coincidentes con el GET. Se verificaron vacío y desplazamiento horizontal a 390 px. Conceptos: identidad persistente y separación entre presentación y contrato.
+
+## 2026-11-17 — El anónimo sigue consultando el catálogo de skills (respuesta del foro, OD2-89)
+
+**Problema.** El 17/11 el foro respondió cómo resolver el filtro por skill obligatoria del listado de torneos (1.3) para el anónimo, que no ve el catálogo. Según la respuesta, se puede habilitar una consulta pública de solo lectura con lo mínimo para armar el selector: id, código y nombre. La consulta completa con filtros de 2.2 sigue siendo de los roles con sesión: el Administrador y, según el foro del Ob1 (07/09 y 10/09), también el Organizador y el Jugador. Nosotros ya teníamos `GET /skills` y `GET /skills/{id}` públicos desde el Ob1 (especificación, sección del recurso `/skills`), así que el anónimo recibe la representación completa y puede usar los filtros.
+
+**Alternativas.** (a) Restringir `GET /skills` a usuarios con sesión y agregar un endpoint público mínimo, por ejemplo con `id`, `code` y `name`, para el selector. (b) Mantener la consulta pública como está y justificarla.
+
+**Decisión y justificación.** Se eligió (b).
+- La respuesta del foro permite habilitar la consulta pública ("pueden habilitar"); no obliga a quitar la que ya existe. La gestión (alta, modificación y cambio de estado) sigue siendo exclusiva del Administrador, con `[AuthenticationFilter]` y `[AuthorizationFilter(Role.Administrator)]`.
+- El catálogo no tiene datos sensibles ni datos de usuarios: código, nombre, descripción, categoría, dificultad y si está activa. El detalle público de un torneo (`GET /tournaments/{id}`) ya devuelve las skills obligatorias con esa misma representación completa, así que un endpoint mínimo no ocultaría nada que el anónimo no vea ya.
+- (a) implicaba, a dos días de la entrega, cambiar un contrato del Ob1 que usan el selector del listado, el repertorio (1.4) y las obligatorias (2.4), con TDD, especificación, front y Postman, y el riesgo de romper pantallas que ya funcionan. El beneficio era solo de alcance, no de seguridad.
+- El selector del listado de torneos ya funciona para el anónimo con `GET /skills` sin token, incluidas las skills inactivas que pueden estar en torneos históricos.
+
+**Conceptos del curso.** Autorización por rol con filtros de acción, diseño del contrato REST (un recurso con una representación, no un endpoint por consumidor) y estabilidad del contrato publicado.
+
+**Evidencia.** `SkillsController`: los `GET` no llevan filtros de autenticación, y los `POST`, `PUT` y `PATCH` sí. La especificación ya documenta los roles Anónimo, Jugador, Organizador y Administrador para los dos `GET`. El listado de torneos (`tournament-list.component.ts`, `loadSkills`) arma el selector con esa consulta. Respuesta del foro registrada en las aclaraciones del Ob2 del equipo.
+
+**Propuesto por IA.** Claude (Claude Code) leyó la respuesta del foro, detectó la diferencia con el contrato actual y planteó las dos alternativas. El equipo (Manuel) eligió mantener la consulta pública. Claude escribió esta entrada.
