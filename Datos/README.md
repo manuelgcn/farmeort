@@ -126,10 +126,8 @@ Actualización OD2-152 (14/11/2026): ambos scripts incluyen `AddTournamentSuspen
 - Scripts regenerados sobre `develop` (`84a3bb5`) con las 16 migraciones; el esquema es el mismo de OD2-152 y solo cambia el seed.
 - Ambos scripts se instalaron en bases nuevas de SQL Server Express. La vacía tiene la regla 1 y las tablas de negocio vacías, sin usuarios hasta que arranca la API. La con datos tiene 3 reglas, 11 usuarios, 6 skills, 32 declaraciones, 7 torneos, 36 inscripciones, 7 rondas, 15 batallas, 30 participantes, 66 turnos y 31 registros de auditoría.
 - API Release sobre la base con datos: login de los 11 usuarios; `GET` de los 7 torneos y las 15 batallas con 200 (EF vuelve a validar cada fila al leerla); el anónimo ve 6 torneos, sin el Cancelado; el indicador de turno devuelve exactamente la tabla de arriba; lanzar en `COPA05` da 409 `TournamentSuspended` con el motivo; la auditoría por entidad devuelve los textos esperados; acentos conservados.
-- Newman, colección completa sobre la base con datos: **765 solicitudes / 2015 aserciones / 1 falla**, la del paso 11 de `Demo video`, que no depende del seed (ver abajo). Sobre la base vacía, todas las carpetas menos `Demo video`: 0 fallas.
+- Newman, colección completa sobre la base con datos y con la colección de OD2-161 (fechas en hora local): **764 solicitudes / 2013 aserciones / 0 fallas**, corrida a las 22:05. Antes de OD2-161 fallaba el paso 11 de `Demo video` entre las 21:00 y las 24:00: la colección mandaba la fecha UTC y la API la valida contra la local. Sobre la base vacía, todas las carpetas menos `Demo video`: 0 fallas.
 - `cargar-con-datos.cmd`, `cargar-vacia.cmd` y de nuevo `cargar-con-datos.cmd` sobre una base de prueba (`DB` y `SIN_CONFIRMAR=1`): 11, 0 y 11 usuarios. Ejecutar el script sobre una base existente se rechaza sin modificarla.
-
-Falla conocida de la colección: entre las 21:00 y las 24:00 de Uruguay, el paso 11 de `Demo video` responde 400. El script calcula `demoToday` con `toISOString()`, que da la fecha UTC (ya es el día siguiente), y la API valida la fecha de declaración contra la fecha local. El video se graba desde el front y no la usa.
 
 ## Validación de OD2-102 — 06/11/2026
 
