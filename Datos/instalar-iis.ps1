@@ -63,10 +63,13 @@ $login = "IIS APPPOOL\$api"
 sqlcmd -S $Servidor -E -C -b -Q "IF SUSER_ID(N'$login') IS NULL CREATE LOGIN [$login] FROM WINDOWS; ALTER SERVER ROLE sysadmin ADD MEMBER [$login];"
 if ($LASTEXITCODE) { Fallar "no se pudo dar acceso a $login en SQL Server." }
 
-Paso '5. CORS: agregar el origen de la SPA'
+Paso '5. CORS: agregar el origen de la SPA (y la instancia de SQL Server en la connection string)'
 $config = "$destino\appsettings.json"
 $origenes = '"AllowedOrigins": [ "http://localhost:4200", "http://localhost:8080", "http://' + $Ip + ':8080" ]'
-[IO.File]::WriteAllText($config, ([IO.File]::ReadAllText($config) -replace '"AllowedOrigins":\s*\[[^\]]*\]', $origenes))
+$servidorJson = $Servidor.Replace('\', '\\')   # dentro del JSON la barra va doble
+$texto = [IO.File]::ReadAllText($config) -replace '"AllowedOrigins":\s*\[[^\]]*\]', $origenes
+$texto = [regex]::Replace($texto, 'Server=[^;"]*', { "Server=$servidorJson" })
+[IO.File]::WriteAllText($config, $texto)
 
 Paso '6. Sitio de la SPA (puerto 8080)'
 & $appcmd add apppool /name:$spa /managedRuntimeVersion:"" | Out-Null

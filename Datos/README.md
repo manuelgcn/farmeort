@@ -16,7 +16,7 @@ La **máquina 1** tiene SQL Server, la API y la SPA, cada una en su sitio de IIS
 
 Todas las rutas de esta guía se copian tal cual, con las barras invertidas de Windows: `.\SQLEXPRESS`, `C:\inetpub\wwwroot`.
 
-**Camino rápido:** después del paso 0, clic derecho en `Datos\instalar-iis.cmd` → **Ejecutar como administrador**. Hace los pasos 1 a 7: borra y recrea la base con datos (`-BaseVacia` para la vacía), detecta la IP (`-Ip 10.0.0.15` para forzarla), desbloquea `modules` y `handlers` de IIS, abre el firewall y prueba la API y la SPA por IP. Al terminar muestra la URL para la máquina 2: queda solo el paso 8. Se puede repetir. En el ensayo de OD2-146 (17/11/2026), con IIS recién instalado y el Hosting Bundle 10, URL Rewrite y SQL Server Express ya instalados, el script tardó 7 s. Si falla, seguir los pasos a mano.
+**Camino rápido:** después del paso 0, clic derecho en `Datos\instalar-iis.cmd` → **Ejecutar como administrador**. Hace los pasos 1 a 7: borra y recrea la base con datos (`-BaseVacia` para la vacía), detecta la IP (`-Ip 10.0.0.15` para forzarla), usa `.\SQLEXPRESS` (`-Servidor <instancia>` para otra: también la escribe en la connection string), desbloquea `modules` y `handlers` de IIS, abre el firewall y prueba la API y la SPA por IP. Al terminar muestra la URL para la máquina 2: queda solo el paso 8. Se puede repetir. En el ensayo de OD2-146 (17/11/2026), con IIS recién instalado y el Hosting Bundle 10, URL Rewrite y SQL Server Express ya instalados, el script tardó 7 s. Si falla, seguir los pasos a mano.
 
 ### 0. Verificar la máquina 1 (2 min)
 
