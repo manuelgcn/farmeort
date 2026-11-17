@@ -16,6 +16,8 @@ La **máquina 1** tiene SQL Server, la API y la SPA, cada una en su sitio de IIS
 
 Todas las rutas de esta guía se copian tal cual, con las barras invertidas de Windows: `.\SQLEXPRESS`, `C:\inetpub\wwwroot`.
 
+**Camino rápido:** después del paso 0, clic derecho en `Datos\instalar-iis.cmd` → **Ejecutar como administrador**. Hace los pasos 1 a 7: borra y recrea la base con datos (`-BaseVacia` para la vacía), detecta la IP (`-Ip 10.0.0.15` para forzarla), desbloquea `modules` y `handlers` de IIS, abre el firewall y prueba la API y la SPA por IP. Al terminar muestra la URL para la máquina 2: queda solo el paso 8. Se puede repetir. En el ensayo de OD2-146 (17/11/2026), con IIS recién instalado y el Hosting Bundle 10, URL Rewrite y SQL Server Express ya instalados, el script tardó 7 s. Si falla, seguir los pasos a mano.
+
 ### 0. Verificar la máquina 1 (2 min)
 
 1. **IIS** (`inetmgr`) → servidor → **Módulos**: tiene que aparecer `AspNetCoreModuleV2`. Si no aparece, instalar el **ASP.NET Core 10 Hosting Bundle** (el runtime, no el SDK) y ejecutar `iisreset` en una consola de administrador.
@@ -42,6 +44,13 @@ Sin `sqlcmd`, desde SSMS:
 `Win + R` → `cmd` → `ipconfig`. Anotar la **Dirección IPv4**, por ejemplo `10.0.0.15`. En lo que sigue, `<IP>` es esa dirección.
 
 ### 4. Sitio de la API (2 min)
+
+0. En una consola de **administrador**, desbloquear las secciones que usa el `web.config` de la API. Un IIS recién instalado las trae bloqueadas, y sin esto la API da 500.19 (`0x80070021`):
+
+   ```bat
+   %windir%\system32\inetsrv\appcmd unlock config -section:system.webServer/modules
+   %windir%\system32\inetsrv\appcmd unlock config -section:system.webServer/handlers
+   ```
 
 1. En IIS: **Sitios → Agregar sitio web**.
    - Nombre: `FarmeORT-API`.
@@ -101,7 +110,9 @@ Imprime el archivo que cambió. A mano, con Notepad++: **Buscar → Buscar en ar
 | Síntoma | Causa y arreglo |
 |---|---|
 | 500.19 en la SPA | Falta URL Rewrite (paso 0.2). Instalarlo y reiniciar el sitio. |
-| 500.19 o 500.21 en la API | Falta el Hosting Bundle, o se instaló antes que IIS. Instalarlo de nuevo y ejecutar `iisreset`. |
+| 500.19 en la API con código `0x80070021` ("Esta sección de configuración no puede utilizarse en esta ruta") | IIS bloquea `modules` y `handlers`. En una consola de administrador: `%windir%\system32\inetsrv\appcmd unlock config -section:system.webServer/modules` y lo mismo con `-section:system.webServer/handlers`. `instalar-iis.cmd` ya lo hace. |
+| 500.31 en la API | El Hosting Bundle es de otra versión de .NET. Instalar el de **ASP.NET Core 10** y ejecutar `iisreset`. |
+| 500.19 o 500.21 en la API con otro código | Falta el Hosting Bundle, o se instaló antes que IIS. Instalarlo de nuevo y ejecutar `iisreset`. |
 | 500.30 en la API | La API no arranca. Casi siempre es el login `IIS APPPOOL\FarmeORT-API` (paso 4.3) o la connection string. Para ver el error, poner `stdoutLogEnabled="true"` en `C:\inetpub\wwwroot\FarmeORT\web.config` y crear la carpeta `logs` al lado. |
 | La SPA carga, pero el login dice "No se pudo conectar con la API.", o la consola del navegador muestra `CORS` | Falta el origen exacto en `Cors:AllowedOrigins` (paso 5) o no se recicló el pool. |
 | Las peticiones siguen yendo a `localhost:5193` | No se reemplazó la IP (paso 7), o el navegador usa la copia vieja (`Ctrl + F5`). |
@@ -130,6 +141,7 @@ Copy-Item -Recurse frontend/dist/farmeort/browser Aplicación/spa
 |---|---|
 | `cargar-con-datos.cmd` | Doble clic: deja la base `FarmeORT` con el esquema y los datos de prueba. |
 | `cargar-vacia.cmd` | Doble clic: deja la base `FarmeORT` con el esquema y sin datos. |
+| `instalar-iis.cmd` | Clic derecho → Ejecutar como administrador: instala la API y la SPA en el IIS de esta máquina (pasos 1 a 7 de la guía de IIS). |
 | `importacion/` | `skills.json` y `skills.xml` para los importadores de skills: cuatro válidas, siete inválidas (una por motivo) y dos duplicadas por archivo. |
 | `levantar-api.cmd` | Doble clic: levanta la API publicada (`Aplicación/`) en `http://localhost:5193/api/v1` sobre la base `FarmeORT`, sin tocar los datos. |
 | `postman/` | Colección `FarmeORT API` y environment `FarmeORT local`. |
