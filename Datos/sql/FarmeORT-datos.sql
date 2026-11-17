@@ -373,17 +373,17 @@ DECLARE @Now datetime2 = SYSUTCDATETIME();
 DECLARE @Today date = CONVERT(date, @Now);
 SET IDENTITY_INSERT [Users] ON;
 INSERT INTO [Users] ([Id], [Name], [LastName], [Email], [Nickname], [PasswordHash], [BirthDate], [Role], [Elo], [IsDeleted]) VALUES
-(1, N'Admin', N'FarmeORT', N'admin@farmeort.local', N'AdminFarmeORT', N'AQAAAAIAAYagAAAAELEBaYe9RXGbXMTpxk1UddGm2HJLgphl6nLeDSQ4dhjnHVhwlM7aSMu2V1apb9H12g==', '19900101', N'Administrator', 1200, 0),
-(2, N'Organizador', N'FarmeORT', N'organizador@farmeort.local', N'OrganizaFarmeORT', N'AQAAAAIAAYagAAAAEF9901Z2OLfdLaJyQFbVcpG+z21tuCg6Ut6T3o+KFhxhD3/DwZMTIhJbWlwL+y8VQA==', '19900101', N'Organizer', 1200, 0),
-(3, N'Organizadora', N'FarmeORT', N'organizador2@farmeort.local', N'OrganizaDos', N'AQAAAAIAAYagAAAAEJYGq0vlVG7zrR6Ys0ZEJVjA1VD+5hs4JJYwHyajqPcNYr5kEiVhaskv9HHpw2YTDQ==', '19900101', N'Organizer', 1200, 0),
-(4, N'Jugador1', N'Prueba', N'jugador1@farmeort.local', N'Jugador1', N'AQAAAAIAAYagAAAAECui4GMkcaFZQtv+cH0mBNMPbeqlVtK83eYeNB6OBn11jpjwngYFW4pBf0EmpyZKQg==', '19900101', N'Player', 1216, 0),
-(5, N'Jugador2', N'Prueba', N'jugador2@farmeort.local', N'Jugador2', N'AQAAAAIAAYagAAAAEILRHksmZWNj03/4iiLiuk6r/Ckfo3NGXG8tMz4UYwOfr8xGkhsgjVr74uGBTtHxMg==', '19900101', N'Player', 1184, 0),
-(6, N'Jugador3', N'Prueba', N'jugador3@farmeort.local', N'Jugador3', N'AQAAAAIAAYagAAAAEJ5t2TCqXkoDdgqUinI7R8nI0PMANFIIiSjgrSGO4XrqBm5A7JiZJQsitttzt8g7qg==', '19900101', N'Player', 1216, 0),
-(7, N'Jugador4', N'Prueba', N'jugador4@farmeort.local', N'Jugador4', N'AQAAAAIAAYagAAAAELl67GFX2j/qFNtuJnVFAAQ865q79VrK02KVVFi2vj/lSj0IDQqNTbreMTs6Fu9F+A==', '19900101', N'Player', 1184, 0),
-(8, N'Jugador5', N'Prueba', N'jugador5@farmeort.local', N'Jugador5', N'AQAAAAIAAYagAAAAENeJwruyOjOa3xMZHiq5Budi4GG7SZR7aIZC1vKmWeLs177BMAR92ox7H7dZqut+sA==', '19900101', N'Player', 1200, 0),
-(9, N'Jugador6', N'Prueba', N'jugador6@farmeort.local', N'Jugador6', N'AQAAAAIAAYagAAAAEJExW7GDNd/z8sAj51JNNyy8tYN6AabIt8adw+837CqhA+FmOdSBn9EofMk4mFvlPQ==', '19900101', N'Player', 1200, 0),
-(10, N'Jugador7', N'Prueba', N'jugador7@farmeort.local', N'Jugador7', N'AQAAAAIAAYagAAAAEIU3JuDjHZib90XS0bou/uAf/Y3Lu3U1XStV6LKWO9i/DPJ6EJHJWQv1bNYH9/0XTA==', '19900101', N'Player', 1200, 0),
-(11, N'Jugador8', N'Prueba', N'jugador8@farmeort.local', N'Jugador8', N'AQAAAAIAAYagAAAAEEc0JGeJKXjlVNOt8OjoV9eHUuJl7VkXKhAWmD2XmXXCJyWFlJdx3jWPzrpQ9cVK6g==', '19900101', N'Player', 1200, 0);
+(1, N'Admin', N'FarmeORT', N'admin@farmeort.local', N'AdminFarmeORT', N'AQAAAAIAAYagAAAAEFzysqY01WlZ4VJcQ6YIBCPoOvjALhXivYGKBUg0DKzrQyli9eTBY7vtst7vMqwL2Q==', '19900101', N'Administrator', 1200, 0),
+(2, N'Organizador', N'FarmeORT', N'organizador@farmeort.local', N'OrganizaFarmeORT', N'AQAAAAIAAYagAAAAELqMcXCsYXjcIETNDVPkJ0I8Qbpm9a7VxB9H7KuvBNAPhGmdqEjVdLpxinX7s9wSWQ==', '19900101', N'Organizer', 1200, 0),
+(3, N'Organizadora', N'FarmeORT', N'organizador2@farmeort.local', N'OrganizaDos', N'AQAAAAIAAYagAAAAEG7wQlt2AzlLf+Xgt/AZz0Kp87Jyqtg08Cn0h9t6zj8l7NKPfRmrn+6vlBArUg/FqQ==', '19900101', N'Organizer', 1200, 0),
+(4, N'Jugador1', N'Prueba', N'jugador1@farmeort.local', N'Jugador1', N'AQAAAAIAAYagAAAAEOzMJm05zAXOZxl8I7PHsOzP5lvxzENNmEOh2/19ZplApztxEWNrIALR/nRJyVym3g==', '19900101', N'Player', 1216, 0),
+(5, N'Jugador2', N'Prueba', N'jugador2@farmeort.local', N'Jugador2', N'AQAAAAIAAYagAAAAENxTfJPdEh/YrhvmDM1qOi9lQ1VscinMwdtP5sNSwoiterFDz728+1pzpvV+HjZECQ==', '19900101', N'Player', 1184, 0),
+(6, N'Jugador3', N'Prueba', N'jugador3@farmeort.local', N'Jugador3', N'AQAAAAIAAYagAAAAEP9FN2IE0EYcnSrrOT5rdpwYinBnm5Roj/AcRcOO6MjRTbnqANl3OugqOTwZTfx/Kw==', '19900101', N'Player', 1216, 0),
+(7, N'Jugador4', N'Prueba', N'jugador4@farmeort.local', N'Jugador4', N'AQAAAAIAAYagAAAAEK6NznbpeNpG71I1GauGhzLMxXOmxiYLib57KQ1y3O6nr2mL2NFgEid1wxCO8Im1eQ==', '19900101', N'Player', 1184, 0),
+(8, N'Jugador5', N'Prueba', N'jugador5@farmeort.local', N'Jugador5', N'AQAAAAIAAYagAAAAEL+LtZZY9/w1NExAlZJoc0v7mBhPi6JCX42R5HGQLzriKXBuKnqumdBRigzoFM7rlg==', '19900101', N'Player', 1200, 0),
+(9, N'Jugador6', N'Prueba', N'jugador6@farmeort.local', N'Jugador6', N'AQAAAAIAAYagAAAAEJd7W7fpaMH+rTffUjHQsoo48HgUexm+sJopfrTe7ZLn1MuiSI73vIbEc8CTLLoZPQ==', '19900101', N'Player', 1200, 0),
+(10, N'Jugador7', N'Prueba', N'jugador7@farmeort.local', N'Jugador7', N'AQAAAAIAAYagAAAAEOlDXVRjrOt3NCehLAPO1hX/hf0gvzVx6Ze2xn30uavhWn42TrKeybhh2umQwd7B+Q==', '19900101', N'Player', 1200, 0),
+(11, N'Jugador8', N'Prueba', N'jugador8@farmeort.local', N'Jugador8', N'AQAAAAIAAYagAAAAEONjsbiGIl4NOMFDEiv/lA39s4Z2Nba9Y4IdKa12YTte5XV3vZLwFDVShq+lPiob4w==', '19900101', N'Player', 1200, 0);
 SET IDENTITY_INSERT [Users] OFF;
 SET IDENTITY_INSERT [Skills] ON;
 INSERT INTO [Skills] ([Id], [Code], [Name], [Description], [Category], [Difficulty], [IsActive]) VALUES
@@ -395,7 +395,7 @@ INSERT INTO [Skills] ([Id], [Code], [Name], [Description], [Category], [Difficul
 (6, N'AURA06', N'Giro antiguo', N'Skill retirada del catálogo activo de prueba.', N'Baile', 3, 0);
 SET IDENTITY_INSERT [Skills] OFF;
 INSERT INTO [PlayerSkills] ([PlayerId], [SkillId], [Level], [DeclarationDate])
-SELECT u.Id, s.Id, s.Id + 1, DATEADD(day, -10, @Today)
+SELECT u.Id, s.Id, s.Id + 1, DATEADD(day, -55, @Today)
 FROM [Users] u CROSS JOIN [Skills] s WHERE u.Role = N'Player' AND s.IsActive = 1;
 
 SET IDENTITY_INSERT [Tournaments] ON;
@@ -501,10 +501,10 @@ INSERT INTO [BattleParticipants] ([Id], [RegistrationId], [PlaysFirst], [EloBefo
 (19, 26, 1, 1184, NULL, 10),
 (20, 27, 0, 1216, NULL, 10),
 (21, 29, 1, 1200, 1200, 11),
-(22, 30, 0, 1200, 1200, 11),
+(22, 31, 0, 1200, 1200, 11),
 (23, 32, 1, 1200, 1200, 12),
-(24, 31, 0, 1200, 1200, 12),
-(25, 31, 1, 1200, 1200, 13),
+(24, 30, 0, 1200, 1200, 12),
+(25, 30, 1, 1200, 1200, 13),
 (26, 29, 0, 1200, 1200, 13),
 (27, 33, 1, 1200, NULL, 14),
 (28, 34, 0, 1200, NULL, 14),
@@ -524,28 +524,28 @@ INSERT INTO [BattleTurns] ([Number], [PlayerId], [SkillId], [BattleId], [CastAt]
 (1, 5, 2, 10, DATEADD(minute, -4250, @Now)),
 (2, 6, 2, 10, DATEADD(minute, -4240, @Now)),
 (1, 8, 1, 11, DATEADD(minute, -43130, @Now)),
-(2, 9, 1, 11, DATEADD(minute, -43120, @Now)),
+(2, 10, 1, 11, DATEADD(minute, -43120, @Now)),
 (3, 8, 2, 11, DATEADD(minute, -43110, @Now)),
-(4, 9, 2, 11, DATEADD(minute, -43100, @Now)),
+(4, 10, 2, 11, DATEADD(minute, -43100, @Now)),
 (5, 8, 3, 11, DATEADD(minute, -43090, @Now)),
-(6, 9, 3, 11, DATEADD(minute, -43080, @Now)),
+(6, 10, 3, 11, DATEADD(minute, -43080, @Now)),
 (7, 8, 4, 11, DATEADD(minute, -43070, @Now)),
-(8, 9, 4, 11, DATEADD(minute, -43060, @Now)),
+(8, 10, 4, 11, DATEADD(minute, -43060, @Now)),
 (1, 11, 1, 12, DATEADD(minute, -43130, @Now)),
-(2, 10, 1, 12, DATEADD(minute, -43120, @Now)),
+(2, 9, 1, 12, DATEADD(minute, -43120, @Now)),
 (3, 11, 2, 12, DATEADD(minute, -43110, @Now)),
-(4, 10, 2, 12, DATEADD(minute, -43100, @Now)),
+(4, 9, 2, 12, DATEADD(minute, -43100, @Now)),
 (5, 11, 3, 12, DATEADD(minute, -43090, @Now)),
-(6, 10, 3, 12, DATEADD(minute, -43080, @Now)),
+(6, 9, 3, 12, DATEADD(minute, -43080, @Now)),
 (7, 11, 4, 12, DATEADD(minute, -43070, @Now)),
-(8, 10, 4, 12, DATEADD(minute, -43060, @Now)),
-(1, 10, 1, 13, DATEADD(minute, -40250, @Now)),
+(8, 9, 4, 12, DATEADD(minute, -43060, @Now)),
+(1, 9, 1, 13, DATEADD(minute, -40250, @Now)),
 (2, 8, 1, 13, DATEADD(minute, -40240, @Now)),
-(3, 10, 2, 13, DATEADD(minute, -40230, @Now)),
+(3, 9, 2, 13, DATEADD(minute, -40230, @Now)),
 (4, 8, 2, 13, DATEADD(minute, -40220, @Now)),
-(5, 10, 3, 13, DATEADD(minute, -40210, @Now)),
+(5, 9, 3, 13, DATEADD(minute, -40210, @Now)),
 (6, 8, 3, 13, DATEADD(minute, -40200, @Now)),
-(7, 10, 4, 13, DATEADD(minute, -40190, @Now)),
+(7, 9, 4, 13, DATEADD(minute, -40190, @Now)),
 (8, 8, 4, 13, DATEADD(minute, -40180, @Now)),
 (1, 8, 2, 14, DATEADD(minute, -7130, @Now)),
 (2, 9, 2, 14, DATEADD(minute, -7120, @Now));

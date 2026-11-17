@@ -68,7 +68,7 @@ INSERT INTO [Skills] ([Id], [Code], [Name], [Description], [Category], [Difficul
 (6, N'AURA06', N'Giro antiguo', N'Skill retirada del catálogo activo de prueba.', N'Baile', 3, 0);
 SET IDENTITY_INSERT [Skills] OFF;
 INSERT INTO [PlayerSkills] ([PlayerId], [SkillId], [Level], [DeclarationDate])
-SELECT u.Id, s.Id, s.Id + 1, DATEADD(day, -10, @Today)
+SELECT u.Id, s.Id, s.Id + 1, DATEADD(day, -55, @Today)
 FROM [Users] u CROSS JOIN [Skills] s WHERE u.Role = N'Player' AND s.IsActive = 1;
 
 SET IDENTITY_INSERT [Tournaments] ON;
@@ -150,9 +150,10 @@ function ob2Seed() {
     { id: 8, tournament: 4, round: 1, first: 7, second: 5, status: 'Pending', turns: [4, 1, 1] },
     { id: 9, tournament: 5, round: 1, first: 4, second: 7, status: 'Pending', turns: [] },
     { id: 10, tournament: 5, round: 1, first: 5, second: 6, status: 'Pending', turns: [2, 2] },
-    { id: 11, tournament: 6, round: 1, first: 8, second: 9, status: 'Finished', turns: full, winner: 8, comment: 'Mejor control del aura en los cuatro turnos.' },
-    { id: 12, tournament: 6, round: 1, first: 11, second: 10, status: 'Finished', turns: full, winner: 10, comment: 'Remontada con el meme legendario en el último turno.' },
-    { id: 13, tournament: 6, round: 2, first: 10, second: 8, status: 'Finished', turns: full, winner: 8, comment: 'Final pareja, definida por la ejecución del paso orbital.' },
+    // Con K = 0 el ranking de COPA06 desempata por ID: 8 campeón, 9 finalista, 10 y 11 eliminados en la ronda 1.
+    { id: 11, tournament: 6, round: 1, first: 8, second: 10, status: 'Finished', turns: full, winner: 8, comment: 'Mejor control del aura en los cuatro turnos.' },
+    { id: 12, tournament: 6, round: 1, first: 11, second: 9, status: 'Finished', turns: full, winner: 9, comment: 'Remontada con el meme legendario en el último turno.' },
+    { id: 13, tournament: 6, round: 2, first: 9, second: 8, status: 'Finished', turns: full, winner: 8, comment: 'Final pareja, definida por la ejecución del paso orbital.' },
     { id: 14, tournament: 7, round: 1, first: 8, second: 9, status: 'Cancelled', turns: [2, 2] },
     { id: 15, tournament: 7, round: 1, first: 10, second: 11, status: 'Cancelled', turns: [] },
   ];

@@ -59,7 +59,7 @@ Fechas y horas se calculan al restaurar (UTC): el torneo abierto sigue siendo fu
 
 **Reglas de ELO:** 1 `Estándar` (K = 32, la carga la migración), 2 `Competitivo` (K = 40) y 3 `Exhibición` (K = 0).
 
-**Skills:** 1–4 (`AURA01`–`AURA04`) activas: Gestual, Vocal, Baile y Meme. 5–6 (`AURA05`, `AURA06`) inactivas. Los ocho jugadores declararon las cuatro activas: 32 entradas de repertorio, niveles 2–5, diez días antes de restaurar.
+**Skills:** 1–4 (`AURA01`–`AURA04`) activas: Gestual, Vocal, Baile y Meme. 5–6 (`AURA05`, `AURA06`) inactivas. Los ocho jugadores declararon las cuatro activas: 32 entradas de repertorio, niveles 2–5, 55 días antes de restaurar (antes del torneo finalizado).
 
 **Torneos**, uno por estado. Organizador 2 = `organizador`, 3 = `organizador2`.
 
@@ -70,7 +70,7 @@ Fechas y horas se calculan al restaurar (UTC): el torneo abierto sigue siendo fu
 | 3 | `COPA03` | InProgress | Competitivo | 2 | 4 | AURA03 | jugador1–4 | Batallas 5 y 6 Pendientes, con turnos ya lanzados. |
 | 4 | `COPA04` | InProgress | Estándar | 3 | 4 | AURA01, AURA04 | jugador1–4 | Batallas 7 y 8 Pendientes. |
 | 5 | `COPA05` | Suspended | Estándar | 2 | 4 | — | jugador1–4 | Motivo: «Corte de luz en la sede; se retoma cuando vuelva la energía». Batallas 9 y 10 Pendientes y bloqueadas: lanzar da 409 `TournamentSuspended` con el motivo. |
-| 6 | `COPA06` | Finished | Exhibición | 3 | 4 | — | jugador5–8 | Dos rondas y campeón jugador5. Con K = 0 nadie cambió de ELO, pero cuentan victorias y derrotas; en su ranking todos empatan en 1200 y desempata el ID. |
+| 6 | `COPA06` | Finished | Exhibición | 3 | 4 | — | jugador5–8 | Dos rondas: jugador5 le gana a jugador7 y jugador6 a jugador8; en la final, jugador5 le gana a jugador6 y es campeón. Con K = 0 nadie cambió de ELO, pero cuentan victorias y derrotas; en el ranking empatan en 1200 y el ID ordena campeón, finalista y eliminados. |
 | 7 | `COPA07` | Cancelled | Competitivo | 2 | 4 | AURA02 | jugador5–8 | Cancelado en la ronda 1: inscripciones y batallas 14 y 15 Canceladas. El anónimo no lo ve. |
 
 **Indicador de turno** (`GET /players/me/battles`, solo torneos En curso):
