@@ -41,6 +41,19 @@ public sealed class TournamentSuspensionServiceTests
     }
 
     [TestMethod]
+    public void ReasonEndingInPeriodIsNotDoubledInTheAudit()
+    {
+        GivenTournament(TournamentStatus.InProgress);
+        var actor = User(OrganizerId, Role.Organizer);
+
+        service.SetStatus(TournamentId, TournamentStatus.Suspended, actor, "Falla técnica del servidor de streaming.");
+
+        audit.Verify(l => l.Record(AuditEntityType.Tournament, TournamentId,
+            "Se cambió el estado del torneo: En curso → Suspendido. Motivo: Falla técnica del servidor de streaming.", actor),
+            Times.Once);
+    }
+
+    [TestMethod]
     public void ForeignOrganizerCannotSuspendTournament()
     {
         var tournament = GivenTournament(TournamentStatus.InProgress);

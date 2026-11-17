@@ -28,10 +28,17 @@ export class MySkillListComponent implements OnInit {
   protected readonly failed = signal(false);
   protected readonly rows = signal<RepertoireRow[]>([]);
   private readonly skills = signal<Skill[]>([]);
-  protected readonly availableSkills = computed(() => {
+  // Las inactivas se listan deshabilitadas para indicar por qué no se pueden declarar (2.2).
+  protected readonly undeclaredSkills = computed(() => {
     const declared = new Set(this.rows().map((entry) => entry.skillId));
-    return this.skills().filter((skill) => skill.isActive && !declared.has(skill.id));
+    return this.skills().filter((skill) => !declared.has(skill.id));
   });
+  protected readonly availableSkills = computed(() =>
+    this.undeclaredSkills().filter((skill) => skill.isActive),
+  );
+  protected readonly hasInactiveSkills = computed(
+    () => this.availableSkills().length < this.undeclaredSkills().length,
+  );
   protected readonly saving = signal(false);
   protected readonly removingId = signal<number | null>(null);
   protected readonly pendingRemoval = signal<RepertoireRow | null>(null);
