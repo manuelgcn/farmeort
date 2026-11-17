@@ -1,6 +1,6 @@
 # Bitácora de decisiones de diseño (resumen para la entrega)
 
-Este resumen reúne las ocho decisiones con más impacto en la estructura, la mantenibilidad, la extensibilidad y la testeabilidad de FarmeORT. Sale de las 32 entradas de `bitacora-de-diseno.md`, que conserva el registro completo con fechas y evidencia detallada. Cada entrada indica qué propuso una herramienta de IA y qué se aceptó, se rechazó o se modificó.
+Este resumen reúne las decisiones con más impacto en la estructura, la mantenibilidad, la extensibilidad y la testeabilidad de FarmeORT: las entradas 1 a 8 son del Obligatorio 1 y las 9 a 14, del Obligatorio 2. Sale de `bitacora-de-diseno.md`, que conserva el registro completo con fechas y evidencia detallada. Cada entrada indica qué propuso una herramienta de IA y qué se aceptó, se rechazó o se modificó. El capítulo 8 del PDF del Obligatorio 2 resume las del Obligatorio 2 en una tabla.
 
 ---
 
@@ -129,3 +129,99 @@ Este resumen reúne las ocho decisiones con más impacto en la estructura, la ma
 **Evidencia.** `TournamentService`, `BattleService` y `RegistrationService`; tests de alcance por rol en `BattleServiceTests` y `RegistrationQueryIntegrationTests`; carpeta `battles/05` de Postman, que prueba el alcance de cada rol.
 
 **Uso de IA.** Claude Code propuso validar la propiedad en el servicio, filtrar el listado y responder 403 en el detalle ajeno. También propuso que la lectura del catálogo fuera pública; diferir su autorización hasta tener los filtros fue decisión del equipo. OpenCode propuso la estructura de la consulta de inscripciones. La revisión de 2.5 eliminó una sobrecarga de `SetStatus` que no recibía al usuario, para que ninguna transición de estado se saltara el chequeo de rol.
+
+---
+
+## 9. Reglas de ELO: la regla es un dato y la fórmula, una Strategy (D1)
+
+**Problema.** El Obligatorio 2 pide que el Administrador cree y modifique reglas de ELO con un factor K y que cada torneo use la suya. En el Obligatorio 1, K = 32 estaba fijo dentro de `StandardEloCalculator`, la única implementación de `IEloCalculator`.
+
+**Alternativas.** (a) Un dato, `EloRule` con nombre y K, que el calculador recibe. (b) Una implementación de `IEloCalculator` por regla, registrada en DI. (c) Las dos: reglas con nombre que eligen una estrategia y le pasan K.
+
+**Decisión y justificación.** (a). Las reglas se crean con la aplicación corriendo, y desde la UI solo se puede crear un dato, no una clase. Lo que cambia entre reglas, según la letra, es K y no la fórmula. `IEloCalculator` sigue siendo el punto de extensión de la fórmula: una fórmula nueva es una clase más su registro en DI, y `Battle.Resolve` no cambia. El torneo referencia la regla, y al fallar se usa el K vigente. (c) agregaba un catálogo de estrategias que nadie pidió. No hay baja, porque una regla en uso dejaría torneos sin cálculo.
+
+**Conceptos del curso.** OCP y Strategy frente a configuración por datos, invariantes en la entidad, frontera 400/409.
+
+**Evidencia.** PR #47 (`EloRuleTests`, `EloRuleServiceTests`, `EloRulesControllerTests`, `EloRuleIntegrationTests`), PR #54 (K de la regla del torneo al fallar), migraciones `AddEloRules` y `AddTournamentEloRule`.
+
+**Uso de IA.** La decisión es del plan del Obligatorio 2 (Manuel). Claude Code implementó el ticket y propuso exigir `kFactor` en el DTO: como 0 es un K válido, un `POST` sin el campo creaba en silencio una regla con K = 0. Codex señaló en la review automática que dos altas simultáneas con el mismo nombre daban 500, y se tradujo el índice único a 409. Ciapessoni aprobó el PR sin pedir cambios.
+
+---
+
+## 10. Importadores de skills: contrato aislado y carga desde bytes (D4, D5)
+
+**Problema.** Un tercero escribe importadores sin referenciar la solución, y se cargan por reflection desde `Plugins/` sin recompilar ni reiniciar. Había que decidir qué ve el tercero y cómo se cargan las dll. La trampa: si el contrato se carga dos veces, el `ISkillImporter` del plugin es otro tipo y el menú queda vacío sin ningún error.
+
+**Alternativas.** Contrato: (a) un assembly de abstracciones con DTOs propios o (b) que el plugin referencie `Domain` y devuelva `Skill`. Carga: (a) `Assembly.LoadFrom`, (b) los bytes con `Assembly.Load(byte[])` o (c) un `AssemblyLoadContext` por plugin.
+
+**Decisión y justificación.** `SkillImporters.Abstractions`, sin referencias a la solución, con `ImportedSkill` todo como texto: el importador solo traduce el archivo, y las reglas de 2.2 quedan en un único lugar, el alta de `SkillService`. Con (b), un cambio en `Skill` rompería los plugins de terceros. La carga lee los bytes en cada pedido: no bloquea el archivo, una dll nueva aparece sin reiniciar y el contexto anónimo resuelve el contrato en el de la aplicación, así se carga una sola vez. Se cachea por ruta y fecha, y un plugin roto se ignora sin ocultar a los demás. `ISkillImporterProvider` esconde la reflection, así que `SkillImportService` se prueba con un proveedor simulado.
+
+**Conceptos del curso.** DIP, OCP, independencia de librerías, reflection e identidad de tipos.
+
+**Evidencia.** PR #49 (`PluginSkillImporterProviderTests`, con plugins compilados con Roslyn durante el test), importadores JSON y XML en su propio assembly (PR #61) y `docs/extensibilidad.md`.
+
+**Uso de IA.** D4 y D5 son del plan (Manuel). Claude Code propuso cargar desde bytes y no con un contexto propio, saltear la copia del contrato y el caché por fecha. Codex señaló en la review automática las dependencias propias de un plugin, los tipos que no cargan, los constructores que fallan y los genéricos abiertos; se aceptaron los cuatro.
+
+---
+
+## 11. Auditoría: logger explícito en una transacción compartida (D3)
+
+**Problema.** Las altas, modificaciones y cambios de estado de skills y torneos se auditan con fecha, entidad, descripción y responsable. Los repositorios guardan enseguida, así que si la auditoría falla después de confirmar el cambio, el cambio queda sin registro.
+
+**Alternativas.** (a) Decorators sobre los servicios. (b) Un interceptor de `SaveChanges` en EF. (c) Llamadas explícitas a `IAuditLogger` dentro de una transacción compartida.
+
+**Decisión y justificación.** (c). El caso de uso es quien conoce al responsable, el cambio y el importador; un decorator tendría que recibir esos datos y envolver un guardado previo, y un interceptor tendría que interpretar el grafo seguido para distinguir cambios de negocio. `ITransactionRunner.Execute` abre la transacción en el mismo contexto, y el servicio guarda y registra adentro: si falla el registro se deshace el cambio (foro, 11/11). `AuditLogger` exige una transacción activa y un responsable humano. Las descripciones las arman `AuditDescription` y `TournamentAuditDescription`.
+
+**Conceptos del curso.** SRP, atomicidad, Pure Fabrication, inversión de dependencias (`ITransactionRunner` vive en `IDataAccess`).
+
+**Evidencia.** PR #53 (OD2-112) y PR #57 (OD2-113); `TransactionFailurePreservationTests` y las pruebas SQLite con un trigger que hace fallar el INSERT de auditoría; diagramas `clases-auditoria` y `secuencia-auditoria-torneo`.
+
+**Uso de IA.** Manuel delegó la elección técnica de D3, y la implementó Ciapessoni con Codex. La review del PR #53 exigió responsable humano en todo registro, y se retiró el registro "de sistema" que no tenía consumidores.
+
+---
+
+## 12. Concurrencia optimista: token del agregado, guardado único e índice filtrado (D6)
+
+**Problema.** Dos requests simultáneos podían superar el cupo de un torneo, fallar dos veces una batalla o pisar el ELO de un jugador: cada uno leía, validaba y guardaba sin enterarse del otro (error F1 del Obligatorio 1).
+
+**Alternativas.** `rowversion` de SQL Server con emulación en SQLite, un `Guid` gestionado por la aplicación o bloqueo pesimista.
+
+**Decisión y justificación.** Un `ConcurrencyToken` `Guid` en `Tournament` y `User`, que `TournamentRepository.Update` renueva en cada guardado; funciona igual en SQL Server y en el SQLite de los tests, y no bloquea. El fallo de una batalla guarda jugadores y torneo en un único `SaveChanges`, así un conflicto no deja efectos a medias. Un índice único filtrado impide dos inscripciones Aceptadas del mismo jugador aunque un guardado omita el token. Los conflictos se traducen en `DataAccess` a 409 de la jerarquía (`ConcurrentModification` y `PlayerAlreadyRegistered`), sin reintentos que decidan sobre datos viejos.
+
+**Conceptos del curso.** Optimistic Offline Lock, atomicidad del agregado, integridad declarativa, frontera 409.
+
+**Evidencia.** PR #51 (OD2-96), con tests de dos contextos sobre la misma base SQLite; migraciones `AddTournamentConcurrencyToken`, `AddAcceptedRegistrationUniqueIndex` y `AddUserConcurrencyToken`.
+
+**Uso de IA.** Codex hizo el diagnóstico y propuso el `Guid` portable y el índice filtrado; Ciapessoni autorizó el alcance y Manuel lo aceptó en la review. En el historial se documentó qué tests no tuvieron rojo propio en lugar de reescribirlo.
+
+---
+
+## 13. Base del front Angular: ubicación, librería de UI y token (D7, D8, D10)
+
+**Problema.** Tres integrantes construyen pantallas en paralelo. Antes de la primera había que fijar dónde vive el front, qué librería de UI usa, dónde se guarda el token y cómo se manejan los errores, para que cada pantalla repita la misma receta.
+
+**Alternativas.** `frontend/` en la raíz o dentro de `src/`; Bootstrap, Angular Material o Nebular; `localStorage`, `sessionStorage` o cookie; errores por pantalla o en un único interceptor.
+
+**Decisión y justificación.** `frontend/` fuera de la `.slnx`, para que `dotnet format` y el CI de la cátedra no lo recorran. Bootstrap 5.3 solo CSS: no hay una API extra que aprender y da un aspecto consistente; Material se descartó porque las pantallas de la letra no necesitan sus componentes con lógica. `sessionStorage`, porque el token no vence en la API y en `localStorage` quedaría vivo; la cookie, porque la API lee el header. Un interceptor muestra `message` y `details` de cualquier rechazo y otro agrega el token solo a la URL de la API. `core/`, `shared/` y `features/` con rutas lazy y `roleGuard`.
+
+**Conceptos del curso.** SPA, rutas lazy, interceptores y guards, heurísticas de Nielsen.
+
+**Evidencia.** PR #46 (OD2-117) y `frontend/README.md`.
+
+**Uso de IA.** Claude Code propuso Bootstrap solo CSS, el manejo global de errores y limitar el token a la URL de la API; Manuel eligió las versiones. Codex señaló en la review automática que el logout borraba el token aunque la revocación fallara; se aceptó.
+
+---
+
+## 14. Cuadro gráfico del torneo: columnas por ronda y campeón derivado
+
+**Problema.** El cuadro eliminatorio muestra a los jugadores de cada batalla, resalta ganadores y campeón y deja vacías las rondas que faltan. Pero `EloPairingStrategy` reempareja cada ronda, así que los ganadores de dos batallas vecinas no tienen por qué cruzarse.
+
+**Alternativas.** Un árbol con líneas o una columna por ronda sin líneas. Para el campeón: agregarlo al detalle en el backend o derivarlo en el front.
+
+**Decisión y justificación.** Columnas sin líneas, porque las líneas sugerirían cruces que no existen. El campeón es la única inscripción Aceptada de un torneo Finalizado, la misma regla de `Tournament.Finish`, así que se deriva en el front sin cambiar el contrato. El cuadro es un componente presentacional que recibe el detalle con `input()`.
+
+**Conceptos del curso.** Componentes contenedor y presentacional, reutilización, reglas en el dominio.
+
+**Evidencia.** PR #86 (OD2-129), probado con cupos de 4, 8 y 64 y con cada rol.
+
+**Uso de IA.** Claude Code propuso no dibujar líneas y derivar el campeón, y escribió el componente; se descartaron el árbol con líneas y el cambio en el backend.
