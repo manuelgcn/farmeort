@@ -992,7 +992,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí. Claude Code propuso ampliar la definición del ticket a la alternativa 2 para no romper al inscripto sin rondas, y aplicar el 403 a todo jugador ajeno en el listado.
 
-**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+**Aceptado/Rechazado:** aceptado por Ciapessoni (2.º dueño), que aprobó el PR #44 el 18/10 sin pedir cambios. Del review automático de Codex se aceptó escapar el `|` de la tabla de la especificación.
 
 ## 2026-10-18 — Backend para el front: CORS configurable y datos del usuario en la sesión
 
@@ -1012,7 +1012,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí. Claude Code propuso poner `UseCors` antes de la redirección HTTPS, sumar el test del preflight y exponer solo id, nickname y rol.
 
-**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+**Aceptado/Rechazado:** aceptado por Ciapessoni (2.º dueño), que aprobó el PR #45 el 19/10 sin pedir cambios.
 
 ## 2026-10-21 — Proyecto base del front Angular: ubicación, librería de UI, token y estructura (D7, D8, D10)
 
@@ -1041,7 +1041,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí. Claude Code propuso Bootstrap solo CSS, el manejo global de errores con la excepción del login, limitar el token a la URL de la API, el menú como lista de datos con roles, y documentar que la URL queda en un `chunk-*.js` para la defensa. Codex, en la review automática del PR, señaló que el logout borraba el token aunque la revocación fallara; se aceptó. Manuel eligió las versiones (las últimas de Angular y Node) y pidió alinear la estructura y las convenciones con el teórico del curso.
 
-**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+**Aceptado/Rechazado:** aceptado por Ciapessoni (2.º dueño), que aprobó el PR #46 el 21/10 sin pedir cambios. Del review automático de Codex se aceptaron los tres señalamientos: conservar el token si el logout falla, deshabilitar «Salir» mientras se revoca y `anonymousGuard` en el login.
 
 ## 2026-10-21 — Reglas de ELO: la regla es un dato con nombre y K, y `IEloCalculator` sigue siendo el punto de extensión (D1)
 
@@ -1067,7 +1067,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí. La decisión D1 es del plan del Ob2 (Manuel). Claude Code implementó el ticket y propuso exigir `kFactor` en el DTO para no crear reglas con K = 0 por omisión, y los filtros de autorización a nivel de clase.
 
-**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+**Aceptado/Rechazado:** aceptado por Ciapessoni (2.º dueño), que aprobó el PR #47 el 25/10 sin pedir cambios. Del review automático de Codex se aceptó traducir la carrera del índice único a 409; se rechazó republicar `Aplicación/` en ese PR, porque se republica una sola vez para la entrega.
 
 ## 2026-10-31 — Importadores de skills: contrato aislado y carga de plugins desde bytes en cada pedido (D4, D5)
 
@@ -1092,7 +1092,7 @@ Y cuatro que se analizaron sin cambiar código:
 
 **Propuesto por IA:** sí. D4 y D5 son del plan del Ob2 (Manuel). Claude Code implementó el ticket y propuso cargar con `Assembly.Load(byte[])` en lugar de un contexto propio, saltear la copia del contrato y el caché por fecha de modificación. La resolución de dependencias propias y el descarte de plugins cuyos tipos no cargan, cuyo constructor falla o que son genéricos abiertos los señaló Codex en la review del PR #49; se aceptaron.
 
-**Aceptado/Rechazado:** [PENDIENTE: revisión de Ciapessoni en el PR]
+**Aceptado/Rechazado:** aceptado por Ciapessoni (2.º dueño), que aprobó el PR #49 el 2/11 sin pedir cambios. Del review automático de Codex se aceptaron los cuatro señalamientos: dependencias propias, tipos que no cargan, constructores que fallan y genéricos abiertos.
 
 ## 2026-11-02 — Visibilidad de subrecursos de torneos Cancelados (OD2-99)
 
@@ -1318,7 +1318,7 @@ Los fallos y las ejecuciones verdes descritos corresponden a ejecuciones locales
 
 **Problema.** Los repositorios guardan inmediatamente con `SaveChanges()`. Si la auditoría falla después de un guardado de negocio ya confirmado, compartir el contexto por sí solo deja el cambio sin su registro.
 
-**D3 y alternativas.** Manuel delegó la elección técnica. Se implementaron llamadas explícitas a `IAuditLogger` dentro de una transacción compartida. La aceptación formal de D3 se encuentra pendiente en el [PR #53](https://github.com/IngSoft-DA2/255503-302873-308985/pull/53). La llamada dispone del actor histórico, del cambio y del importador cuando corresponda. Un decorador mantendría los servicios más pequeños, pero también necesitaría recibir esos datos y envolver el guardado previo del servicio. Un interceptor de EF cubriría escrituras del contexto, aunque tendría que interpretar el grafo seguido, distinguir cambios de negocio y obtener el actor y los metadatos del importador. La llamada explícita concentra esas decisiones en el caso de uso y permite probarlas por interfaz.
+**D3 y alternativas.** Manuel delegó la elección técnica. Se implementaron llamadas explícitas a `IAuditLogger` dentro de una transacción compartida. La aceptación formal de D3 se encuentra pendiente en el [PR #53](https://github.com/IngSoft-DA2/255503-302873-308985/pull/53). **Cierre:** Manuel aprobó D3 con el PR el 5/11. La llamada dispone del actor histórico, del cambio y del importador cuando corresponda. Un decorador mantendría los servicios más pequeños, pero también necesitaría recibir esos datos y envolver el guardado previo del servicio. Un interceptor de EF cubriría escrituras del contexto, aunque tendría que interpretar el grafo seguido, distinguir cambios de negocio y obtener el actor y los metadatos del importador. La llamada explícita concentra esas decisiones en el caso de uso y permite probarlas por interfaz.
 
 **Implementación de este corte histórico.** `IAuditLogger` vive en IBusinessLogic. En esta versión, `AuditLogger` construía el `AuditLog` humano o de sistema con su API existente y obtiene una única marca UTC de `TimeProvider` por evento. La validación continúa en el dominio. `ITransactionRunner` vive en IDataAccess y ofrece `Execute<T>(Func<T>)` e `IsActive`. `TransactionRunner` abre una transacción del contexto, ejecuta el delegado y confirma al terminar. Ante una excepción intenta revertir, limpiar el ChangeTracker y disponer la transacción de forma independiente, y relanza la excepción principal con `throw;`. Los errores secundarios se registran mediante `ILogger<TransactionRunner>`; incluso un fallo del proveedor de logging permite continuar con la limpieza y conservar la excepción original. Cuando la operación y el commit terminan correctamente, un fallo posterior del disposal se propaga al llamador. Program registra logger, repositorio de auditoría y ejecutor como Scoped, junto con el mismo FarmeORTContext.
 
@@ -1398,10 +1398,10 @@ La API es síncrona y secuencial, sin anidamiento, reintentos automáticos ni id
 | Build, tests, formato y Analysis | Resultados locales fechados en cada incremento; la última ejecución de código, en la corrección 3, aprobó 1143 pruebas, Release y formato. La validación CI del PR #53 debe corresponder al commit sometido a revisión. |
 | Rama, bitácora y migración en el PR #53 | El PR #53 de OD2-112 ya existe. La rama contiene bitácora y migración versionadas, junto con los commits de corrección documentados. La aceptación formal del segundo dueño continúa pendiente. |
 | Especificación API, Postman y secuencia de operación auditada | No hay endpoints ni llamadas auditadas nuevos en OD2-112. El contrato y Postman de consultas corresponden a OD2-114; la secuencia de una operación auditada está pedida en OD2-113. Este Mermaid de clases no sustituye ese futuro diagrama de secuencia en Astah. |
-| Review del segundo dueño y cierre | Manuel ya emitió una revisión técnica con cambios solicitados en el PR #53. La aceptación formal de las correcciones, D3 y los tres desvíos sigue pendiente. La revisión interna no la reemplaza; el cierre del ticket y del PR depende de ese proceso. |
+| Review del segundo dueño y cierre | Manuel ya emitió una revisión técnica con cambios solicitados en el PR #53. La aceptación formal de las correcciones, D3 y los tres desvíos sigue pendiente. **Cierre:** Manuel las aceptó al aprobar el PR #53 el 5/11. La revisión interna no la reemplaza; el cierre del ticket y del PR depende de ese proceso. |
 | DoD de épica OD2-82 | Pendiente fuera de OD2-112: operaciones registradas (113 y consumidores), consulta (114), UI (115), recorrido con datos reales y sección del PDF. No se marca la épica terminada. |
 
-**Alcance diferido y aceptación pendiente.** OD2-113 conectará las llamadas de Skill/Tournament y las descripciones de cambios; la convención de User y creación compartida ya está definida en la [corrección 2](#od2-112-review-contrato) para esos consumidores, importación y suspensión. OD2-114 implementará consultas, autorización, filtros y conversión horaria; OD2-115, la UI. El PR #53 sigue sujeto a aceptación formal de Manuel, D3 y los desvíos de historial TDD, orden de migraciones y EntityName/EntityType. El diagrama Astah con PNG sigue pendiente, por lo que ese requisito documental y el DoD formal permanecen abiertos.
+**Alcance diferido y aceptación pendiente.** OD2-113 conectará las llamadas de Skill/Tournament y las descripciones de cambios; la convención de User y creación compartida ya está definida en la [corrección 2](#od2-112-review-contrato) para esos consumidores, importación y suspensión. OD2-114 implementará consultas, autorización, filtros y conversión horaria; OD2-115, la UI. El PR #53 sigue sujeto a aceptación formal de Manuel, D3 y los desvíos de historial TDD, orden de migraciones y EntityName/EntityType. **Cierre:** Manuel aprobó el PR el 5/11. El diagrama Astah con PNG sigue pendiente, por lo que ese requisito documental y el DoD formal permanecen abiertos. **Cierre:** el diagrama se hizo en OD2-151 (entrada del 2026-11-05).
 
 **Verificación final.** `dotnet build FarmeORT.slnx -c Release --no-restore --nologo -m:1 -p:UseSharedCompilation=false -v:quiet`: aprobado, 10 advertencias existentes en esta ejecución (dependencias y nulabilidad), cero errores. `dotnet test FarmeORT.slnx -c Release --no-build --no-restore --settings .runsettings --collect:"XPlat Code Coverage" --nologo -m:1`: 1139 aprobadas (393 negocio, 145 acceso a datos, 235 dominio, 366 API), cero fallas u omitidas. Los cuatro reportes de esta corrida se guardaron en el directorio ignorado TestResults de DataAccess.Tests bajo OD2-112-Increment4-1793843662890. `dotnet format FarmeORT.slnx --no-restore --verify-no-changes --verbosity minimal` y `npx ng build`: aprobados; el formateador conserva su advertencia de carga del workspace. La sintaxis del bloque Mermaid se validó con el parser de Mermaid (classDiagram), usando herramientas temporales ignoradas sin cambiar dependencias del proyecto. Git diff --check y la comprobación de whitespace del archivo nuevo aprobaron. El build Angular no sustituye un recorrido manual de la UI, fuera del alcance de este cambio documental.
 
@@ -1453,7 +1453,7 @@ El caso de identidad negativa y la prueba que modifica Id y Nickname del User de
 
 ## 2026-11-05 — Review #53: responsable humano obligatorio (OD2-112, corrección 3)
 
-**Decisión que sustituye al modelo anterior.** Se exige responsable humano para todo registro y se retira el soporte de sistema sin consumidores. Las entradas anteriores conservan la versión nullable y su evidencia como historia; el contrato vigente es el de esta corrección y Record(User). La aprobación formal de Manuel y D3/desvíos se mantiene pendiente en el PR #53. El estado del entregable Astah se detalla en la [revisión documental](#od2-112-review-documentacion).
+**Decisión que sustituye al modelo anterior.** Se exige responsable humano para todo registro y se retira el soporte de sistema sin consumidores. Las entradas anteriores conservan la versión nullable y su evidencia como historia; el contrato vigente es el de esta corrección y Record(User). La aprobación formal de Manuel y D3/desvíos se mantiene pendiente en el PR #53. **Cierre:** Manuel aprobó el PR el 5/11. El estado del entregable Astah se detalla en la [revisión documental](#od2-112-review-documentacion).
 
 **Modelo actual.** Se retiraron IAuditLogger.RecordSystem, su implementación, AuditLog.ForSystem y el constructor privado nullable. El constructor público concentra las validaciones existentes y exige ResponsibleUserId int positivo; ResponsibleUser continúa siendo la instantánea legible obligatoria. Record recibe User, rechaza nulo y copia Id/Nickname como antes, sin conservar la referencia ni agregar FKs o navegaciones. Toda auditoría requiere responsable humano; no se inventa un id para un proceso de sistema. UTC, Skill/Tournament como nombres estables y la convención transaccional de la corrección 2 se mantienen. No se conectaron servicios productivos.
 
@@ -1674,7 +1674,7 @@ Release final en salida aislada: cero errores y 12 advertencias existentes (NU19
 
 ## 2026-11-07 — Cierre de auditoría de skills y torneos (OD2-113-C)
 
-**Alcance confirmado.** El corte parte de 69fa7f6 con A y B aceptados internamente. Develop remoto sigue en b8dd6f5. [OD2-113](https://manuelgarciaconde.atlassian.net/browse/OD2-113) condiciona el registro de obligatorias a la respuesta del foro. [OD2-89](https://manuelgarciaconde.atlassian.net/browse/OD2-89) contiene la pregunta y figura Finalizada, pero su descripción no documenta la respuesta. El archivo de aclaraciones citado no está en las fuentes locales consultadas. Los acuerdos locales registran una propuesta de incluir cambios efectivos, sin decisión aprobada sobre obligatorias. Queda pendiente confirmar el criterio antes de declarar cumplido el alcance completo. [Matriz de operaciones, actores, eventos y pruebas](especificacion-api.md#317-registro-de-auditoría).
+**Alcance confirmado.** El corte parte de 69fa7f6 con A y B aceptados internamente. Develop remoto sigue en b8dd6f5. [OD2-113](https://manuelgarciaconde.atlassian.net/browse/OD2-113) condiciona el registro de obligatorias a la respuesta del foro. [OD2-89](https://manuelgarciaconde.atlassian.net/browse/OD2-89) contiene la pregunta y figura Finalizada, pero su descripción no documenta la respuesta. El archivo de aclaraciones citado no está en las fuentes locales consultadas. Los acuerdos locales registran una propuesta de incluir cambios efectivos, sin decisión aprobada sobre obligatorias. Queda pendiente confirmar el criterio antes de declarar cumplido el alcance completo. **Cierre:** el criterio sobre las obligatorias se acordó en la review del PR #57, que Manuel aprobó el 8/11. [Matriz de operaciones, actores, eventos y pruebas](especificacion-api.md#317-registro-de-auditoría).
 
 **Textos y TDD.** Se conservaron los valores históricos de cada cambio y se tradujeron las etiquetas a Código, Nombre, Descripción, Categoría y Dificultad. El estado se describe como Activa → Inactiva o Inactiva → Activa. d8f9f54 exigió el texto español en una prueba de API y falló por recibir Name. ab86701 aplicó el cambio y aprobó 56 pruebas dirigidas. La decisión afecta la descripción de registros nuevos y conserva los contratos HTTP y el esquema. Se descartó reescribir las descripciones ya persistidas.
 
@@ -1684,7 +1684,7 @@ Release final en salida aislada: cero errores y 12 advertencias existentes (NU19
 
 Una restricción CHECK temporal con función de lectura del estado guardado rechazó el INSERT de auditoría solo después de observar la edición de skill o la cancelación con sus cuatro inscripciones y dos batallas. El log registró CK_QA113C_AuditAfterBusiness y ambas peticiones devolvieron 500/InternalServerError. Lecturas posteriores confirmaron nombre y cuatro logs previos de la skill, y estado, token, cuatro inscripciones aceptadas, dos batallas pendientes y logs previos del torneo. Se retiraron los objetos temporales y se detuvo la API de QA. Se conserva la base identificada para revisión. El intento inicial con trigger produjo 500, pero la prueba concluyente de SQL Server es la restricción con causa verificada. La evidencia de los demás casos de rollback corresponde a SQLite. Logs y resultados en TestResults/113-c-*.
 
-**Verificación final y uso de IA.** Release aislado aprobado con cero errores y 22 advertencias de paquetes y nulabilidad. Suite completa con cobertura, 1.235 aprobadas y cero fallas u omisiones. Líneas ejecutables nuevas de C, 7/7. Diff productivo de todo OD2-113 desde develop, 129/130 (99,23%). Formato verificado con aviso de carga del workspace y whitespace aprobado. Codex asistió en el contraste de fuentes, el cambio de etiquetas y el diseño de la prueba de rollback. Se adoptó una restricción temporal que verifica el estado de negocio y permite atribuir el fallo al INSERT de auditoría. Queda pendiente la revisión interna y la decisión del equipo sobre obligatorias y los artefactos Astah antes de publicar.
+**Verificación final y uso de IA.** Release aislado aprobado con cero errores y 22 advertencias de paquetes y nulabilidad. Suite completa con cobertura, 1.235 aprobadas y cero fallas u omisiones. Líneas ejecutables nuevas de C, 7/7. Diff productivo de todo OD2-113 desde develop, 129/130 (99,23%). Formato verificado con aviso de carga del workspace y whitespace aprobado. Codex asistió en el contraste de fuentes, el cambio de etiquetas y el diseño de la prueba de rollback. Se adoptó una restricción temporal que verifica el estado de negocio y permite atribuir el fallo al INSERT de auditoría. Queda pendiente la revisión interna y la decisión del equipo sobre obligatorias y los artefactos Astah antes de publicar. **Cierre:** se resolvieron en la review del PR #57, aprobado el 8/11, y en la entrada «Diagramas de auditoría en Astah (OD2-113)».
 
 ## 2026-11-08 — Corrección local de review de OD2-113, PR #57
 
@@ -1741,7 +1741,7 @@ En SQL Server se creó una base QA aislada para esta corrección y se aplicaron 
 
 Build Angular productivo aprobado (541,51 kB iniciales), Prettier y whitespace verificados. En viewport emulado 390 × 844, la regla cero es legible y el listado conserva su scroll horizontal local (tabla 807 px, contenedor 351, desplazamiento 456; documento 375). Se guardaron y abrieron capturas del listado y del detalle como Administrador, y del detalle con K cero y el listado en móvil, sin recortar ni reescalar. No se ensayó teléfono físico ni se amplía esa evidencia a todos los dispositivos. Se cerraron sesiones de prueba, se restauró el viewport y la consulta final de logs no registró errores/advertencias.
 
-**Límites, aceptación y uso de IA.** Codex coordinó el merge, verificó la migración autorizada y adaptó modelo/plantillas, con comprobaciones reales de preservación y UI. No se inventa TDD frontend ni se reescribe el historial de OD2-102. La revisión interna de 3A sigue pendiente. La suspensión corresponde a una siguiente subfase frontend contra su contrato: no se implementa aquí ni se transforma OD2-109 en bloqueo formal de OD2-119. Permanecen separados administración de reglas, selector de alta/modificación y acciones de otros tickets. No se declara terminado el ticket completo.
+**Límites, aceptación y uso de IA.** Codex coordinó el merge, verificó la migración autorizada y adaptó modelo/plantillas, con comprobaciones reales de preservación y UI. No se inventa TDD frontend ni se reescribe el historial de OD2-102. La revisión interna de 3A sigue pendiente. **Cierre:** Manuel aprobó el PR #56 el 8/11. La suspensión corresponde a una siguiente subfase frontend contra su contrato: no se implementa aquí ni se transforma OD2-109 en bloqueo formal de OD2-119. Permanecen separados administración de reglas, selector de alta/modificación y acciones de otros tickets. No se declara terminado el ticket completo.
 
 ## 2026-11-06 — Lectura compartida de suspensión (OD2-119, incremento 3B)
 
@@ -1845,7 +1845,7 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
 - **Fuente ilegible.** Cada uno de estos casos se traduce a `SkillImportSourceException`, con un mensaje propio que no lleva la ruta ni el detalle del parser (bitácora del 2026-11-06):
   - `IOException`, que incluye la carpeta inexistente;
   - `UnauthorizedAccessException`, que en Windows es lo que da una ruta a una carpeta sin barra final;
-  - `ArgumentException`, que da una ruta con un carácter inválido como ` `: pasa la validación de argumento obligatorio y sin esto respondía 500;
+  - `ArgumentException`, que da una ruta con un carácter inválido como `\0`: pasa la validación de argumento obligatorio y sin esto respondía 500;
   - `JsonException` o `XmlException`;
   - la raíz equivocada.
   Lo que falta en una skill no es un error del importador: llega en `null` y lo rechaza el alta de 2.2 con su motivo.
@@ -2401,3 +2401,22 @@ El mismo script, en modo claro y en oscuro, a 375 px y en escritorio, con Admini
 **Evidencia.** `SkillsController`: los `GET` no llevan filtros de autenticación, y los `POST`, `PUT` y `PATCH` sí. La especificación ya documenta los roles Anónimo, Jugador, Organizador y Administrador para los dos `GET`. El listado de torneos (`tournament-list.component.ts`, `loadSkills`) arma el selector con esa consulta. Respuesta del foro registrada en las aclaraciones del Ob2 del equipo.
 
 **Propuesto por IA.** Claude (Claude Code) leyó la respuesta del foro, detectó la diferencia con el contrato actual y planteó las dos alternativas. El equipo (Manuel) eligió mantener la consulta pública. Claude escribió esta entrada.
+
+## 2026-11-17 — Diagramas legibles a tamaño de página en el PDF (OD2-131)
+
+**Problema.** La devolución del Obligatorio 1 (10/11) marcó dos mejoras: la vista física y de componentes estaba incompleta, y los diagramas no se leían a tamaño de página. Al medir el PDF del Obligatorio 2, el texto de los diagramas quedaba entre 1,2 y 3,1 puntos, porque cada diagrama completo se achicaba al ancho de una página A4, y el diagrama de componentes dibujaba 5 de los 11 assemblies. El PDF tiene 30 páginas como máximo.
+
+**Alternativas.** (a) Dejar los diagramas completos, que son vectoriales y se leen con zoom. (b) Pasar todos los diagramas a páginas A3 sin cambiarlos: no alcanza, porque para quedar legibles necesitan más páginas de las que hay. (c) Reducir lo que muestra cada diagrama del PDF y además usar A3, que el Documento 302 admite para diagramas complejos.
+
+**Decisión y justificación.** Se eligió (c), sin perder información en el repositorio.
+- Los diagramas de clases muestran cada operación con los nombres de sus parámetros y sin los tipos, y sus cajas se reacomodaron sin espacio vacío. No cambia el modelo, solo la presentación.
+- Las secuencias del PDF son versiones resumidas (`secuencia-*-resumen`): el camino principal con menos líneas de vida, y los rechazos listados en la nota. Las completas, con un `break` por rechazo, siguen en `docs/diagramas` con el mismo nombre.
+- El diagrama de componentes se rehízo con los once assemblies, la SPA y la base, y con las referencias directas de cada `.csproj` como dependencias. El de despliegue ya existía desde el 16/11.
+- El texto va en A4 y los diagramas, a continuación de cada capítulo, en diez páginas A3 con dos diagramas cada una. El diagrama de clases de la auditoría quedó fuera del PDF, porque sus clases ya están en los de extensión y DataAccess; sigue en `docs/diagramas`.
+- Resultado medido sobre el PDF: el texto de los diagramas queda entre 3,7 y 5,0 puntos (promedio 4,3) y el documento sigue en 30 páginas más el anexo.
+
+**Conceptos del curso.** Modelo 4+1 (vista de desarrollo y vista física), diagramas de interacción de alto nivel frente a diagramas de detalle, notación UML de componentes.
+
+**Evidencia.** `docs/documentacion-ob2.md` (directivas de página A3), `docs/diagramas/diagrama-componentes.*`, `diagramas-de-clases.asta`, `Modelo de Dominio FarmeORT.*` y los cinco `secuencia-*-resumen.*`. Los generadores (`Compact.java`, `SeqResumen.java`, `ComponentsOb2.java`) y el del PDF están fuera del repositorio, con el resto de las herramientas de documentación.
+
+**Propuesto por IA.** Claude (Claude Code) midió el tamaño del texto de cada diagrama en el PDF, planteó las tres alternativas y, con la decisión de Manuel de rehacerlos, escribió los generadores y esta entrada. Juan Manuel Rodríguez revisó y aprobó el PR #99 el 17/11; sus tres observaciones (nombrar la vista de escenarios, cerrar esta frase y aclarar por qué el total de cobertura del anexo difiere del resumen del bot) se aplicaron en el mismo PR.
