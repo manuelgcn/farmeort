@@ -2,10 +2,8 @@
 @if (!loading() && !failed()) {
   <section class="mb-4" aria-labelledby="declare-heading">
     <h2 class="h5" id="declare-heading">Declarar una skill</h2>
-    @if (availableSkills().length === 0) {
-      <p class="text-body-secondary" role="status">
-        No hay skills activas disponibles para declarar.
-      </p>
+    @if (undeclaredSkills().length === 0) {
+      <p class="text-body-secondary" role="status">No hay skills disponibles para declarar.</p>
     } @else {
       <form #form="ngForm" (ngSubmit)="declare(form)">
         <fieldset class="row g-3" [disabled]="busy()">
@@ -17,12 +15,20 @@
               class="form-select"
               required
               [(ngModel)]="draft.skillId"
+              [attr.aria-describedby]="hasInactiveSkills() ? 'declare-skill-help' : null"
             >
               <option [ngValue]="null" disabled>Seleccioná una skill</option>
-              @for (skill of availableSkills(); track skill.id) {
-                <option [ngValue]="skill.id">{{ skill.code }} — {{ skill.name }}</option>
+              @for (skill of undeclaredSkills(); track skill.id) {
+                <option [ngValue]="skill.id" [disabled]="!skill.isActive">
+                  {{ skill.code }} — {{ skill.name }}{{ skill.isActive ? '' : ' — Inactiva' }}
+                </option>
               }
             </select>
+            @if (hasInactiveSkills()) {
+              <div id="declare-skill-help" class="form-text">
+                Las skills marcadas como inactivas no se pueden declarar porque están inactivas.
+              </div>
+            }
           </div>
           <div class="col-md-3">
             <label for="declare-level" class="form-label">Nivel de dominio</label>
