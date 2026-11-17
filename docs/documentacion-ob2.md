@@ -191,13 +191,13 @@ La SPA vive en frontend/, fuera de la solución .NET (@fig-front, con los diagra
 - **Un servicio por recurso** y la URL de la API solo en environment.ts.
 - **Token en sessionStorage (D8):** muere al cerrar la pestaña, y como no vence en la API, en localStorage quedaría vivo. El interceptor lo agrega sin Bearer y solo a la API.
 - **Errores en un único lugar:** el interceptor muestra message y details del cuerpo de error en una alerta fija; un 401 fuera del login limpia la sesión y lleva al login.
-- **Bootstrap 5.3 solo CSS (D7)** con un tema propio: sin una API extra que aprender y con un aspecto consistente.
+- **Bootstrap 5.3 solo CSS (D7)** con un tema propio sobre sus variables, que sigue el modo claro u oscuro del sistema: sin una API extra que aprender y con un aspecto consistente.
 - **Heurísticas de Nielsen [9]:** estado visible (carga, vacío y error en cada pantalla, color por estado del torneo), consistencia, prevención de errores (confirmación antes de cancelar, suspender o quitar, y botones bloqueados durante una operación), el motivo de cada rechazo tal cual lo da la API, y menú adaptado al celular con foco visible y contraste AA.
 - **Importación desde metadatos:** el menú y un control por parámetro salen de GET /skill-importers, así un importador nuevo aparece sin tocar el front.
 - **Cuadro gráfico:** una columna por ronda y sin líneas, porque EloPairingStrategy reempareja cada ronda y las líneas sugerirían cruces falsos; el campeón se deriva con la regla de Tournament.Finish. Es un componente presentacional que recibe el detalle con input().
-- **Indicador de turno:** un hijo del inicio, solo para el Jugador, que consume GET /players/me/battles (@fig-inicio-jugador, en un celular: el menú se reacomoda, el rol queda a la vista y cada fila lleva a su batalla).
+- **Indicador de turno:** un hijo del inicio, solo para el Jugador, que consume GET /players/me/battles (@fig-inicio-jugador). El panel se resalta, cuenta las batallas pendientes y cada fila lleva a su batalla. El menú lateral agrupa las pantallas por tema y deja el rol a la vista; en el celular se pliega en un botón.
 
-![Inicio del Jugador con el indicador de turno (docs/capturas)](capturas/od2-130-inicio-jugador-recorte.png){#fig-inicio-jugador height=6.5}
+![Inicio del Jugador con el indicador de turno (docs/capturas)](capturas/inicio-jugador.png){#fig-inicio-jugador height=10.8}
 
 # 6. Justificación del diseño
 
