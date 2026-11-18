@@ -88,8 +88,8 @@ export class TournamentRegistrationComponent implements OnInit {
 
   // El mensaje de la API lista los ids que faltan (especificación 3.8); el interceptor ya lo
   // mostró, y acá se agregan como details con el nombre y el código que trae el detalle.
-  // shortcut: depende del texto del mensaje (si cambia, solo se ve el mensaje); si la API pasa
-  // los ids a details, leerlos de ahí.
+  // Límite conocido: depende del texto del mensaje (si cambia, solo se ve el mensaje); si la API
+  // pasa los ids a details, leerlos de ahí.
   private nameMissingSkills(): void {
     const error = this.errors.current();
     if (error?.error !== 'MandatorySkillsNotDeclared') return;

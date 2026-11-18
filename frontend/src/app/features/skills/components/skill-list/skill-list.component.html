@@ -67,7 +67,10 @@
     <tbody>
       @for (skill of skills(); track skill.id) {
         <tr>
-          <td class="text-nowrap">{{ skill.code }}</td>
+          <td class="text-nowrap">
+            {{ skill.code }}
+            <div class="small text-body-secondary">ID {{ skill.id }}</div>
+          </td>
           <!-- Descripción bajo el nombre y text-break: la tabla entra sin scroll horizontal. -->
           <td class="text-break">
             {{ skill.name }}

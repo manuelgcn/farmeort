@@ -27,7 +27,7 @@
 
     <section aria-label="Acciones del torneo">
       <!-- Acciones: los hijos reciben detail y, tras una acción exitosa, emiten updated.
-           El padre conectará (updated)="load()" para volver a cargar el detalle. -->
+           El padre conecta (updated)="load()" para volver a cargar el detalle. -->
       @let user = auth.user();
       @if (user?.role === 'Player') {
         <app-tournament-registration
