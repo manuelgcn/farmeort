@@ -36,8 +36,8 @@ FarmeORT (Batallas de Aura): Web API REST en .NET 10 / ASP.NET Core 10 / EF Core
 
 Requiere IIS con el ASP.NET Core 10 Hosting Bundle y URL Rewrite, SQL Server Express en `.\SQLEXPRESS` y `sqlcmd`.
 
-1. Clic derecho en `Datos\instalar-iis.cmd` → **Ejecutar como administrador**. Copia `Aplicación/` a IIS, borra y vuelve a crear la base `FarmeORT` con los datos de prueba, y deja la API en `http://localhost:5193/api/v1` y la SPA en `http://localhost:8080`.
-2. Abrir `http://localhost:8080`.
+1. Clic derecho en `Datos\instalar-iis.cmd` → **Ejecutar como administrador**. Copia `Aplicación/` a IIS, borra y vuelve a crear la base `FarmeORT` con los datos de prueba, detecta la IP de la máquina (o usa la de `-Ip 10.0.0.15`), la escribe en la SPA como dirección de la API y comprueba las dos URL. Al terminar imprime la de la SPA, `http://<IP>:8080`, y la de la API, `http://<IP>:5193/api/v1/tournaments`.
+2. Abrir la URL de la SPA que imprimió el instalador, `http://<IP>:8080`.
 
 La guía completa, con los pasos a mano y el acceso desde una segunda máquina, está en [`Datos/README.md`](Datos/README.md).
 
