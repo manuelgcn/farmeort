@@ -1,6 +1,6 @@
-# Bitácora de diseño — FarmeORT (Obligatorio 1 DA2)
+# Bitácora de diseño — FarmeORT (Obligatorios 1 y 2 DA2)
 
-Registro de decisiones de diseño e infraestructura con impacto: problema, alternativas consideradas, decisión y justificación, conceptos del curso involucrados, y evidencia. Se indica si la decisión la propuso una IA (Claude Code) y qué se aceptó o rechazó.
+Registro de decisiones de diseño e infraestructura con impacto: problema, alternativas consideradas, decisión y justificación, conceptos del curso involucrados, y evidencia. Se indica si la decisión la propuso una IA (Claude Code, Codex u OpenCode) y qué se aceptó o rechazó.
 
 ---
 
@@ -1503,6 +1503,8 @@ Se inventarió la instancia local SQLEXPRESS en solo lectura. La única base de 
 | Commits TDD iniciales | d9a36ab y 1bc29c0 son checkpoints sin commits históricos [red]/[green]. La evidencia local se conserva y los ciclos reales posteriores no subsanan retroactivamente ese desvío. Los errores de compilación no cuentan como rojos funcionales. |
 | Orden de migraciones | E2-1 ya estaba integrado antes de E1-1; E5-1 se agregó sobre ambos tras sincronizar develop. Se conserva la historia real, sin afirmar cumplimiento retroactivo del orden previsto. |
 
+**Cierre:** Manuel aprobó el PR #53 el 5/11, con D3 y los tres desvíos tal como quedan descritos en la tabla.
+
 **Verificación de este cambio.** Se contrastaron firmas, propiedades y dependencias con el código, enlaces locales y anclas, la ausencia de los artefactos nativos todavía pendientes y whitespace. No se repitieron suites, builds ni escenarios SQL Server por tratarse de documentación. No se realizó verificación visual de una exportación Astah ni se da por cerrado ese requisito o el DoD formal.
 
 **Uso de IA.** Codex depuró la vigencia documental y contrastó el contrato con la implementación, conservando la evidencia histórica y los límites de la verificación. La fuente Astah y su exportación no fueron generadas por otro medio ni presentadas como terminadas.
@@ -1521,7 +1523,7 @@ Se inventarió la instancia local SQLEXPRESS en solo lectura. La única base de 
 
 **Propuesto por IA:** sí, Claude Code generó el proyecto con la API de Astah a pedido de Manuel. El programa generador no se versiona, porque la fuente es el `.asta`.
 
-**Aceptado/Rechazado:** Manuel, responsable de OD2-151, pidió generarlo por este medio. Falta la review del PR.
+**Aceptado/Rechazado:** Manuel, responsable de OD2-151, pidió generarlo por este medio. Falta la review del PR. **Cierre:** el diagrama entró como commit de Manuel en el PR #53 de Ciapessoni (OD2-112), que Manuel aprobó y mergeó el 5/11; no tuvo una review separada.
 
 ## 2026-11-05 — Listado público y filtros de torneos (OD2-119, incremento 1)
 
@@ -1565,13 +1567,13 @@ No se atribuye a este recorrido una prueba deliberada de respuestas fuera de ord
 
 Se corrigió una captura inicial que mostraba Inicio. La captura de /tournaments con sesión real de Administrador mostró tres filas QA119 y la anónima mostró dos filas sin Cancelados. Se inspeccionaron ambas capturas y se contrastaron con el DOM. Se convirtieron de JPEG a PNG sin recortes ni reescalado.
 
-**Cierre y uso de IA.** Codex preparó la instrumentación temporal, ejecutó las comprobaciones y corrigió la evidencia visual. No se detectó un defecto de implementación. Se detuvieron proxy e instancia temporal 5194, se restauró la API directa en 5193 y el viewport habitual y se cerró la sesión Administrador de la prueba. No se repitieron builds/suites por ser un cierre documental; enlaces locales, imágenes, alcance y whitespace comprobados. Los tres escenarios solicitados tienen evidencia; la aceptación humana del incremento sigue pendiente y no se inicia detalle ni otro ticket.
+**Cierre y uso de IA.** Codex preparó la instrumentación temporal, ejecutó las comprobaciones y corrigió la evidencia visual. No se detectó un defecto de implementación. Se detuvieron proxy e instancia temporal 5194, se restauró la API directa en 5193 y el viewport habitual y se cerró la sesión Administrador de la prueba. No se repitieron builds/suites por ser un cierre documental; enlaces locales, imágenes, alcance y whitespace comprobados. Los tres escenarios solicitados tienen evidencia; la aceptación humana del incremento sigue pendiente y no se inicia detalle ni otro ticket. **Cierre:** Manuel aprobó el PR #56 el 8/11.
 
 ## 2026-11-06 — Detalle público y composición futura (OD2-119, incremento 2)
 
 **Base y problema.** Se continúa en feature/OD2-119-consulta-torneos desde c0e5fbb, con índice/árbol limpios e incremento 1 aceptado internamente por el coordinador. Faltaba el detalle público enlazado al listado y una frontera de composición para futuros consumidores. Se contrastaron DTOs/especificación y respuestas reales, además de TournamentDetailResponse y TournamentStatus en develop remoto en lectura. La regla ELO de torneo y Suspended/motivo siguen ausentes de ese contrato; no se agregan valores supuestos.
 
-**Alternativas y decisión.** Se consideró concentrar consulta/presentación/acciones futuras en un componente o separar el contenedor HTTP de una vista con input tipado. Se eligieron TournamentDetailComponent y TournamentOverviewComponent: el primero observa el id, valida, consulta y controla el ciclo de vida; el segundo recibe el detalle completo y presenta generales, obligatorias y Accepted. No se añade un framework de extensiones ni componentes sin comportamiento. Los futuros hijos recibirán datos del mismo objeto y emitirán updated tras confirmar su escritura; el contenedor invocará load(). La [guía frontend](../frontend/README.md#carga-y-presentación) concreta entradas y responsabilidades por consumidor. No hay acciones productivas de inscripción, obligatorias, rondas, suspensión o cuadro en este incremento.
+**Alternativas y decisión.** Se consideró concentrar consulta/presentación/acciones futuras en un componente o separar el contenedor HTTP de una vista con input tipado. Se eligieron TournamentDetailComponent y TournamentOverviewComponent: el primero observa el id, valida, consulta y controla el ciclo de vida; el segundo recibe el detalle completo y presenta generales, obligatorias y Accepted. No se añade un framework de extensiones ni componentes sin comportamiento. Los futuros hijos recibirán datos del mismo objeto y emitirán updated tras confirmar su escritura; el contenedor invocará load(). La [guía frontend](../frontend/README.md) concreta entradas y responsabilidades por consumidor. No hay acciones productivas de inscripción, obligatorias, rondas, suspensión o cuadro en este incremento.
 
 **Contrato conservado.** TournamentDetail extiende el resumen y reutiliza Skill; se tipan players con Accepted/Eliminated y rounds/battles/participants/winnerId conforme a los DTOs. El objeto recibido no elimina ni transforma eliminados o rondas. La proyección de la vista incluye solo Accepted, usa el Elo actual de players y muestra el conteo acceptedRegistrations del servidor. EloBefore pertenece a la fotografía histórica de cada batalla y se conserva separado. El cuadro completo queda disponible para OD2-129 sin consultas por batalla. Las fechas siguen siendo strings de calendario ISO, sin conversión de zona. Las obligatorias inactivas históricas se muestran expresamente.
 
@@ -1609,7 +1611,7 @@ Se crearon por API datos adicionales identificados QA119DETALLE (id 4), preserva
 
 **Verificación SQL Server.** Los scripts vacía y con datos se regeneraron desde las migraciones y se instalaron en bases nuevas independientes mediante la receta sqlcmd existente, sin -I. El encabezado fija QUOTED_IDENTIFIER ON para el índice filtrado de inscripciones. Se reprodujo el error 207 del backfill estático en el mismo batch que ALTER ADD; el UPDATE dinámico con EXEC compila después de agregar la columna y permite tanto Database.Migrate como el script de entrega. La actualización conservó las 12 tablas de datos previos y la regla 1 renombrada/con K editado; el esquema final exige la FK no nula y sin default. El seed conservó sus cantidades, ambas FK = 1 y los ELO históricos 1216/1184. Estas comprobaciones usaron exclusivamente bases desechables, sin alterar instalaciones existentes.
 
-**Propuesto por IA.** Codex implementó la adaptación siguiendo el diseño definido en OD2-102 y la aclaración vigente del foro. Se conserva IEloCalculator y se descartan la copia de K y una jerarquía de clases por regla. La revisión de Ciapessoni y Rodríguez sigue siendo la aceptación del PR requerida por el equipo.
+**Propuesto por IA.** Codex implementó la adaptación siguiendo el diseño definido en OD2-102 y la aclaración vigente del foro. Se conserva IEloCalculator y se descartan la copia de K y una jerarquía de clases por regla. La revisión de Ciapessoni y Rodríguez sigue siendo la aceptación del PR requerida por el equipo. **Cierre:** Ciapessoni aprobó el PR #54 el 6/11; fue la única review del PR.
 
 ## 2026-11-06 — Importar skills: un camino de alta por skill y fuente ilegible como 400 (OD2-105)
 
@@ -1634,7 +1636,7 @@ Se crearon por API datos adicionales identificados QA119DETALLE (id 4), preserva
 
 Verificado de punta a punta contra SQL Server (LocalDB, base descartable) con un importador de prueba compilado aparte y copiado a `Plugins/`, que no se commitea: 2 skills importadas, 4 rechazadas con su motivo, 2 registros en `AuditLogs` con el importador y el apodo del administrador; al borrar la dll con la API corriendo, el importador desapareció del listado. Postman: carpeta `skill-importers` (12 requests, 30 aserciones con el importador de prueba; sin plugins se saltean los 4 casos que lo necesitan y quedan 8 requests y 18 aserciones). Todas las carpetas menos `Demo video`: 561 requests, 1510 aserciones, 0 fallas. `Demo video` no quedó verificada: necesita la base con datos (`Datos/README.md`) y sobre la base recién migrada falla desde sus inscripciones de `jugador5`–`jugador8`; no se corrió contra la base con datos. El camino feliz con importadores reales queda para OD2-106, que agrega los archivos de ejemplo.
 
-**Propuesto por IA:** sí. Claude Code implementó el ticket siguiendo la convención de OD2-112 y propuso 400 para la fuente ilegible, la excepción en el contrato (en vez de capturar excepciones de .NET) y comparar la categoría por nombre. Queda a revisión de Ciapessoni, 2.º dueño. Un revisor automático señaló el riesgo de `Enum.TryParse` y de filtrar mensajes del plugin; se aceptó y se resolvió como arriba.
+**Propuesto por IA:** sí. Claude Code implementó el ticket siguiendo la convención de OD2-112 y propuso 400 para la fuente ilegible, la excepción en el contrato (en vez de capturar excepciones de .NET) y comparar la categoría por nombre. Queda a revisión de Ciapessoni, 2.º dueño. **Cierre:** Ciapessoni aprobó el PR #55 el 6/11 (22:38 de Uruguay; en UTC ya era 7/11). Un revisor automático señaló el riesgo de `Enum.TryParse` y de filtrar mensajes del plugin; se aceptó y se resolvió como arriba.
 
 ## 2026-11-06 — Auditoría de skills manuales (OD2-113, incremento A)
 
@@ -1650,7 +1652,7 @@ Verificado de punta a punta contra SQL Server (LocalDB, base descartable) con un
 
 **Verificación final.** Suite completa Release con cobertura:1225 aprobadas (Domain233, DataAccess153, BusinessLogic437, WebApi402), cero fallas/omitidas. Unión de líneas Cobertura:SkillService78/78 y SkillsController9/9,100%, cubriendo todas las líneas nuevas y superando90%. Build Release aislado aprobado,22 advertencias (NU1902/NU1903 repetidas en restore/build y dos CS8602 existentes), cero errores. El primer build en salida habitual falló por binarios bloqueados por API existente; su ejecución posterior con no-build no se usa como evidencia del código nuevo. Se recompiló y ejecutó todo con --artifacts-path tests/FarmeORT.BusinessLogic.Tests/TestResults/113-artifacts, sin detener esa API ni tocar bases. Resultados definitivos y TRX/Cobertura en TestResults/113-final; logs113-release-isolated.log y113-final.log. Formato aplicado a archivos afectados y verificación global aprobada con aviso de carga del workspace; whitespace aprobado. Sin migraciones, bases existentes, push, PR ni Jira.
 
-**IA y pendientes.** Codex asistió en integración del actor, diferencias escalares, pruebas y verificación; se aceptó reutilizar105 y transacción112, rechazando auditoría duplicada y eventos ficticios. Pendiente revisión humana de113-A; no se inicia113-B. La documentación/diagrama global y evidencia complementaria de cierre se consolidarán en113-C, sin declarar aquí cerrado todo el ticket.
+**IA y pendientes.** Codex asistió en integración del actor, diferencias escalares, pruebas y verificación; se aceptó reutilizar105 y transacción112, rechazando auditoría duplicada y eventos ficticios. Pendiente revisión humana de113-A; no se inicia113-B. **Cierre:** el incremento entró en el PR #57, que revisó Manuel: pidió cambios el 7/11 y lo aprobó el 8/11. La documentación/diagrama global y evidencia complementaria de cierre se consolidarán en113-C, sin declarar aquí cerrado todo el ticket.
 
 
 ## 2026-11-07 — Auditoría de torneos (OD2-113, incremento B)
@@ -1669,7 +1671,7 @@ Verificado de punta a punta contra SQL Server (LocalDB, base descartable) con un
 
 Release final en salida aislada: cero errores y 12 advertencias existentes (NU1902/NU1903 de Pkcs y dos CS8602). Suite completa: 1.235 aprobadas (233 Domain, 153 DataAccess, 444 BusinessLogic, 405 WebApi), sin fallas ni omisiones. Unión Cobertura con el diff de a3c5d42: 89/90 líneas ejecutables nuevas, 98,89%; RoundService 39/39, TournamentService 131/131 y descripciones 23/24 (fallback para estado desconocido sin cubrir). Controladores 5/5 y 15/15. Formato verificado con el aviso existente de carga del workspace, y whitespace aprobado. Evidencia local ignorada en TestResults/113-b-complete y logs 113-b-release-complete.log, 113-b-complete.log y 113-b-*-[red/green]. Se conservaron los artefactos de A moviendo su salida generada a TestResults/113-artifacts-A: dentro del proyecto de pruebas, los .cs generados entraban al glob de compilación normal.
 
-**Uso de IA y límites.** Codex asistió en la propagación del actor, la separación de diferencias/transiciones y las pruebas. Se adoptó la intercalación previa a BEGIN para preservar el conflicto real sin modificar el runner productivo. No se ejecutó SQL Server ni se cambió el esquema. Obligatorias y diagrama/cierre se reservan para 113-C; suspensión/reanudación corresponden a109 y consulta/pantalla a114/115. El incremento queda pendiente de revisión interna.
+**Uso de IA y límites.** Codex asistió en la propagación del actor, la separación de diferencias/transiciones y las pruebas. Se adoptó la intercalación previa a BEGIN para preservar el conflicto real sin modificar el runner productivo. No se ejecutó SQL Server ni se cambió el esquema. Obligatorias y diagrama/cierre se reservan para 113-C; suspensión/reanudación corresponden a109 y consulta/pantalla a114/115. El incremento queda pendiente de revisión interna. **Cierre:** Manuel aprobó el PR #57 el 8/11.
 
 
 ## 2026-11-07 — Cierre de auditoría de skills y torneos (OD2-113-C)
@@ -1678,7 +1680,7 @@ Release final en salida aislada: cero errores y 12 advertencias existentes (NU19
 
 **Textos y TDD.** Se conservaron los valores históricos de cada cambio y se tradujeron las etiquetas a Código, Nombre, Descripción, Categoría y Dificultad. El estado se describe como Activa → Inactiva o Inactiva → Activa. d8f9f54 exigió el texto español en una prueba de API y falló por recibir Name. ab86701 aplicó el cambio y aprobó 56 pruebas dirigidas. La decisión afecta la descripción de registros nuevos y conserva los contratos HTTP y el esquema. Se descartó reescribir las descripciones ya persistidas.
 
-**Diagramas.** Se revisó la exportación de clases de OD2-151. Las relaciones internas del mecanismo coinciden con el código. Su nota sobre servicios sin integrar está desfasada. Se actualizaron las dependencias de controllers, servicios y repositorios en la guía de clases. La secuencia de cancelación documenta autenticación, validación, transacción, guardado, auditoría y propagación del fallo. El entorno carece de Astah. Quedan pendientes la fuente y el PNG de secuencia y trasladar a Astah las relaciones y la nota de integración de clases. El flujo editable en Markdown sirve de referencia para completar esos artefactos. [Clases y consumidores](diagramas/clases-auditoria.md) · [Secuencia](diagramas/secuencia-auditoria-torneo.md).
+**Diagramas.** Se revisó la exportación de clases de OD2-151. Las relaciones internas del mecanismo coinciden con el código. Su nota sobre servicios sin integrar está desfasada. Se actualizaron las dependencias de controllers, servicios y repositorios en la guía de clases. La secuencia de cancelación documenta autenticación, validación, transacción, guardado, auditoría y propagación del fallo. El entorno carece de Astah. Quedan pendientes la fuente y el PNG de secuencia y trasladar a Astah las relaciones y la nota de integración de clases. El flujo editable en Markdown sirve de referencia para completar esos artefactos. [Clases y consumidores](diagramas/clases-auditoria.md) · [Secuencia](diagramas/secuencia-auditoria-torneo.png).
 
 **SQL Server y Newman.** Se instaló el esquema vigente de 14 migraciones en la base desechable FarmeORT_QA113C_20261107_c32c3f4d mediante el script de base vacía. API Release en 127.0.0.1:5213 con conexión explícita a esa base. Newman 6.2.3 ejecutó las carpetas skills, tournaments y rounds de la colección existente, con 236 solicitudes y 666 aserciones, cero fallos. SQL Server conservó 20 registros Skill y 16 Tournament de esos recorridos. La skill de control dejó exactamente alta, edición, desactivación y activación con actor correcto y UTC. PUT idéntico, PATCH repetidos y alta duplicada no agregaron eventos.
 
@@ -1725,7 +1727,7 @@ En SQL Server se creó una base QA aislada para esta corrección y se aplicaron 
 
 **Propuesto por IA:** sí. Claude Code generó los diagramas con la API de Astah a pedido de Manuel, durante la review del PR #57. El programa generador no se versiona, porque la fuente es el `.asta`.
 
-**Aceptado/Rechazado:** pendiente de la review de Ciapessoni, responsable de OD2-113.
+**Aceptado/Rechazado:** pendiente de la review de Ciapessoni, responsable de OD2-113. **Cierre:** los diagramas entraron en el PR #57, que Manuel aprobó y mergeó el 8/11. Ciapessoni es el autor de ese PR, así que GitHub no registra una review suya de los diagramas.
 
 ## 2026-11-06 — Integración de OD2-102 y presentación de regla ELO (OD2-119, incremento 3A)
 
@@ -1816,13 +1818,13 @@ Si cada ticket decide por su cuenta dónde se monta y cómo pide que se recargue
 
 **Evidencia.** TDD de autenticación, rol, representación y formato exacto de la query. La integración HTTP verifica dos offsets a ambos lados de un cambio de hora y Newman ejecutó 35 solicitudes con 78 aserciones aprobadas en SQL Server aislado. El contrato queda en [especificación §3.18](especificacion-api.md#318-consulta-de-auditoría-od2-114).
 
-**Uso de IA y aceptación.** Codex redactó el contrato e implementó y verificó los tres incrementos. JMC confirmó aplicar el ID obligatorio de Jira mientras se obtiene la aclaración docente. La integración queda pendiente de revisión local.
+**Uso de IA y aceptación.** Codex redactó el contrato e implementó y verificó los tres incrementos. JMC confirmó aplicar el ID obligatorio de Jira mientras se obtiene la aclaración docente. La integración queda pendiente de revisión local. **Cierre:** Manuel aprobó el PR #59 el 9/11.
 
 ## 2026-11-09 — Pantalla de consulta de auditoría (OD2-115)
 
 **Decisión.** El menú y el guard reutilizan el rol Administrador. La pantalla envía los valores de `datetime-local` como texto ISO local para que la API los interprete en la zona del servidor. En la tabla se formatean la fecha, la hora y el offset de cada registro a partir del texto recibido, preservando su orden y precisión. La alerta global muestra el motivo y los detalles de los rechazos.
 
-**Evidencia y uso de IA.** Codex implementó la pantalla en dos cortes y la verificó contra una copia separada del backend OD2-114 (`64c0f77`) con SQL Server de prueba. Se comprobó el acceso por rol, el listado con tres registros, el resultado vacío, la validación local y el rechazo de una hora local inexistente. El build de Angular aprobó y la integración queda pendiente de revisión local.
+**Evidencia y uso de IA.** Codex implementó la pantalla en dos cortes y la verificó contra una copia separada del backend OD2-114 (`64c0f77`) con SQL Server de prueba. Se comprobó el acceso por rol, el listado con tres registros, el resultado vacío, la validación local y el rechazo de una hora local inexistente. El build de Angular aprobó y la integración queda pendiente de revisión local. **Cierre:** Manuel aprobó el PR #60 el 9/11.
 
 ## 2026-11-09 — Importadores JSON y XML: un assembly por formato, copia a Plugins/ sin referencia y lectura defensiva (OD2-106)
 

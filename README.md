@@ -20,28 +20,48 @@ FarmeORT (Batallas de Aura): Web API REST en .NET 10 / ASP.NET Core 10 / EF Core
 | Juan Manuel Rodríguez | 302873 | JRodriguez035 |
 | Juan Manuel Ciapessoni | 308985 | JuanCiapessoni |
 
-## Contenido de la entrega (release 1.0)
+## Contenido de la entrega (release 2.0)
 
 | Carpeta | Qué tiene |
 |---|---|
-| `src/`, `tests/`, `FarmeORT.slnx` | Código fuente (un assembly por paquete lógico) y pruebas MSTest + Moq, separadas del código productivo. |
+| `src/`, `tests/`, `FarmeORT.slnx` | Código fuente de la API (un assembly por paquete lógico) y pruebas MSTest + Moq, separadas del código productivo. |
+| `frontend/` | Código fuente de la SPA Angular, fuera de `FarmeORT.slnx`. |
 | `Aplicación/` | API compilada en Release con los importadores en `Plugins/`, y la SPA Angular compilada en `spa/`, lista para desplegar en IIS. |
-| `Datos/` | Scripts SQL de la base vacía y con datos de prueba, colección y environment de Postman, y `.cmd` para cargar la base y levantar la API. La guía de instalación está en [`Datos/README.md`](Datos/README.md). |
-| `docs/` | Bitácora de diseño, especificación de la API y diagramas UML (fuentes de los PDFs entregados en Gestión). |
+| `Datos/` | Scripts SQL de la base vacía y con datos de prueba, archivos de ejemplo para importar skills, colección y environment de Postman, y `.cmd` para instalar en IIS, cargar la base y levantar la API. La guía de instalación está en [`Datos/README.md`](Datos/README.md). |
+| `docs/` | `documentacion-ob2.md` (fuente del PDF entregado en Gestión), bitácora de diseño, especificación de la API, guía de extensibilidad y diagramas UML. |
 
 ## Ejecutar la entrega
 
-Requiere SQL Server Express en `.\SQLEXPRESS`, `sqlcmd` y el ASP.NET Core Runtime 10.
+### En IIS (API y SPA)
 
-1. `Datos/cargar-con-datos.cmd` (o `cargar-vacia.cmd`): crea la base `FarmeORT`.
-2. `Datos/levantar-api.cmd`: levanta la API en `http://localhost:5193/api/v1`.
-3. Importar en Postman los dos JSON de `Datos/postman/` y elegir el environment `FarmeORT local`.
+Requiere IIS con el ASP.NET Core 10 Hosting Bundle y URL Rewrite, SQL Server Express en `.\SQLEXPRESS` y `sqlcmd`.
+
+1. Clic derecho en `Datos\instalar-iis.cmd` → **Ejecutar como administrador**. Copia `Aplicación/` a IIS, borra y vuelve a crear la base `FarmeORT` con los datos de prueba, y deja la API en `http://localhost:5193/api/v1` y la SPA en `http://localhost:8080`.
+2. Abrir `http://localhost:8080`.
+
+La guía completa, con los pasos a mano y el acceso desde una segunda máquina, está en [`Datos/README.md`](Datos/README.md).
+
+### En desarrollo, sin IIS
+
+Requiere SQL Server Express en `.\SQLEXPRESS`, `sqlcmd`, el SDK de .NET 10 y Node 24. Usa el mismo puerto 5193 que la instalación en IIS: se levanta una API o la otra.
+
+1. `Datos/cargar-con-datos.cmd` (o `cargar-vacia.cmd`): crea la base `FarmeORT`. Cuando pregunte si levantar la API, responder **N**.
+2. API, desde la raíz del repo: `dotnet build FarmeORT.slnx` y después `dotnet run --project src/FarmeORT.WebApi --launch-profile http`. Queda en `http://localhost:5193/api/v1`. El build de la solución va primero porque es el que copia los importadores a `Plugins/`.
+3. SPA, desde `frontend/`: `npm ci` y `npx ng serve`. Queda en `http://localhost:4200`.
+
+Sin el SDK, `Datos/levantar-api.cmd` levanta la API ya compilada de `Aplicación/` en el mismo puerto; alcanza con el ASP.NET Core Runtime 10. Para probar la API con Postman, importar los dos JSON de `Datos/postman/` y elegir el environment `FarmeORT local`.
 
 Usuarios iniciales: `admin@farmeort.local` / `AdminPassword#123` (Administrador) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador). Los demás usuarios de prueba están descritos en la guía de `Datos/`.
 
 ## Errores conocidos
 
-- Las escrituras que omiten `TournamentRepository.Update` no renuevan el token del torneo. La protección del cupo depende de que las escrituras sobre el torneo pasen por ese método.
+Todas las funcionalidades de las dos letras están implementadas. Limitaciones conocidas:
+
+- La protección de concurrencia de un torneo depende de que toda escritura pase por `TournamentRepository.Update`, que renueva su token de versión.
+- Al reemplazar o quitar un importador, el menú se actualiza sin reiniciar, pero el assembly anterior queda en memoria hasta reiniciar la API, porque lo cargado desde bytes no se descarga (aceptado en el foro el 28/10).
+- Un parámetro de ruta de tipo inválido (`GET /skills/abc`) o un verbo no soportado responde 404 o 405 sin el cuerpo de error único.
+- Las sesiones no vencen (la letra no lo pide); cambiar la contraseña las cierra todas.
+- No se impide que un jugador tenga batallas abiertas en dos torneos: la letra no lo define.
 
 ## Convención de ramas (GitFlow)
 
@@ -69,7 +89,7 @@ dotnet format FarmeORT.slnx --verify-no-changes
 
 ### Frontend Angular
 
-El front va en `frontend/`, fuera de `FarmeORT.slnx`. La carpeta se crea con el proyecto base (OD2-117); hasta entonces estos comandos no aplican.
+El front va en `frontend/`, fuera de `FarmeORT.slnx`.
 
 ```bash
 cd frontend
