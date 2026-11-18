@@ -72,7 +72,7 @@ Tabla: Responsabilidad de cada paquete {#tab-paquetes}
 | SkillImporters.Abstractions | Contrato de un importador: ISkillImporter, ImporterParameter, ImportedSkill. | – |
 | SkillImporters.Json / .Xml | Un importador por formato, copiado a Plugins/ al compilar. | SkillImporters.Abstractions |
 
-**Independencia de librerías.** Cada assembly publica una interfaz y oculta su implementación. Los tres assemblies de contratos (IBusinessLogic, IDataAccess y SkillImporters.Abstractions) son públicos por completo. BusinessLogic y DataAccess tienen clases públicas, pero su único cliente es Program.cs al registrar la inyección: controllers y servicios solo conocen interfaces, así que cambiar una implementación no recompila a sus clientes. En Domain, los constructores para EF son privados, Battle.Cancel() es internal y el estado de una batalla solo cambia por sus métodos; Tournament, Skill, User y EloRule tienen setters públicos, que usan servicios y Models.
+**Independencia de librerías.** Casi todos los tipos son public: la interfaz de cada assembly es lo que usan los demás. Se exponen completos los tres de contratos (IBusinessLogic, IDataAccess y SkillImporters.Abstractions), Exceptions, Models y Domain. BusinessLogic y DataAccess son implementación: solo los usa Program.cs al registrar la inyección, y cambiarlos no recompila a sus clientes. A WebApi y a los importadores no los referencia nadie. En Domain, los constructores para EF son privados, Battle.Cancel() es internal y el estado de una batalla solo cambia por sus métodos; Tournament, Skill, User y EloRule tienen setters públicos.
 
 ## 2.2. Exceptions y jerarquía de herencia
 
@@ -227,12 +227,12 @@ Las excepciones de dominio suben sin try/catch hasta un único ExceptionFilter, 
 
 ## 6.3. Extensibilidad
 
-- **Importadores por reflection** (guía para terceros en docs/extensibilidad.md). El tercero referencia solo SkillImporters.Abstractions, implementa ISkillImporter y copia su dll a Plugins/. En cada pedido, PluginSkillImporterProvider lee cada dll como bytes, sin bloquear el archivo, e instancia los tipos concretos que implementan ISkillImporter. Usa bytes y no un AssemblyLoadContext propio [10] para que el contrato se cargue una sola vez: con dos copias, el ISkillImporter del plugin sería otro tipo y el menú quedaría vacío. Un plugin roto se ignora, y el front arma el formulario con los parámetros declarados.
+- **Importadores por reflection** (guía para terceros en docs/extensibilidad.md). El tercero referencia solo SkillImporters.Abstractions, implementa ISkillImporter y copia su dll a Plugins/. En cada pedido, PluginSkillImporterProvider lee como bytes solo las dll nuevas o modificadas, sin bloquear el archivo, e instancia los tipos que implementan ISkillImporter. Usa bytes y no un AssemblyLoadContext propio [10] para que el contrato se cargue una sola vez: con dos copias, el ISkillImporter del plugin sería otro tipo y el menú quedaría vacío. Un plugin roto se ignora, y el front arma el formulario con los parámetros declarados.
 - **ELO extensible.** Una regla nueva es un dato que crea el Administrador. Una fórmula nueva es una clase que implementa IEloCalculator registrada en Program.cs; BattleService le pasa Calculate a Battle.Resolve, que no cambia.
 
 ## 6.4. Impacto de los cambios del Obligatorio 2
 
-@tab-impacto resume las clases agregadas y modificadas entre el release v1.0 y la entrega, sin contar migraciones. No se eliminó ninguna clase productiva; el front es todo nuevo.
+@tab-impacto resume las clases agregadas y modificadas desde v1.0, sin migraciones; no se eliminó ninguna. El front es todo nuevo y el cuadro gráfico es solo front (5.2).
 
 Tabla: Clases agregadas y modificadas por assembly {#tab-impacto}
 <!-- cols: 16,49,35 -->
@@ -244,8 +244,8 @@ Tabla: Clases agregadas y modificadas por assembly {#tab-impacto}
 | BusinessLogic | AuditLogger, AuditLogService, AuditDescription, TournamentAuditDescription, EloRuleService, SkillImportService, PluginSkillImporterProvider | BattleService, RoundService, SkillService, TournamentService, UserService, StandardEloCalculator |
 | IDataAccess | IAuditLogRepository, IEloRuleRepository, ITransactionRunner, TurnBattleData | ITournamentRepository |
 | DataAccess | AuditLogRepository, EloRuleRepository, InMemoryEloRuleRepository, TransactionRunner | FarmeORTContext, TournamentRepository, SkillRepository, UserRepository, InMemoryTournamentRepository |
-| Models | Requests y responses de AuditLogs, EloRules y SkillImporters; PlayerTurnBattleResponse, SessionUserResponse | SessionResponse, SkillRequest, TournamentRequest y responses de torneos |
-| WebApi | AuditLogsController, EloRulesController, PlayerBattlesController, SkillImportersController | Rounds, Sessions, Skills y TournamentsController; ExceptionFilter; Program |
+| Models | Records de AuditLogs, EloRules y SkillImporters; SessionUserResponse, PlayerTurnBattleResponse, BattleOpponentResponse, PlayerTurnBattlesQuery | SkillRequest, TournamentRequest, SetTournamentStatusRequest; responses de sesión y torneos |
+| WebApi | AuditLogsController, EloRulesController, PlayerBattlesController (indicador de turno), SkillImportersController | Rounds, Sessions, Skills y TournamentsController; ExceptionFilter; Program |
 | SkillImporters.* | Los tres assemblies | – |
 
 ## 6.5. Las cuatro mejoras sobre el diseño del Obligatorio 1
@@ -305,7 +305,7 @@ Backend y API se hicieron con TDD inside-out: primero la entidad, después el se
 
 ## 8.2. Uso de IA generativa
 
-Los tres usaron IA (@tab-ia), y todo cambio entró por un pull request revisado por otro integrante con build, tests y formato en verde. Los commits la llevan como coautora.
+Los tres usaron IA, y todo cambio entró por un pull request revisado por otro integrante con build, tests y formato en verde. @tab-ia cuenta los commits coautorados.
 
 Tabla: Herramientas de IA en el Obligatorio 2 {#tab-ia}
 <!-- cols: 18,22,60 -->
@@ -359,7 +359,7 @@ Tabla: Decisiones principales del Obligatorio 2 {#tab-bitacora}
 
 # Anexo A. Cambios de la API en el Obligatorio 2
 
-El contrato completo, recurso por recurso y con ejemplos reales, está en docs/especificacion-api.md; este anexo lista solo lo que cambió respecto del Obligatorio 1. Se mantienen la base /api/v1, JSON en camelCase con enums como texto, el token opaco en Authorization sin Bearer, la frontera 400/409 y el cuerpo de error único { status, error, message, details }. Cambian respuestas existentes solo eloRuleId, que pasó a ser obligatorio al crear o modificar un torneo, y las correcciones F4 y F5, que alinean esos endpoints con el resto del contrato: 404 al anónimo y 401 con token inválido en los subrecursos de un torneo Cancelado, y 403 al jugador que no participa.
+El contrato completo, recurso por recurso y con ejemplos reales, está en docs/especificacion-api.md; este anexo lista solo lo que cambió respecto del Obligatorio 1. Se mantienen la base /api/v1, JSON en camelCase con enums como texto, el token opaco en Authorization sin Bearer, la frontera 400/409 y el cuerpo de error único { status, error, message, details }. En lo que ya existía, el login suma user a su respuesta, los torneos suman eloRule y exigen eloRuleId al crear o modificar, y las correcciones F4 y F5 alinean sus endpoints con el resto del contrato: 404 al anónimo y 401 con token inválido en los subrecursos de un torneo Cancelado, y 403 al jugador que no participa.
 
 Tabla: Resumen de cambios de la API {#tab-api-resumen}
 <!-- cols: 32,52,16 -->
@@ -367,7 +367,7 @@ Tabla: Resumen de cambios de la API {#tab-api-resumen}
 |---|---|---|
 | POST /sessions | La respuesta agrega user { id, nickname, role } para que el front arme el menú y los guards. | Front |
 | GET y POST /elo-rules; GET y PUT /elo-rules/{id} | Nuevos (@tab-api-nuevos). | Reglas de ELO |
-| POST y PUT /tournaments | eloRuleId obligatorio (400 si falta, 404 EloRuleNotFound si no existe). PUT acepta una fecha de inicio pasada. | Reglas de ELO, F2 |
+| POST /tournaments y PUT /tournaments/{id} | eloRuleId obligatorio (400 si falta, 404 EloRuleNotFound si no existe). PUT acepta una fecha de inicio pasada. | Reglas de ELO, F2 |
 | GET /tournaments y /tournaments/{id}, respuestas de escritura | Agregan eloRule { id, name, kFactor } y, si está Suspended, suspensionReason. El filtro status admite Suspended. | Reglas de ELO, Suspendido |
 | PATCH /tournaments/{id} | Admite { status: Suspended, reason } y { status: InProgress } del Organizador dueño (@tab-api-nuevos). Cancelar, del Administrador, también desde Suspended. | Suspendido |
 | GET /tournaments/{id}/rounds y /mandatory-skills | Misma visibilidad que el detalle: 404 al anónimo en un Cancelado, 401 con token inválido y Cache-Control: no-store. | F4 |
@@ -391,7 +391,7 @@ Tabla: Endpoints nuevos: request y responses {#tab-api-nuevos}
 | PATCH /tournaments/{id} (reanudar)<br>Organizador dueño | Body { status: "InProgress" }. | 200 sin suspensionReason · 401 · 403 · 404 · 409 TournamentNotSuspended |
 | GET /skill-importers<br>Administrador | Header Authorization. | 200 [ { name, parameters: [ { name, label, type: "Text", required } ] } ], vacío si no hay plugins · 401 · 403 |
 | POST /skill-importers/{name}/imports<br>Administrador | Path name exacto. Body { arguments: { parámetro: texto } }; en JSON y XML, path es una ruta en el servidor. | 200 { imported, rejected: [ { position, code, reason } ] }, también si se rechazan todas · 400 Validation o SkillImportSourceUnreadable · 401 · 403 · 404 SkillImporterNotFound |
-| GET /audit-logs<br>Administrador | Query entityName (Skill o Tournament), entityId, from y to (fecha y hora local ISO 8601, from < to), todos obligatorios. | 200 [ { id, occurredAt, entityName, entityId, description, responsibleUser } ] ordenado por fecha · 400 Validation · 401 · 403 |
+| GET /audit-logs<br>Administrador | Query entityName (Skill o Tournament), entityId (id de esa entidad), from y to (fecha y hora local ISO 8601, from < to; incluye from y excluye to), todos obligatorios. | 200 [ { id (del registro), occurredAt, entityName, entityId, description, responsibleUser } ] del más reciente al más antiguo · 400 Validation · 401 · 403 |
 | GET /players/me/battles?myTurn=true<br>Jugador | Header Authorization; myTurn opcional, solo true. | 200 [ { id, tournamentId, tournamentName, round, opponent: { playerId, nickname } } ], solo de torneos En curso, con Cache-Control: no-store · 400 Validation · 401 · 403 |
 
 # Anexo B. Informe de cobertura
