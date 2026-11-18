@@ -183,7 +183,7 @@ y `app.routes.ts` suma **una sola línea** lazy dentro de `children` del layout:
 
 ## Despliegue en IIS
 
-1. `npx ng build` genera `dist/farmeort/browser/`, con `web.config` (la regla de rewrite de la guía de la cátedra) ya copiado desde `public/`. Ese contenido va a la carpeta del sitio (`C:\inetpub\wwwroot\farmeort`) y a `Aplicación/` en la entrega. IIS necesita el URL Rewrite Module.
+1. `npx ng build` genera `dist/farmeort/browser/`, con `web.config` (la regla de rewrite de la guía de la cátedra) ya copiado desde `public/`. Ese contenido va a `Aplicación/spa` en la entrega, que se instala como el sitio FarmeORT-SPA (`C:\inetpub\wwwroot\FarmeORT\spa`, ver `Datos/README.md`). IIS necesita el URL Rewrite Module.
 2. URL de la API: lo más simple es ponerla en `environment.prod.ts` antes del build. Si hay que cambiarla después, como dice la guía, el texto `localhost:5193/api/v1` aparece una sola vez, pero en un `chunk-*.js` y no en `main-*.js`, porque las rutas son lazy. Se busca en todos los `.js` de la carpeta.
 3. El origen del front (`http://<ip>:<puerto>`, sin barra final) se agrega a `Cors:AllowedOrigins` del `appsettings.json` publicado de la API.
 
@@ -241,8 +241,7 @@ No hay script `test`, target Angular de tests ni runner de pruebas frontend conf
 Con la API y el frontend levantados según los pasos anteriores, abrí `http://localhost:4200/tournaments`. El listado conserva los filtros en la URL al recargar o volver desde el detalle.
 
 - La SPA consulta `GET /api/v1/tournaments` con `name`, `status`, `from`, `to` y `mandatorySkillId`, y `GET /api/v1/tournaments/{id}` para el detalle. Las fechas usan `AAAA-MM-DD`. El interceptor agrega `Authorization` con el token de sesión cuando corresponde. La API oculta los torneos cancelados al visitante anónimo.
-- El filtro admite `Open`, `InProgress`, `Finished` y `Cancelled`. Listado y detalle reciben `eloRule` con `id`, `name` y `kFactor`, incluido cero. El detalle también presenta las skills obligatorias históricas y el ELO actual de los jugadores con inscripción `Accepted`. El contrato HTTP está en la [especificación de la API](../docs/especificacion-api.md).
-- La vista puede representar `Suspended` y un motivo opcional `suspensionReason`, cuyo nombre JSON queda por confirmar con OD2-109. La API actual devuelve 400 para `status=Suspended`. El selector y la validación de la URL siguen el contrato vigente.
+- El filtro admite `Open`, `InProgress`, `Suspended`, `Finished` y `Cancelled`. Listado y detalle reciben `eloRule` con `id`, `name` y `kFactor`, incluido cero, y `suspensionReason` mientras el torneo está Suspendido. El detalle también presenta las skills obligatorias históricas y el ELO actual de los jugadores con inscripción `Accepted`. El contrato HTTP está en la [especificación de la API](../docs/especificacion-api.md).
 
 ## Alta y edición de torneos (OD2-121)
 
@@ -255,8 +254,6 @@ Como Administrador, entrá a **Reglas de ELO** en el menú (`/elo-rules`). El li
 La edición de un torneo Abierto acepta una fecha de inicio anterior a hoy: la regla «inicio no anterior a hoy» es solo del alta (letra 2.3), y el formulario ya la aplicaba solo al crear. El backend se alineó con esa lectura desde la corrección del 2026-11-10: el PUT con la fecha pasada responde 200 y conserva el cambio.
 
 Como Administrador, podés cancelar desde el detalle de un torneo Abierto, En curso o Suspendido. Al confirmar, la pantalla envía `PATCH /tournaments/<id>` con `{"status":"Cancelled"}` y recarga el detalle. La vuelta al listado conserva los filtros de la URL.
-
-La cancelación desde Suspendido queda pendiente de verificación con OD2-109. La API de `2a7f987` devuelve `400 Validation` al intentar suspender un torneo En curso. Para repetir el recorrido cuando esté disponible esa API, suspendé un torneo En curso como Organizador dueño mediante `PATCH /tournaments/<id>` con `status: "Suspended"` y un motivo válido. Luego ingresá como Administrador, abrí el detalle, confirmá **Cancelar torneo** y verificá por GET que el estado pasó a `Cancelled`.
 
 ## Importar skills (OD2-107)
 

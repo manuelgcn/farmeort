@@ -27,7 +27,7 @@ Todos los IDs, nombres y mensajes de este guion salen de la base `Datos/sql/Farm
 5. **Grabador.** Pantalla completa a 1920 × 1080 y micrófono probado.
 6. **Tener a mano** esta hoja y la tabla de usuarios. La contraseña de todos los jugadores es la misma.
 
-Los tiempos son una estimación: falta el ensayo cronometrado desde la SPA. Si ese ensayo pasa de 14:00, recortar en este orden: 4.11, 3.7, el segundo filtro de 1.1 y la edición del usuario en 5.1.
+Los tiempos son una estimación. Si la demo pasa de 14:00, recortar en este orden: 4.11, 3.7, el segundo filtro de 1.1 y la edición del usuario en 5.1.
 
 | Rol | Email | Contraseña | Nickname |
 |---|---|---|---|
@@ -136,11 +136,9 @@ Los tiempos son de inicio de cada bloque. **Hacer** es lo que se ve en pantalla;
    - **Hacer:** **Torneo Aniversario FarmeORT** → **Generar ronda**.
    - **Se ve:** "No se puede generar una ronda mientras existan batallas sin resolver."
 5. **Fallar una batalla (1.9 \* y ELO).**
-   - **Hacer:** abrir la batalla #22, MartuVibes contra PauGroove, En arbitraje. Pulsar **Fallar batalla** sin elegir ganador.
-   - **Se ve:** "Elegí el ganador."
-   - **Hacer:** elegir PauGroove y escribir el comentario "Ganó bien", de 9 caracteres.
-   - **Se ve:** "El comentario debe tener entre 10 y 500 caracteres…"
-   - **Hacer:** escribir "Cerró con un Griddy impecable y mucha presencia escénica." y confirmar.
+   - **Hacer:** abrir la batalla #22, MartuVibes contra PauGroove, En arbitraje.
+   - **Solo en la demo en vivo** (el video publicado no muestra estos dos rechazos): pulsar **Fallar batalla** sin elegir ganador, y se ve "Elegí el ganador."; después elegir PauGroove y escribir el comentario "Ganó bien", de 9 caracteres, y se ve "El comentario debe tener entre 10 y 500 caracteres…"
+   - **Hacer:** elegir PauGroove, escribir "Cerró con un Griddy impecable y mucha presencia escénica." y confirmar.
    - **Se ve:** PauGroove pasa de 1200 a 1216 y MartuVibes de 1200 a 1184.
 6. **Ganarle a un rival de más ELO (1.10).**
    - **Hacer:** batalla #21, NicoGriddy contra ValeAura, que quedó En arbitraje en el bloque 3. Fallar a favor de ValeAura con el comentario "Remontada en los últimos turnos: el Moonwalk final convenció al jurado."
@@ -259,13 +257,17 @@ Casos elaborados de las funcionalidades `*`, con el criterio de la letra:
 
 | Criterio | Dónde |
 |---|---|
-| Valores inválidos | dificultad, descripción y código de skill (5.2); comentario corto (4.5); cupo 6 (5.5); K = 70 (5.4) |
-| Valores límite | inscripción que completa el cupo (2.4); octavo turno (3.3); comentario de 9 caracteres (4.5) |
-| Campos vacíos u omitidos | ganador sin elegir (4.5); formulario de skill incompleto (5.2) |
-| Reglas de negocio | obligatorias (2.2, 3.2), no es su turno (3.2), suspendido (3.4), cupo (2.5, 4.2), batallas sin resolver (4.4, 4.8) |
-| Alta de existentes | inscripción repetida (2.4), código de skill repetido (5.2), email repetido (1.4, 5.1) |
+| Valores inválidos | descripción corta de skill (5.2); código corto, dificultad fuera de rango y demás rechazos de la importación (5.3); cupo (5.5); K = 70 (5.4) |
+| Valores límite | inscripción que completa el cupo (2.4); octavo turno (3.3) |
+| Campos vacíos u omitidos | código y categoría de la skill sin completar (5.2) |
+| Reglas de negocio | obligatorias (2.2, 3.2), no es su turno (3.2), suspendido (3.4), cupo (2.5, 4.2), batallas sin resolver (4.4, 4.8), abandono (4.7) |
+| Alta de existentes | inscripción repetida (2.4), email repetido (1.4), código de skill repetido en la importación (5.3), nombre de regla de ELO repetido (5.4) |
 | Baja de inexistentes | No se puede provocar desde la interfaz: solo ofrece lo que existe. Lo cubren los tests y la colección de Postman. |
 | Tipos erróneos, body vacío y campos redundantes | Los formularios no permiten enviarlos. Lo cubre la colección de Postman, que no va en el video (foro, 17/11). |
+
+El video publicado se apartó de este guion en algunos pasos; la tabla de casos elaborados refleja lo que muestra el video, y los pasos del recorrido quedan como guion de la demo en vivo. En 5.1 no se intenta el alta con el email repetido. En 5.2 el código se deja vacío en lugar de corto, y el código repetido solo aparece como rechazo de la importación (5.3). En 1.2 el cuadro del torneo apenas asoma: se ve completo recién como Organizador (4.9).
+
+De 1.9, el video publicado muestra el flujo normal (4.5, 4.6 y 4.9) y el abandono (4.7). Los dos rechazos de 4.5, ganador sin elegir (campo vacío) y comentario de 9 caracteres (valor límite), no están en el video y quedan para la demo en vivo. También los cubren los tests (`PostVerdictWithoutWinnerIdThrows` y `CommentShorterThanTenCharsThrows`) y la carpeta `battles` de Postman.
 
 ## Después de grabar
 

@@ -10,7 +10,7 @@ FarmeORT: Batallas de Aura es un sistema para organizar torneos de eliminación 
 
 Este documento describe el diseño con el modelo de vistas 4+1 [1]: la vista lógica (once paquetes, sus clases, la jerarquía de herencia y la independencia de librerías), la vista de procesos (diagramas de secuencia y máquina de estados del torneo), la vista de desarrollo (componentes y estructura del front) y la vista física (despliegue y modelo de tablas). La quinta vista, la de escenarios, son las funcionalidades del capítulo 1, que los diagramas de secuencia recorren de punta a punta. Justifica el diseño con principios, patrones y las métricas H, A, I y D obtenidas con NDepend, explica los mecanismos de extensibilidad, el impacto de cada cambio del Obligatorio 2 y las cuatro mejoras principales sobre el diseño del Obligatorio 1, y cierra con las pruebas, el uso de IA generativa y la bitácora de decisiones. El anexo contiene los cambios de la API y el informe de cobertura.
 
-# 1. Descripción general
+# 1. Descripción general y vista de escenarios
 
 ## 1.1. Qué hace la solución
 
@@ -30,7 +30,7 @@ Usa .NET 10, SQL Server Express 2025, MSTest con Moq y Angular 22 con Bootstrap 
 Todas las funcionalidades de las dos letras están implementadas. Limitaciones conocidas:
 
 - La protección de concurrencia de un torneo depende de que toda escritura pase por TournamentRepository.Update, que renueva su token de versión.
-- Reemplazar o quitar un importador ya cargado requiere reiniciar la API, porque un assembly cargado desde bytes no se descarga; agregar uno nuevo no (aceptado en el foro el 28/10).
+- Al reemplazar o quitar un importador, el menú se actualiza sin reiniciar, pero el assembly anterior queda en memoria hasta reiniciar la API, porque lo cargado desde bytes no se descarga (aceptado en el foro el 28/10).
 - Un parámetro de ruta de tipo inválido (GET /skills/abc) o un verbo no soportado responde 404 o 405 sin el cuerpo de error único.
 - Las sesiones no vencen (la letra no lo pide); cambiar la contraseña las cierra todas.
 - No se impide que un jugador tenga batallas abiertas en dos torneos: la letra no lo define.
@@ -72,11 +72,11 @@ Tabla: Responsabilidad de cada paquete {#tab-paquetes}
 | SkillImporters.Abstractions | Contrato de un importador: ISkillImporter, ImporterParameter, ImportedSkill. | – |
 | SkillImporters.Json / .Xml | Un importador por formato, copiado a Plugins/ al compilar. | SkillImporters.Abstractions |
 
-**Independencia de librerías.** Cada assembly publica una interfaz y oculta su implementación. Los tres assemblies de contratos (IBusinessLogic, IDataAccess y SkillImporters.Abstractions) son públicos por completo. BusinessLogic y DataAccess tienen clases públicas, pero su único cliente es Program.cs al registrar la inyección: controllers y servicios solo conocen interfaces, así que cambiar una implementación no recompila a sus clientes. En Domain, los setters, los constructores para EF y Battle.Cancel() son privados o internal, para que el estado solo cambie por las reglas.
+**Independencia de librerías.** Cada assembly publica una interfaz y oculta su implementación. Los tres assemblies de contratos (IBusinessLogic, IDataAccess y SkillImporters.Abstractions) son públicos por completo. BusinessLogic y DataAccess tienen clases públicas, pero su único cliente es Program.cs al registrar la inyección: controllers y servicios solo conocen interfaces, así que cambiar una implementación no recompila a sus clientes. En Domain, los constructores para EF son privados, Battle.Cancel() es internal y el estado de una batalla solo cambia por sus métodos; Tournament, Skill, User y EloRule tienen setters públicos, que usan servicios y Models.
 
 ## 2.2. Exceptions y jerarquía de herencia
 
-La única jerarquía de herencia propia es la de las excepciones (@fig-exceptions): una base por código HTTP y una subclase por motivo; del framework solo se heredan ControllerBase, DbContext y TypeFilterAttribute. El ExceptionFilter traduce por la base, así que el Obligatorio 2 sumó siete motivos, como ConcurrentModification y TournamentSuspended (409), sin tocarlo.
+La única jerarquía de herencia propia es la de las excepciones (@fig-exceptions): una base por código HTTP y una subclase por motivo; del framework solo se heredan ControllerBase, DbContext, TypeFilterAttribute y Exception. El ExceptionFilter traduce por la base, así que el Obligatorio 2 sumó siete motivos, como ConcurrentModification y TournamentSuspended (409), sin agregarle casos.
 
 ## 2.3. Domain, IBusinessLogic y BusinessLogic
 
@@ -184,7 +184,7 @@ Cada raíz de agregado tiene su interfaz en IDataAccess y su implementación EF,
 
 ## 5.1. Estructura
 
-La SPA vive en frontend/, fuera de la solución .NET (@fig-front, con los diagramas del capítulo 4). core/ tiene lo transversal: AuthService, los interceptores de autenticación y de errores, roleGuard y anonymousGuard; shared/, la alerta de error y validaciones; layouts/, el menú por rol; y features/, una carpeta por funcionalidad con componentes, servicio HTTP y modelos. Cada feature es una ruta lazy, con roleGuard si exige rol, así tres personas agregaron pantallas sin pisarse. Hay dos ciclos entre features (tournaments con battles y con registrations) porque el detalle del torneo usa sus componentes; mover los modelos compartidos a shared/ los quitaría.
+La SPA vive en frontend/, fuera de la solución .NET (@fig-front, con los diagramas del capítulo 4). core/ tiene lo transversal: AuthService, los interceptores de autenticación y de errores, roleGuard y anonymousGuard; shared/, la alerta de error y validaciones; layouts/, el menú por rol; y features/, una carpeta por funcionalidad con componentes, servicio HTTP y modelos. Cada feature es una ruta lazy, con roleGuard si exige rol, así tres personas agregaron pantallas sin pisarse. Hay dos ciclos entre features (tournaments con battles y con registrations) porque el detalle del torneo usa modelos de ambas y el servicio de registrations; moverlos a shared/ los quitaría.
 
 ## 5.2. Decisiones de diseño y usabilidad
 
@@ -223,7 +223,7 @@ Tabla: Patrones aplicados {#tab-patrones}
 
 De SOLID [3]: responsabilidad única (el controller traduce HTTP, el servicio orquesta, la entidad valida, AuditLogger solo registra); abierto/cerrado (el filtro, los puntos de extensión y el menú de importadores no cambian al agregar casos); Liskov (cada subclase de excepción sustituye a su base y cada importador a ISkillImporter); segregación de interfaces (ISkillImporterProvider expone solo lo que la importación necesita); inversión de dependencias (la aplicación y los plugins dependen de SkillImporters.Abstractions). De GRASP [4]: Information Expert (las reglas en Tournament y Battle), Creator (Tournament crea inscripciones y rondas), Pure Fabrication (BattleFactory, AuditLogger, TransactionRunner) y Protected Variations (los puntos de extensión).
 
-Las excepciones de dominio suben sin try/catch hasta un único ExceptionFilter, que responde con el código de la base y el cuerpo { status, error, message, details }; cualquier otra da 500 sin detalles. Los catch nuevos están en DataAccess y traducen la infraestructura al dominio (DbUpdateConcurrencyException a ConcurrentModification, un índice único violado al 409 del motivo), así la WebApi no conoce a EF.
+Las excepciones de dominio suben sin try/catch hasta un único ExceptionFilter, que responde con el código de la base y el cuerpo { status, error, message, details }; cualquier otra da 500 sin detalles. Los catch nuevos traducen EF en DataAccess (conflicto de versión a ConcurrentModification, índice único al 409 del motivo), anotan cada rechazo en SkillImportService e ignoran un plugin roto en el cargador.
 
 ## 6.3. Extensibilidad
 
@@ -283,11 +283,11 @@ Tabla: Métricas por assembly (NDepend) {#tab-metricas}
 
 ## 7.2. Análisis por principio
 
-**Distancia y abstracciones estables (SAP).** Ocho assemblies están sobre la secuencia principal o cerca (D ≤ 0,21): las implementaciones son concretas e inestables, lo esperado para código que nadie usa, e IBusinessLogic (A = 0,54, I = 0,43) está casi sobre la recta; con IDataAccess, cumplen SAP. Los desvíos son Exceptions (0,65) y Domain (0,47), concretos y estables, en la zona de dolor. Se aceptan: Exceptions crece por agregado (un motivo es una clase nueva) y sus bases no cambian, y abstraer Domain con interfaces sería especulativo. El costo es real: el Obligatorio 2 modificó Tournament y Battle y eso recompiló todo lo que depende de Domain.
+**Distancia y abstracciones estables (SAP).** Ocho assemblies están sobre la secuencia principal o cerca (D ≤ 0,21): las implementaciones son concretas e inestables, lo esperado para código que nadie usa, e IBusinessLogic (A = 0,54, I = 0,43) está casi sobre la recta y cumple SAP. IDataAccess (0,28) se desvía hacia lo abstracto: es casi todo interfaces (A = 0,90) y su Ce cuenta tipos de Domain y del framework (I = 0,49); se acepta porque es el contrato que invierte la dependencia hacia DataAccess. Exceptions (0,65) y Domain (0,47), concretos y estables, están en la zona de dolor. Se aceptan: Exceptions crece agregando clases y sus bases no cambian, y abstraer Domain con interfaces sería especulativo. El costo es real: el Obligatorio 2 modificó Tournament y Battle y eso recompiló a sus clientes.
 
 **Dependencias estables (SDP).** Se va de lo inestable a lo estable: WebApi (1,00) → BusinessLogic (0,99) → IBusinessLogic (0,43) → Domain (0,33) → Exceptions (0,09). La excepción aparente, IBusinessLogic → SkillImporters.Abstractions (0,61), es efecto del framework: dentro de la solución el contrato no depende de nada, así que su inestabilidad real es 0.
 
-**Clausura común (CCP).** Los importadores la cumplen: un formato nuevo cambia un solo assembly. Las capas la sacrifican a favor de la independencia: las reglas de ELO tocaron siete assemblies.
+**Clausura común (CCP).** Los importadores la cumplen: un formato nuevo cambia un solo assembly. Las capas la sacrifican a favor de la independencia: las reglas de ELO tocaron ocho assemblies.
 
 **Reuso común (CRP).** SkillImporters.Abstractions tiene solo los cinco tipos que todo importador usa. IBusinessLogic la cumple a medias: quien solo quiere IEloCalculator arrastra los doce servicios.
 
@@ -295,42 +295,43 @@ Tabla: Métricas por assembly (NDepend) {#tab-metricas}
 
 ## 7.3. Fábrica de software y qué se cambiaría
 
-Podrían reutilizarse el contrato de importadores con su cargador (con un parámetro de tipo cargaría cualquier plugin), Exceptions con ExceptionFilter, la auditoría con ITransactionRunner y el core/ del front. Se cambiaría: separar IBusinessLogic en contratos de servicio y de extensión (CRP), llevar el cargador y el filtro de errores a assemblies propios y registrar la inyección por assembly con implementaciones internal.
+Podrían reutilizarse el contrato de importadores con su cargador (con un parámetro de tipo cargaría cualquier plugin), Exceptions con ExceptionFilter, la auditoría con ITransactionRunner y el core/ del front. Se cambiaría: separar IBusinessLogic en contratos de servicio y de extensión (CRP), llevar el cargador y el filtro de errores a assemblies propios y registrar la DI por assembly con implementaciones internal.
 
 # 8. Pruebas, uso de IA y bitácora
 
 ## 8.1. Pruebas
 
-Backend y API se hicieron con TDD inside-out: primero la entidad, después el servicio con Moq y al final el controller y la integración, con un commit rojo de un solo test, un verde mínimo y el refactor aparte; cada error F1 a F5 empezó con un test que lo reproducía. Hay 1436 tests en MSTest: Domain 246, BusinessLogic 492, DataAccess 183 (Sqlite en memoria, con tests de concurrencia entre dos contextos), WebApi 489 (unitarios e integración con WebApplicationFactory) e importadores 26. Los tests de plugins compilan importadores con Roslyn para probar dependencias faltantes. Postman queda como regresión (757 requests). El front no lleva TDD: se verificó con ng build y recorriendo cada pantalla contra la API real con cada rol. El anexo B analiza la cobertura.
+Backend y API se hicieron con TDD inside-out: primero la entidad, después el servicio con Moq y al final el controller y la integración, con un commit rojo de un solo test, un verde mínimo y el refactor aparte; cada error F1 a F5 empezó con un test que lo reproducía. Hay 1436 tests en MSTest: Domain 246, BusinessLogic 492, DataAccess 183 (Sqlite en memoria, con tests de concurrencia entre dos contextos), WebApi 489 (unitarios e integración con WebApplicationFactory) e importadores 26. Los tests de plugins compilan importadores con Roslyn para probar dependencias faltantes. Postman queda como regresión (765 requests). El front no lleva TDD: se verificó con ng build y recorriendo cada pantalla contra la API real con cada rol. El anexo B analiza la cobertura. El video muestra de 1.9 el flujo normal y el abandono; sus rechazos (ganador sin elegir o que no participa y comentario fuera de 10 a 500 caracteres) se prueban en el dominio (BattleVerdictTests: CommentShorterThanTenCharsThrows, CommentLongerThanFiveHundredCharsThrows y WinnerOutsideTheBattleThrows), en BattlesControllerTests (PostVerdictWithoutWinnerIdThrows) y en la carpeta battles de Postman; los dos del formulario se muestran en la demo en vivo.
 
 ## 8.2. Uso de IA generativa
 
-Los tres usaron IA (@tab-ia), y todo cambio entró por un pull request revisado por otro integrante con build, tests y formato en verde. Los commits llevan la herramienta como coautora.
+Los tres usaron IA (@tab-ia), y todo cambio entró por un pull request revisado por otro integrante con build, tests y formato en verde. Los commits la llevan como coautora.
 
 Tabla: Herramientas de IA en el Obligatorio 2 {#tab-ia}
 <!-- cols: 18,22,60 -->
-| Integrante | Herramienta y modelo | Uso principal |
+| Integrante | Herramienta y modelo | Propósito y partes |
 |---|---|---|
-| Manuel García Conde | Claude Code (Claude Opus 5.5 y Fable 5.2) y Codex | Plan y tickets, reglas de ELO, plugins, suspender y reanudar, front base, cuadro gráfico, revisión de PR, diagramas Astah por su API, esta documentación y la edición del video de la demo, narrado con una voz sintética (edge-tts). Sus más de 420 commits son coautorados: unos 400 con Claude y 24 con Codex. |
-| Juan Manuel Ciapessoni | Codex | Concurrencia (F1), visibilidad (F4), auditoría, consulta de torneos y pantallas del front. 112 de sus 216 commits son coautorados. |
-| Juan Manuel Rodríguez | OpenCode (Big Pickle) | Bloqueos de un torneo Suspendido y errores F2 y F3, con TDD. 8 de sus 22 commits son coautorados. |
+| Manuel García Conde | Claude Code (Claude Opus 5.5, Fable 5.2 y Sonnet 5.5) y Codex | Exploración de alternativas, generación de código y de pruebas, refactoring, revisión de PR y documentación. Partes: plan y tickets, reglas de ELO, plugins, suspender y reanudar, front base, cuadro gráfico, diagramas Astah por su API, esta documentación y la edición del video de la demo, narrado con una voz sintética (edge-tts). Sus más de 420 commits son coautorados: unos 400 con Claude y 24 con Codex. |
+| Juan Manuel Ciapessoni | Codex (GPT-6) | Exploración de alternativas, generación de código y de pruebas, refactoring y documentación. Partes: concurrencia (F1), visibilidad (F4), auditoría, consulta de torneos y pantallas del front. 112 de sus 216 commits son coautorados. |
+| Juan Manuel Rodríguez | OpenCode (Big Pickle) y Codex | Exploración de alternativas, generación de pruebas y de código y documentación. Parte: bloqueos de un torneo Suspendido. 8 de sus 22 commits son coautorados, todos de esa parte. |
 
-CLAUDE.md y AGENTS.md, con el mismo contenido, fijan la arquitectura, las convenciones, las reglas de TDD, el contrato de la API y el flujo de trabajo; también se usaron el plan del Obligatorio 2, los tickets de Jira con su checklist, skills y la memoria de Claude Code. Lo generado se revisó como cualquier código: Codex señaló en una review que el logout borraba el token aunque la revocación fallara; Claude propuso exigir kFactor para no crear reglas con K = 0 por omisión; la review del PR #50 quitó dos métodos que un arreglo hecho con Codex dejó sin uso; y en concurrencia se documentó qué tests no tuvieron rojo propio en lugar de reescribir el historial.
+CLAUDE.md y AGENTS.md, con el mismo contenido, fijan la arquitectura, las convenciones, las reglas de TDD, el contrato de la API y el flujo de trabajo; también se usaron el plan del Obligatorio 2, los tickets de Jira con su checklist, skills y la memoria de Claude Code. Lo generado se revisó como cualquier código: Codex señaló en una review que el logout borraba el token aunque la revocación fallara; Claude propuso exigir kFactor para no crear reglas con K = 0 por omisión; la review del PR #50 quitó dos métodos que un arreglo hecho con Codex dejó sin uso; y en concurrencia y en la base de auditoría (PR #53, commits d9a36ab y 1bc29c0) se documentó qué no tuvo rojo propio en lugar de reescribir el historial.
 
 ## 8.3. Bitácora de decisiones de diseño
 
-La bitácora completa, con cerca de cien entradas fechadas en el formato de la letra, está en docs/bitacora-de-diseno.md; @tab-bitacora resume las principales del Obligatorio 2.
+docs/bitacora-resumida.md resume las quince decisiones principales en el formato de la letra y docs/bitacora-de-diseno.md es el registro completo, con cerca de cien entradas fechadas; @tab-bitacora resume las del Obligatorio 2.
 
 Tabla: Decisiones principales del Obligatorio 2 {#tab-bitacora}
-<!-- cols: 17,33,27,23 -->
+<!-- cols: 17,40,21,22 -->
 | Decisión | Alternativas y elección | Conceptos y evidencia | IA |
 |---|---|---|---|
 | D1. Qué es una regla de ELO | Un dato, una Strategy por regla o ambas: un dato con nombre y K, porque se crea en ejecución. | OCP, Strategy. EloRuleServiceTests. | Plan de Manuel; Claude exigió kFactor. |
 | D4 y D5. Contrato y carga de plugins | Contrato aislado o referenciar Domain; LoadFrom, bytes o AssemblyLoadContext: contrato aislado y bytes. | DIP, OCP. PR #49. | Claude propuso los bytes; Codex, las dependencias propias. |
 | D3. Auditoría | Decorators, interceptor de SaveChanges o logger explícito: logger con transacción compartida. | Atomicidad, SRP. PR #53. | Codex; la review exigió responsable. |
 | D6. Concurrencia | rowversion, Guid propio o bloqueo pesimista: Guid, que también funciona en Sqlite. | Optimistic Offline Lock. PR #51. | Codex propuso; se aceptó. |
-| D7, D8, D10. Base del front | Material o Bootstrap; localStorage o sessionStorage; frontend/ o src/. | SPA, Nielsen. PR #46. | Claude propuso Bootstrap solo CSS. |
-| Cuadro gráfico | Árbol con líneas o columnas; campeón en el backend o derivado. | Componente presentacional. | Claude; se descartaron las líneas. |
+| D9. Suspensión | Endpoints de acción o el PATCH de estado; guard en controllers o en la entidad: PATCH y Tournament.EnsureIsNotSuspended, con 409 TournamentSuspended. | Experto en información. PR #76 y #85. | Claude propuso el motivo opcional en SetStatus; Codex y OpenCode, el guard. |
+| D7, D8, D10. Base del front | Material o Bootstrap; localStorage o sessionStorage; frontend/ o src/: Bootstrap solo CSS, sessionStorage y frontend/. | SPA, Nielsen. PR #46. | Claude propuso Bootstrap solo CSS. |
+| Cuadro gráfico | Árbol con líneas o columnas; campeón en el backend o derivado: columnas sin líneas y campeón derivado en el front. | Componente presentacional. PR #86. | Claude; se descartaron las líneas. |
 
 # Referencias bibliográficas
 
@@ -373,6 +374,7 @@ Tabla: Resumen de cambios de la API {#tab-api-resumen}
 | PUT /tournaments/{id}/mandatory-skills | Conserva una obligatoria ya desactivada; solo exige activas a las nuevas. | F3 |
 | GET /battles y /battles/{id} | El jugador que se retiró antes de jugar recibe 403 NotBattleParticipant. | F5 |
 | POST /battles/{id}/turns y /verdict | 409 TournamentSuspended con el motivo si el torneo está Suspendido. El fallo usa el K de la regla del torneo. | Suspendido, reglas de ELO |
+| POST /tournaments/{id}/rounds; PATCH y PUT /tournaments/{id}; PUT /tournaments/{id}/mandatory-skills | Con el torneo Suspended responden códigos que ya existían: generar una ronda y finalizar, 409 TournamentNotInProgress; modificar el torneo o sus obligatorias, 409 TournamentNotOpen. | Suspendido |
 | Escrituras sobre torneos y usuarios | 409 ConcurrentModification ante una escritura concurrente; 409 PlayerAlreadyRegistered también desde el índice único. | F1 |
 | GET /skill-importers; POST /skill-importers/{name}/imports | Nuevos (@tab-api-nuevos). | Importación |
 | GET /audit-logs | Nuevo (@tab-api-nuevos). Las altas, modificaciones y cambios de estado de skills y torneos se auditan sin cambiar sus respuestas. | Auditoría |
@@ -394,7 +396,7 @@ Tabla: Endpoints nuevos: request y responses {#tab-api-nuevos}
 
 # Anexo B. Informe de cobertura
 
-Se midió sobre el código final de develop con dotnet test FarmeORT.slnx --settings .runsettings --collect:"XPlat Code Coverage" (1436 tests, todos en verde) y ReportGenerator 5.5.12. .runsettings excluye los proyectos de test y las migraciones, que son código generado. El mismo informe se publica como comentario en cada pull request. El total de la tabla suma las líneas y ramas contadas de todos los assemblies; el resumen del comentario promedia los porcentajes por assembly, y por eso muestra 99,99 % y 99,23 %.
+Se midió sobre el código final de develop con dotnet test FarmeORT.slnx --settings .runsettings --collect:"XPlat Code Coverage" (1436 tests, todos en verde) y ReportGenerator 5.5.12. .runsettings excluye los proyectos de test y las migraciones, que son código generado, y Program, que solo compone la aplicación, está excluido con el atributo ExcludeFromCodeCoverage. El mismo informe se publica como comentario en cada pull request. El total de la tabla suma las líneas y ramas contadas de todos los assemblies; el resumen del comentario promedia los porcentajes por assembly, y por eso muestra 99,99 % y 99,23 %.
 
 Tabla: Cobertura por assembly {#tab-cobertura}
 <!-- cols: 40,20,20,20 -->
@@ -450,6 +452,6 @@ Falta cubrir una línea y siete ramas:
 - RegistrationService (dos ramas): una combinación del predicado compuesto de la consulta de inscripciones (1.6) que no se ejercita.
 - TournamentRepository (una rama): una de las cuatro combinaciones del filtro que devuelve a Unchanged los usuarios que el grafo del torneo adjuntó como referencia.
 
-**Efectividad de las pruebas.** La cobertura casi total no prueba por sí sola que los tests detecten errores: solo dice que el código se ejecutó. Lo que da confianza es cómo se escribieron. Con TDD, cada test se vio fallar antes de existir el código que lo hace pasar, así que verifica un comportamiento y no solo recorre líneas; el historial tiene un commit rojo por test. Los cinco errores del Obligatorio 1 empezaron con un test que los reproducía, y en el Obligatorio 1 una mutación de las guardas de valores límite (< por <=) confirmó que los tests de bordes la detectaban. Las reglas se prueban en tres niveles (dominio sin dobles, servicios con Moq e integración de punta a punta con WebApplicationFactory) y la concurrencia, con dos contextos sobre la misma base Sqlite.
+**Efectividad de las pruebas.** La cobertura casi total no prueba por sí sola que los tests detecten errores: solo dice que el código se ejecutó. Lo que da confianza es cómo se escribieron. Con TDD, cada test se vio fallar antes de existir el código que lo hace pasar, así que verifica un comportamiento y no solo recorre líneas; el historial tiene un commit rojo por test, con las excepciones que declara 8.2. Los cinco errores del Obligatorio 1 empezaron con un test que los reproducía, y en el Obligatorio 1 una mutación de las guardas de valores límite (< por <=) confirmó que los tests de bordes la detectaban. Las reglas se prueban en tres niveles (dominio sin dobles, servicios con Moq e integración de punta a punta con WebApplicationFactory) y la concurrencia, con dos contextos sobre la misma base Sqlite.
 
-Los límites son claros. La cobertura se mide con Sqlite y repositorios en memoria, no con SQL Server; esa diferencia la cubre la colección de Postman (757 requests y 1993 aserciones contra SQL Server Express), que no suma a este informe. El front no tiene pruebas automáticas, como admite la letra, y se verificó a mano. Y el 100 % no evitó errores: con esa cobertura apareció el punto duplicado al citar un motivo de suspensión que terminaba en punto (OD2-160), que se corrigió con su test rojo. La cobertura mide ejecución, no casos: la protección viene de pensar los casos límite, no de la cifra.
+Los límites son claros. La cobertura se mide con Sqlite y repositorios en memoria, no con SQL Server; esa diferencia la cubre la colección de Postman (765 requests y 2015 aserciones contra SQL Server Express), que no suma a este informe. El front no tiene pruebas automáticas, como admite la letra, y se verificó a mano. Y el 100 % no evitó errores: con esa cobertura apareció el punto duplicado al citar un motivo de suspensión que terminaba en punto (OD2-160), que se corrigió con su test rojo. La cobertura mide ejecución, no casos: la protección viene de pensar los casos límite, no de la cifra.
