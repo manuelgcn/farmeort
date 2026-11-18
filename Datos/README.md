@@ -169,8 +169,9 @@ sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -v DatabaseName=FarmeORT -i Datos/sql
 sqlcmd -S '.\SQLEXPRESS' -E -C -b -f 65001 -v DatabaseName=FarmeORT -i Datos/sql/FarmeORT-vacia.sql
 
 $env:ConnectionStrings__FarmeORT='Server=.\SQLEXPRESS;Database=FarmeORT;Trusted_Connection=True;TrustServerCertificate=True'
-dotnet Aplicación/FarmeORT.WebApi.dll --urls http://localhost:5193
-# o, desde fuentes:
+# desde dentro de Aplicación, para que la API lea su appsettings.json (CORS):
+cd Aplicación; dotnet FarmeORT.WebApi.dll --urls http://localhost:5193
+# o, desde fuentes, en la raíz del repo:
 dotnet run --project src/FarmeORT.WebApi --launch-profile http
 ```
 
@@ -231,17 +232,19 @@ La batalla 14 de `COPADELSUR` también le toca a ValeAura, pero el torneo está 
 
 ## Postman
 
-Con la API levantada, en Postman ejecutar **toda** la colección en orden con el Runner, o desde la raíz del repo:
+Con la API levantada sobre la base con datos (`cargar-con-datos.cmd`), en Postman ejecutar **toda** la colección en orden con el Runner, o desde la raíz del repo:
 
 ```powershell
 npx --yes newman run 'Datos/postman/FarmeORT API.postman_collection.json' -e Datos/postman/FarmeORT.postman_environment.json
 ```
 
+Sobre la base vacía hay que saltear la primera carpeta, `Demo video (OD2-48)`, que usa las skills y los jugadores de la base con datos: en el Runner se desmarca, y con newman se pasa un `--folder` por cada una de las otras carpetas.
+
 Los POST y PUT de torneos incluyen `eloRuleId`, obligatorio y positivo. La carpeta `battles` crea su propia regla K = 48, resuelve una batalla con variación ±24, cambia K a 0 durante el torneo y comprueba que la siguiente conserva ambos ELO pero cuenta victoria/derrota; también verifica que el primer fallo conserva su historia. Los rechazos por regla faltante, nula, no positiva, de tipo incorrecto e inexistente están en `tournaments`.
 
 Las carpetas preparan sus propios usuarios, códigos y tokens: no editar IDs ni tokens a mano. Se puede repetir sin recargar la base. Para otro puerto: `--env-var baseUrl=http://localhost:5198/api/v1`.
 
-La carpeta `player-turn-battles (OD2-130)` se ejecuta completa e independientemente. Prepara cinco jugadores (uno sin torneos), cuatro skills y dos torneos mediante endpoints. Comprueba turnos propios entre torneos, rival/ajenos, representación/orden/caché, variantes de query y precedencia 401/403; lanza hasta InArbitration y verifica la siguiente consulta de ambos jugadores. Incluye fallo y cancelación usando sus contratos existentes y cierra las sesiones creadas. No usa SQL para fabricar estados. Suspendido/reanudación requiere OD2-109/110 y no se verifica en esa carpeta.
+La carpeta `player-turn-battles (OD2-130)` se ejecuta completa e independientemente. Prepara cinco jugadores (uno sin torneos), cuatro skills y dos torneos mediante endpoints. Comprueba turnos propios entre torneos, rival/ajenos, representación/orden/caché, variantes de query y precedencia 401/403; lanza hasta InArbitration y verifica la siguiente consulta de ambos jugadores. Incluye fallo y cancelación usando sus contratos existentes y cierra las sesiones creadas. No usa SQL para fabricar estados. La suspensión y la reanudación no se verifican en esa carpeta.
 
 Verificación local del 13/11/2026: Newman 6.2.3 contra API Release `22b2644`, SQL Server Express en base aislada `FarmeORT_QA130_20261113`: **89 solicitudes, 206 aserciones, cero fallos**. Ejecutar solo esta carpeta con `--folder 'player-turn-battles (OD2-130)'`; no necesita los datos del Demo video.
 
@@ -283,9 +286,11 @@ El seed se arma antes de tocar los scripts. Si un dato rompe una regla, el gener
   - colección completa sobre la base con datos: **765 solicitudes / 2015 aserciones / 0 fallas**;
   - carpeta `tournaments` sobre la base vacía: **108 / 318 / 0**.
 
-Actualización OD2-152 (14/11/2026): ambos scripts incluyen `AddTournamentSuspensionReason` y `AddAuditLogEntityRangeIndex`, que crea el índice no único `(EntityType, EntityId, OccurredAt)` de AuditLogs. El seed de demostración se conserva; las auditorías sintéticas de rendimiento permanecen exclusivamente en QA. El script con datos se instaló en una base nueva y la colección completa terminó con **757 solicitudes / 1993 aserciones / 0 fallos**.
+## Historial de validaciones
 
-## Validación de OD2-144 — 16/11/2026 (corte final)
+Validaciones de versiones anteriores de los scripts, de la más reciente a la más vieja. Sus cantidades y códigos (11 usuarios, hasta 7 torneos, `COPA05`) son de los datos de prueba de entonces, no de los actuales, y «la tabla de arriba» es la de aquella versión de esta guía. La validación vigente es la de OD2-147.
+
+### Validación de OD2-144 — 16/11/2026
 
 - Scripts regenerados sobre `develop` (`84a3bb5`) con las 16 migraciones; el esquema es el mismo de OD2-152 y solo cambia el seed.
 - Ambos scripts se instalaron en bases nuevas de SQL Server Express. La vacía tiene la regla 1 y las tablas de negocio vacías, sin usuarios hasta que arranca la API. La con datos tiene 3 reglas, 11 usuarios, 6 skills, 32 declaraciones, 7 torneos, 36 inscripciones, 7 rondas, 15 batallas, 30 participantes, 66 turnos y 31 registros de auditoría.
@@ -293,7 +298,11 @@ Actualización OD2-152 (14/11/2026): ambos scripts incluyen `AddTournamentSuspen
 - Newman, colección completa sobre la base con datos y con la colección de OD2-161 (fechas en hora local): **764 solicitudes / 2013 aserciones / 0 fallas**, corrida a las 22:05. Antes de OD2-161 fallaba el paso 11 de `Demo video` entre las 21:00 y las 24:00: la colección mandaba la fecha UTC y la API la valida contra la local. Sobre la base vacía, todas las carpetas menos `Demo video`: 0 fallas.
 - `cargar-con-datos.cmd`, `cargar-vacia.cmd` y de nuevo `cargar-con-datos.cmd` sobre una base de prueba (`DB` y `SIN_CONFIRMAR=1`): 11, 0 y 11 usuarios. Ejecutar el script sobre una base existente se rechaza sin modificarla.
 
-## Validación de OD2-102 — 06/11/2026
+### Actualización de OD2-152 — 14/11/2026
+
+Ambos scripts incluyen `AddTournamentSuspensionReason` y `AddAuditLogEntityRangeIndex`, que crea el índice no único `(EntityType, EntityId, OccurredAt)` de AuditLogs. El seed de demostración se conserva; las auditorías sintéticas de rendimiento permanecen exclusivamente en QA. El script con datos se instaló en una base nueva y la colección completa terminó con **757 solicitudes / 1993 aserciones / 0 fallos**.
+
+### Validación de OD2-102 — 06/11/2026
 
 - Ambos scripts definitivos se instalaron en bases nuevas e independientes de SQL Server Express con la receta de arriba, sin añadir sqlcmd -I. El encabezado fija QUOTED_IDENTIFIER ON, necesario para el índice filtrado de inscripciones aceptadas.
 - La base vacía conserva las tablas de negocio vacías antes de iniciar la API y contiene la regla 1 precargada. La relación de torneo a regla es NOT NULL, tiene clave foránea y no deja un default implícito.
@@ -302,7 +311,7 @@ Actualización OD2-152 (14/11/2026): ambos scripts incluyen `AddTournamentSuspen
 
 - Newman contra la API local de OD2-102 y la base vacía recién instalada: las diez carpetas excepto Demo video completaron **553 requests y 1492 assertions, cero fallos**. La demo depende del seed del Ob1 y se excluyó de esta corrida.
 
-## Validación realizada el 08/10/2026
+### Validación realizada el 08/10/2026
 
 - Restauración de ambos scripts desde cero en bases independientes de SQL Server Express: correcta, con ocho migraciones aplicadas. La base vacía mantiene cero usuarios antes del arranque de la API.
 - Seed: 11 usuarios, seis skills (dos inactivas), 32 declaraciones, dos torneos, 16 inscripciones, una ronda, cuatro batallas, ocho participantes y 32 turnos.
@@ -310,5 +319,3 @@ Actualización OD2-152 (14/11/2026): ambos scripts incluyen `AddTournamentSuspen
 - Newman, colección completa sobre el seed restaurado: **557 requests y 1.242 assertions, cero fallos, sin requests omitidos**, contra la API publicada de `Aplicación/`. Se usó el environment entregado, cambiando únicamente el puerto a 5199 para no interferir con otra API local. El log local está en `Datos/validacion-newman.log` (ignorado por Git).
 - Reejecución sobre una base existente: rechazada antes de modificarla; la base vacía conservó cero usuarios y ocho migraciones.
 - `cargar-vacia.cmd`, `cargar-con-datos.cmd` y de nuevo `cargar-vacia.cmd` sobre la misma base: 0, 11 y 0 usuarios, con ocho migraciones. Responder N a la confirmación no toca la base. `levantar-api.cmd` sobre la base con datos y la carpeta demo de Postman: 0 fallos.
-
-Pendiente para el criterio de aceptación de Jira: que otro integrante repita la instalación y la colección en su propia máquina. Esta validación local no sustituye esa comprobación independiente.

@@ -1,6 +1,6 @@
 # Bitácora de decisiones de diseño (resumen para la entrega)
 
-Este resumen reúne las decisiones con más impacto en la estructura, la mantenibilidad, la extensibilidad y la testeabilidad de FarmeORT: las entradas 1 a 8 son del Obligatorio 1 y las 9 a 14, del Obligatorio 2. Sale de `bitacora-de-diseno.md`, que conserva el registro completo con fechas y evidencia detallada. Cada entrada indica qué propuso una herramienta de IA y qué se aceptó, se rechazó o se modificó. El capítulo 8 del PDF del Obligatorio 2 resume las del Obligatorio 2 en una tabla.
+Este resumen reúne las decisiones con más impacto en la estructura, la mantenibilidad, la extensibilidad y la testeabilidad de FarmeORT: las entradas 1 a 8 son del Obligatorio 1 y las 9 a 15, del Obligatorio 2. Sale de `bitacora-de-diseno.md`, que conserva el registro completo con fechas y evidencia detallada. Cada entrada indica qué propuso una herramienta de IA y qué se aceptó, se rechazó o se modificó. El capítulo 8 del PDF del Obligatorio 2 resume las del Obligatorio 2 en una tabla.
 
 ---
 
@@ -225,3 +225,19 @@ Este resumen reúne las decisiones con más impacto en la estructura, la manteni
 **Evidencia.** PR #86 (OD2-129), probado con cupos de 4, 8 y 64 y con cada rol.
 
 **Uso de IA.** Claude Code propuso no dibujar líneas y derivar el campeón, y escribió el componente; se descartaron el árbol con líneas y el cambio en el backend.
+
+---
+
+## 15. Torneo Suspendido: el mismo `PATCH` de estado, motivo en el torneo y guard en el dominio (D9)
+
+**Problema.** El Obligatorio 2 agrega el estado Suspendido: el Organizador suspende su torneo indicando el motivo y después lo reanuda, y el Administrador puede cancelarlo también mientras está suspendido. Mientras dura la suspensión no se puede lanzar skills ni fallar batallas. Había que decidir cómo se expresan las transiciones en la API, quién autoriza cada una, dónde vive el motivo y dónde se bloquean esas operaciones.
+
+**Alternativas.** Transiciones: (a) endpoints de acción (`POST /tournaments/{id}/suspend` y `/resume`) o (b) el mismo `PATCH` de estado que ya usan cancelar y finalizar. Autorización: un atributo por endpoint o según el estado destino, en el servicio (D9). Motivo: solo en la auditoría o como dato del torneo. En el servicio: un método por transición o un parámetro `reason` opcional en `SetStatus`. Bloqueos: un guard por endpoint en el controller o un guard en el dominio, y reutilizar `TournamentNotInProgress` o una excepción propia.
+
+**Decisión y justificación.** (b): `PATCH /tournaments/{id}` con `{ "status": "Suspended", "reason": "…" }` suspende y con `{ "status": "InProgress" }` reanuda. Mantiene un único punto de entrada para el ciclo de vida del torneo, sin verbos en la URI. Como el endpoint es el mismo para todas las transiciones, un atributo no alcanza: `TournamentService.SetStatus` autoriza según el estado destino (cancelar es del Administrador, también desde Suspendido; finalizar, suspender y reanudar, del Organizador dueño). El motivo es un dato del torneo (`SuspensionReason`, recortado y de 10 a 200 caracteres, como pide el foro del 15/10): lo valida `Tournament.Suspend(reason)`, y `Resume()` y `Cancel()` lo borran, porque la historia queda en la auditoría. El parámetro opcional deja intactos a los llamadores de cancelar y finalizar; con un método por transición, el controller tendría que elegir el método según el body. Para los bloqueos, `Tournament.EnsureIsNotSuspended` lanza `TournamentSuspendedException` (409, con el motivo), y `BattleService` lo invoca al lanzar y al fallar después de validar participación, turno y autorización, para no cambiar los códigos ya documentados. Con una excepción propia, el cliente distingue la suspensión de una batalla que no está Pendiente. Generar rondas, finalizar y modificar ya quedaban bloqueados, porque exigen En curso o Abierto.
+
+**Conceptos del curso.** Transiciones y guardas de estado en la entidad (Information Expert), autorización en el servicio según el caso de uso, contrato REST uniforme, frontera 400/409, una excepción por motivo.
+
+**Evidencia.** PR #76 (OD2-109): 13 ciclos rojo/verde, `TournamentSuspensionTests`, `TournamentSuspensionServiceTests`, migración `AddTournamentSuspensionReason` y diagrama de estados del torneo. PR #85 (OD2-110): `BattleServiceTests` y `BattleSuspensionIntegrationTests`, y los diagramas de secuencia de lanzar y fallar actualizados. PR #82 (OD2-111): pantallas de suspender y reanudar.
+
+**Uso de IA.** D9 es del plan del Obligatorio 2 (Manuel). Claude Code propuso el parámetro opcional y borrar el motivo al salir de Suspendido, y escribió los ciclos TDD de OD2-109; se descartaron los endpoints de acción y la autorización por atributo. Codex señaló en la review del PR #76 que un `status` numérico fuera del enum finalizaba el torneo; se aceptó, con su test rojo. En OD2-110, a pedido de Rodríguez, Codex y OpenCode (modelo Big Pickle) propusieron el guard en `Tournament` y la excepción propia, y Claude Code cerró el PR; se descartaron el guard en controllers y reutilizar `TournamentNotInProgress`.
