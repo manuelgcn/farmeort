@@ -1,5 +1,8 @@
 <h1 class="h3 text-break">{{ tournament().name }}</h1>
-<p class="text-break">{{ tournament().code }}</p>
+<p class="text-break">
+  {{ tournament().code }}
+  <span class="small text-body-secondary">· ID {{ tournament().id }}</span>
+</p>
 <app-tournament-status
   class="mb-3"
   [status]="tournament().status"
