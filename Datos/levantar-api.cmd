@@ -5,8 +5,9 @@ chcp 65001 >nul
 if not defined DB set DB=FarmeORT
 if not defined SERVER set SERVER=.\SQLEXPRESS
 if not defined PORT set PORT=5193
-cd /d "%~dp0.."
+rem Se ejecuta desde dentro de Aplicación para que la API lea su appsettings.json (CORS de la SPA).
+cd /d "%~dp0..\Aplicación" || (pause & exit /b 1)
 set "ConnectionStrings__FarmeORT=Server=%SERVER%;Database=%DB%;Trusted_Connection=True;TrustServerCertificate=True"
 echo API en http://localhost:%PORT%/api/v1 sobre la base %DB%. Cerrar esta ventana para frenarla.
-dotnet "Aplicación\FarmeORT.WebApi.dll" --urls http://localhost:%PORT%
+dotnet FarmeORT.WebApi.dll --urls http://localhost:%PORT%
 pause
