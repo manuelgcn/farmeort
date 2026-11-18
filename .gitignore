@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Frontend Angular (OD2-117)
+.angular/
+frontend/dist/

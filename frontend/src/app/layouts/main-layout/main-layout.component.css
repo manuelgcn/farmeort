@@ -1,0 +1,238 @@
+/* Celular: barra superior fija con menú desplegable. Desde lg: barra lateral fija. */
+.sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  background: var(--fo-ink);
+  color: #c9c8e0;
+}
+
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1100;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  background: #fff;
+  color: var(--fo-ink);
+  font-weight: 600;
+  outline: 2px solid var(--fo-aura-light);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  color: #fff;
+  text-decoration: none;
+}
+
+/* El aura: único elemento decorativo de la interfaz. */
+.brand-mark {
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--fo-flare) 0 27%, #3fc1c9 31% 52%, transparent 55%);
+  box-shadow:
+    0 0 0 2px rgba(63, 193, 201, 0.35),
+    0 0 18px 4px rgba(63, 193, 201, 0.4);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-name {
+  font-size: 1.55rem;
+  font-stretch: 62%;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.brand-tagline {
+  font-size: 0.75rem;
+  color: #a3a1c4;
+}
+
+.menu-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--bs-border-radius);
+  background: transparent;
+  color: #fff;
+  font-weight: 600;
+}
+
+.sidebar-body {
+  display: none;
+  max-height: calc(100dvh - 3.75rem);
+  overflow-y: auto;
+  padding: 0 1rem 1.25rem;
+}
+
+.sidebar-body.open {
+  display: block;
+}
+
+.nav-group {
+  margin: 1.25rem 0 0.35rem;
+  padding: 0 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #8e8cad;
+}
+
+.sidebar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar ul a {
+  display: block;
+  /* 44 px de alto en el celular (HIG); en escritorio, con mouse, queda más compacto. */
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--bs-border-radius);
+  color: #dedcf0;
+  text-decoration: none;
+}
+
+.sidebar ul a:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+/* En la barra oscura el acento es el turquesa claro; el ámbar queda solo para "te toca". */
+.sidebar ul a.active {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 3px 0 0 var(--fo-aura-light);
+  color: #fff;
+  font-weight: 600;
+}
+
+.sidebar a:focus-visible,
+.sidebar button:focus-visible {
+  outline: 2px solid var(--fo-aura-light);
+  outline-offset: 2px;
+}
+
+.account {
+  margin-top: 1.5rem;
+  padding: 1rem 0.75rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.account-name {
+  margin: 0;
+  color: #fff;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.account-role {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: #a3a1c4;
+}
+
+.account-link {
+  display: block;
+  margin-top: 0.6rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: #dedcf0;
+}
+
+.btn-aura-light {
+  --bs-btn-color: var(--fo-ink);
+  --bs-btn-bg: var(--fo-aura-light);
+  --bs-btn-border-color: var(--fo-aura-light);
+  --bs-btn-hover-color: var(--fo-ink);
+  --bs-btn-hover-bg: #6fd2d8;
+  --bs-btn-hover-border-color: #6fd2d8;
+  --bs-btn-active-color: var(--fo-ink);
+  --bs-btn-active-bg: #2fa9b0;
+  --bs-btn-active-border-color: #2fa9b0;
+  --bs-btn-focus-shadow-rgb: 63, 193, 201;
+}
+
+.app-main {
+  min-width: 0;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.app-main:focus {
+  outline: none;
+}
+
+.app-alert {
+  position: sticky;
+  top: 4.25rem;
+  z-index: 1020;
+  filter: drop-shadow(0 6px 14px rgba(23, 22, 47, 0.14));
+}
+
+@media (min-width: 992px) {
+  .shell {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  .sidebar-head {
+    padding: 1.5rem 1.25rem 0.75rem;
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
+  /* min-height: 0 deja que el menú haga scroll en pantallas bajas y Salir siga al alcance. */
+  .sidebar-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    max-height: none;
+    padding: 0 0.75rem 1.25rem;
+  }
+
+  .sidebar ul a {
+    padding-block: 0.45rem;
+  }
+
+  .account {
+    margin-top: auto;
+  }
+
+  .app-main {
+    max-width: 84rem;
+    padding: 2.25rem 2.5rem 4rem;
+  }
+
+  .app-alert {
+    top: 1rem;
+  }
+}

@@ -15,6 +15,8 @@ public sealed class Tournament
     private const int MinimumCapacity = 4;
     private const int MaximumCapacity = 64;
     private const int MaximumRequiredSkills = 2;
+    private const int MinimumSuspensionReasonLength = 10;
+    private const int MaximumSuspensionReasonLength = 200;
 
     private string name = string.Empty;
     private string code = string.Empty;
@@ -24,6 +26,7 @@ public sealed class Tournament
     private readonly List<Round> rounds = [];
 
     public int Id { get; set; }
+    public Guid ConcurrencyToken { get; set; } = Guid.NewGuid();
 
     public string Name
     {
@@ -61,6 +64,8 @@ public sealed class Tournament
     public DateOnly EndDate { get; private set; }
     public TournamentStatus Status { get; set; }
     public int OrganizerId { get; set; }
+    public int EloRuleId { get; set; }
+    public EloRule EloRule { get; set; } = null!;
 
     public int Capacity
     {
@@ -166,6 +171,15 @@ public sealed class Tournament
         }
     }
 
+    // La regla "inicio no anterior a hoy" es solo del alta (letra 2.3).
+    public void EnsureStartDateIsNotPast()
+    {
+        if (StartDate < DateOnly.FromDateTime(DateTime.Today))
+        {
+            throw new ValidationException("La fecha de inicio del torneo no puede ser anterior a hoy.");
+        }
+    }
+
     public Round Start(IEnumerable<Battle> battles)
     {
         EnsureIsOpen();
@@ -206,14 +220,58 @@ public sealed class Tournament
         Status = TournamentStatus.Finished;
     }
 
+    public string? SuspensionReason { get; private set; }
+
+    public void Suspend(string? reason)
+    {
+        if (Status != TournamentStatus.InProgress)
+        {
+            throw new TournamentNotInProgressException("Solo se puede suspender un torneo En curso.");
+        }
+
+        SuspensionReason = TrimmedWithLengthBetween(
+            reason,
+            MinimumSuspensionReasonLength,
+            MaximumSuspensionReasonLength,
+            "El motivo de la suspensión");
+        Status = TournamentStatus.Suspended;
+    }
+
+    public void Resume()
+    {
+        if (Status != TournamentStatus.Suspended)
+        {
+            throw new TournamentNotSuspendedException("Solo se puede reanudar un torneo Suspendido.");
+        }
+
+        SuspensionReason = null;
+        Status = TournamentStatus.InProgress;
+    }
+
+    public void EnsureIsNotSuspended(string operation)
+    {
+        if (Status != TournamentStatus.Suspended)
+        {
+            return;
+        }
+
+        throw new TournamentSuspendedException(
+            $"No se puede {operation} mientras el torneo está Suspendido.{SuspensionReasonSentence}");
+    }
+
+    // El motivo se guarda tal cual; al citarlo se le quita el punto final para no terminar en "..".
+    public string SuspensionReasonSentence =>
+        string.IsNullOrWhiteSpace(SuspensionReason) ? string.Empty : $" Motivo: {SuspensionReason.TrimEnd('.')}.";
+
     public void Cancel()
     {
         if (Status is TournamentStatus.Finished or TournamentStatus.Cancelled)
         {
-            throw new TournamentCannotBeCancelledException("Solo se puede cancelar un torneo Abierto o En curso.");
+            throw new TournamentCannotBeCancelledException("Solo se puede cancelar un torneo Abierto, En curso o Suspendido.");
         }
 
         Status = TournamentStatus.Cancelled;
+        SuspensionReason = null;
 
         // Las Eliminadas y las batallas Finalizadas quedan como historia.
         foreach (var registration in Registrations.Where(r => r.Status == RegistrationStatus.Accepted))
@@ -277,13 +335,9 @@ public sealed class Tournament
         return registration;
     }
 
+    // Las fechas se validan entre sí acá; "inicio no anterior a hoy" es una regla del alta.
     public void SetDates(DateOnly startDate, DateOnly endDate)
     {
-        if (startDate < DateOnly.FromDateTime(DateTime.Today))
-        {
-            throw new ValidationException("La fecha de inicio del torneo no puede ser anterior a hoy.");
-        }
-
         if (endDate <= startDate)
         {
             throw new ValidationException("La fecha de fin del torneo debe ser posterior a la de inicio.");

@@ -1,0 +1,98 @@
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0">Importar skills</h1>
+  <button type="button" class="btn btn-outline-secondary" [disabled]="loading()" (click)="load()">
+    Actualizar importadores
+  </button>
+</div>
+
+@if (loading()) {
+  <div class="spinner-border" role="status"><span class="visually-hidden">Cargando…</span></div>
+} @else if (failed()) {
+  <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+} @else if (importers().length === 0) {
+  <p class="text-body-secondary">
+    No hay importadores instalados. Copiá un plugin en la carpeta Plugins de la API y actualizá.
+  </p>
+} @else {
+  <ul class="nav nav-pills mb-3" aria-label="Importadores">
+    @for (importer of importers(); track importer.name) {
+      <li class="nav-item">
+        <button
+          type="button"
+          class="nav-link"
+          [class.active]="importer.name === selected()?.name"
+          [attr.aria-current]="importer.name === selected()?.name ? 'true' : null"
+          [disabled]="importing()"
+          (click)="select(importer)"
+        >
+          {{ importer.name }}
+        </button>
+      </li>
+    }
+  </ul>
+
+  @if (selected(); as importer) {
+    <form #form="ngForm" class="col-lg-8" (ngSubmit)="submit(importer)">
+      @for (param of importer.parameters; track param) {
+        <div class="mb-3">
+          <label [for]="'param-' + param.name" class="form-label">
+            {{ param.label }}
+            @if (!param.required) {
+              <span class="text-body-secondary">(opcional)</span>
+            }
+          </label>
+          <!-- Límite conocido: todo tipo se muestra como texto porque los plugins solo declaran Text; si aparece otro, mapearlo aquí. -->
+          <input
+            type="text"
+            class="form-control"
+            [id]="'param-' + param.name"
+            [name]="param.name"
+            [required]="param.required"
+            [pattern]="param.required ? '.*\\S.*' : ''"
+            #field="ngModel"
+            [class.is-invalid]="field.invalid && field.touched"
+            [(ngModel)]="args[param.name]"
+          />
+          <div class="invalid-feedback">Este dato es obligatorio.</div>
+        </div>
+      }
+      <button type="submit" class="btn btn-primary" [disabled]="form.invalid || importing()">
+        @if (importing()) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        }
+        Importar con {{ importer.name }}
+      </button>
+    </form>
+  }
+
+  @if (result(); as result) {
+    <section class="mt-4" aria-live="polite">
+      <h2 class="h5">Resultado</h2>
+      <p>
+        Se importaron <strong>{{ result.imported }}</strong>
+        {{ result.imported === 1 ? 'skill' : 'skills' }}.
+        @if (result.rejected.length) {
+          Se rechazaron {{ result.rejected.length }}:
+        } @else {
+          No hubo rechazos.
+        }
+      </p>
+      @if (result.rejected.length) {
+        <table class="table table-sm">
+          <thead>
+            <tr><th>Posición</th><th>Código</th><th>Motivo</th></tr>
+          </thead>
+          <tbody>
+            @for (rejection of result.rejected; track rejection.position) {
+              <tr>
+                <td>{{ rejection.position }}</td>
+                <td>{{ rejection.code ?? '—' }}</td>
+                <td>{{ rejection.reason }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+}

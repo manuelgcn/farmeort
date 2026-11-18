@@ -17,15 +17,15 @@ public sealed class BattleServiceTests
     private const int SkillId = 10;
     private const int OrganizerId = 7;
     private const string Comment = "El rival abandonó la batalla.";
+    private const string SuspensionReason = "Falla técnica en el servidor";
     private readonly Mock<ITournamentRepository> tournaments = new();
     private readonly Mock<IPlayerSkillRepository> playerSkills = new();
-    private readonly Mock<IUserRepository> users = new();
     private readonly Mock<IEloCalculator> elo = new();
     private readonly IBattleService service;
 
     public BattleServiceTests()
     {
-        service = new BattleService(tournaments.Object, playerSkills.Object, users.Object, elo.Object);
+        service = new BattleService(tournaments.Object, playerSkills.Object, elo.Object);
     }
 
     [TestMethod]
@@ -44,6 +44,47 @@ public sealed class BattleServiceTests
 
         Assert.AreEqual(SkillId, battle.Turns.Single().Skill.Id);
         tournaments.Verify(t => t.Update(tournament), Times.Once);
+    }
+
+    [TestMethod]
+    public void CastingInSuspendedTournamentThrowsConflictWithoutRegisteringTheTurn()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+        GivenRepertoire(FirstPlayerId, SkillId);
+
+        var error = Assert.ThrowsExactly<TournamentSuspendedException>(
+            () => service.CastSkill(BattleId, FirstPlayerId, SkillId));
+
+        StringAssert.Contains(error.Message, SuspensionReason);
+        Assert.IsEmpty(tournament.GetRounds().Single().Battles.Single().Turns);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void OutsiderCastingInSuspendedTournamentStillThrowsNotBattleParticipant()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(
+            () => service.CastSkill(BattleId, 99, SkillId));
+
+        Assert.IsEmpty(tournament.GetRounds().Single().Battles.Single().Turns);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void PlayerOutOfTurnCastingInSuspendedTournamentStillThrowsNotYourTurn()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+
+        Assert.ThrowsExactly<NotYourTurnException>(
+            () => service.CastSkill(BattleId, SecondPlayerId, SkillId));
     }
 
     [TestMethod]
@@ -83,22 +124,51 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
+    public void ForeignOrganizerCannotResolveSuspendedTournament()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+
+        Assert.ThrowsExactly<NotTournamentOrganizerException>(
+            () => service.Resolve(BattleId, OrganizerId + 1, SecondPlayerId, Comment));
+    }
+
+    [TestMethod]
+    public void ResolvingInSuspendedTournamentThrowsConflictWithoutApplyingElo()
+    {
+        var tournament = GivenTournamentWithBattle();
+        tournament.Status = TournamentStatus.InProgress;
+        tournament.Suspend(SuspensionReason);
+        var battle = tournament.GetRounds().Single().Battles.Single();
+
+        var error = Assert.ThrowsExactly<TournamentSuspendedException>(
+            () => service.Resolve(BattleId, OrganizerId, SecondPlayerId, Comment));
+
+        StringAssert.Contains(error.Message, SuspensionReason);
+        Assert.AreEqual(BattleStatus.Pending, battle.Status);
+        Assert.AreEqual(User.InitialElo, battle.Participants[0].Registration.Player.Elo);
+        Assert.AreEqual(User.InitialElo, battle.Participants[1].Registration.Player.Elo);
+        Assert.AreEqual(RegistrationStatus.Accepted, battle.Participants[0].Registration.Status);
+        elo.Verify(e => e.Calculate(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+        tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [TestMethod]
     public void ResolvingAppliesTheInjectedEloCalculatorAndPersistsBothPlayersAndTheTournament()
     {
         var tournament = GivenTournamentWithBattle();
-        elo.Setup(e => e.Calculate(User.InitialElo, User.InitialElo)).Returns((1216, 1184));
+        elo.Setup(e => e.Calculate(User.InitialElo, User.InitialElo, 32)).Returns((1216, 1184));
 
         var battle = service.Resolve(BattleId, OrganizerId, SecondPlayerId, Comment);
 
         var (first, second) = (battle.Participants[0], battle.Participants[1]);
-        elo.Verify(e => e.Calculate(User.InitialElo, User.InitialElo), Times.Once);
+        elo.Verify(e => e.Calculate(User.InitialElo, User.InitialElo, 32), Times.Once);
         Assert.AreEqual(BattleStatus.Finished, battle.Status);
         Assert.AreSame(second, battle.Winner);
         Assert.AreEqual(1216, second.Registration.Player.Elo);
         Assert.AreEqual(1184, first.Registration.Player.Elo);
         Assert.AreEqual(RegistrationStatus.Eliminated, first.Registration.Status);
-        users.Verify(u => u.Update(first.Registration.Player), Times.Once);
-        users.Verify(u => u.Update(second.Registration.Player), Times.Once);
         tournaments.Verify(t => t.Update(tournament), Times.Once);
     }
 
@@ -109,7 +179,6 @@ public sealed class BattleServiceTests
 
         Assert.ThrowsExactly<WinnerNotAParticipantException>(
             () => service.Resolve(BattleId, OrganizerId, 99, Comment));
-        users.Verify(u => u.Update(It.IsAny<User>()), Times.Never);
         tournaments.Verify(t => t.Update(It.IsAny<Tournament>()), Times.Never);
     }
 
@@ -178,9 +247,40 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
-    public void PlayerListsNoBattlesOfATournamentWhereTheyDoNotParticipate()
+    public void PlayerCannotListTheBattlesOfATournamentWhereTheyDoNotParticipate()
     {
         GivenTournamentWithTwoRounds();
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(
+            () => service.GetAll(new BattleFilter(TournamentId), Player(5)));
+    }
+
+    [TestMethod]
+    public void PlayerWhoWithdrewBeforeTheStartCannotListItsBattles()
+    {
+        GivenWithdrawnPlayer(GivenTournamentWithTwoRounds(), 5);
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(
+            () => service.GetAll(new BattleFilter(TournamentId), Player(5)));
+    }
+
+    [TestMethod]
+    public void PlayerWhoPlayedKeepsSeeingTheBattlesAfterTheTournamentIsCancelled()
+    {
+        var tournament = GivenTournamentWithTwoRounds();
+        tournament.Cancel();
+
+        var battles = service.GetAll(new BattleFilter(TournamentId), Player(3));
+
+        Assert.HasCount(3, battles);
+    }
+
+    [TestMethod]
+    public void AcceptedPlayerListsNoBattlesBeforeTheFirstRound()
+    {
+        var tournament = new Tournament { EloRuleId = 1, EloRule = new EloRule { Id = 1, Name = "Estándar", KFactor = 32 }, Id = TournamentId, OrganizerId = OrganizerId };
+        tournament.Registrations.Add(new Registration(Player(5)));
+        tournaments.Setup(t => t.GetById(TournamentId)).Returns(tournament);
 
         var battles = service.GetAll(new BattleFilter(TournamentId), Player(5));
 
@@ -235,6 +335,14 @@ public sealed class BattleServiceTests
     }
 
     [TestMethod]
+    public void PlayerWhoWithdrewBeforeTheStartCannotSeeTheDetailOfItsBattles()
+    {
+        GivenWithdrawnPlayer(GivenTournamentWithTwoRounds(), 5);
+
+        Assert.ThrowsExactly<NotBattleParticipantException>(() => service.GetDetail(1, Player(5)));
+    }
+
+    [TestMethod]
     public void OrganizerOfAnotherTournamentCannotSeeTheDetailOfItsBattles()
     {
         GivenTournamentWithTwoRounds();
@@ -263,7 +371,7 @@ public sealed class BattleServiceTests
     {
         var first = new Registration(Player(FirstPlayerId));
         var second = new Registration(Player(SecondPlayerId));
-        var tournament = new Tournament { Id = 1, OrganizerId = OrganizerId, RequiredSkillIds = [.. mandatorySkillIds] };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = new EloRule { Id = 1, Name = "Estándar", KFactor = 32 }, Id = 1, OrganizerId = OrganizerId, RequiredSkillIds = [.. mandatorySkillIds] };
         tournament.Registrations.AddRange([first, second]);
         tournament.AddRound([new Battle(first, second, firstPlaysFirst: true) { Id = BattleId }]);
         tournaments.Setup(t => t.GetByBattleId(BattleId)).Returns(tournament);
@@ -275,16 +383,23 @@ public sealed class BattleServiceTests
     private Tournament GivenTournamentWithTwoRounds()
     {
         var registrations = Enumerable.Range(FirstPlayerId, 4).Select(id => new Registration(Player(id))).ToList();
-        var tournament = new Tournament { Id = TournamentId, OrganizerId = OrganizerId };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = new EloRule { Id = 1, Name = "Estándar", KFactor = 32 }, Id = TournamentId, OrganizerId = OrganizerId };
         tournament.Registrations.AddRange(registrations);
         var finished = new Battle(registrations[0], registrations[1], firstPlaysFirst: true) { Id = 1 };
-        finished.Resolve(FirstPlayerId, Comment, (winnerElo, loserElo) => (winnerElo, loserElo));
+        finished.Resolve(FirstPlayerId, Comment, 32, (winnerElo, loserElo, _) => (winnerElo, loserElo));
         tournament.AddRound([finished, new Battle(registrations[2], registrations[3], firstPlaysFirst: true) { Id = 2 }]);
         tournament.AddRound([new Battle(registrations[0], registrations[2], firstPlaysFirst: true) { Id = 3 }]);
         tournaments.Setup(t => t.GetById(TournamentId)).Returns(tournament);
         tournaments.Setup(t => t.GetByBattleId(It.IsInRange(1, 3, Moq.Range.Inclusive))).Returns(tournament);
 
         return tournament;
+    }
+
+    private static void GivenWithdrawnPlayer(Tournament tournament, int playerId)
+    {
+        var withdrawn = new Registration(Player(playerId));
+        withdrawn.Cancel();
+        tournament.Registrations.Add(withdrawn);
     }
 
     private static (int Id, int Round)[] IdsAndRounds(IEnumerable<BattleDetail> battles) =>

@@ -3,7 +3,9 @@ using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
 using FarmeORT.Models.Skills;
 using FarmeORT.WebApi.Controllers;
+using FarmeORT.WebApi.Filters;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 using Moq;
@@ -20,7 +22,8 @@ public sealed class SkillsControllerTests
 
     public SkillsControllerTests()
     {
-        controller = new SkillsController(service.Object);
+        controller = new SkillsController(service.Object) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = new User("Ada", "Admin", "ada@test.local", "Ada", "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = 7 };
     }
 
     [TestMethod]
@@ -37,7 +40,7 @@ public sealed class SkillsControllerTests
     [TestMethod]
     public void PostReturnsCreatedSkillWithItsLocation()
     {
-        service.Setup(s => s.Create(It.Is<Skill>(skill => HasAuraFarmingAttributes(skill))))
+        service.Setup(s => s.Create(It.Is<SkillCreation>(skill => skill.Code == "AURA01"), It.Is<User>(u => u.Id == 7), null))
             .Returns(AuraFarmingSkill());
 
         var result = controller.Create(AuraFarmingRequest());
@@ -52,7 +55,7 @@ public sealed class SkillsControllerTests
     [TestMethod]
     public void PutReturnsUpdatedSkill()
     {
-        service.Setup(s => s.Update(1, It.Is<Skill>(skill => HasAuraFarmingAttributes(skill))))
+        service.Setup(s => s.Update(1, It.Is<Skill>(skill => HasAuraFarmingAttributes(skill)), It.Is<User>(u => u.Id == 7)))
             .Returns(AuraFarmingSkill());
 
         var result = controller.Update(1, AuraFarmingRequest());
@@ -66,7 +69,7 @@ public sealed class SkillsControllerTests
     {
         var deactivatedSkill = AuraFarmingSkill();
         deactivatedSkill.Deactivate();
-        service.Setup(s => s.SetActive(1, false)).Returns(deactivatedSkill);
+        service.Setup(s => s.SetActive(1, false, It.Is<User>(u => u.Id == 7))).Returns(deactivatedSkill);
 
         var result = controller.SetActive(1, new SetSkillActiveRequest(false));
 

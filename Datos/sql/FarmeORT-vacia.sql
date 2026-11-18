@@ -1,4 +1,4 @@
-﻿-- OD2-45. Base NUEVA; no ejecutar ambos scripts sobre la misma base.
+﻿-- OD2-45, OD2-144, OD2-147. Base NUEVA; no ejecutar ambos scripts sobre la misma base.
 -- sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -v DatabaseName=FarmeORT -i <este archivo>
 :On Error exit
 USE [master];
@@ -11,6 +11,8 @@ GO
 USE [$(DatabaseName)];
 GO
 SET XACT_ABORT ON;
+GO
+SET QUOTED_IDENTIFIER ON;
 GO
 IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
 BEGIN
@@ -251,6 +253,115 @@ ALTER TABLE [Registrations] ALTER COLUMN [RegisteredAt] datetime2 NOT NULL;
 
 INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
 VALUES (N'20261008145427_StoreRegistrationTime', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+CREATE TABLE [EloRules] (
+    [Id] int NOT NULL IDENTITY,
+    [Name] nvarchar(30) NOT NULL,
+    [KFactor] int NOT NULL,
+    CONSTRAINT [PK_EloRules] PRIMARY KEY ([Id])
+);
+
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'KFactor', N'Name') AND [object_id] = OBJECT_ID(N'[EloRules]'))
+    SET IDENTITY_INSERT [EloRules] ON;
+INSERT INTO [EloRules] ([Id], [KFactor], [Name])
+VALUES (1, 32, N'Estándar');
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'KFactor', N'Name') AND [object_id] = OBJECT_ID(N'[EloRules]'))
+    SET IDENTITY_INSERT [EloRules] OFF;
+
+CREATE UNIQUE INDEX [IX_EloRules_Name] ON [EloRules] ([Name]);
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261021193433_AddEloRules', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+ALTER TABLE [Tournaments] ADD [ConcurrencyToken] uniqueidentifier NOT NULL DEFAULT '00000000-0000-0000-0000-000000000000';
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261102230322_AddTournamentConcurrencyToken', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+CREATE UNIQUE INDEX [IX_Registrations_TournamentId_PlayerId] ON [Registrations] ([TournamentId], [PlayerId]) WHERE [Status] = 'Accepted' AND [TournamentId] IS NOT NULL;
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261103005020_AddAcceptedRegistrationUniqueIndex', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+ALTER TABLE [Users] ADD [ConcurrencyToken] uniqueidentifier NOT NULL DEFAULT '00000000-0000-0000-0000-000000000000';
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261103021619_AddUserConcurrencyToken', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+CREATE TABLE [AuditLogs] (
+    [Id] int NOT NULL IDENTITY,
+    [OccurredAt] datetime2 NOT NULL,
+    [EntityType] nvarchar(20) NOT NULL,
+    [EntityId] int NOT NULL,
+    [Description] nvarchar(max) NOT NULL,
+    [ResponsibleUserId] int NOT NULL,
+    [ResponsibleUser] nvarchar(max) NOT NULL,
+    CONSTRAINT [PK_AuditLogs] PRIMARY KEY ([Id])
+);
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261105010633_AddAuditLogs', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+ALTER TABLE [Tournaments] ADD [EloRuleId] int NULL;
+
+EXEC(N'UPDATE [Tournaments] SET [EloRuleId] = 1;');
+
+DECLARE @var2 nvarchar(max);
+SELECT @var2 = QUOTENAME([d].[name])
+FROM [sys].[default_constraints] [d]
+INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Tournaments]') AND [c].[name] = N'EloRuleId');
+IF @var2 IS NOT NULL EXEC(N'ALTER TABLE [Tournaments] DROP CONSTRAINT ' + @var2 + ';');
+ALTER TABLE [Tournaments] ALTER COLUMN [EloRuleId] int NOT NULL;
+
+CREATE INDEX [IX_Tournaments_EloRuleId] ON [Tournaments] ([EloRuleId]);
+
+ALTER TABLE [Tournaments] ADD CONSTRAINT [FK_Tournaments_EloRules_EloRuleId] FOREIGN KEY ([EloRuleId]) REFERENCES [EloRules] ([Id]) ON DELETE NO ACTION;
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261106161116_AddTournamentEloRule', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+ALTER TABLE [Tournaments] ADD [SuspensionReason] nvarchar(200) NULL;
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261114153548_AddTournamentSuspensionReason', N'10.0.12');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+CREATE INDEX [IX_AuditLogs_EntityType_EntityId_OccurredAt] ON [AuditLogs] ([EntityType], [EntityId], [OccurredAt]);
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261114163220_AddAuditLogEntityRangeIndex', N'10.0.12');
 
 COMMIT;
 GO

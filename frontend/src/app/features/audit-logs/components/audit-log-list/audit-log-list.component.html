@@ -1,0 +1,120 @@
+<h1 class="h3 mb-3">Auditoría</h1>
+<p class="text-body-secondary">
+  Consultá el historial de una skill o un torneo. Ingresá las fechas en la hora local del servidor.
+</p>
+
+@let state = result();
+<form class="row g-3 mb-4" (ngSubmit)="search()">
+  <div class="col-sm-6 col-lg-3">
+    <label for="audit-entity" class="form-label">Entidad</label>
+    <select
+      id="audit-entity"
+      name="entityName"
+      class="form-select"
+      required
+      [(ngModel)]="entityName"
+    >
+      <option value="">Seleccioná una entidad</option>
+      <option value="Skill">Skill</option>
+      <option value="Tournament">Torneo</option>
+    </select>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <label for="audit-entity-id" class="form-label">ID de la entidad</label>
+    <input
+      id="audit-entity-id"
+      name="entityId"
+      class="form-control"
+      inputmode="numeric"
+      required
+      [(ngModel)]="entityId"
+    />
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <label for="audit-from" class="form-label">Fecha y hora desde</label>
+    <input
+      id="audit-from"
+      name="from"
+      type="datetime-local"
+      class="form-control"
+      min="0001-01-01T00:00"
+      max="9999-12-31T23:59"
+      required
+      [(ngModel)]="from"
+    />
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <label for="audit-to" class="form-label">Fecha y hora hasta</label>
+    <input
+      id="audit-to"
+      name="to"
+      type="datetime-local"
+      class="form-control"
+      min="0001-01-01T00:00"
+      max="9999-12-31T23:59"
+      required
+      [(ngModel)]="to"
+    />
+  </div>
+  <div class="col-12">
+    <button type="submit" class="btn btn-primary" [disabled]="state.kind === 'loading'">
+      {{ state.kind === 'loading' ? 'Consultando…' : 'Consultar' }}
+    </button>
+  </div>
+  @if (validationError(); as error) {
+    <p class="col-12 text-danger mb-0" role="alert">{{ error }}</p>
+  }
+</form>
+
+<section aria-label="Resultados de auditoría" [attr.aria-busy]="state.kind === 'loading'">
+  @if (state.kind === 'initial') {
+    <p class="text-body-secondary">Completá los filtros y pulsá Consultar para ver el historial.</p>
+  } @else if (state.kind === 'loading') {
+    <div class="d-flex align-items-center gap-2" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Cargando registros…
+    </div>
+  } @else if (state.kind === 'error') {
+    <p role="status">No se pudo completar la consulta. Revisá los filtros o volvé a intentar.</p>
+  } @else if (state.kind === 'ready') {
+    @if (state.entries.length === 0) {
+      <p class="text-body-secondary" role="status">
+        No hay registros de auditoría para los filtros aplicados.
+      </p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <caption class="caption-top">
+            Resultados de la última consulta
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">ID del registro</th>
+              <th scope="col">Fecha y hora</th>
+              <th scope="col">Entidad</th>
+              <th scope="col">ID de la entidad</th>
+              <th scope="col">Descripción</th>
+              <th scope="col">Responsable</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of state.entries; track entry.id) {
+              <tr>
+                <td>{{ entry.id }}</td>
+                <td class="text-nowrap">
+                  <time [attr.datetime]="entry.occurredAt">{{
+                    formatOccurredAt(entry.occurredAt)
+                  }}</time>
+                </td>
+                <td>{{ entry.entityName === 'Skill' ? 'Skill' : 'Torneo' }}</td>
+                <td>{{ entry.entityId }}</td>
+                <td>{{ entry.description }}</td>
+                <td>{{ entry.responsibleUser }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

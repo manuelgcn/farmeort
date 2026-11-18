@@ -14,10 +14,11 @@ namespace FarmeORT.WebApi.Tests.Controllers;
 public sealed class SessionsControllerTests
 {
     [TestMethod]
-    public void Login_PassesCredentialsAndReturnsOnlyTokenWith200()
+    public void Login_PassesCredentialsAndReturnsTokenAndUserWith200()
     {
         var user = new User("Juan", "Perez", "Juan@example.com", "Juan123", "ValidPassword#123",
-            new DateTime(2000, 1, 1), Role.Player);
+            new DateTime(2000, 1, 1), Role.Player)
+        { Id = 7 };
         var session = new Session("opaque-token", user);
         var service = new Mock<ISessionService>(MockBehavior.Strict);
         service.Setup(s => s.Login("Juan@example.com", "ValidPassword#123")).Returns(session);
@@ -29,7 +30,7 @@ public sealed class SessionsControllerTests
         var ok = (OkObjectResult)result;
         Assert.AreEqual(StatusCodes.Status200OK, ok.StatusCode);
         Assert.IsInstanceOfType<SessionResponse>(ok.Value);
-        Assert.AreEqual(session.Token, ((SessionResponse)ok.Value).Token);
+        Assert.AreEqual(new SessionResponse("opaque-token", new SessionUserResponse(7, "Juan123", Role.Player)), ok.Value);
         service.Verify(s => s.Login("Juan@example.com", "ValidPassword#123"), Times.Once);
         service.VerifyNoOtherCalls();
     }

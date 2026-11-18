@@ -38,10 +38,12 @@ public sealed class TournamentRoundsIntegrationTests
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
         Assert.AreSame(previous, tournament.GetRounds().Single());
         Assert.IsNull(tournament.ChampionId);
+        using var scope = factory.Services.CreateScope();
+        Assert.IsNull(scope.ServiceProvider.GetRequiredService<IAuditLogRepository>().GetById(1));
     }
 
     [TestMethod]
-    public async Task RoundsQueryIsPublicEvenWithInvalidAuthorizationHeader()
+    public async Task RoundsQueryRejectsInvalidAuthorizationHeader()
     {
         using var factory = new InMemoryApiFactory();
         using var client = CreateClient(factory);
@@ -50,9 +52,9 @@ public sealed class TournamentRoundsIntegrationTests
 
         using var response = await client.GetAsync(RoundsUrl(tournament));
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
-        var rounds = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.AreEqual(0, rounds.GetArrayLength());
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("Unauthorized", error.GetProperty("error").GetString());
     }
 
 
@@ -63,8 +65,9 @@ public sealed class TournamentRoundsIntegrationTests
     [DataRow(Role.Organizer, 99, 1, "Finished", HttpStatusCode.Forbidden, "NotTournamentOrganizer")]
     [DataRow(Role.Organizer, 2, 99, "Finished", HttpStatusCode.NotFound, "TournamentNotFound")]
     [DataRow(Role.Organizer, 2, 1, "Finished", HttpStatusCode.Conflict, "TournamentRoundsMissing")]
-    [DataRow(Role.Organizer, 2, 1, "InProgress", HttpStatusCode.BadRequest, "Validation")]
-    [DataRow(Role.Administrator, 2, 1, "InProgress", HttpStatusCode.BadRequest, "Validation")]
+    [DataRow(Role.Organizer, 2, 1, "Open", HttpStatusCode.BadRequest, "Validation")]
+    [DataRow(Role.Organizer, 2, 1, "InProgress", HttpStatusCode.Conflict, "TournamentNotSuspended")]
+    [DataRow(Role.Administrator, 2, 1, "InProgress", HttpStatusCode.Forbidden, "Forbidden")]
     public async Task PatchPreservesTransitionAuthorizationAndErrors(Role? role, int actorId, int requestedId,
         string status, HttpStatusCode expectedStatus, string expectedError)
     {
@@ -133,6 +136,8 @@ public sealed class TournamentRoundsIntegrationTests
         Assert.AreEqual(JsonValueKind.Array, error.GetProperty("details").ValueKind);
         Assert.AreEqual(TournamentStatus.Open, tournament.Status);
         Assert.IsEmpty(tournament.GetRounds());
+        using var scope = factory.Services.CreateScope();
+        Assert.IsNull(scope.ServiceProvider.GetRequiredService<IAuditLogRepository>().GetById(1));
     }
 
 
@@ -194,6 +199,7 @@ public sealed class TournamentRoundsIntegrationTests
         Assert.AreEqual(10, result.GetProperty("champion").GetProperty("id").GetInt32());
         Assert.AreEqual("user10", result.GetProperty("champion").GetProperty("nickname").GetString());
         Assert.AreEqual(10, tournament.ChampionId);
+        AssertSingleAudit(factory, tournament.Id, "En curso → Finalizado");
     }
 
 
@@ -263,6 +269,19 @@ public sealed class TournamentRoundsIntegrationTests
         Assert.AreEqual(1, battle.GetProperty("participants").EnumerateArray()
             .Count(p => p.GetProperty("playsFirst").GetBoolean()));
         Assert.AreEqual(TournamentStatus.InProgress, tournament.Status);
+        AssertSingleAudit(factory, tournament.Id, "Abierto → En curso");
+    }
+
+    private static void AssertSingleAudit(InMemoryApiFactory factory, int tournamentId, string transition)
+    {
+        using var scope = factory.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var log = repository.GetById(1);
+        Assert.IsNotNull(log);
+        Assert.AreEqual(tournamentId, log.EntityId);
+        Assert.AreEqual(2, log.ResponsibleUserId);
+        Assert.AreEqual($"Se cambió el estado del torneo: {transition}.", log.Description);
+        Assert.IsNull(repository.GetById(2));
     }
 
     private static HttpClient CreateClient(InMemoryApiFactory factory) =>
@@ -277,7 +296,7 @@ public sealed class TournamentRoundsIntegrationTests
 
     private static Tournament SeedTournament(InMemoryApiFactory factory)
     {
-        var tournament = new Tournament { OrganizerId = 2, Capacity = 4 };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = factory.Services.GetRequiredService<IEloRuleRepository>().GetById(1)!, OrganizerId = 2, Capacity = 4 };
         tournament.Registrations.AddRange(Enumerable.Range(10, 4).Select(id => new Registration(UserFor(id, Role.Player))));
         factory.Services.GetRequiredService<ITournamentRepository>().Add(tournament);
         return tournament;

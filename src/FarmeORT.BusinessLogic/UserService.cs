@@ -73,6 +73,11 @@ public sealed class UserService : IUserService
         target.BirthDate = candidate.BirthDate;
         target.Role = candidate.Role;
         _repository.Update(target);
+        if (changes.Password is not null)
+        {
+            sessions.RemoveByUserId(target.Id);
+        }
+
         return target;
     }
 

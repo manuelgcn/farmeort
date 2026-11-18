@@ -1,0 +1,84 @@
+<!-- Con teclado, evita recorrer todo el menú en cada pantalla. -->
+<button type="button" class="skip-link visually-hidden-focusable" (click)="main.focus()">
+  Saltar al contenido
+</button>
+
+<div class="shell">
+  <header class="sidebar" (keydown.escape)="closeMenu(toggle)">
+    <div class="sidebar-head">
+      <a class="brand" routerLink="/" (click)="menuOpen.set(false)">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">
+          <span class="brand-name">FarmeORT</span>
+          <span class="brand-tagline">Batallas de aura</span>
+        </span>
+      </a>
+      <button
+        #toggle
+        type="button"
+        class="menu-toggle"
+        aria-controls="main-menu"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="menuOpen.set(!menuOpen())"
+      >
+        {{ menuOpen() ? 'Cerrar' : 'Menú' }}
+      </button>
+    </div>
+
+    <div id="main-menu" class="sidebar-body" [class.open]="menuOpen()">
+      <nav aria-label="Principal">
+        @for (group of groups(); track group.label) {
+          <p class="nav-group" [id]="'nav-group-' + $index">{{ group.label }}</p>
+          <ul [attr.aria-labelledby]="'nav-group-' + $index">
+            @for (item of group.items; track item.path) {
+              <li>
+                <a
+                  [routerLink]="item.path"
+                  routerLinkActive="active"
+                  ariaCurrentWhenActive="page"
+                  (click)="menuOpen.set(false)"
+                  >{{ item.label }}</a
+                >
+              </li>
+            }
+          </ul>
+        }
+      </nav>
+
+      <div class="account">
+        @if (auth.user(); as user) {
+          <p class="account-name">{{ user.nickname }}</p>
+          <p class="account-role">{{ roleNames[user.role] }}</p>
+          <button
+            type="button"
+            class="btn btn-outline-light btn-sm w-100"
+            [disabled]="loggingOut()"
+            (click)="logout()"
+          >
+            Salir
+          </button>
+        } @else {
+          <a
+            class="btn btn-aura-light btn-sm w-100"
+            routerLink="/login"
+            (click)="menuOpen.set(false)"
+            >Ingresar</a
+          >
+          <a class="account-link" routerLink="/register" (click)="menuOpen.set(false)"
+            >Registrarme como jugador</a
+          >
+        }
+      </div>
+    </div>
+  </header>
+
+  <main #main class="app-main" tabindex="-1">
+    @if (errors.current(); as error) {
+      <!-- Fija arriba al hacer scroll: las pantallas remiten a esta alerta para ver el motivo. -->
+      <div class="app-alert">
+        <app-error-alert [error]="error" (closed)="errors.clear()" />
+      </div>
+    }
+    <router-outlet />
+  </main>
+</div>

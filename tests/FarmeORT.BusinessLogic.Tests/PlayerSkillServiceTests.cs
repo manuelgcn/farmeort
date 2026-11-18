@@ -60,6 +60,7 @@ public sealed class PlayerSkillServiceTests
     [TestMethod]
     [DataRow(TournamentStatus.Open)]
     [DataRow(TournamentStatus.InProgress)]
+    [DataRow(TournamentStatus.Suspended)]
     public void RemoveRequiredSkillWithOwnAcceptedRegistrationInNonterminalTournamentThrows(TournamentStatus status)
     {
         var declaration = new PlayerSkill(player, skill, 3, date);

@@ -31,7 +31,7 @@ public sealed class RankingStatisticsProviderTests
     public void FinishedWinIsCounted()
     {
         var battle = NewBattle(1, 1, 2);
-        battle.Resolve(1, "El rival abandono la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        battle.Resolve(1, "El rival abandono la batalla.", 32, (winnerElo, loserElo, _) => (winnerElo, loserElo));
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
 
         var statistics = Statistics(1);
@@ -43,7 +43,7 @@ public sealed class RankingStatisticsProviderTests
     public void FinishedLossIsCounted()
     {
         var battle = NewBattle(1, 1, 2);
-        battle.Resolve(2, "El rival abandono la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        battle.Resolve(2, "El rival abandono la batalla.", 32, (winnerElo, loserElo, _) => (winnerElo, loserElo));
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle)]);
 
         var statistics = Statistics(1);
@@ -55,7 +55,7 @@ public sealed class RankingStatisticsProviderTests
     public void SameBattleExposedInMultipleRoundsIsCountedOnce()
     {
         var battle = NewBattle(1, 1, 2);
-        battle.Resolve(1, "El rival abandono la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        battle.Resolve(1, "El rival abandono la batalla.", 32, (winnerElo, loserElo, _) => (winnerElo, loserElo));
         tournaments.Setup(repository => repository.GetAll()).Returns([TournamentWith(battle, battle)]);
 
         var statistics = Statistics(1);
@@ -173,7 +173,7 @@ public sealed class RankingStatisticsProviderTests
     private static Battle FinishedBattle(int id, int firstPlayerId, int secondPlayerId, int winnerId)
     {
         var battle = NewBattle(id, firstPlayerId, secondPlayerId);
-        battle.Resolve(winnerId, "El rival abandono la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        battle.Resolve(winnerId, "El rival abandono la batalla.", 32, (winnerElo, loserElo, _) => (winnerElo, loserElo));
         return battle;
     }
 

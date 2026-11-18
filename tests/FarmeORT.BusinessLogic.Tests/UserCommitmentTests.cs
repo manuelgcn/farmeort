@@ -20,12 +20,16 @@ public sealed class UserCommitmentTests
     [TestMethod]
     [DataRow(false, false, TournamentStatus.Open)]
     [DataRow(false, false, TournamentStatus.InProgress)]
+    [DataRow(false, false, TournamentStatus.Suspended)]
     [DataRow(false, true, TournamentStatus.Open)]
     [DataRow(false, true, TournamentStatus.InProgress)]
+    [DataRow(false, true, TournamentStatus.Suspended)]
     [DataRow(true, false, TournamentStatus.Open)]
     [DataRow(true, false, TournamentStatus.InProgress)]
+    [DataRow(true, false, TournamentStatus.Suspended)]
     [DataRow(true, true, TournamentStatus.Open)]
     [DataRow(true, true, TournamentStatus.InProgress)]
+    [DataRow(true, true, TournamentStatus.Suspended)]
     public void ActiveCommitmentsBlockDeleteAndRoleChangeWithoutMutation(bool delete, bool organizer, TournamentStatus status)
     {
         var tournament = new Tournament { OrganizerId = organizer ? 7 : 99, Status = status };

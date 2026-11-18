@@ -1,0 +1,11 @@
+<button
+  type="button"
+  class="btn btn-primary"
+  [disabled]="finishing() || loading()"
+  (click)="finish()"
+>
+  @if (finishing()) {
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+  }
+  {{ finishing() ? 'Finalizando torneo…' : 'Finalizar torneo' }}
+</button>

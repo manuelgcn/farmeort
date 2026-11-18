@@ -82,7 +82,7 @@ public sealed class BattleTurnsIntegrationTests
     // Los tres declararon la skill para que el único motivo de rechazo sea el que se prueba.
     private static Battle SeedBattle(InMemoryApiFactory factory)
     {
-        var tournament = new Tournament { OrganizerId = 2, Capacity = 4 };
+        var tournament = new Tournament { EloRuleId = 1, EloRule = factory.Services.GetRequiredService<IEloRuleRepository>().GetById(1)!, OrganizerId = 2, Capacity = 4 };
         var playerSkills = factory.Services.GetRequiredService<IPlayerSkillRepository>();
         foreach (var id in Enumerable.Range(StarterId, 4))
         {

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FarmeORT.Domain\FarmeORT.Domain.csproj" />
+    <ProjectReference Include="..\FarmeORT.SkillImporters.Abstractions\FarmeORT.SkillImporters.Abstractions.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

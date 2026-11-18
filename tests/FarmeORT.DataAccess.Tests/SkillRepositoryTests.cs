@@ -75,4 +75,42 @@ public sealed class SkillRepositoryTests
         Assert.IsFalse(repository.ExistsByCode("AURA01", excludeSkillId: skill.Id));
         Assert.IsFalse(repository.ExistsByCode("AURA02"));
     }
+
+    // Simula dos pedidos simultáneos que pasaron el chequeo del servicio: el índice único rechaza el segundo.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WriteOfCodeSavedConcurrentlyThrowsCodeAlreadyExists(bool update)
+    {
+        using var database = new RepositoryDatabase();
+        var other = RepositoryDatabase.Skill("AURA02");
+        using (var context = database.NewContext())
+        {
+            new SkillRepository(context).Add(RepositoryDatabase.Skill());
+            if (update)
+            {
+                new SkillRepository(context).Add(other);
+            }
+        }
+
+        using var write = database.NewContext();
+        var repository = new SkillRepository(write);
+        if (update)
+        {
+            other.Code = "AURA01";
+        }
+
+        var error = Assert.ThrowsExactly<FarmeORT.Exceptions.SkillCodeAlreadyExistsException>(() =>
+        {
+            if (update)
+            {
+                repository.Update(other);
+            }
+            else
+            {
+                repository.Add(RepositoryDatabase.Skill());
+            }
+        });
+        Assert.AreEqual("Ya existe una skill con el código 'AURA01'.", error.Message);
+    }
 }

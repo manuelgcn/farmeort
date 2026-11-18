@@ -7,43 +7,80 @@ using FarmeORT.IDataAccess;
 
 namespace FarmeORT.BusinessLogic;
 
-public sealed class SkillService(ISkillRepository repository) : ISkillService
+public sealed class SkillService(ISkillRepository repository, ITransactionRunner transactions, IAuditLogger auditLogger) : ISkillService
 {
-    public Skill Create(Skill skill)
-    {
-        EnsureCodeIsAvailable(skill.Code);
-
-        return repository.Add(skill);
-    }
-
-    public Skill Update(int id, Skill changes)
-    {
-        var skill = GetById(id);
-        EnsureCodeIsAvailable(changes.Code, excludeSkillId: id);
-
-        ReplaceAttributes(skill, changes);
-        repository.Update(skill);
-
-        return skill;
-    }
-
-    public Skill SetActive(int id, bool isActive)
-    {
-        var skill = GetById(id);
-
-        if (isActive)
+    // Dueño de la transacción de cada skill: quien importa un lote no abre otra alrededor (bitácora OD2-112).
+    public Skill Create(SkillCreation creation, User responsibleUser, string? importerName) =>
+        transactions.Execute(() =>
         {
-            skill.Activate();
-        }
-        else
+            var newSkill = new Skill
+            {
+                Code = creation.Code!,
+                Name = creation.Name!,
+                Description = creation.Description!,
+                Category = creation.Category.GetValueOrDefault(),
+                Difficulty = creation.Difficulty.GetValueOrDefault(),
+            };
+            EnsureCodeIsAvailable(newSkill.Code);
+
+            var skill = repository.Add(newSkill);
+            auditLogger.Record(
+                AuditEntityType.Skill,
+                skill.Id,
+                importerName is null
+                    ? $"Se creó la skill '{skill.Code}'."
+                    : $"Se importó la skill '{skill.Code}' con el importador '{importerName}'.",
+                responsibleUser);
+
+            return skill;
+        });
+
+    public Skill Update(int id, Skill changes, User responsibleUser) =>
+        transactions.Execute(() =>
         {
-            skill.Deactivate();
-        }
+            var skill = GetById(id);
+            EnsureCodeIsAvailable(changes.Code, excludeSkillId: id);
+            var differences = new List<string>();
+            AuditDescription.AddChange(differences, "Código", skill.Code, changes.Code);
+            AuditDescription.AddChange(differences, "Nombre", skill.Name, changes.Name);
+            AuditDescription.AddChange(differences, "Descripción", skill.Description, changes.Description);
+            AuditDescription.AddChange(differences, "Categoría", skill.Category, changes.Category);
+            AuditDescription.AddChange(differences, "Dificultad", skill.Difficulty, changes.Difficulty);
+            ReplaceAttributes(skill, changes);
+            repository.Update(skill);
+            if (differences.Count > 0)
+            {
+                auditLogger.Record(AuditEntityType.Skill, skill.Id,
+                    $"Se modificó la skill: {string.Join("; ", differences)}.", responsibleUser);
+            }
 
-        repository.Update(skill);
+            return skill;
+        });
 
-        return skill;
-    }
+    public Skill SetActive(int id, bool isActive, User responsibleUser) =>
+        transactions.Execute(() =>
+        {
+            var skill = GetById(id);
+            var before = skill.IsActive;
+            if (isActive)
+            {
+                skill.Activate();
+            }
+            else
+            {
+                skill.Deactivate();
+            }
+            repository.Update(skill);
+            if (before != skill.IsActive)
+            {
+                auditLogger.Record(AuditEntityType.Skill, skill.Id,
+                    $"Se cambió el estado de la skill: {ActivityLabel(before)} → {ActivityLabel(skill.IsActive)}.", responsibleUser);
+            }
+
+            return skill;
+        });
+
+    private static string ActivityLabel(bool active) => active ? "Activa" : "Inactiva";
 
     public Skill GetById(int id) =>
         repository.GetById(id) ?? throw new SkillNotFoundException($"No existe una skill con id {id}.");

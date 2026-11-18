@@ -18,14 +18,27 @@ builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>(
     .ConfigureApiBehaviorOptions(options =>
         options.InvalidModelStateResponseFactory = InvalidModelStateResponse.Create);
 
+// Orígenes en configuración para cambiarlos sin recompilar (p. ej. la IP del laboratorio en la defensa).
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
+
 builder.Services.AddDbContext<FarmeORTContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("FarmeORT")));
 
 builder.Services.AddScoped<ISkillRepository, SkillRepository>();
 builder.Services.AddScoped<ISkillService, SkillService>();
+builder.Services.AddScoped<ISkillImportService, SkillImportService>();
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<ITransactionRunner, TransactionRunner>();
+builder.Services.AddScoped<IAuditLogger, AuditLogger>();
 builder.Services.AddScoped<IPlayerSkillRepository, PlayerSkillRepository>();
 builder.Services.AddScoped<IPlayerSkillService, PlayerSkillService>();
 builder.Services.AddSingleton<IEloCalculator, StandardEloCalculator>();
+builder.Services.AddScoped<IEloRuleRepository, EloRuleRepository>();
+builder.Services.AddScoped<IEloRuleService, EloRuleService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IBattleRepository, BattleRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
@@ -43,6 +56,9 @@ builder.Services.AddSingleton<IPairingStrategy, EloPairingStrategy>();
 builder.Services.AddSingleton<IBattleFactory, BattleFactory>();
 builder.Services.AddSingleton<IRandomChoice, RandomChoice>();
 builder.Services.AddSingleton(TimeProvider.System);
+// Relativa a la carpeta de la aplicación y no al directorio de trabajo, que en IIS es otro.
+builder.Services.AddSingleton<ISkillImporterProvider>(new PluginSkillImporterProvider(
+    Path.Combine(AppContext.BaseDirectory, builder.Configuration["Plugins:Path"] ?? "Plugins")));
 
 var app = builder.Build();
 
@@ -52,6 +68,9 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Configure the HTTP request pipeline.
+
+// Antes de la redirección: un preflight que recibe un 307 falla en el navegador.
+app.UseCors();
 
 app.UseHttpsRedirection();
 

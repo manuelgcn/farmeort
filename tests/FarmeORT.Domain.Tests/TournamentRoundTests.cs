@@ -60,7 +60,7 @@ public sealed class TournamentRoundTests
         var pending = new Battle(registrations[0], registrations[1], true);
         var finished = new Battle(registrations[2], registrations[3], true);
         tournament.AddRound([pending, finished]);
-        finished.Resolve(3, "El rival abandonó la batalla.", (winnerElo, loserElo) => (winnerElo, loserElo));
+        finished.Resolve(3, "El rival abandonó la batalla.", 32, (winnerElo, loserElo, _) => (winnerElo, loserElo));
 
         tournament.Cancel();
 

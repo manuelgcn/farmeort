@@ -1,0 +1,60 @@
+<section aria-label="Lanzar skill" class="card mb-4">
+  <div class="card-body">
+    <h2 class="h5 card-title">Lanzar skill</h2>
+    <p class="mb-2">
+      @if (isMyTurn()) {
+        <strong>Es tu turno.</strong>
+      } @else {
+        No es tu turno: si lanzás, la API rechaza el intento e indica el motivo.
+      }
+    </p>
+
+    @if (loadingSkills()) {
+      <div class="d-flex align-items-center gap-2" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Cargando tu
+        repertorio…
+      </div>
+    } @else if (skillsFailed()) {
+      <p role="status">
+        No se pudo cargar tu repertorio. El motivo aparece en la alerta de errores.
+      </p>
+      <button type="button" class="btn btn-outline-primary" (click)="loadSkills()">
+        Reintentar
+      </button>
+    } @else if (turnsLeft() === 0) {
+      <p class="text-body-secondary" role="status">Ya lanzaste tus 4 skills en esta batalla.</p>
+    } @else if (options().length === 0) {
+      <p class="text-body-secondary" role="status">
+        No te quedan skills del repertorio sin usar en esta batalla.
+      </p>
+    } @else {
+      @if (onlyMandatory()) {
+        <p class="alert alert-info py-2">
+          Te quedan tantas skills obligatorias pendientes como turnos: solo podés lanzar
+          obligatorias.
+        </p>
+      }
+      <form class="row g-2 align-items-end" (ngSubmit)="cast()">
+        <div class="col-sm-8">
+          <label for="cast-skill" class="form-label">Skill del repertorio sin usar</label>
+          <select id="cast-skill" name="skillId" class="form-select" required [(ngModel)]="skillId">
+            <option value="" disabled>Elegí una skill</option>
+            @for (option of options(); track option.id) {
+              <option [value]="option.id">
+                {{ option.label }}{{ option.mandatory ? ' — Obligatoria' : '' }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="col-sm-4">
+          <button type="submit" class="btn btn-primary w-100" [disabled]="!skillId || casting()">
+            @if (casting()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            }
+            {{ casting() ? 'Lanzando…' : 'Lanzar' }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

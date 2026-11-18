@@ -1,0 +1,88 @@
+<h1 class="h3 text-break">{{ tournament().name }}</h1>
+<p class="text-break">
+  {{ tournament().code }}
+  <span class="small text-body-secondary">· ID {{ tournament().id }}</span>
+</p>
+<app-tournament-status
+  class="mb-3"
+  [status]="tournament().status"
+  [suspensionReason]="tournament().suspensionReason"
+/>
+<p class="text-break">{{ tournament().description }}</p>
+<dl class="row">
+  <dt class="col-sm-4">Inicio</dt>
+  <dd class="col-sm-8">
+    <time [attr.datetime]="tournament().startDate">{{
+      tournament().startDate | date: 'dd/MM/yyyy'
+    }}</time>
+  </dd>
+  <dt class="col-sm-4">Fin</dt>
+  <dd class="col-sm-8">
+    <time [attr.datetime]="tournament().endDate">{{
+      tournament().endDate | date: 'dd/MM/yyyy'
+    }}</time>
+  </dd>
+  <dt class="col-sm-4">Cupo</dt>
+  <dd class="col-sm-8">{{ tournament().capacity }}</dd>
+  <dt class="col-sm-4">Inscripciones aceptadas</dt>
+  <dd class="col-sm-8">{{ tournament().acceptedRegistrations }}</dd>
+  <dt class="col-sm-4">Organizador</dt>
+  <dd class="col-sm-8 text-break">{{ tournament().organizerName }}</dd>
+  <dt class="col-sm-4">Regla ELO del torneo</dt>
+  <dd class="col-sm-8 text-break">
+    {{ tournament().eloRule.name }} (K = {{ tournament().eloRule.kFactor }})
+  </dd>
+</dl>
+
+<section class="mt-4" aria-labelledby="mandatory-title">
+  <h2 id="mandatory-title" class="h5">Skills obligatorias</h2>
+  @if (tournament().mandatorySkills.length === 0) {
+    <p class="text-body-secondary">Este torneo no tiene skills obligatorias.</p>
+  } @else {
+    <ul class="list-group">
+      @for (skill of tournament().mandatorySkills; track skill.id) {
+        <li class="list-group-item text-break">
+          <strong>{{ skill.name }}</strong> ({{ skill.code }})
+          <span
+            class="badge ms-2"
+            [class]="skill.isActive ? 'text-bg-success' : 'text-bg-secondary'"
+            >{{ skill.isActive ? 'Activa' : 'Inactiva' }}</span
+          >
+          <p class="mb-1">{{ skill.description }}</p>
+          <span class="small text-body-secondary"
+            >{{ skill.category }} · Dificultad {{ skill.difficulty }}</span
+          >
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<section class="mt-4" aria-labelledby="players-title">
+  <h2 id="players-title" class="h5">Jugadores aceptados</h2>
+  @if (acceptedPlayers().length === 0) {
+    <p class="text-body-secondary">No hay jugadores con inscripción aceptada.</p>
+  } @else {
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <caption>
+          Jugadores con inscripción aceptada y su ELO actual.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Nickname</th>
+            <th scope="col">ELO actual</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (player of acceptedPlayers(); track player.id) {
+            <tr>
+              <td class="text-break">{{ player.nickname }}</td>
+              <td>{{ player.elo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

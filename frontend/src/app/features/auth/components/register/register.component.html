@@ -1,0 +1,144 @@
+﻿<div class="row justify-content-center">
+  <div class="col-md-10 col-lg-8 col-xl-6 auth-panel">
+    <h1 class="h3 mb-3">Registro de jugador</h1>
+    @if (registered()) {
+      <div class="alert alert-success" role="status">
+        Tu cuenta fue creada. Ya podés ingresar con tu email y contraseña.
+      </div>
+      <a class="btn btn-primary" routerLink="/login">Ingresar</a>
+    } @else {
+      <p class="text-body-secondary">
+        Todos los campos son obligatorios. Tu jugador comienza con ELO 1200 y sin skills.
+      </p>
+      <form #form="ngForm" (ngSubmit)="submit(form)">
+        <fieldset [disabled]="saving()">
+          <div class="mb-3">
+            <label for="name" class="form-label">Nombre</label>
+            <input
+              id="name"
+              name="name"
+              class="form-control"
+              required
+              [pattern]="namePattern"
+              autocomplete="given-name"
+              [(ngModel)]="player.name"
+              #name="ngModel"
+              [class.is-invalid]="name.invalid && name.touched"
+            />
+            <div class="invalid-feedback">Ingresá tu nombre; no puede contener solo espacios.</div>
+          </div>
+          <div class="mb-3">
+            <label for="lastName" class="form-label">Apellido</label>
+            <input
+              id="lastName"
+              name="lastName"
+              class="form-control"
+              required
+              minlength="3"
+              maxlength="25"
+              autocomplete="family-name"
+              [(ngModel)]="player.lastName"
+              #lastName="ngModel"
+              [class.is-invalid]="lastName.invalid && lastName.touched"
+            />
+            <div class="invalid-feedback">El apellido debe tener entre 3 y 25 caracteres.</div>
+          </div>
+          <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              class="form-control"
+              required
+              email
+              autocomplete="email"
+              [(ngModel)]="player.email"
+              #email="ngModel"
+              [class.is-invalid]="email.invalid && email.touched"
+            />
+            <div class="invalid-feedback">Ingresá un email válido.</div>
+          </div>
+          <div class="mb-3">
+            <label for="nickname" class="form-label">Nickname</label>
+            <input
+              id="nickname"
+              name="nickname"
+              class="form-control"
+              required
+              minlength="3"
+              maxlength="20"
+              [pattern]="nicknamePattern"
+              autocomplete="username"
+              [(ngModel)]="player.nickname"
+              #nickname="ngModel"
+              [class.is-invalid]="nickname.invalid && nickname.touched"
+              aria-describedby="nicknameHelp"
+            />
+            <div id="nicknameHelp" class="form-text">
+              Entre 3 y 20 letras o dígitos, sin espacios.
+            </div>
+            <div class="invalid-feedback">
+              El nickname debe tener entre 3 y 20 letras o dígitos, sin espacios.
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="password" class="form-label">Contraseña</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              class="form-control"
+              required
+              minlength="15"
+              maxlength="25"
+              autocomplete="new-password"
+              [(ngModel)]="player.password"
+              #password="ngModel"
+              [class.is-invalid]="password.touched && !validPassword(player.password)"
+              aria-describedby="passwordHelp"
+            />
+            <div id="passwordHelp" class="form-text">
+              Entre 15 y 25 caracteres, con mayúscula, minúscula, número y símbolo o signo de
+              puntuación.
+            </div>
+            <div class="invalid-feedback">
+              La contraseña debe cumplir todos los requisitos indicados.
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="birthDate" class="form-label">Fecha de nacimiento</label>
+            <input
+              id="birthDate"
+              name="birthDate"
+              type="date"
+              class="form-control"
+              required
+              autocomplete="bday"
+              [(ngModel)]="player.birthDate"
+              #birthDate="ngModel"
+              [class.is-invalid]="!validBirthDate() && birthDate.touched"
+            />
+            <div class="form-text">Debés tener al menos 13 años.</div>
+            <div class="invalid-feedback">
+              Ingresá una fecha válida que corresponda a una edad de al menos 13 años.
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="
+              form.invalid || !validBirthDate() || !validPassword(player.password) || saving()
+            "
+          >
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            }
+            {{ saving() ? 'Registrando…' : 'Crear cuenta' }}
+          </button>
+        </fieldset>
+      </form>
+      <p class="mt-3">¿Ya tenés cuenta? <a routerLink="/login">Ingresá</a></p>
+    }
+  </div>
+</div>

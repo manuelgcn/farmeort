@@ -1,0 +1,9 @@
+<span class="badge border" [class]="statusClasses[status()]">
+  {{ statusNames[status()] }}
+</span>
+@if (status() === 'Suspended') {
+  <div class="suspension-reason small mt-1">
+    <strong>Motivo de suspensión:</strong>
+    <div>{{ suspensionReason()?.trim() ? suspensionReason() : 'Motivo no informado.' }}</div>
+  </div>
+}

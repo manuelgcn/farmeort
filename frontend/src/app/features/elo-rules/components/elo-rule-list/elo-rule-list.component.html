@@ -1,0 +1,43 @@
+<div class="d-flex align-items-center mb-3">
+  <h1 class="h3 mb-0 me-auto">Reglas de ELO</h1>
+  <a class="btn btn-primary" routerLink="/elo-rules/new">Nueva regla</a>
+</div>
+<p class="text-body-secondary">
+  El factor K define cuántos puntos de ELO se ganan o pierden por batalla. Cambiarlo no recalcula
+  las batallas ya falladas.
+</p>
+
+@if (loading()) {
+  <div class="spinner-border" role="status"><span class="visually-hidden">Cargando…</span></div>
+} @else if (failed()) {
+  <button type="button" class="btn btn-outline-primary" (click)="load()">Reintentar</button>
+} @else if (rules().length === 0) {
+  <p class="text-body-secondary">No hay reglas de ELO.</p>
+} @else {
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Factor K</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (rule of rules(); track rule.id) {
+        <tr>
+          <td class="text-break">{{ rule.name }}</td>
+          <td>{{ rule.kFactor }}</td>
+          <td class="text-end">
+            <a
+              class="btn btn-sm btn-outline-primary"
+              [routerLink]="['/elo-rules', rule.id, 'edit']"
+              [attr.aria-label]="'Editar ' + rule.name"
+            >
+              Editar
+            </a>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

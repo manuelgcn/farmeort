@@ -1,0 +1,82 @@
+@let current = result();
+<section
+  aria-labelledby="my-turn-heading"
+  class="turn-panel mt-4"
+  [class.has-turns]="current.kind === 'ready' && current.battles.length > 0"
+  [attr.aria-busy]="current.kind === 'loading'"
+>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 id="my-turn-heading" class="h4 mb-0 d-flex align-items-center gap-2">
+      @if (current.kind === 'ready' && current.battles.length > 0) {
+        <span class="turn-dot" aria-hidden="true"></span>
+      }
+      Te toca lanzar
+      @if (current.kind === 'ready' && current.battles.length > 0) {
+        <span class="turn-count"
+          >{{ current.battles.length }}
+          <span class="visually-hidden">{{
+            current.battles.length === 1 ? 'batalla' : 'batallas'
+          }}</span></span
+        >
+      }
+    </h2>
+    <button
+      type="button"
+      class="btn btn-outline-primary"
+      [disabled]="current.kind === 'loading'"
+      (click)="refresh()"
+    >
+      @if (current.kind === 'loading') {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      }
+      {{ current.kind === 'loading' ? 'Actualizando…' : 'Actualizar' }}
+    </button>
+  </div>
+
+  @if (current.kind === 'loading') {
+    <p class="text-body-secondary" role="status">Cargando tus batallas con turno propio…</p>
+  } @else if (current.kind === 'error') {
+    <p role="status">
+      No se pudieron cargar tus batallas. El motivo aparece en la alerta de errores.
+    </p>
+    <button type="button" class="btn btn-outline-primary" (click)="refresh()">Reintentar</button>
+  } @else if (current.battles.length === 0) {
+    <p class="text-body-secondary" role="status">No tenés batallas con turno propio.</p>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Torneo</th>
+            <th scope="col">Ronda</th>
+            <th scope="col">Rival</th>
+            <th scope="col"><span class="visually-hidden">Acción</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (battle of current.battles; track battle.id) {
+            <tr>
+              <td>{{ battle.tournamentName }}</td>
+              <td>{{ battle.round }}</td>
+              <td>{{ battle.opponent.nickname }}</td>
+              <td>
+                <a
+                  class="btn btn-sm btn-outline-primary"
+                  [routerLink]="['/battles', battle.id]"
+                  [queryParams]="{ tournamentId: battle.tournamentId }"
+                  [attr.aria-label]="
+                    'Ir a batalla contra ' +
+                    battle.opponent.nickname +
+                    ' en ' +
+                    battle.tournamentName
+                  "
+                  >Ir a batalla</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

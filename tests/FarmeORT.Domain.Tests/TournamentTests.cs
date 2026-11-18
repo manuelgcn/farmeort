@@ -152,11 +152,12 @@ public sealed class TournamentTests
     }
 
     [TestMethod]
-    public void StartDateBeforeTodayThrows()
+    public void PastStartDateThrowsWhenCheckingCreationRule()
     {
-        var yesterday = Today.AddDays(-1);
+        var tournament = new Tournament();
+        tournament.SetDates(Today.AddDays(-1), Today.AddDays(5));
 
-        Assert.ThrowsExactly<ValidationException>(() => new Tournament().SetDates(yesterday, Today.AddDays(5)));
+        Assert.ThrowsExactly<ValidationException>(() => tournament.EnsureStartDateIsNotPast());
     }
 
     [TestMethod]

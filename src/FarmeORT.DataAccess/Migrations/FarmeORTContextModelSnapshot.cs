@@ -22,6 +22,43 @@ namespace FarmeORT.DataAccess.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("FarmeORT.Domain.AuditLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResponsibleUser")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ResponsibleUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntityType", "EntityId", "OccurredAt");
+
+                    b.ToTable("AuditLogs");
+                });
+
             modelBuilder.Entity("FarmeORT.Domain.Battle", b =>
                 {
                     b.Property<int>("Id")
@@ -123,6 +160,38 @@ namespace FarmeORT.DataAccess.Migrations
                     b.ToTable("BattleTurns");
                 });
 
+            modelBuilder.Entity("FarmeORT.Domain.EloRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("KFactor")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("EloRules");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            KFactor = 32,
+                            Name = "Estándar"
+                        });
+                });
+
             modelBuilder.Entity("FarmeORT.Domain.PlayerSkill", b =>
                 {
                     b.Property<int>("PlayerId")
@@ -171,6 +240,10 @@ namespace FarmeORT.DataAccess.Migrations
                     b.HasIndex("PlayerId");
 
                     b.HasIndex("TournamentId");
+
+                    b.HasIndex("TournamentId", "PlayerId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'Accepted' AND [TournamentId] IS NOT NULL");
 
                     b.ToTable("Registrations");
                 });
@@ -273,10 +346,17 @@ namespace FarmeORT.DataAccess.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("EloRuleId")
+                        .HasColumnType("int");
 
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
@@ -301,12 +381,18 @@ namespace FarmeORT.DataAccess.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("SuspensionReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ChampionId");
 
                     b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("EloRuleId");
 
                     b.HasIndex("OrganizerId");
 
@@ -323,6 +409,10 @@ namespace FarmeORT.DataAccess.Migrations
 
                     b.Property<DateTime>("BirthDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Elo")
                         .HasColumnType("int");
@@ -490,11 +580,19 @@ namespace FarmeORT.DataAccess.Migrations
                         .HasForeignKey("ChampionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("FarmeORT.Domain.EloRule", "EloRule")
+                        .WithMany()
+                        .HasForeignKey("EloRuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("FarmeORT.Domain.User", null)
                         .WithMany()
                         .HasForeignKey("OrganizerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("EloRule");
                 });
 
             modelBuilder.Entity("FarmeORT.Domain.Battle", b =>

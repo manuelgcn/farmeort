@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- Private=false: el contrato lo aporta la aplicación; una segunda copia en Plugins/ sería otro ISkillImporter. -->
+  <ItemGroup>
+    <ProjectReference Include="..\FarmeORT.SkillImporters.Abstractions\FarmeORT.SkillImporters.Abstractions.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <!-- La WebApi no referencia los importadores: el build deja solo esta dll en su Plugins/ y la carga por reflection. -->
+  <Target Name="CopyToWebApiPlugins" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)..\FarmeORT.WebApi\bin\$(Configuration)\$(TargetFramework)\Plugins" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

@@ -8,12 +8,17 @@ namespace FarmeORT.BusinessLogic;
 public sealed class BattleService(
     ITournamentRepository tournaments,
     IPlayerSkillRepository playerSkills,
-    IUserRepository users,
     IEloCalculator elo) : IBattleService
 {
+    public IEnumerable<PlayerTurnBattle> GetMyTurnBattles(int playerId) => tournaments.GetTurnBattles(playerId)
+        .Select(battle => new PlayerTurnBattle(battle.Id, battle.TournamentId, battle.TournamentName,
+            battle.Round, battle.OpponentId, battle.OpponentNickname));
+
     public Battle CastSkill(int battleId, int playerId, int skillId)
     {
         var (tournament, battle) = FindBattle(battleId);
+        battle.EnsureCanBeCastBy(playerId);
+        tournament.EnsureIsNotSuspended("lanzar una skill");
         battle.Cast(playerId, skillId, playerSkills.GetAllByPlayerId(playerId).Select(playerSkill => playerSkill.Skill),
             tournament.RequiredSkillIds);
         tournaments.Update(tournament);
@@ -25,13 +30,10 @@ public sealed class BattleService(
     {
         var (tournament, battle) = FindBattle(battleId);
         tournament.EnsureOrganizedBy(organizerId);
+        tournament.EnsureIsNotSuspended("fallar una batalla");
 
-        battle.Resolve(winnerId, comment, elo.Calculate);
-        foreach (var participant in battle.Participants)
-        {
-            users.Update(participant.Registration.Player);
-        }
-
+        battle.Resolve(winnerId, comment, tournament.EloRule.KFactor, elo.Calculate);
+        // El agregado incluye ambos jugadores: un único guardado valida el token y persiste todo el fallo.
         tournaments.Update(tournament);
 
         return battle;
@@ -47,12 +49,15 @@ public sealed class BattleService(
         var tournament = tournaments.GetById(filter.TournamentId.Value)
             ?? throw new TournamentNotFoundException($"No existe un torneo con id {filter.TournamentId}.");
         EnsureOrganizerOwns(tournament, viewer);
+        if (viewer.Role == Role.Player && !ParticipatesIn(tournament, viewer.Id))
+        {
+            throw new NotBattleParticipantException($"El jugador {viewer.Id} no participa del torneo {tournament.Id}.");
+        }
 
         return DetailsOf(tournament)
             .Where(detail => filter.Status == null || detail.Battle.Status == filter.Status)
             .Where(detail => filter.Round == null || detail.Round == filter.Round)
             .Where(detail => filter.PlayerId == null || Plays(detail.Battle, filter.PlayerId.Value))
-            .Where(_ => viewer.Role != Role.Player || ParticipatesIn(tournament, viewer.Id))
             .ToList();
     }
 
@@ -83,10 +88,12 @@ public sealed class BattleService(
     private static bool Plays(Battle battle, int playerId) =>
         battle.Participants.Any(participant => participant.Registration.Player.Id == playerId);
 
-    // Participa quien tiene una inscripción en cualquier estado: cancelar el torneo cancela las inscripciones,
-    // y sus jugadores siguen viendo las batallas que jugaron.
+    // Participa quien sigue inscripto (Aceptado o Eliminado) o jugó alguna batalla: cancelar el torneo cancela
+    // las inscripciones y sus jugadores siguen viendo lo que jugaron; quien se retiró antes de jugar, no.
     private static bool ParticipatesIn(Tournament tournament, int playerId) =>
-        tournament.Registrations.Any(registration => registration.Player.Id == playerId);
+        tournament.Registrations.Any(registration =>
+            registration.Player.Id == playerId && registration.Status != RegistrationStatus.Cancelled)
+        || DetailsOf(tournament).Any(detail => Plays(detail.Battle, playerId));
 
     private (Tournament Tournament, Battle Battle) FindBattle(int battleId)
     {

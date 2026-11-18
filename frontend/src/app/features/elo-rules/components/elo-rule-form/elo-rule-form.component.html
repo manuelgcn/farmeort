@@ -1,0 +1,74 @@
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <h1 class="h3 mb-3">{{ isEdit ? 'Modificar regla de ELO' : 'Nueva regla de ELO' }}</h1>
+
+    @if (loading()) {
+      <div class="spinner-border" role="status"><span class="visually-hidden">Cargando…</span></div>
+    } @else if (failed()) {
+      @if (isEdit && !hasValidId) {
+        <p role="alert">El identificador de la regla debe ser un entero positivo válido.</p>
+      }
+      <div class="d-flex gap-2">
+        @if (id !== null) {
+          <button type="button" class="btn btn-outline-primary" (click)="load(id)">
+            Reintentar
+          </button>
+        }
+        <a class="btn btn-outline-secondary" routerLink="/elo-rules">Volver a las reglas</a>
+      </div>
+    } @else {
+      <form #form="ngForm" (ngSubmit)="submit()">
+        <div class="mb-3">
+          <label for="name" class="form-label">Nombre</label>
+          <input
+            id="name"
+            name="name"
+            class="form-control"
+            required
+            minlength="3"
+            maxlength="30"
+            #name="ngModel"
+            [class.is-invalid]="name.invalid && name.touched"
+            [(ngModel)]="rule.name"
+          />
+          <div class="invalid-feedback">Entre 3 y 30 caracteres.</div>
+        </div>
+        <div class="mb-3">
+          <label for="kFactor" class="form-label">Factor K</label>
+          <input
+            id="kFactor"
+            name="kFactor"
+            type="number"
+            class="form-control"
+            required
+            min="0"
+            max="64"
+            step="1"
+            #kFactor="ngModel"
+            [class.is-invalid]="kFactor.touched && (kFactor.invalid || !kFactorIsInteger())"
+            [(ngModel)]="rule.kFactor"
+          />
+          <div class="invalid-feedback">Un número entero entre 0 y 64.</div>
+          @if (isEdit) {
+            <p class="form-text mb-0">
+              El nuevo K se usa en los próximos fallos; las batallas ya falladas no cambian.
+            </p>
+          }
+        </div>
+        <div class="d-flex gap-2">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="form.invalid || !kFactorIsInteger() || saving()"
+          >
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            }
+            {{ isEdit ? 'Guardar cambios' : 'Crear regla' }}
+          </button>
+          <a class="btn btn-outline-secondary" routerLink="/elo-rules">Cancelar</a>
+        </div>
+      </form>
+    }
+  </div>
+</div>

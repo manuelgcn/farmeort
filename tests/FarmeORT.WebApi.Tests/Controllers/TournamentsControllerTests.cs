@@ -1,6 +1,7 @@
 using FarmeORT.Domain;
 using FarmeORT.Exceptions;
 using FarmeORT.IBusinessLogic;
+using FarmeORT.Models.EloRules;
 using FarmeORT.Models.Skills;
 using FarmeORT.Models.Tournaments;
 using FarmeORT.WebApi.Controllers;
@@ -16,6 +17,8 @@ namespace FarmeORT.WebApi.Tests.Controllers;
 [TestClass]
 public sealed class TournamentsControllerTests
 {
+    private static User AdminActor() => new("Ada", "Admin", "ada@test.local", "Ada", "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = 7 };
+
     private const string SpringDescription = "Torneo abierto a todos los jugadores";
 
     private static readonly DateOnly StartDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7);
@@ -27,6 +30,7 @@ public sealed class TournamentsControllerTests
     public TournamentsControllerTests()
     {
         controller = new TournamentsController(service.Object);
+        controller.ControllerContext.HttpContext = new DefaultHttpContext();
     }
 
     [TestMethod]
@@ -44,7 +48,7 @@ public sealed class TournamentsControllerTests
         var summary = ((IEnumerable<TournamentSummaryResponse>)((OkObjectResult)result).Value!).Single();
         Assert.AreEqual(
             new TournamentSummaryResponse(1, "AURA2026", "Torneo de primavera", SpringDescription, TournamentStatus.Open,
-                StartDate, EndDate, 8, 1, 7, "Ana Organizadora"),
+                StartDate, EndDate, 8, 1, 7, "Ana Organizadora", new EloRuleResponse(1, "Estándar", 32)),
             summary);
     }
 
@@ -80,9 +84,10 @@ public sealed class TournamentsControllerTests
     [TestMethod]
     public void PostReturnsCreatedTournamentWithItsLocation()
     {
-        service.Setup(s => s.Create(It.Is<Tournament>(tournament => HasSpringAttributes(tournament))))
+        service.Setup(s => s.Create(It.Is<Tournament>(tournament => HasSpringAttributes(tournament)), It.Is<User>(u => u.Role == Role.Administrator)))
             .Returns(SpringTournament());
 
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = AdminActor();
         var result = controller.Create(SpringRequest());
 
         Assert.IsInstanceOfType<CreatedAtActionResult>(result);
@@ -95,9 +100,10 @@ public sealed class TournamentsControllerTests
     [TestMethod]
     public void PutReturnsUpdatedTournament()
     {
-        service.Setup(s => s.Update(1, It.Is<Tournament>(tournament => HasSpringAttributes(tournament))))
+        service.Setup(s => s.Update(1, It.Is<Tournament>(tournament => HasSpringAttributes(tournament)), It.Is<User>(u => u.Role == Role.Administrator)))
             .Returns(SpringTournament());
 
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = AdminActor();
         var result = controller.Update(1, SpringRequest());
 
         Assert.IsInstanceOfType<OkObjectResult>(result);
@@ -112,13 +118,31 @@ public sealed class TournamentsControllerTests
         var actor = Organizer();
         controller.ControllerContext.HttpContext = new DefaultHttpContext();
         controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = actor;
-        service.Setup(s => s.SetStatus(1, TournamentStatus.Cancelled, actor)).Returns(cancelledTournament);
+        service.Setup(s => s.SetStatus(1, TournamentStatus.Cancelled, actor, null)).Returns(cancelledTournament);
 
         var result = controller.SetStatus(1, new SetTournamentStatusRequest(TournamentStatus.Cancelled));
 
         Assert.IsInstanceOfType<OkObjectResult>(result);
         Assert.AreEqual(SpringResponse() with { Status = TournamentStatus.Cancelled }, ((OkObjectResult)result).Value);
-        service.Verify(s => s.SetStatus(1, TournamentStatus.Cancelled, actor), Times.Once);
+        service.Verify(s => s.SetStatus(1, TournamentStatus.Cancelled, actor, null), Times.Once);
+    }
+
+    [TestMethod]
+    public void PatchForwardsTheSuspensionReason()
+    {
+        var suspendedTournament = SpringTournament();
+        suspendedTournament.Status = TournamentStatus.InProgress;
+        suspendedTournament.Suspend("Falla técnica en el servidor");
+        var actor = Organizer();
+        controller.ControllerContext.HttpContext = new DefaultHttpContext();
+        controller.HttpContext.Items[AuthenticatedUserContext.UserKey] = actor;
+        service.Setup(s => s.SetStatus(1, TournamentStatus.Suspended, actor, "Falla técnica en el servidor"))
+            .Returns(suspendedTournament);
+
+        var result = controller.SetStatus(1, new SetTournamentStatusRequest(TournamentStatus.Suspended, "Falla técnica en el servidor"));
+
+        Assert.IsInstanceOfType<OkObjectResult>(result);
+        service.Verify(s => s.SetStatus(1, TournamentStatus.Suspended, actor, "Falla técnica en el servidor"), Times.Once);
     }
 
     [TestMethod]
@@ -175,8 +199,10 @@ public sealed class TournamentsControllerTests
     [TestMethod]
     public void GetMandatorySkillsReturnsSkillResponses()
     {
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
         List<Skill> mandatorySkills = [new Skill { Id = 3 }];
-        service.Setup(s => s.GetMandatorySkills(1)).Returns(mandatorySkills);
+        service.Setup(s => s.GetDetail(1, null))
+            .Returns(new TournamentDetail(new Tournament(), Organizer(), mandatorySkills, []));
 
         var result = controller.GetMandatorySkills(1);
 
@@ -204,7 +230,7 @@ public sealed class TournamentsControllerTests
         tournament.OrganizerId == 7;
 
     private static TournamentRequest SpringRequest() =>
-        new("AURA2026", "Torneo de primavera", SpringDescription, StartDate, EndDate, 8, 7);
+        new("AURA2026", "Torneo de primavera", SpringDescription, StartDate, EndDate, 8, 7, 1);
 
     private static Tournament SpringTournament()
     {
@@ -216,6 +242,8 @@ public sealed class TournamentsControllerTests
             Description = SpringDescription,
             Capacity = 8,
             OrganizerId = 7,
+            EloRuleId = 1,
+            EloRule = new EloRule { Id = 1, Name = "Estándar", KFactor = 32 },
         };
         tournament.SetDates(StartDate, EndDate);
 
@@ -231,5 +259,6 @@ public sealed class TournamentsControllerTests
         EndDate,
         8,
         7,
-        TournamentStatus.Open);
+        TournamentStatus.Open,
+        new EloRuleResponse(1, "Estándar", 32));
 }

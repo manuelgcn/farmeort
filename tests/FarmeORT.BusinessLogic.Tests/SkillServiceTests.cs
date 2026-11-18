@@ -13,23 +13,26 @@ namespace FarmeORT.BusinessLogic.Tests;
 public sealed class SkillServiceTests
 {
     private readonly Mock<ISkillRepository> repository = new();
+    private readonly Mock<ITransactionRunner> transactions = new();
+    private readonly Mock<IAuditLogger> auditLogger = new();
     private readonly SkillService service;
 
     public SkillServiceTests()
     {
-        service = new SkillService(repository.Object);
+        transactions.Setup(t => t.Execute(It.IsAny<Func<Skill>>())).Returns((Func<Skill> operation) => operation());
+        service = new SkillService(repository.Object, transactions.Object, auditLogger.Object);
     }
 
     [TestMethod]
     public void CreateAddsSkillToRepository()
     {
         var skill = AuraFarmingSkill();
-        repository.Setup(r => r.Add(skill)).Returns(skill);
+        StoreAddedSkills();
 
-        var createdSkill = service.Create(skill);
+        var createdSkill = service.Create(AuraFarmingCreation(), Administrator(), null);
 
-        Assert.AreSame(skill, createdSkill);
-        repository.Verify(r => r.Add(skill), Times.Once);
+        Assert.AreEqual(skill.Code, createdSkill.Code);
+        repository.Verify(r => r.Add(createdSkill), Times.Once);
     }
 
     [TestMethod]
@@ -37,8 +40,96 @@ public sealed class SkillServiceTests
     {
         repository.Setup(r => r.ExistsByCode("AURA01", null)).Returns(true);
 
-        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(AuraFarmingSkill()));
+        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(AuraFarmingCreation(), Administrator(), null));
         repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void CreateWithValuesAddsAnActiveSkillBuiltFromThem()
+    {
+        StoreAddedSkills();
+
+        var created = service.Create(AuraFarmingCreation(), Administrator(), "Json");
+
+        Assert.AreEqual("AURA01", created.Code);
+        Assert.AreEqual("Aura farming", created.Name);
+        Assert.AreEqual(SkillCategory.Gestual, created.Category);
+        Assert.AreEqual(3, created.Difficulty);
+        Assert.IsTrue(created.IsActive);
+        repository.Verify(r => r.Add(created), Times.Once);
+    }
+
+    [TestMethod]
+    public void CreateWithValuesRecordsOneAuditLogNamingTheImporter()
+    {
+        StoreAddedSkills();
+        var responsible = Administrator();
+
+        service.Create(AuraFarmingCreation(), responsible, "Json");
+
+        auditLogger.Verify(
+            l => l.Record(AuditEntityType.Skill, 1, "Se importó la skill 'AURA01' con el importador 'Json'.", responsible),
+            Times.Once);
+    }
+
+    [TestMethod]
+    public void CreateWithValuesWithoutImporterDescribesAManualCreation()
+    {
+        StoreAddedSkills();
+        var responsible = Administrator();
+
+        service.Create(AuraFarmingCreation(), responsible, importerName: null);
+
+        auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 1, "Se creó la skill 'AURA01'.", responsible), Times.Once);
+    }
+
+    [TestMethod]
+    public void CreateWithValuesAndDuplicateCodeThrowsWithoutAuditing()
+    {
+        repository.Setup(r => r.ExistsByCode("AURA01", null)).Returns(true);
+
+        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Create(AuraFarmingCreation(), Administrator(), "Json"));
+
+        repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);
+        auditLogger.Verify(l => l.Record(It.IsAny<AuditEntityType>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<User>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void CreateWithValuesSavesAndAuditsInsideOneTransaction()
+    {
+        var insideTransaction = false;
+        transactions.Setup(t => t.Execute(It.IsAny<Func<Skill>>())).Returns((Func<Skill> operation) =>
+        {
+            insideTransaction = true;
+            var result = operation();
+            insideTransaction = false;
+            return result;
+        });
+        StoreAddedSkills();
+        var checkedInside = false;
+        var auditedInside = false;
+        repository.Setup(r => r.ExistsByCode("AURA01", null)).Callback(() => checkedInside = insideTransaction).Returns(false);
+        auditLogger
+            .Setup(l => l.Record(AuditEntityType.Skill, 1, It.IsAny<string>(), It.IsAny<User>()))
+            .Callback(() => auditedInside = insideTransaction);
+
+        service.Create(AuraFarmingCreation(), Administrator(), "Json");
+
+        Assert.IsTrue(checkedInside);
+        Assert.IsTrue(auditedInside);
+        transactions.Verify(t => t.Execute(It.IsAny<Func<Skill>>()), Times.Once);
+    }
+
+    [TestMethod]
+    public void CreateWithInvalidValuesThrowsTheDomainReasonWithoutSaving()
+    {
+        var invalid = AuraFarmingCreation() with { Difficulty = null };
+
+        var exception = Assert.ThrowsExactly<ValidationException>(() => service.Create(invalid, Administrator(), "Json"));
+
+        StringAssert.Contains(exception.Message, "dificultad");
+        repository.Verify(r => r.Add(It.IsAny<Skill>()), Times.Never);
+        auditLogger.Verify(l => l.Record(It.IsAny<AuditEntityType>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<User>()), Times.Never);
     }
 
     [TestMethod]
@@ -64,7 +155,7 @@ public sealed class SkillServiceTests
         var storedSkill = AuraFarmingSkill();
         repository.Setup(r => r.GetById(1)).Returns(storedSkill);
 
-        var updatedSkill = service.Update(1, MewingSkill());
+        var updatedSkill = service.Update(1, MewingSkill(), Administrator());
 
         Assert.AreSame(storedSkill, updatedSkill);
         Assert.AreEqual("MEWING7", updatedSkill.Code);
@@ -78,7 +169,7 @@ public sealed class SkillServiceTests
     [TestMethod]
     public void UpdateOfMissingSkillThrows()
     {
-        Assert.ThrowsExactly<SkillNotFoundException>(() => service.Update(9999, MewingSkill()));
+        Assert.ThrowsExactly<SkillNotFoundException>(() => service.Update(9999, MewingSkill(), Administrator()));
     }
 
     [TestMethod]
@@ -87,7 +178,7 @@ public sealed class SkillServiceTests
         repository.Setup(r => r.GetById(1)).Returns(AuraFarmingSkill());
         repository.Setup(r => r.ExistsByCode("MEWING7", It.IsAny<int?>())).Returns(true);
 
-        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Update(1, MewingSkill()));
+        Assert.ThrowsExactly<SkillCodeAlreadyExistsException>(() => service.Update(1, MewingSkill(), Administrator()));
         repository.Verify(r => r.Update(It.IsAny<Skill>()), Times.Never);
     }
 
@@ -101,7 +192,7 @@ public sealed class SkillServiceTests
         var changes = AuraFarmingSkill();
         changes.Name = "Aura farming extremo";
 
-        var updatedSkill = service.Update(1, changes);
+        var updatedSkill = service.Update(1, changes, Administrator());
 
         Assert.AreEqual("Aura farming extremo", updatedSkill.Name);
         repository.Verify(r => r.Update(storedSkill), Times.Once);
@@ -114,7 +205,7 @@ public sealed class SkillServiceTests
         storedSkill.Deactivate();
         repository.Setup(r => r.GetById(1)).Returns(storedSkill);
 
-        var updatedSkill = service.Update(1, MewingSkill());
+        var updatedSkill = service.Update(1, MewingSkill(), Administrator());
 
         Assert.IsFalse(updatedSkill.IsActive);
     }
@@ -125,7 +216,7 @@ public sealed class SkillServiceTests
         var storedSkill = AuraFarmingSkill();
         repository.Setup(r => r.GetById(1)).Returns(storedSkill);
 
-        var deactivatedSkill = service.SetActive(1, isActive: false);
+        var deactivatedSkill = service.SetActive(1, isActive: false, Administrator());
 
         Assert.AreSame(storedSkill, deactivatedSkill);
         Assert.IsFalse(deactivatedSkill.IsActive);
@@ -141,7 +232,7 @@ public sealed class SkillServiceTests
         storedSkill.Deactivate();
         repository.Setup(r => r.GetById(1)).Returns(storedSkill);
 
-        var activatedSkill = service.SetActive(1, isActive: true);
+        var activatedSkill = service.SetActive(1, isActive: true, Administrator());
 
         Assert.IsTrue(activatedSkill.IsActive);
         repository.Verify(r => r.Update(storedSkill), Times.Once);
@@ -150,7 +241,7 @@ public sealed class SkillServiceTests
     [TestMethod]
     public void SetActiveOfMissingSkillThrows()
     {
-        Assert.ThrowsExactly<SkillNotFoundException>(() => service.SetActive(9999, isActive: false));
+        Assert.ThrowsExactly<SkillNotFoundException>(() => service.SetActive(9999, isActive: false, Administrator()));
     }
 
     [TestMethod]
@@ -190,6 +281,18 @@ public sealed class SkillServiceTests
     }
 
     [TestMethod]
+    public void UpdateRecordsChangedValuesBeforeAndAfterWithResponsibleActor()
+    {
+        var stored = AuraFarmingSkill();
+        stored.Id = 9;
+        repository.Setup(r => r.GetById(9)).Returns(stored);
+        var actor = Administrator();
+        service.Update(9, MewingSkill(), actor);
+        auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 9,
+            "Se modificó la skill: Código: 'AURA01' → 'MEWING7'; Nombre: 'Aura farming' → 'Mewing'; Descripción: 'Posar con calma absoluta mientras todo explota' → 'Apretar la lengua contra el paladar en silencio'; Categoría: 'Gestual' → 'Meme'; Dificultad: '3' → '5'.", actor), Times.Once);
+    }
+
+    [TestMethod]
     public void GetAllFiltersByDifficulty()
     {
         var hardestSkill = MewingSkill();
@@ -216,6 +319,55 @@ public sealed class SkillServiceTests
         repository.Setup(r => r.GetAll(It.IsAny<Expression<Func<Skill, bool>>>()))
             .Returns((Expression<Func<Skill, bool>> predicate) => catalog.Where(predicate.Compile()));
     }
+
+    [TestMethod]
+    public void DeactivationRecordsOneEffectiveTransition()
+    {
+        var skill = AuraFarmingSkill();
+        skill.Id = 9;
+        repository.Setup(r => r.GetById(9)).Returns(skill);
+        var actor = Administrator();
+        service.SetActive(9, false, actor);
+        auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 9, "Se cambió el estado de la skill: Activa → Inactiva.", actor), Times.Once);
+    }
+
+    private void StoreAddedSkills() =>
+        repository.Setup(r => r.Add(It.IsAny<Skill>())).Returns((Skill skill) =>
+        {
+            skill.Id = 1;
+            return skill;
+        });
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void RepeatedStateRequestsAreSuccessfulWithoutDuplicateAudit(bool active)
+    {
+        var skill = AuraFarmingSkill();
+        skill.Id = 9;
+        repository.Setup(r => r.GetById(9)).Returns(skill);
+        var actor = Administrator();
+        if (active) skill.Deactivate();
+        service.SetActive(9, active, actor);
+        service.SetActive(9, active, actor);
+        auditLogger.Verify(l => l.Record(AuditEntityType.Skill, 9, It.IsAny<string>(), actor), Times.Once);
+        Assert.AreEqual(active, skill.IsActive);
+    }
+
+    [TestMethod]
+    public void UnchangedUpdateSucceedsWithoutInventingAnAuditEvent()
+    {
+        var skill = AuraFarmingSkill();
+        repository.Setup(r => r.GetById(9)).Returns(skill);
+        Assert.AreSame(skill, service.Update(9, AuraFarmingSkill(), Administrator()));
+        auditLogger.VerifyNoOtherCalls();
+    }
+
+    private static SkillCreation AuraFarmingCreation() =>
+        new("AURA01", "Aura farming", "Posar con calma absoluta mientras todo explota", SkillCategory.Gestual, 3);
+
+    private static User Administrator() =>
+        new("Ada", "Admin", "ada@farmeort.local", "ada", "hash", new DateTime(1990, 1, 1), Role.Administrator) { Id = 7 };
 
     private static Skill AuraFarmingSkill() => new()
     {

@@ -8,21 +8,33 @@ namespace FarmeORT.BusinessLogic;
 public sealed class RoundService(
     ITournamentRepository tournaments,
     IPairingStrategy pairing,
-    IBattleFactory factory) : IRoundService
+    IBattleFactory factory,
+    ITransactionRunner transactions,
+    IAuditLogger auditLogger) : IRoundService
 {
-    public Round Generate(int tournamentId, int organizerId)
+    public Round Generate(int tournamentId, User actor)
     {
-        Tournament tournament = GetTournament(tournamentId);
+        // Se conserva la versión leída: el guardado valida su token de concurrencia.
+        var tournament = GetTournament(tournamentId);
 
-        tournament.EnsureOrganizedBy(organizerId);
-        EnsureSubsequentRoundState(tournament);
-        var battles = CreateBattles(tournament);
-        var round = tournament.GetRounds().Count == 0
-            ? tournament.Start(battles)
-            : tournament.AddRound(battles);
-        tournaments.Update(tournament);
+        return transactions.Execute(() =>
+        {
+            tournament.EnsureOrganizedBy(actor.Id);
+            EnsureSubsequentRoundState(tournament);
+            var before = tournament.Status;
+            var battles = CreateBattles(tournament);
+            var round = tournament.GetRounds().Count == 0
+                ? tournament.Start(battles)
+                : tournament.AddRound(battles);
+            tournaments.Update(tournament);
+            if (before == TournamentStatus.Open && tournament.Status == TournamentStatus.InProgress)
+            {
+                auditLogger.Record(AuditEntityType.Tournament, tournament.Id,
+                    TournamentAuditDescription.StatusChange(before, tournament.Status), actor);
+            }
 
-        return round;
+            return round;
+        });
     }
 
     private Tournament GetTournament(int tournamentId)
@@ -31,9 +43,6 @@ public sealed class RoundService(
                          ?? throw new TournamentNotFoundException($"No existe un torneo con id {tournamentId}.");
         return tournament;
     }
-
-    public IReadOnlyList<Round> GetAll(int tournamentId) =>
-        GetTournament(tournamentId).GetRounds();
 
     private IEnumerable<Battle> CreateBattles(Tournament tournament)
     {

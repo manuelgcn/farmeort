@@ -103,6 +103,7 @@ public sealed class FarmeORTContextTests
             Description = "Torneo de batallas de aura de prueba.",
             Capacity = 8,
             OrganizerId = organizerId,
+            EloRuleId = 1,
         };
         tournament.SetDates(DateOnly.FromDateTime(DateTime.Today), DateOnly.FromDateTime(DateTime.Today.AddDays(7)));
         return tournament;

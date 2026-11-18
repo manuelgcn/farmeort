@@ -1,0 +1,33 @@
+@if (auth.user(); as user) {
+  <h1>Hola, {{ user.nickname }}</h1>
+  <p class="text-body-secondary">Entraste como {{ roleNames[user.role] }}.</p>
+  @if (user.role === 'Player') {
+    <app-player-turn-battles />
+  }
+  <section class="mt-5" aria-labelledby="shortcuts-heading">
+    <h2 id="shortcuts-heading" class="h4">Por dónde empezar</h2>
+    <ul class="shortcuts">
+      @for (shortcut of shortcuts[user.role]; track shortcut.path) {
+        <li>
+          <a [routerLink]="shortcut.path">{{ shortcut.label }}</a>
+          <span class="text-body-secondary">{{ shortcut.description }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+} @else {
+  <section class="hero" aria-labelledby="hero-heading">
+    <h1 id="hero-heading" class="hero-title">Batallas de aura</h1>
+    <p class="hero-text">
+      Inscribite en torneos, lanzá tus skills por turnos y subí en el ranking ELO.
+    </p>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-primary btn-lg" routerLink="/tournaments">Ver torneos</a>
+      <a class="btn btn-outline-primary btn-lg" routerLink="/register">Registrarme como jugador</a>
+    </div>
+    <p class="mt-3 mb-0">
+      ¿Ya tenés cuenta? <a routerLink="/login">Ingresá</a>. También podés ver el
+      <a routerLink="/ranking">ranking</a> y el <a routerLink="/skills">catálogo de skills</a>.
+    </p>
+  </section>
+}
