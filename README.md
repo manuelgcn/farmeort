@@ -1,105 +1,154 @@
-# FarmeORT — Obligatorio 2 DA2
+# FarmeORT — Aura Battles
 
-FarmeORT (Batallas de Aura): Web API REST en .NET 10 / ASP.NET Core 10 / EF Core 10 y SPA en Angular.
+[![CI](https://github.com/manuelgcn/farmeort/actions/workflows/ci.yml/badge.svg)](https://github.com/manuelgcn/farmeort/actions/workflows/ci.yml)
 
-## Main
+FarmeORT runs tournaments of *aura battles*: two players take turns casting skills (dances,
+gestures, memes) and the organizer decides who farmed more aura. Each verdict moves the
+players' ELO, rounds are paired by ELO, and the tournament ends with a champion. It is a REST
+Web API on .NET 10 (ASP.NET Core and EF Core over SQL Server) with an Angular single-page app.
 
-![Build - Test - Main](https://github.com/IngSoft-DA2/255503-302873-308985/actions/workflows/build-test.yml/badge.svg?branch=main&event=push)
-![Code Analysis - Main](https://github.com/IngSoft-DA2/255503-302873-308985/actions/workflows/code-analysis.yml/badge.svg?branch=main&event=push)
+University team project for *Diseño de Aplicaciones 2*, Universidad ORT Uruguay (2026), built
+in two deliveries: the Web API in October and the Angular app with new features in November.
+The UI and the design documents are in Spanish.
 
-## Develop
+![Tournament detail with its champion and the bracket from the first round to the final](docs/screenshots/bracket.png)
 
-![Build - Test - Develop](https://github.com/IngSoft-DA2/255503-302873-308985/actions/workflows/build-test.yml/badge.svg?branch=develop&event=push)
-![Code Analysis - Develop](https://github.com/IngSoft-DA2/255503-302873-308985/actions/workflows/code-analysis.yml/badge.svg?branch=develop&event=push)
+## Highlights
 
-## Integrantes
+- **1,436 automated tests, 99.9% line and 98.8% branch coverage** at delivery (migrations
+  excluded): 246 on the domain, 492 on the services, 183 on data access, 489 on the Web API and
+  26 on the importers. They need no database: data access runs on SQLite in memory, including
+  concurrency tests across two contexts.
+- **Written with TDD.** Inside-out, from the entity to the service (with Moq) to the controller
+  and integration tests (`WebApplicationFactory`). The history has one commit per red and green
+  step: 918 of them.
+- **One assembly per logical package.** Controllers depend only on service interfaces,
+  implementations depend on the domain, and nothing references the Web API.
+- **Plugins loaded by reflection.** Skill importers (JSON and XML) are separate assemblies that
+  the Web API does not reference. It discovers them in `Plugins/` at runtime, without
+  recompiling or restarting, and the UI builds each importer's form from the parameters it
+  declares. An import is not all-or-nothing: each rejected skill comes back with its reason.
+- **Pluggable ELO.** The battle verdict receives `IEloCalculator` by injection, and ELO rules
+  with their K factor (0 to 64) are data that each tournament picks.
+- **Consistency.** Optimistic concurrency tokens on tournaments and users, and every audited
+  change is saved in the same transaction as its audit entry.
+- **One error contract.** No `try/catch` in controllers: domain exceptions reach a single filter
+  that maps them to 400, 401, 403, 404 or 409 with the body `{ status, error, message, details }`.
+- **Team workflow.** Gitflow with protected branches, every change through a reviewed pull
+  request with build, test and format checks, and the work tracked in Jira.
 
-| Nombre | Número de estudiante | Usuario GitHub |
-|---|---|---|
-| Manuel García Conde | 255503 | manuelgcn |
-| Juan Manuel Rodríguez | 302873 | JRodriguez035 |
-| Juan Manuel Ciapessoni | 308985 | JuanCiapessoni |
+## Features
 
-## Contenido de la entrega (release 2.0)
+- Anonymous visitors browse tournaments, their detail and the ELO ranking (overall and per
+  tournament). Signing up makes you a Player; Organizers and Administrators are created by an
+  Administrator.
+- **Skills catalog** (Administrator): create, edit, activate and deactivate skills, and import
+  them from JSON or XML files through the plugins.
+- **Repertoire**: players declare the skills they can perform, with a level.
+- **Tournaments**: capacity of 4, 8, 16, 32 or 64; mandatory skills; registration while Open;
+  Open, In progress, Suspended (with a reason), Finished and Cancelled.
+- **Rounds and battles**: rounds paired by ELO (first against last); a battle is eight
+  alternating casts, then the organizer gives the verdict with a comment, or declares an
+  abandonment. The organizer finishes the tournament once every battle is resolved.
+- **Turn indicator** on the player's home page, and a **tournament bracket** from the first round
+  to the champion.
+- **Audit log** of skills and tournaments, searchable by entity and date range.
 
-| Carpeta | Qué tiene |
+| | |
 |---|---|
-| `src/`, `tests/`, `FarmeORT.slnx` | Código fuente de la API (un assembly por paquete lógico) y pruebas MSTest + Moq, separadas del código productivo. |
-| `frontend/` | Código fuente de la SPA Angular, fuera de `FarmeORT.slnx`. |
-| `Aplicación/` | API compilada en Release con los importadores en `Plugins/`, y la SPA Angular compilada en `spa/`, lista para desplegar en IIS. |
-| `Datos/` | Scripts SQL de la base vacía y con datos de prueba, archivos de ejemplo para importar skills, colección y environment de Postman, y `.cmd` para instalar en IIS, cargar la base y levantar la API. La guía de instalación está en [`Datos/README.md`](Datos/README.md). |
-| `docs/` | `documentacion-ob2.md` (fuente del PDF entregado en Gestión), bitácora de diseño, especificación de la API, guía de extensibilidad y diagramas UML. |
+| ![Player home page listing the battles where it is their turn](docs/screenshots/turn-indicator.png) | ![Battle detail with its eight casts, waiting for the verdict](docs/screenshots/battle.png) |
+| ![Skill import with four skills accepted and nine rejected, each with its reason](docs/screenshots/skill-import.png) | ![Audit log of a tournament: created, started, suspended and cancelled](docs/screenshots/audit-log.png) |
 
-## Ejecutar la entrega
+## Tech stack
 
-### En IIS (API y SPA)
+- **Backend:** .NET 10, ASP.NET Core 10 Web API, Entity Framework Core 10 (Code First) on SQL
+  Server, MSTest and Moq.
+- **Frontend:** Angular 22, TypeScript, Bootstrap 5 and RxJS. It talks to the API only over HTTP,
+  with the session token in the `Authorization` header.
+- **Delivery:** deployed on IIS (API and SPA), CI with GitHub Actions.
 
-Requiere IIS con el ASP.NET Core 10 Hosting Bundle y URL Rewrite, SQL Server Express en `.\SQLEXPRESS` y `sqlcmd`.
+## Architecture
 
-1. Clic derecho en `Datos\instalar-iis.cmd` → **Ejecutar como administrador**. Copia `Aplicación/` a IIS, borra y vuelve a crear la base `FarmeORT` con los datos de prueba, detecta la IP de la máquina (o usa la de `-Ip 10.0.0.15`), la escribe en la SPA como dirección de la API y comprueba las dos URL. Al terminar imprime la de la SPA, `http://<IP>:8080`, y la de la API, `http://<IP>:5193/api/v1/tournaments`.
-2. Abrir la URL de la SPA que imprimió el instalador, `http://<IP>:8080`.
+| Project | Responsibility |
+|---|---|
+| `FarmeORT.WebApi` | Controllers, authentication, authorization and exception filters, dependency injection |
+| `FarmeORT.Domain` | Entities and their rules: users, skills, tournaments, registrations, rounds, battles, ELO rules, audit log |
+| `FarmeORT.IBusinessLogic` / `FarmeORT.BusinessLogic` | Service interfaces / use cases, ELO calculation and pairing |
+| `FarmeORT.IDataAccess` / `FarmeORT.DataAccess` | Repository interfaces / EF Core context, repositories and migrations |
+| `FarmeORT.Models` | Request and response DTOs |
+| `FarmeORT.Exceptions` | Domain exceptions, one class per reason |
+| `FarmeORT.SkillImporters.Abstractions` / `.Json` / `.Xml` | Importer contract, with no reference to the solution / the two importers, built into `Plugins/` |
+| `frontend/` | Angular SPA, outside the .NET solution |
 
-La guía completa, con los pasos a mano y el acceso desde una segunda máquina, está en [`Datos/README.md`](Datos/README.md).
+## Getting started
 
-### En desarrollo, sin IIS
-
-Requiere SQL Server Express en `.\SQLEXPRESS`, `sqlcmd`, el SDK de .NET 10 y Node 24. Usa el mismo puerto 5193 que la instalación en IIS: se levanta una API o la otra.
-
-1. `Datos/cargar-con-datos.cmd` (o `cargar-vacia.cmd`): crea la base `FarmeORT`. Cuando pregunte si levantar la API, responder **N**.
-2. API, desde la raíz del repo: `dotnet build FarmeORT.slnx` y después `dotnet run --project src/FarmeORT.WebApi --launch-profile http`. Queda en `http://localhost:5193/api/v1`. El build de la solución va primero porque es el que copia los importadores a `Plugins/`.
-3. SPA, desde `frontend/`: `npm ci` y `npx ng serve`. Queda en `http://localhost:4200`.
-
-Sin el SDK, `Datos/levantar-api.cmd` levanta la API ya compilada de `Aplicación/` en el mismo puerto; alcanza con el ASP.NET Core Runtime 10. Para probar la API con Postman, importar los dos JSON de `Datos/postman/` y elegir el environment `FarmeORT local`.
-
-Usuarios iniciales: `admin@farmeort.local` / `AdminPassword#123` (Administrador) y `organizador@farmeort.local` / `OrganizerPassword#123` (Organizador). Los demás usuarios de prueba están descritos en la guía de `Datos/`.
-
-## Errores conocidos
-
-Todas las funcionalidades de las dos letras están implementadas. Limitaciones conocidas:
-
-- La protección de concurrencia de un torneo depende de que toda escritura pase por `TournamentRepository.Update`, que renueva su token de versión.
-- Al reemplazar o quitar un importador, el menú se actualiza sin reiniciar, pero el assembly anterior queda en memoria hasta reiniciar la API, porque lo cargado desde bytes no se descarga (aceptado en el foro el 28/10).
-- Un parámetro de ruta de tipo inválido (`GET /skills/abc`) o un verbo no soportado responde 404 o 405 sin el cuerpo de error único.
-- Las sesiones no vencen (la letra no lo pide); cambiar la contraseña las cierra todas.
-- No se impide que un jugador tenga batallas abiertas en dos torneos: la letra no lo define.
-
-## Convención de ramas (GitFlow)
-
-| Rama | Origen | Destino | Uso |
-|---|---|---|---|
-| `main` | — | — | Solo releases. |
-| `develop` | `main` | — | Integración. Solo entra por PR. |
-| `feature/OD2-XX-slug` | `develop` | `develop` | Un ticket por rama, con su clave de Jira. Ej.: `feature/OD2-101-reglas-elo`. PR titulado `OD2-XX: …`. |
-| `fix/OD2-XX-slug` | `develop` | `develop` | Un error por rama, con el test rojo que lo reproduce. |
-| `release/2.0` | `develop` | `main` (y back-merge a `develop`) | Congelar para la entrega del Ob2 (la del Ob1 fue `release/1.0`). |
-| `hotfix/<nombre>` | `main` | `main` + `develop` | Solo después de la entrega. |
-
-Nada entra a `develop` ni a `main` sin Pull Request, review de otro integrante y los checks `Build`, `Test` y `Analysis` en verde.
-
-## Desarrollo
+Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download), SQL Server (Express at
+`.\SQLEXPRESS` by default) and Node 24.
 
 ```bash
-dotnet restore FarmeORT.slnx
-dotnet build FarmeORT.slnx -c Release
-dotnet test FarmeORT.slnx --settings .runsettings --collect:"XPlat Code Coverage"
-dotnet format FarmeORT.slnx --verify-no-changes
+dotnet tool install --global dotnet-ef
+dotnet ef database update --project src/FarmeORT.DataAccess --startup-project src/FarmeORT.WebApi
+dotnet build FarmeORT.slnx
+dotnet run --project src/FarmeORT.WebApi --launch-profile http
 ```
 
-`dotnet format FarmeORT.slnx` antes de cada push: el check `Analysis` falla con cualquier archivo mal formateado.
-
-### Frontend Angular
-
-El front va en `frontend/`, fuera de `FarmeORT.slnx`.
+Build the solution before running the API: that build is what copies the importers to the API's
+`Plugins/` folder. The API listens on `http://localhost:5193/api/v1`. To use another SQL Server
+instance, set the `ConnectionStrings__FarmeORT` environment variable. On Windows,
+`Datos/cargar-con-datos.cmd` creates the database with test data instead (it needs `sqlcmd`).
 
 ```bash
 cd frontend
 npm ci
 npx ng serve
-npx ng build
 ```
 
-Antes de cada push, `ng build` tiene que terminar sin errores: el CI de la cátedra solo compila .NET.
+The SPA runs on `http://localhost:4200`. On startup the API creates `admin@farmeort.local` /
+`AdminPassword#123` (Administrator) and `organizador@farmeort.local` / `OrganizerPassword#123`
+(Organizer); the test users are described in [`Datos/README.md`](Datos/README.md).
 
-Los workflows corren sobre runners **self-hosted**: cada integrante levanta el suyo según
-`IngSoft-DA2/DA2-Tecnologia/github-self-hosted-runner-docker.md`. Si no hay ninguno online,
-los PRs quedan en "Waiting for a runner".
+Tests:
+
+```bash
+dotnet test FarmeORT.slnx --settings .runsettings --collect:"XPlat Code Coverage"
+```
+
+The package delivered for IIS on 19 November 2026 (compiled API and SPA, plus the install
+scripts in `Datos/`) is in the [`v2.0`](https://github.com/manuelgcn/farmeort/tree/v2.0) tag, under `Aplicación/`.
+
+## Documentation (Spanish)
+
+- [`docs/documentacion-ob2.md`](docs/documentacion-ob2.md): the design report, organized by the
+  4+1 view model, with the NDepend metrics, extensibility and test coverage.
+- [`docs/especificacion-api.md`](docs/especificacion-api.md): the API contract, resource by resource.
+- [`docs/bitacora-de-diseno.md`](docs/bitacora-de-diseno.md): every design decision with its alternatives.
+- [`docs/extensibilidad.md`](docs/extensibilidad.md): how to add an importer or an ELO rule.
+- [`docs/diagramas/`](docs/diagramas): UML diagrams (Astah) with their PNG exports.
+- [`Datos/postman/`](Datos/postman): the Postman collection used as API regression.
+
+## Known limitations
+
+- Tournament concurrency protection relies on every write going through
+  `TournamentRepository.Update`, which renews its version token.
+- After an importer is replaced or removed, the menu updates without a restart, but the previous
+  assembly stays in memory until the API restarts, because an assembly loaded from bytes cannot
+  be unloaded.
+- An invalid route parameter (`GET /skills/abc`) or an unsupported verb answers 404 or 405
+  without the common error body.
+- Sessions do not expire; changing the password closes all of them.
+
+## AI assistance
+
+The team used Claude Code, Codex and OpenCode as coding assistants. Every change went through a
+pull request reviewed by another team member, with build, tests and format checks passing; the
+design report lists who used what and for which parts.
+
+## Authors
+
+- Manuel García Conde Neira ([@manuelgcn](https://github.com/manuelgcn), [LinkedIn](https://www.linkedin.com/in/manuelgcn), manu10.garciaconde@gmail.com)
+- Juan Manuel Ciapessoni ([@JuanCiapessoni](https://github.com/JuanCiapessoni))
+- Juan Manuel Rodríguez ([@JRodriguez035](https://github.com/JRodriguez035))
+
+## License
+
+[MIT](LICENSE).

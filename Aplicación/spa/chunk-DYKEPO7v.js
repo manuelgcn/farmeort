@@ -1,1 +1,0 @@
-function e(t){let n=Number(t);return/^\d+$/.test(t)&&n>=1&&n<=2147483647?n:null}export{e as t};

@@ -1,1 +1,0 @@
-var e=[{path:``,pathMatch:`full`,title:`Batallas`,loadComponent:()=>import(`./chunk-CCpI4-00.js`).then(t=>t.BattleListComponent)},{path:`:id`,title:`Detalle de la batalla`,loadComponent:()=>import(`./chunk-CTcdMbiq.js`).then(t=>t.BattleDetailComponent)}];export{e as battlesRoutes};
