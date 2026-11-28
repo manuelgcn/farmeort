@@ -145,7 +145,7 @@ design report lists who used what and for which parts.
 
 ## Authors
 
-- Manuel García Conde Neira ([@manuelgcn](https://github.com/manuelgcn), [LinkedIn](https://www.linkedin.com/in/manuelgcn), manu10.garciaconde@gmail.com)
+- Manuel García Conde Neira ([@manuelgcn](https://github.com/manuelgcn), [LinkedIn](https://www.linkedin.com/in/manuelgcn))
 - Juan Manuel Ciapessoni ([@JuanCiapessoni](https://github.com/JuanCiapessoni))
 - Juan Manuel Rodríguez ([@JRodriguez035](https://github.com/JRodriguez035))
 
