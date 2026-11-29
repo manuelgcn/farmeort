@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Obligatorio 2 de DA2 (ORT) — **FarmeORT: Batallas de Aura**. Es la Web API REST en .NET 10 del Ob1 más una SPA Angular con todas las funcionalidades del Ob1 y del Ob2.
 
-**Entrega: jueves 19/Nov/2026 21:00.** Ese día se hace el merge del release a `main` en `IngSoft-DA2/255503-302873-308985` y se sube a Gestión un zip con **un solo PDF**: hasta 30 páginas, más un anexo con los cambios de la API y el informe de cobertura. Un merge a `main` fuera de hora resta el 50 % de la nota. La defensa es obligatoria y eliminatoria, y cada integrante tiene que poder explicar toda la solución.
+**Entrega: jueves 19/Nov/2026 21:00.** Ese día se hace el merge del release a `main` en `IngSoft-DA2/<repositorio-equipo>` y se sube a Gestión un zip con **un solo PDF**: hasta 30 páginas, más un anexo con los cambios de la API y el informe de cobertura. Un merge a `main` fuera de hora resta el 50 % de la nota. La defensa es obligatoria y eliminatoria, y cada integrante tiene que poder explicar toda la solución.
 
 Lo nuevo del Ob2:
 - reglas de ELO con factor K;
@@ -32,14 +32,14 @@ Si un PR toca una clase ajena, revisa además el dueño de esa clase:
 - `Tournament` y `Registration`: Rodríguez;
 - `Skill` y las batallas: Manuel (GitHub `manuelgcn`, usuario de esta sesión).
 
-Los tickets están en Jira (`https://manuelgarciaconde.atlassian.net`, proyecto `OD2`). Los del Ob2 tienen la etiqueta `ob2` y su checklist en la descripción, sin subtareas. Antes de dar un ticket por terminado, contrastarlo con su checklist y su DoD.
+Los tickets están en Jira (proyecto `OD2`). Los del Ob2 tienen la etiqueta `ob2` y su checklist en la descripción, sin subtareas. Antes de dar un ticket por terminado, contrastarlo con su checklist y su DoD.
 
 ### Layout del workspace
 
 ```
 Obligatorio DA2/
-├── 255503-302873-308985/                      repo git (org IngSoft-DA2), rama por defecto develop
-├── 255503-302873-308985-self-hosted-runner/   runner Docker, FUERA del repo, NUNCA se commitea
+├── <repositorio-equipo>/                      repo git (org IngSoft-DA2), rama por defecto develop
+├── <repositorio-equipo>-self-hosted-runner/   runner Docker, FUERA del repo, NUNCA se commitea
 ├── ObligatorioDA2_2026.2_2.pdf                letra del Ob2 (fuente de verdad; amplía la del Ob1)
 ├── ObligatorioDA2_2026.2_1.pdf                letra del Ob1 (sigue vigente)
 ├── aclaraciones-foro-ob2.md                   respuestas del foro del Ob2 y supuestos mientras no respondan
@@ -109,7 +109,7 @@ dotnet ef migrations add <Nombre> --project src/FarmeORT.DataAccess --startup-pr
 ### Runner self-hosted
 
 ```bash
-cd "255503-302873-308985-self-hosted-runner"
+cd "<repositorio-equipo>-self-hosted-runner"
 docker compose up --build -d
 docker logs -f da2-self-hosted-runner    # debe terminar en "Listening for Jobs"
 docker exec -it da2-self-hosted-runner dotnet --version   # debe ser 10.x
