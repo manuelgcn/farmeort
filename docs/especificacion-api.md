@@ -501,7 +501,7 @@ La consulta y la pantalla corresponden a OD2-114 y OD2-115. [Secuencia represent
 
 ### 3.18 Consulta de auditoría (OD2-114)
 
-**Resource:** /audit-logs — **Description:** Consulta de los registros de una entidad en un rango de fecha y hora. La consulta devuelve una lista ordenada por fecha y está reservada al Administrador. [OD2-114](https://manuelgarciaconde.atlassian.net/browse/OD2-114).
+**Resource:** /audit-logs — **Description:** Consulta de los registros de una entidad en un rango de fecha y hora. La consulta devuelve una lista ordenada por fecha y está reservada al Administrador. OD2-114.
 
 **Tabla 3-18.** Recurso Auditoría: endpoint, parámetros y responses
 
@@ -510,9 +510,9 @@ La consulta y la pantalla corresponden a OD2-114 y OD2-115. [Secuencia represent
 | **GET** /audit-logs — Consulta el historial de una entidad. **Roles:** Administrador (`Administrator`) | |
 | Header `Authorization` con el token de sesión, sin `Bearer`.<br>Query: `entityName` (`Skill` \| `Tournament`), `entityId` (entero positivo, obligatorio), `from` y `to` (fecha y hora ISO 8601). Los cuatro filtros son obligatorios según el criterio operativo de Jira. Sin body. | **200 OK** Array de registros con `id`, `occurredAt`, `entityName`, `entityId`, `description` y `responsibleUser`. Si no hay coincidencias, devuelve `[]`.<br>**400 Validation** Filtro faltante, vacío o inválido. Incluye un `entityName` distinto de `Skill` o `Tournament`, un `entityId` que no sea un entero positivo, una fecha inválida según las reglas de abajo o `from >= to`.<br>**401 Unauthorized** Token ausente o inválido.<br>**403 Forbidden** Token válido de un usuario con otro rol.<br>**500** Error no previsto. |
 
-**`entityId` obligatorio.** La letra del Ob2 (5. Auditoría) dice que "los filtros serán obligatorios" y su ejemplo consulta una entidad por su id, así que la omisión y el envío vacío responden `400 Validation`. Era un supuesto acordado con JMC en OD2-114 y la letra lo confirma. [OD2-114](https://manuelgarciaconde.atlassian.net/browse/OD2-114), [OD2-89](https://manuelgarciaconde.atlassian.net/browse/OD2-89).
+**`entityId` obligatorio.** La letra del Ob2 (5. Auditoría) dice que "los filtros serán obligatorios" y su ejemplo consulta una entidad por su id, así que la omisión y el envío vacío responden `400 Validation`. Era un supuesto acordado con JMC en OD2-114 y la letra lo confirma. OD2-114, OD2-89.
 
-**Convenciones verificadas.** `AuditLogger` obtiene el instante en UTC de `TimeProvider` y el registro lo conserva en UTC. D11 vincula la consulta con la zona de `TimeProvider`. La consulta de inscripciones ya usa `TimeProvider.LocalTimeZone` para sus filtros por día y devuelve `registeredAt` en UTC (§3.8). El ranking fija un desempate por ID ascendente (§3.14). [OD2-112](https://manuelgarciaconde.atlassian.net/browse/OD2-112), [bitácora de diseño](bitacora-de-diseno.md#od2-112-review-responsable).
+**Convenciones verificadas.** `AuditLogger` obtiene el instante en UTC de `TimeProvider` y el registro lo conserva en UTC. D11 vincula la consulta con la zona de `TimeProvider`. La consulta de inscripciones ya usa `TimeProvider.LocalTimeZone` para sus filtros por día y devuelve `registeredAt` en UTC (§3.8). El ranking fija un desempate por ID ascendente (§3.14). OD2-112, [bitácora de diseño](bitacora-de-diseno.md#od2-112-review-responsable).
 
 **Semántica de la consulta.**
 
